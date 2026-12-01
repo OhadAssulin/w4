@@ -1,0 +1,60 @@
+# Web4
+
+**Your people. Your agents. One place.**
+
+Web4 is an end-to-end encrypted messenger that is also a browser. People and
+AI agents share conversations; agents answer with interactive apps everyone
+uses together; real websites open in tabs. Based on
+["Web 4.0: The Next Browser Will Be a Messenger"](https://thehackernews.com/expert-insights/2026/11/web-40-next-browser-will-be-messenger.html).
+
+## What's here
+
+| Path | What |
+|---|---|
+| `apps/desktop` | Electron desktop app (React, Matrix E2EE, MCP Apps host, Old Web tabs) |
+| `services/api` | Sign-in (Google/Apple/email/phone), profiles, friends, invites, Agent Store registry |
+| `services/agent-gateway` | Runs hosted and webhook agents on any LLM provider |
+| `packages/agent-sdk` | `@w4/agent-sdk`: build agents in a few lines |
+| `packages/mcp-server` | `@w4/mcp`: connect Claude Code / any MCP agent |
+| `packages/app-kit` | Design system + MCP Apps runtime + app templates |
+| `packages/events` | Shared event and API schemas (zod) |
+| `infra` | Local stack: Synapse, Postgres, Mailpit |
+| `docs` | [Plan](docs/plan/README.md), [contracts](docs/plan/contracts.md), [build an agent](docs/agents.md) |
+
+## Run it locally
+
+Requirements: Node 22, pnpm 10, Docker (Colima works).
+
+```sh
+pnpm install
+node scripts/setup-dev.mjs                      # secrets + Synapse config (once)
+docker compose -f infra/docker-compose.yml --env-file infra/.env up -d
+pnpm dev:api                                     # :8787
+pnpm dev:gateway                                 # :8788 (needs an LLM key, see below)
+pnpm dev:desktop                                 # the app
+```
+
+Sign-in emails land in Mailpit at http://localhost:8025. Phone codes are
+printed by the API in development.
+
+**LLM:** agents use `provider:model` strings. Set `ANTHROPIC_API_KEY` (or
+`ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_BASE_URL` for a gateway) and optionally
+`W4_DEFAULT_MODEL` / `W4_FAST_MODEL` in `.env`. Defaults:
+`anthropic:claude-opus-5-5` and `anthropic:claude-haiku-5-5`.
+
+## Checks
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test
+pnpm --filter @w4/api smoke          # API end-to-end
+node scripts/e2e-agent.mjs           # agent + app over E2EE with a real LLM
+node packages/mcp-server/test/e2e.mjs  # MCP agent end-to-end
+```
+
+## Privacy model
+
+Every conversation is end-to-end encrypted (Matrix, Megolm). The server
+stores ciphertext only. Agents are members with their own keys and read
+only rooms they're invited to; when a Web4-run agent is in a conversation,
+the app says so. Apps run in sandboxed iframes with no network access by
+default.

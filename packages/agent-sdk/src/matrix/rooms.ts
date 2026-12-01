@@ -2,7 +2,7 @@
 // capabilities. Built from one /state call per room, invalidated whenever a
 // state event arrives in the timeline.
 import type { MatrixClient } from "@vector-im/matrix-bot-sdk";
-import { AgentCapabilities, AgentMode, W4, isAgentMxid } from "@w4/events";
+import { AgentCapabilities, AgentMode, W4, agentFromStateKey, isAgentMxid } from "@w4/events";
 import type { Member, RoomInfo } from "../types.js";
 
 interface StateEvent {
@@ -18,6 +18,20 @@ export function localpartOf(userId: string): string {
   return userId.replace(/^@/, "").split(":")[0] ?? userId;
 }
 
+/**
+ * Per-agent state may be keyed by the agent's mxid ("@agent-x:hs", written by
+ * the agent itself) or without the "@" ("agent-x:hs", written by people, since
+ * Matrix only lets a user write "@"-prefixed state keys equal to their own id).
+ */
+function isMine(stateKey: string | undefined, myUserId: string): stateKey is string {
+  return stateKey !== undefined && agentFromStateKey(stateKey) === myUserId;
+}
+
+/** The people-written form wins over the agent-written one. */
+function preferPersonForm(candidate: string, current: string | undefined): boolean {
+  return current === undefined || !candidate.startsWith("@") || current.startsWith("@");
+}
+
 /** Pure: derive RoomInfo from a room's state events. */
 export function roomInfoFromState(roomId: string, myUserId: string, state: StateEvent[]): RoomInfo {
   const members: Member[] = [];
@@ -26,6 +40,8 @@ export function roomInfoFromState(roomId: string, myUserId: string, state: State
   let isEncrypted = false;
   let mode: RoomInfo["mode"];
   let capabilities: string[] = [];
+  let modeKey: string | undefined;
+  let capsKey: string | undefined;
   for (const ev of state) {
     const c = ev.content ?? {};
     if (ev.type === "m.room.member" && ev.state_key) {
@@ -36,12 +52,12 @@ export function roomInfoFromState(roomId: string, myUserId: string, state: State
     } else if (ev.type === "m.room.name" && typeof c.name === "string") name = c.name;
     else if (ev.type === "m.room.canonical_alias" && typeof c.alias === "string") alias = c.alias;
     else if (ev.type === "m.room.encryption") isEncrypted = true;
-    else if (ev.type === W4.AGENT_MODE && ev.state_key === myUserId) {
+    else if (ev.type === W4.AGENT_MODE && isMine(ev.state_key, myUserId)) {
       const parsed = AgentMode.safeParse(c);
-      if (parsed.success) mode = parsed.data.mode;
-    } else if (ev.type === W4.AGENT_CAPABILITIES && ev.state_key === myUserId) {
+      if (parsed.success && preferPersonForm(ev.state_key, modeKey)) [mode, modeKey] = [parsed.data.mode, ev.state_key];
+    } else if (ev.type === W4.AGENT_CAPABILITIES && isMine(ev.state_key, myUserId)) {
       const parsed = AgentCapabilities.safeParse(c);
-      if (parsed.success) capabilities = parsed.data.capabilities;
+      if (parsed.success && preferPersonForm(ev.state_key, capsKey)) [capabilities, capsKey] = [parsed.data.capabilities, ev.state_key];
     }
   }
   const others = members.filter((m) => m.userId !== myUserId);

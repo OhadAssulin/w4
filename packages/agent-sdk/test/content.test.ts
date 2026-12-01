@@ -61,6 +61,16 @@ describe("buildHistory", () => {
 
 describe("roomInfoFromState", () => {
   const member = (id: string, name: string, membership = "join") => ({ type: "m.room.member", state_key: id, content: { membership, displayname: name } });
+  it("reads per-agent state written by people (state key without '@') and prefers it", () => {
+    const info = roomInfoFromState("!r", "@agent-scout:w4.local", [
+      member("@maya:w4.local", "Maya"),
+      member("@agent-scout:w4.local", "Scout"),
+      { type: "w4.agent.mode", state_key: "agent-scout:w4.local", content: { mode: "active" } },
+      { type: "w4.agent.mode", state_key: "@agent-scout:w4.local", content: { mode: "mention" } },
+      { type: "w4.agent.capabilities", state_key: "agent-scout:w4.local", content: { capabilities: ["markets"] } },
+    ]);
+    expect(info).toMatchObject({ mode: "active", capabilities: ["markets"] });
+  });
   it("derives direct rooms, agent flags, mode and capabilities", () => {
     const info = roomInfoFromState("!r", "@agent-scout:w4.local", [
       member("@maya:w4.local", "Maya"),
