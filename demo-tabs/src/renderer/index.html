@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src * data:; style-src 'self'" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="tabbar">
+    <div id="tabs"></div>
+    <button id="new-tab" title="New tab">+</button>
+  </div>
+  <div id="navbar">
+    <button data-cmd="back" title="Back">←</button>
+    <button data-cmd="forward" title="Forward">→</button>
+    <button data-cmd="reload" title="Reload">↻</button>
+    <input id="address" spellcheck="false" placeholder="Search or enter address" />
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>
