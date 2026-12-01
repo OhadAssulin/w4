@@ -89,7 +89,7 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen }: Props) {
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1 self-center group-hover:invisible">
-          {room.lastEvent && <span className="text-[13px] text-muted">{listTime(room.lastTs)}</span>}
+          {room.lastEvent && (active || unread) && <span className="text-[13px] text-muted">{listTime(room.lastTs)}</span>}
           {unread && (
             <span className="min-w-[18px] rounded-full bg-accent px-1.5 text-center text-[11px] leading-[18px] font-semibold text-white">
               {room.unread > 9 ? "9+" : room.unread}

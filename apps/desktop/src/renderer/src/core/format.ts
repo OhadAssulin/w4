@@ -70,3 +70,14 @@ export function formatCents(amount: number, currency = "USD"): string {
     maximumFractionDigits: 2,
   }).format(amount / 100);
 }
+
+/** Markdown → plain text for one-line previews ("**Sat 5 Dec**" → "Sat 5 Dec"). */
+export function plainText(markdown: string): string {
+  return markdown
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__|~~|`)/g, "")
+    .replace(/(^|\s)[*_](\S[^*_]*\S|\S)[*_](?=\s|$|[.,!?])/g, "$1$2")
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "");
+}

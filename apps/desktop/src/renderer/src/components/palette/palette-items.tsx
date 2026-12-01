@@ -64,7 +64,10 @@ export function paletteItems(q: string): PaletteItem[] {
     icon: <Avatar userId={f.profile.userId} name={f.profile.displayName} url={f.profile.avatarUrl} size={18} />,
     run: () => openDm(f.profile.userId),
   }));
-  const agents = rank(useAgents.getState().catalog, q, (a) => `${a.name} ${a.tagline}`, 4).map<PaletteItem>((a) => ({
+  const catalog = useAgents.getState().catalog;
+  const byName = rank(catalog, q, (a) => a.name, 4);
+  const byTagline = q.length >= 3 ? catalog.filter((a) => !byName.includes(a) && a.tagline.toLowerCase().includes(q.toLowerCase())) : [];
+  const agents = [...byName, ...byTagline].slice(0, 4).map<PaletteItem>((a) => ({
     id: `agent:${a.id}`,
     group: "Agents",
     label: a.name,

@@ -78,7 +78,7 @@ export function ConversationView({ roomId }: { roomId: string }) {
       <div className="relative flex min-h-0 flex-1">
         <div
           className={`flex min-h-0 flex-col bg-bg ${
-            layout === "chat" ? "flex-1" : layout === "split" ? "w-[clamp(360px,36%,470px)] shrink-0 border-r border-[#eae5ed]" : "hidden"
+            layout === "chat" ? "flex-1" : layout === "split" ? "w-[clamp(360px,40%,470px)] shrink-0 border-r border-[#eae5ed]" : "hidden"
           }`}
         >
           <Timeline room={room} timeline={timeline} narrow={layout !== "chat"} />

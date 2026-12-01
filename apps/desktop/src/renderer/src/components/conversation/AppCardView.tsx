@@ -27,7 +27,7 @@ export const AppCardView = memo(function AppCardView({ roomId, item, showHeader 
           <span className="block truncate text-[17px] leading-[22px] font-semibold text-[#44334f]">{card.title}</span>
           {card.summary && <span className="mt-[3px] block truncate text-[13px] leading-[18px] text-muted">{card.summary}</span>}
           <span className="mt-[13px] inline-flex items-center gap-1.5 text-[15px] font-semibold text-accent-link group-hover:underline">
-            {open ? "Open in panel" : "Open app"} <ArrowUpRight size={15} strokeWidth={2} />
+            Open app <ArrowUpRight size={15} strokeWidth={2} />
           </span>
         </span>
       </button>

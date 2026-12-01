@@ -1,6 +1,6 @@
 // Room list model: previews, ordering, sections. Pure functions (unit tested).
 import type { Sidebar, Workspace } from "@w4/events";
-import { truncate } from "./format";
+import { plainText, truncate } from "./format";
 import type { LastEvent, RoomKind, RoomSnapshot, RoomSummary } from "./types";
 
 const DEFAULT_ICONS: Record<RoomKind, string> = {
@@ -34,7 +34,7 @@ function describe(last: LastEvent): string {
     case "encrypted":
       return "Encrypted message";
     default:
-      return truncate(last.body, 160);
+      return truncate(plainText(last.body), 160);
   }
 }
 

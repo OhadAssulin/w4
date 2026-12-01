@@ -40,7 +40,8 @@ export class TabManager {
   create(url: string): number {
     const id = this.nextId++;
     const view = new WebContentsView({
-      webPreferences: { sandbox: true, contextIsolation: true, session: webSession() },
+      // The screenshot harness keeps the window hidden; offscreen rendering still paints.
+      webPreferences: { sandbox: true, contextIsolation: true, session: webSession(), offscreen: Boolean(process.env.W4_SCREENSHOT) },
     });
     view.setBackgroundColor("#ffffff");
     const target = normalizeUrl(url);
@@ -60,7 +61,10 @@ export class TabManager {
       this.emit();
     };
     wc.on("page-title-updated", (_e, title) => update({ title }));
-    wc.on("page-favicon-updated", (_e, icons) => update({ favicon: icons[0] ?? null }));
+    wc.on("page-favicon-updated", (_e, icons) => {
+      const icon = icons[0];
+      if (icon) void faviconDataUrl(icon).then((favicon) => favicon && update({ favicon }));
+    });
     wc.on("did-navigate", (_e, url) => update({ url }));
     wc.on("did-navigate-in-page", (_e, url) => update({ url }));
     wc.on("did-start-loading", () => update({ loading: true }));
@@ -145,6 +149,21 @@ export class TabManager {
     }));
     const state: OldWebState = { tabs, activeId: this.activeId };
     this.win.webContents.send("oldweb:update", state);
+  }
+}
+
+/** Favicons are fetched here and handed to the UI as data: URLs (its CSP blocks remote images). */
+async function faviconDataUrl(url: string): Promise<string | null> {
+  if (!/^https?:\/\//i.test(url)) return url.startsWith("data:image/") ? url : null;
+  try {
+    const res = await webSession().fetch(url, { signal: AbortSignal.timeout(5000) });
+    const type = res.headers.get("content-type") ?? "image/x-icon";
+    if (!res.ok || !type.startsWith("image/")) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > 64_000) return null;
+    return `data:${type.split(";")[0]};base64,${buf.toString("base64")}`;
+  } catch {
+    return null;
   }
 }
 

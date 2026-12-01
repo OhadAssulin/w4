@@ -19,6 +19,11 @@ describe("previewText", () => {
     expect(previewText(last({}), ["Dani"])).toBe("Dani is typing…");
     expect(previewText(last({}), ["Dani", "Leo"])).toBe("Several people are typing…");
   });
+  it("strips markdown from previews", () => {
+    expect(previewText(last({ senderName: "Glory", body: "Here's the plan: **Sat 5 Dec**, see [the map](https://x.y) and `9:30`" }))).toBe(
+      "Glory: Here's the plan: Sat 5 Dec, see the map and 9:30",
+    );
+  });
   it("collapses whitespace and truncates long bodies", () => {
     const body = `line one\n\nline two ${"x".repeat(300)}`;
     const p = previewText(last({ body }));

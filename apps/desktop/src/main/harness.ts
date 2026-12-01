@@ -39,7 +39,11 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
       }
       if (step.startsWith("shot:")) {
         await sleep(Number(process.env.W4_HARNESS_SETTLE ?? 900));
-        writeFileSync(join(dir, `${step.slice(5)}.png`), (await capture(win, tabs)).toPNG());
+        try {
+          writeFileSync(join(dir, `${step.slice(5)}.png`), (await capture(win, tabs)).toPNG());
+        } catch (err) {
+          result = `capture failed: ${(err as Error).message}`;
+        }
       }
       console.log(`[harness] ${step} → ${result} (${Date.now() - started} ms)`);
     }
@@ -97,31 +101,28 @@ async function waitFor(check: () => Promise<boolean>, timeout: number): Promise<
   throw new Error("timed out waiting for the UI");
 }
 
-/** Captures the UI and, when Old Web is visible, pastes the active tab's pixels in place. */
+/** Captures the UI at 1440 px wide and, when Old Web is visible, pastes the active tab in place. */
 async function capture(win: BrowserWindow, tabs: TabManager): Promise<NativeImage> {
-  const base = await win.webContents.capturePage();
+  const [width = 1440] = win.getContentSize();
+  const scale = 1440 / width;
+  const base = (await win.webContents.capturePage()).resize({ width: 1440, quality: "best" });
   const rect = tabs.activeBounds();
   const tab = tabs.active();
-  const [width] = win.getContentSize();
-  let image = base;
-  if (rect && tab && width) {
-    const page = await tab.view.webContents.capturePage();
-    image = composite(base, page, rect, base.getSize().width / width);
-  }
-  return image.resize({ width: 1440, quality: "best" });
+  if (!rect || !tab) return base;
+  const target = { x: Math.round(rect.x * scale), y: Math.round(rect.y * scale), width: Math.round(rect.width * scale), height: Math.round(rect.height * scale) };
+  const page = (await tab.view.webContents.capturePage()).resize({ width: target.width, height: target.height, quality: "best" });
+  return composite(base, page, target);
 }
 
-function composite(base: NativeImage, overlay: NativeImage, rect: { x: number; y: number }, scale: number): NativeImage {
+function composite(base: NativeImage, overlay: NativeImage, at: { x: number; y: number }): NativeImage {
   const { width: bw, height: bh } = base.getSize();
   const { width: ow, height: oh } = overlay.getSize();
   const out = Buffer.from(base.toBitmap());
   const src = overlay.toBitmap();
-  const ox = Math.round(rect.x * scale);
-  const oy = Math.round(rect.y * scale);
-  for (let row = 0; row < oh && oy + row < bh; row++) {
-    const len = Math.min(ow, bw - ox) * 4;
+  for (let row = 0; row < oh && at.y + row < bh; row++) {
+    const len = Math.min(ow, bw - at.x) * 4;
     if (len <= 0) break;
-    src.copy(out, ((oy + row) * bw + ox) * 4, row * ow * 4, row * ow * 4 + len);
+    src.copy(out, ((at.y + row) * bw + at.x) * 4, row * ow * 4, row * ow * 4 + len);
   }
-  return nativeImage.createFromBitmap(out, { width: bw, height: bh, scaleFactor: scale });
+  return nativeImage.createFromBitmap(out, { width: bw, height: bh });
 }

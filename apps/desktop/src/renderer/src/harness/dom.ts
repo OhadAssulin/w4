@@ -52,7 +52,7 @@ export async function type(label: string, value: string): Promise<string> {
   return "ok";
 }
 
-export async function waitText(text: string, timeout = 60_000): Promise<string> {
+export async function waitText(text: string, timeout = 150_000): Promise<string> {
   const ok = await waitUntil(() => document.body.innerText.includes(text), timeout);
   return ok ? "ok" : `timeout waiting for "${text}"`;
 }

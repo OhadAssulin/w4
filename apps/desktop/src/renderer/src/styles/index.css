@@ -157,6 +157,13 @@ button {
   background-clip: padding-box;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Rendered message markdown */
 .prose-msg p {
   margin: 0;
