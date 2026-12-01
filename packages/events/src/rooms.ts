@@ -58,3 +58,15 @@ export const MessageExtensions = z.object({
   "w4.suggestions": z.array(Suggestion).optional(),
   "w4.agent": z.boolean().optional(),
 });
+
+/**
+ * State key for per-agent room state (w4.agent.mode, w4.agent.capabilities).
+ * Matrix rejects state keys that start with "@" unless they equal the sender
+ * ("You are not allowed to set others state"), so people write these events
+ * under the agent's mxid without the leading "@". Readers should accept both
+ * forms: an agent may still write its own state under its full mxid.
+ */
+export const agentStateKey = (mxid: string): string => mxid.replace(/^@/, "");
+
+/** Agent mxid for a per-agent state key in either form. */
+export const agentFromStateKey = (stateKey: string): string => (stateKey.startsWith("@") ? stateKey : `@${stateKey}`);
