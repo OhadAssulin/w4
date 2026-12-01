@@ -39,3 +39,29 @@ members and bridges bring-your-own agents), **Agent Registry** (the Agent
 Store) and, in v2, **Ledger** (real payments). Agent replies can include an
 MCP App: HTML rendered in a sandboxed frame, with its shared state stored
 as encrypted room events so every participant sees the same app.
+
+## Implementation status (2026-12-02): phases 0–3 built
+
+| Phase | Status | Verified by |
+|---|---|---|
+| 0. Foundations | Done: monorepo, Docker stack (Synapse/Postgres/Mailpit), shared contracts | `pnpm typecheck && pnpm lint && pnpm test` (271 tests) |
+| 1. Real messenger | Done: email/phone sign-in (Google/Apple wired, need credentials), onboarding with recovery key, encrypted DMs and groups, friends, invites, blocks, live social events, notifications | `pnpm --filter @w4/api smoke`, `node apps/desktop/scripts/verify-e2e.mjs` |
+| 2. Agents and apps | Done: gateway with 7 first-party agents, model-agnostic LLM layer, MCP Apps host, shared multiplayer app state, suggestions, ⌘K, permissions panel | `node scripts/e2e-agent.mjs` (real LLM) |
+| 3. Platform | Done: Agent Store, four ways to build agents (hosted, webhook, SDK, MCP), mandates and approvals (no money moves), workspaces, Old Web tabs | `node packages/mcp-server/test/e2e.mjs`, [docs/agents.md](../agents.md) |
+
+### Deliberate deviations from this plan
+- **Client crypto:** matrix-js-sdk with its Rust crypto (WASM) instead of a native
+  matrix-rust-sdk core. Same crypto code; a native core can replace it behind
+  `apps/desktop/src/renderer/src/core/`.
+- **Sign-in:** the Web4 API issues Synapse JWT logins instead of running MAS.
+- **Sync:** classic sync with lazy-loaded members (first sync 80–220 ms locally);
+  sliding sync when room counts make it worthwhile.
+- **Workspaces:** per-user account data (`w4.sidebar`), not shared Matrix spaces.
+
+### Known gaps before a public beta (phase 4 work)
+- The API's realtime event bus and rate limits are in-memory: move to Postgres
+  LISTEN/NOTIFY or Redis before running more than one API instance.
+- Approvals check the sender but not that the sender's device is cross-signing verified.
+- Google/Apple sign-in and Twilio SMS are tested only against fakes.
+- Signing out other devices needs re-authentication, which JWT-only login doesn't support yet.
+- Dark mode (everything uses CSS variables), voice/video calls (LiveKit), mobile apps.
