@@ -3,13 +3,16 @@
   "version": "0.1.0",
   "description": "Build agents for Web4: end-to-end encrypted conversations, interactive apps, approvals.",
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run"
   },
   "dependencies": {
     "@vector-im/matrix-bot-sdk": "^0.12.0",
+    "@w4/app-kit": "workspace:*",
     "@w4/events": "workspace:*",
     "zod": "^4.2.0"
   },

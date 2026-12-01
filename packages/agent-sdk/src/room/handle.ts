@@ -1,0 +1,198 @@
+// Everything an agent can do in one room. Contexts (message, app call,
+// join, approval) extend this, so `ctx.reply(...)`, `ctx.sendApp(...)` etc.
+// always target the right room.
+import type { AppParticipant } from "@w4/app-kit";
+import { W4, type AppCard, type Mandate, type Spend } from "@w4/events";
+import type { AgentCore } from "../core.js";
+import type {
+  AppInput,
+  AppStateSnapshot,
+  ApprovalInput,
+  ApprovalOutcome,
+  HistoryEntry,
+  MandateInput,
+  MandateView,
+  ReplyOptions,
+  RoomInfo,
+  SentApp,
+  SpendInput,
+  UpdateAppOptions,
+} from "../types.js";
+import { appMessageContent, initialResult, needsUpload, prepareApp } from "../apps/cards.js";
+import { nextSnapshot } from "../apps/store.js";
+import { fetchHistory } from "../matrix/history.js";
+import { isTransientError, sleep, withRetry } from "../util/async.js";
+import { editContent, textContent, type Relation } from "./content.js";
+import { StreamingReply, type StreamingOptions } from "./streaming.js";
+import { listMandates, proposeMandate, recordSpend, requestApproval } from "../mandates/actions.js";
+
+export class RoomHandle {
+  constructor(
+    protected readonly core: AgentCore,
+    readonly roomId: string,
+    protected readonly relation?: Relation,
+  ) {}
+
+  /** The agent's own Matrix user id. */
+  get me(): string {
+    return this.core.userId;
+  }
+
+  info(): Promise<RoomInfo> {
+    return this.core.rooms.info(this.roomId);
+  }
+
+  /** Last `n` messages (decrypted, oldest first, edits applied). */
+  async history(n = this.core.historyLimit): Promise<HistoryEntry[]> {
+    const info = await this.info();
+    return fetchHistory(this.core.client, this.roomId, this.core.userId, info.members, n);
+  }
+
+  async participants(): Promise<AppParticipant[]> {
+    const info = await this.info();
+    return info.members.map((m) => ({ userId: m.userId, displayName: m.displayName, isAgent: m.isAgent }));
+  }
+
+  /** Send any event (encrypted automatically in encrypted rooms), with retries. */
+  async sendEvent(type: string, content: Record<string, unknown>): Promise<string> {
+    const id = await withRetry(() => this.core.client.sendEvent(this.roomId, type, content), {
+      retryable: isTransientError,
+      attempts: 4,
+      onRetry: (err, attempt) => this.core.log.warn("send failed, retrying", { room: this.roomId, type, attempt, error: String((err as Error)?.message ?? err) }),
+    });
+    this.core.sent.add(id);
+    return id;
+  }
+
+  /** Post a message (markdown ok). Returns the event id. */
+  reply(text: string, opts: ReplyOptions = {}): Promise<string> {
+    const rel: Relation | undefined = this.relation
+      ? { threadRoot: this.relation.threadRoot, inReplyTo: opts.quote ? this.relation.inReplyTo : undefined }
+      : undefined;
+    return this.sendEvent("m.room.message", textContent(text, opts, rel));
+  }
+
+  /** Replace the text of a message this agent sent (used for streaming). */
+  edit(eventId: string, text: string, opts: ReplyOptions = {}): Promise<string> {
+    return this.sendEvent("m.room.message", editContent(eventId, text, opts));
+  }
+
+  async typing(on = true, timeoutMs = 25_000): Promise<void> {
+    try {
+      await this.core.client.setTyping(this.roomId, on, timeoutMs);
+    } catch (err) {
+      this.core.log.debug("typing notification failed", { room: this.roomId, error: String(err) });
+    }
+  }
+
+  /** Show "typing…" while `fn` runs (refreshed every 15s). */
+  async withTyping<T>(fn: () => Promise<T>): Promise<T> {
+    await this.typing(true);
+    const timer = setInterval(() => void this.typing(true), 15_000);
+    try {
+      return await fn();
+    } finally {
+      clearInterval(timer);
+      await this.typing(false);
+    }
+  }
+
+  /** Post a message that grows as text arrives (first send, then edits). */
+  streamReply(opts?: StreamingOptions): StreamingReply {
+    return new StreamingReply(this, opts);
+  }
+
+  /** Post an interactive app: a template with data, generated HTML, or a full card. */
+  async sendApp(input: AppInput): Promise<SentApp> {
+    const participants = await this.participants();
+    const prepared = prepareApp(input, this.core.userId, participants);
+    const card = await this.deliverable(prepared.card);
+    const eventId = await this.sendEvent("m.room.message", appMessageContent(card, prepared.capabilityId));
+    const sc = card.initialResult?.structuredContent;
+    const state = (sc?.state as Record<string, unknown> | undefined) ?? {};
+    this.core.apps.save({
+      appEventId: eventId,
+      roomId: this.roomId,
+      instanceId: card.instanceId,
+      title: card.title,
+      version: typeof sc?.version === "number" ? sc.version : 0,
+      state,
+      updatedAt: Date.now(),
+      capabilityId: prepared.capabilityId,
+    });
+    this.core.log.info("app posted", { room: this.roomId, app: card.title, eventId });
+    return { eventId, instanceId: card.instanceId, title: card.title };
+  }
+
+  /** Inline small documents; upload big ones as (encrypted) media. */
+  private async deliverable(card: AppCard): Promise<AppCard> {
+    const html = card.resource.html;
+    if (!html || !needsUpload(appMessageContent(card))) return card;
+    const info = await this.info();
+    const client = this.core.client;
+    const resource = { ...card.resource };
+    delete resource.html;
+    if (info.isEncrypted && client.crypto) {
+      const { buffer, file } = await client.crypto.encryptMedia(Buffer.from(html, "utf8"));
+      const url = await client.uploadContent(buffer, "application/octet-stream", "app.html");
+      return { ...card, resource: { ...resource, file: { ...file, url } } };
+    }
+    const url = await client.uploadContent(Buffer.from(html, "utf8"), "text/html", "app.html");
+    return { ...card, resource: { ...resource, url } };
+  }
+
+  /** Current shared state of an app this agent owns (cache, else replayed from the room). */
+  getAppState(appEventId: string): Promise<AppStateSnapshot | null> {
+    return this.core.apps.get(this.roomId, appEventId);
+  }
+
+  /** Apps this agent posted in this room, most recently updated first. */
+  openApps(): AppStateSnapshot[] {
+    return this.core.apps.forRoom(this.roomId);
+  }
+
+  /** Merge a patch into an app's shared state and broadcast it (w4.app.update). */
+  async updateApp(appEventId: string, patch: Record<string, unknown>, opts: UpdateAppOptions = {}): Promise<AppStateSnapshot> {
+    return this.core.apps.withLock(appEventId, async () => {
+      const current = await this.getAppState(appEventId);
+      if (!current) throw new Error(`Unknown app ${appEventId} (not posted by this agent in this room)`);
+      const next = nextSnapshot(current, patch, opts);
+      await this.broadcast(next, opts.description);
+      return next;
+    });
+  }
+
+  /** Send w4.app.update for a snapshot and remember it. */
+  async broadcast(snapshot: AppStateSnapshot, description?: string): Promise<void> {
+    const participants = await this.participants();
+    const result = initialResult(description ?? "Updated", snapshot.state, participants);
+    result.structuredContent = { ...result.structuredContent, version: snapshot.version };
+    await this.sendEvent(W4.APP_UPDATE, { appEventId: snapshot.appEventId, version: snapshot.version, result });
+    this.core.apps.save(snapshot);
+  }
+
+  /** Ask a person to approve something. Resolves when they answer (or it expires). */
+  requestApproval(input: ApprovalInput): Promise<ApprovalOutcome> {
+    return requestApproval(this, this.core, input);
+  }
+
+  /** Propose a spending mandate and ask its owner to approve it. */
+  proposeMandate(input: MandateInput): Promise<{ mandate: Mandate; approval: Promise<ApprovalOutcome> }> {
+    return proposeMandate(this, this.core, input);
+  }
+
+  /** Mandates for this agent in this room, with remaining budget. */
+  mandates(): Promise<MandateView[]> {
+    return listMandates(this.core, this.roomId);
+  }
+
+  /** Record a (v1: simulated) spend. Throws SpendRejectedError if the mandate doesn't allow it. */
+  recordSpend(input: SpendInput): Promise<Spend> {
+    return recordSpend(this, this.core, input);
+  }
+
+  /** Small pause helper for pacing multi-message replies. */
+  pause(ms: number): Promise<void> {
+    return sleep(ms);
+  }
+}

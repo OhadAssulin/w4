@@ -1,0 +1,119 @@
+// Context objects handed to agent handlers.
+import type { AppCall, ToolResult } from "@w4/events";
+import type { AgentCore } from "./core.js";
+import { RoomHandle } from "./room/handle.js";
+import type { Relation } from "./room/content.js";
+import type { AppStateSnapshot, ApprovalOutcome, Member, RoomInfo } from "./types.js";
+import type { PendingApproval } from "./mandates/approvals.js";
+
+export interface IncomingEvent {
+  eventId: string;
+  type: string;
+  ts: number;
+  content: Record<string, unknown>;
+}
+
+/** A message in a room the agent is in. */
+export class MessageContext extends RoomHandle {
+  constructor(
+    core: AgentCore,
+    readonly room: RoomInfo,
+    readonly sender: Member,
+    readonly text: string,
+    readonly event: IncomingEvent,
+    readonly mentionsMe: boolean,
+    readonly isReplyToMe: boolean,
+    /** What the platform rules say (direct room, mention, reply, active mode). */
+    readonly shouldRespond: boolean,
+    relation: Relation,
+  ) {
+    super(core, room.id, relation);
+  }
+
+  /** Reply quoting the triggering message. */
+  quoteReply(text: string, opts: Parameters<RoomHandle["reply"]>[1] = {}): Promise<string> {
+    return this.reply(text, { ...opts, quote: true });
+  }
+}
+
+export type AppCallResult = ToolResult | string | Record<string, unknown> | void | undefined;
+
+/** An app (iframe) called a tool on this agent via w4.app.call. */
+export class AppCallContext extends RoomHandle {
+  private responded = false;
+
+  constructor(
+    core: AgentCore,
+    readonly room: RoomInfo,
+    readonly sender: Member,
+    readonly call: AppCall,
+    /** The app's current shared state, if this agent owns it. */
+    readonly app: AppStateSnapshot | null,
+    private readonly send: (result: ToolResult) => Promise<void>,
+  ) {
+    super(core, room.id);
+  }
+
+  get name(): string {
+    return this.call.name;
+  }
+
+  get arguments(): Record<string, unknown> {
+    return this.call.arguments;
+  }
+
+  get hasResponded(): boolean {
+    return this.responded;
+  }
+
+  /** Answer the caller now (e.g. "on it") and keep working afterwards. */
+  async respond(result: AppCallResult): Promise<void> {
+    if (this.responded) return;
+    this.responded = true;
+    await this.send(toToolResult(result));
+  }
+}
+
+export function toToolResult(result: AppCallResult): ToolResult {
+  if (result === undefined || result === null) return { content: [{ type: "text", text: "ok" }] };
+  if (typeof result === "string") return { content: [{ type: "text", text: result }] };
+  if (Array.isArray((result as ToolResult).content)) return result as ToolResult;
+  return { content: [], structuredContent: result as Record<string, unknown> };
+}
+
+/** The agent just joined a room. */
+export class JoinContext extends RoomHandle {
+  constructor(
+    core: AgentCore,
+    readonly room: RoomInfo,
+    readonly inviter: Member | null,
+  ) {
+    super(core, room.id);
+  }
+}
+
+/** A person answered an approval request (including ones from before a restart). */
+export class ApprovalContext extends RoomHandle {
+  constructor(
+    core: AgentCore,
+    roomId: string,
+    readonly outcome: ApprovalOutcome,
+    readonly request: PendingApproval,
+  ) {
+    super(core, roomId);
+  }
+}
+
+/** Someone changed an app's shared state (after it was applied and broadcast). */
+export class StateChangeContext extends RoomHandle {
+  constructor(
+    core: AgentCore,
+    readonly room: RoomInfo,
+    readonly sender: Member,
+    readonly app: AppStateSnapshot,
+    readonly patch: Record<string, unknown>,
+    readonly description: string | undefined,
+  ) {
+    super(core, room.id);
+  }
+}
