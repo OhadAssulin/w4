@@ -1,0 +1,119 @@
+// Composer logic: drafts, mention autocomplete, typing notifications, sending.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { activeMention, filterCandidates, insertMention, type MentionCandidate, type MentionQuery } from "@/core/mentions";
+import { editText, sendText, setTyping } from "@/core/matrix/messages";
+import type { RoomSummary } from "@/core/types";
+import { useTimeline } from "@/stores/timeline";
+import { useUi } from "@/stores/ui";
+import { useComposerBus } from "./composer-bus";
+
+export function useComposerState(room: RoomSummary) {
+  const roomId = room.roomId;
+  const draft = useTimeline((s) => s.drafts[roomId] ?? "");
+  const setDraft = useTimeline((s) => s.setDraft);
+  const [text, setText] = useState(draft);
+  const [query, setQuery] = useState<MentionQuery | null>(null);
+  const [index, setIndex] = useState(0);
+  const picked = useRef<MentionCandidate[]>([]);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const bus = useComposerBus();
+  const editing = bus.editing?.roomId === roomId ? bus.editing.item : null;
+  const reply = bus.reply?.roomId === roomId ? bus.reply.item : null;
+
+  useEffect(() => {
+    setText(useTimeline.getState().drafts[roomId] ?? "");
+    picked.current = [];
+    setQuery(null);
+    inputRef.current?.focus();
+  }, [roomId]);
+
+  useEffect(() => {
+    if (editing) {
+      setText(editing.body);
+      inputRef.current?.focus();
+    }
+  }, [editing]);
+
+  useEffect(() => {
+    if (bus.insert?.roomId === roomId) {
+      setText((t) => (t ? `${t} ${bus.insert?.text}` : (bus.insert?.text ?? "")));
+      inputRef.current?.focus();
+    }
+  }, [bus.insert, roomId]);
+
+  const candidates = useMemo<MentionCandidate[]>(
+    () => room.members.filter((m) => m.membership === "join" || m.membership === "invite").map((m) => ({ userId: m.userId, name: m.name, isAgent: m.isAgent })),
+    [room.members],
+  );
+  const matches = useMemo(() => (query ? filterCandidates(candidates, query.query) : []), [candidates, query]);
+
+  const change = useCallback(
+    (value: string, caret: number) => {
+      setText(value);
+      if (!editing) setDraft(roomId, value);
+      setQuery(activeMention(value, caret));
+      setIndex(0);
+      setTyping(roomId, value.length > 0);
+    },
+    [editing, roomId, setDraft],
+  );
+
+  const pick = useCallback(
+    (c: MentionCandidate) => {
+      if (!query) return;
+      const next = insertMention(text, query, c);
+      picked.current.push(c);
+      setText(next.text);
+      setDraft(roomId, next.text);
+      setQuery(null);
+      requestAnimationFrame(() => inputRef.current?.setSelectionRange(next.caret, next.caret));
+    },
+    [query, roomId, setDraft, text],
+  );
+
+  const send = useCallback(async () => {
+    const value = text.trim();
+    if (!value) return;
+    setText("");
+    setDraft(roomId, "");
+    setTyping(roomId, false);
+    const mentions = picked.current;
+    picked.current = [];
+    bus.clear();
+    try {
+      if (editing) await editText(roomId, editing.id, value);
+      else await sendText(roomId, value, mentions, reply?.id);
+    } catch {
+      useUi.getState().toast("Message not sent. Check your connection.", "error");
+    }
+  }, [bus, editing, reply, roomId, setDraft, text]);
+
+  /** Returns true when the key was handled by the mention menu. */
+  const mentionKey = (e: React.KeyboardEvent): boolean => {
+    if (!query || matches.length === 0) return false;
+    if (e.key === "ArrowDown") setIndex((i) => (i + 1) % matches.length);
+    else if (e.key === "ArrowUp") setIndex((i) => (i - 1 + matches.length) % matches.length);
+    else if (e.key === "Enter" || e.key === "Tab") {
+      const c = matches[index];
+      if (c) pick(c);
+    } else if (e.key === "Escape") setQuery(null);
+    else return false;
+    e.preventDefault();
+    return true;
+  };
+
+  const startMention = () => {
+    const el = inputRef.current;
+    const caret = el?.selectionStart ?? text.length;
+    const before = text.slice(0, caret);
+    const prefix = before && !/\s$/.test(before) ? " @" : "@";
+    const value = before + prefix + text.slice(caret);
+    change(value, caret + prefix.length);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(caret + prefix.length, caret + prefix.length);
+    });
+  };
+
+  return { text, change, send, inputRef, matches, index, setIndex, pick, mentionKey, startMention, editing, reply, bus };
+}

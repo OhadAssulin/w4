@@ -1,0 +1,39 @@
+// Old Web tab state mirrored from the main process. Subscribed once at module
+// load so tabs opened from anywhere (links in chat, apps) are tracked.
+import { create } from "zustand";
+import type { OldWebTab } from "../../../../shared/ipc";
+import { bridge } from "@/core/config";
+
+interface OldWebState {
+  tabs: OldWebTab[];
+  activeId: number | null;
+  /** The user pressed "+": show the start page instead of the active tab. */
+  draft: boolean;
+  setDraft: (draft: boolean) => void;
+}
+
+export const useOldWeb = create<OldWebState>((set) => ({
+  tabs: [],
+  activeId: null,
+  draft: false,
+  setDraft: (draft) => set({ draft }),
+}));
+
+export function activeTab(s: Pick<OldWebState, "tabs" | "activeId">): OldWebTab | undefined {
+  return s.tabs.find((t) => t.id === s.activeId);
+}
+
+let subscribed = false;
+
+function subscribe(): void {
+  if (subscribed || typeof window === "undefined" || !window.w4) return;
+  subscribed = true;
+  bridge.oldWeb.onUpdate((next) => {
+    const prev = useOldWeb.getState();
+    // A new or different tab became active: leave the start page.
+    const switched = next.activeId !== prev.activeId || next.tabs.length > prev.tabs.length;
+    useOldWeb.setState({ tabs: next.tabs, activeId: next.activeId, draft: switched ? false : prev.draft });
+  });
+}
+
+subscribe();

@@ -1,0 +1,34 @@
+import { useUi } from "@/stores/ui";
+import { AddAgentToRoomModal } from "./AddAgentToRoomModal";
+import { InviteLinkModal } from "./InviteLinkModal";
+import { InviteToRoomModal } from "./InviteToRoomModal";
+import { NewConversationModal } from "./NewConversationModal";
+import { RecoveryKeyModal } from "./RecoveryKeyModal";
+import { ShareUrlModal } from "./ShareUrlModal";
+import { SignOutModal } from "./SignOutModal";
+import { VerifyDeviceModal } from "./VerifyDeviceModal";
+
+const close = () => useUi.getState().set({ modal: null });
+
+export function ModalHost() {
+  const modal = useUi((s) => s.modal);
+  if (!modal) return null;
+  switch (modal.type) {
+    case "new-conversation":
+      return <NewConversationModal initialAgent={modal.agentMxid} initialUser={modal.userId} onClose={close} />;
+    case "invite":
+      return <InviteToRoomModal roomId={modal.roomId} tab={modal.tab ?? "people"} onClose={close} />;
+    case "add-agent-to-room":
+      return <AddAgentToRoomModal agentMxid={modal.agentMxid} onClose={close} />;
+    case "share-url":
+      return <ShareUrlModal url={modal.url} title={modal.title} onClose={close} />;
+    case "invite-link":
+      return <InviteLinkModal token={modal.token} onClose={close} />;
+    case "sign-out":
+      return <SignOutModal onClose={close} />;
+    case "recovery-key":
+      return <RecoveryKeyModal onClose={close} />;
+    case "verify-device":
+      return <VerifyDeviceModal deviceId={modal.deviceId} onClose={close} />;
+  }
+}

@@ -1,0 +1,24 @@
+// Lets timeline actions (reply / edit) reach the composer without prop drilling.
+import { create } from "zustand";
+import type { MessageItem } from "@/core/types";
+
+interface ComposerBus {
+  reply: { roomId: string; item: MessageItem } | null;
+  editing: { roomId: string; item: MessageItem } | null;
+  /** Text to insert (e.g. a suggestion chip); consumed by the composer. */
+  insert: { roomId: string; text: string; nonce: number } | null;
+  replyTo: (roomId: string, item: MessageItem) => void;
+  edit: (roomId: string, item: MessageItem) => void;
+  clear: () => void;
+  put: (roomId: string, text: string) => void;
+}
+
+export const useComposerBus = create<ComposerBus>((set) => ({
+  reply: null,
+  editing: null,
+  insert: null,
+  replyTo: (roomId, item) => set({ reply: { roomId, item }, editing: null }),
+  edit: (roomId, item) => set({ editing: { roomId, item }, reply: null }),
+  clear: () => set({ reply: null, editing: null }),
+  put: (roomId, text) => set({ insert: { roomId, text, nonce: Date.now() } }),
+}));

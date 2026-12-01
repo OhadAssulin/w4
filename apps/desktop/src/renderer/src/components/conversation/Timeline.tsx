@@ -1,0 +1,131 @@
+import { ArrowDown } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { paginate } from "@/core/matrix/engine";
+import { buildRows, type TimelineRow } from "@/core/timeline-model";
+import type { RoomSummary, RoomTimeline } from "@/core/types";
+import { useNow } from "@/hooks/useNow";
+import { AppCardView } from "./AppCardView";
+import { ApprovalCard } from "./ApprovalCard";
+import { EmptyTimeline } from "./EmptyTimeline";
+import { DaySeparator, MandateRow, SpendRow, SystemLine } from "./LedgerRows";
+import { MessageRow, UndecryptableRow } from "./MessageRow";
+
+function Row({ row, roomId, timeline }: { row: TimelineRow; roomId: string; timeline: RoomTimeline }) {
+  if (row.type === "day") return <DaySeparator label={row.label} />;
+  const { item, showHeader } = row;
+  switch (item.kind) {
+    case "message":
+      return <MessageRow roomId={roomId} item={item} showHeader={showHeader} />;
+    case "app":
+      return <AppCardView roomId={roomId} item={item} showHeader={showHeader} />;
+    case "approval":
+      return <ApprovalCard roomId={roomId} item={item} showHeader={showHeader} />;
+    case "spend":
+      return <SpendRow item={item} />;
+    case "mandate":
+      return <MandateRow item={item} mandates={timeline.mandates} spends={timeline.spends} />;
+    case "system":
+      return <SystemLine item={item} />;
+    case "undecryptable":
+      return <UndecryptableRow item={item} showHeader={showHeader} />;
+  }
+}
+
+function TimelineSkeleton() {
+  return (
+    <div className="space-y-6 px-6 pt-8" aria-label="Loading messages">
+      {[220, 300, 180].map((w, i) => (
+        <div key={i} className={i === 1 ? "pl-[34px]" : "pr-4"}>
+          <div className="mb-2 flex items-center gap-2">
+            <div className="skeleton h-6 w-6 rounded-full" />
+            <div className="skeleton h-3 w-16" />
+          </div>
+          <div className="skeleton h-14 rounded-[10px]" style={{ maxWidth: w + 120 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeline: RoomTimeline; narrow: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
+  const prevHeight = useRef(0);
+  const prevFirst = useRef<string | null>(null);
+  const [showJump, setShowJump] = useState(false);
+  const now = useNow(60_000);
+  const rows = useMemo(() => buildRows(timeline.items, now), [timeline.items, now]);
+  const roomId = room.roomId;
+
+  useEffect(() => {
+    atBottom.current = true;
+    prevFirst.current = null;
+  }, [roomId]);
+
+  // Keep the view pinned to the bottom for new messages; keep position when older ones load above.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const first = timeline.items[0]?.key ?? null;
+    if (atBottom.current) el.scrollTop = el.scrollHeight;
+    else if (prevFirst.current && first !== prevFirst.current) el.scrollTop += el.scrollHeight - prevHeight.current;
+    else if (timeline.items.at(-1)?.isMine) el.scrollTop = el.scrollHeight;
+    prevHeight.current = el.scrollHeight;
+    prevFirst.current = first;
+  }, [timeline.items]);
+
+  // Layout switches resize the column: stay at the latest message.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      if (atBottom.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, []);
+
+  const onScroll = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    setShowJump(!atBottom.current && el.scrollHeight - el.scrollTop - el.clientHeight > 400);
+    prevHeight.current = el.scrollHeight;
+    if (el.scrollTop < 300 && timeline.canPaginate && !timeline.paginating) void paginate(roomId);
+  }, [roomId, timeline.canPaginate, timeline.paginating]);
+
+  // Fill the viewport with history when the room has only a few loaded events.
+  useEffect(() => {
+    const el = ref.current;
+    if (el && timeline.loaded && timeline.canPaginate && !timeline.paginating && el.scrollHeight <= el.clientHeight + 100) {
+      void paginate(roomId);
+    }
+  }, [roomId, timeline.loaded, timeline.canPaginate, timeline.paginating, rows.length]);
+
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div ref={ref} onScroll={onScroll} className="scroll-thin h-full overflow-y-auto" role="log" aria-label={`Messages in ${room.name}`}>
+        <div className={`mx-auto pb-6 ${narrow ? "max-w-none px-6" : "max-w-[760px] px-8"}`}>
+          {timeline.paginating && <p className="pt-4 text-center text-[12px] text-faint">Loading earlier messages…</p>}
+          {!timeline.loaded ? (
+            <TimelineSkeleton />
+          ) : rows.length === 0 && !timeline.canPaginate ? (
+            <EmptyTimeline room={room} />
+          ) : (
+            rows.map((row) => <Row key={row.key} row={row} roomId={roomId} timeline={timeline} />)
+          )}
+        </div>
+      </div>
+      {showJump && (
+        <button
+          type="button"
+          onClick={() => ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: "smooth" })}
+          className="animate-fade-up absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[12px] font-medium text-ink-2 shadow-[0_6px_16px_-8px_rgba(37,25,52,0.35)]"
+        >
+          <ArrowDown size={13} /> Latest messages
+        </button>
+      )}
+    </div>
+  );
+}

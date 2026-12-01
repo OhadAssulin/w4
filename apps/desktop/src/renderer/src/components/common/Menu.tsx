@@ -1,0 +1,83 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+export interface MenuItem {
+  label: string;
+  icon?: ReactNode;
+  onSelect: () => void;
+  danger?: boolean;
+  checked?: boolean;
+  divider?: boolean;
+}
+
+interface Props {
+  anchor: DOMRect;
+  items: MenuItem[];
+  onClose: () => void;
+  align?: "start" | "end";
+  width?: number;
+}
+
+/** A small anchored menu with keyboard navigation. */
+export function Menu({ anchor, items, onClose, align = "start", width = 220 }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const [pos, setPos] = useState({ left: anchor.left, top: anchor.bottom + 4 });
+  useLayoutEffect(() => {
+    const h = ref.current?.offsetHeight ?? 0;
+    const left = align === "end" ? anchor.right - width : anchor.left;
+    const top = anchor.bottom + 4 + h > window.innerHeight - 8 ? anchor.top - h - 4 : anchor.bottom + 4;
+    setPos({ left: Math.max(8, Math.min(left, window.innerWidth - width - 8)), top: Math.max(8, top) });
+  }, [anchor, align, width]);
+  useEffect(() => {
+    ref.current?.focus();
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) onClose();
+    };
+    window.addEventListener("mousedown", onDown, true);
+    return () => window.removeEventListener("mousedown", onDown, true);
+  }, [onClose]);
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") onClose();
+    if (e.key === "ArrowDown") setIndex((i) => (i + 1) % items.length);
+    if (e.key === "ArrowUp") setIndex((i) => (i - 1 + items.length) % items.length);
+    if (e.key === "Enter") {
+      items[index]?.onSelect();
+      onClose();
+    }
+    e.stopPropagation();
+  };
+  return createPortal(
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="menu"
+      onKeyDown={onKey}
+      className="animate-pop fixed z-[60] rounded-[10px] border border-line bg-surface p-1 shadow-[0_14px_36px_-14px_rgba(37,25,52,0.3)] outline-none"
+      style={{ left: pos.left, top: pos.top, width }}
+    >
+      {items.map((item, i) => (
+        <div key={item.label}>
+          {item.divider && <div className="my-1 h-px bg-line-soft" />}
+          <button
+            type="button"
+            role="menuitem"
+            onMouseEnter={() => setIndex(i)}
+            onClick={() => {
+              item.onSelect();
+              onClose();
+            }}
+            className={`flex w-full items-center gap-2.5 rounded-[7px] px-2.5 py-[7px] text-left text-[14px] ${
+              i === index ? "bg-lavender-card" : ""
+            } ${item.danger ? "text-danger" : "text-ink"}`}
+          >
+            {item.icon && <span className={item.danger ? "text-danger" : "text-muted"}>{item.icon}</span>}
+            <span className="flex-1">{item.label}</span>
+            {item.checked && <span className="text-accent">✓</span>}
+          </button>
+        </div>
+      ))}
+    </div>,
+    document.body,
+  );
+}

@@ -1,0 +1,68 @@
+import { useEffect } from "react";
+import { ModalHost } from "@/components/modals/ModalHost";
+import { CommandPalette } from "@/components/palette/CommandPalette";
+import { CollapsedRail } from "@/components/sidebar/CollapsedRail";
+import { Sidebar } from "@/components/sidebar/Sidebar";
+import { useShortcuts } from "@/hooks/useShortcuts";
+import { ConversationView } from "./ConversationView";
+import { Home } from "./Home";
+import { OldWeb } from "./oldweb/OldWeb";
+import { People } from "./people/People";
+import { Settings } from "./settings/Settings";
+import { AgentStore } from "./store/AgentStore";
+import { buildSections } from "@/core/room-model";
+import { useRooms } from "@/stores/rooms";
+import { useUi } from "@/stores/ui";
+
+/** On launch, pick up where you left off: open the most recent conversation. */
+function useOpenLastRoom() {
+  const loaded = useRooms((s) => s.loaded);
+  useEffect(() => {
+    if (!loaded) return;
+    const ui = useUi.getState();
+    if (ui.view.type !== "home") return;
+    const { rooms, sidebar } = useRooms.getState();
+    const s = buildSections(Object.values(rooms), sidebar, ui.workspace);
+    const last = localStorage.getItem("w4.lastRoom");
+    const target = (last && rooms[last] ? last : null) ?? s.pinned[0]?.roomId ?? s.recent[0]?.roomId;
+    if (target) ui.go({ type: "room", roomId: target });
+  }, [loaded]);
+  const view = useUi((s) => s.view);
+  useEffect(() => {
+    if (view.type === "room") localStorage.setItem("w4.lastRoom", view.roomId);
+  }, [view]);
+}
+
+function Main() {
+  const view = useUi((s) => s.view);
+  switch (view.type) {
+    case "room":
+      return <ConversationView key={view.roomId} roomId={view.roomId} />;
+    case "store":
+      return <AgentStore view={view} />;
+    case "oldweb":
+      return <OldWeb />;
+    case "people":
+      return <People />;
+    case "settings":
+      return <Settings tab={view.tab} />;
+    default:
+      return <Home />;
+  }
+}
+
+export function Shell() {
+  const collapsed = useUi((s) => s.sidebarCollapsed);
+  useShortcuts();
+  useOpenLastRoom();
+  return (
+    <div className="flex h-full bg-bg">
+      {collapsed ? <CollapsedRail /> : <Sidebar />}
+      <main className="relative flex min-w-0 flex-1 flex-col">
+        <Main />
+      </main>
+      <CommandPalette />
+      <ModalHost />
+    </div>
+  );
+}

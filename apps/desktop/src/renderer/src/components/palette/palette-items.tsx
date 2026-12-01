@@ -1,0 +1,83 @@
+import { Bookmark, Earth, MessageCirclePlus, Settings, ShoppingBag, Sparkles, Users } from "lucide-react";
+import type { ReactNode } from "react";
+import { Avatar } from "@/components/common/Avatar";
+import { NamedIcon } from "@/components/common/Icon";
+import { bridge } from "@/core/config";
+import { looksLikeUrl, rank } from "@/core/fuzzy";
+import { ensureDm } from "@/core/matrix/rooms-admin";
+import { useAgents } from "@/stores/agents";
+import { useRooms } from "@/stores/rooms";
+import { useSocial } from "@/stores/social";
+import { useUi } from "@/stores/ui";
+import { useSavedApps } from "@/components/apps/saved-apps";
+import { askScout } from "./actions";
+
+export interface PaletteItem {
+  id: string;
+  group: string;
+  label: string;
+  hint?: string;
+  icon: ReactNode;
+  run: () => void;
+}
+
+const ui = () => useUi.getState();
+
+function openDm(userId: string): void {
+  void ensureDm(userId)
+    .then(({ roomId }) => ui().go({ type: "room", roomId }))
+    .catch(() => ui().toast("Couldn't open that conversation", "error"));
+}
+
+function actions(q: string): PaletteItem[] {
+  const list: PaletteItem[] = [];
+  if (q && looksLikeUrl(q)) {
+    list.push({ id: "open-url", group: "Actions", label: `Open ${q}`, hint: "Old Web", icon: <Earth size={16} />, run: () => (bridge.oldWeb.open(q), ui().go({ type: "oldweb" })) });
+  }
+  if (q) list.push({ id: "ask", group: "Actions", label: `Ask Scout: ${q}`, icon: <Sparkles size={16} />, run: () => void askScout(q) });
+  const fixed: PaletteItem[] = [
+    { id: "new", group: "Actions", label: "New conversation", hint: "⌘N", icon: <MessageCirclePlus size={16} />, run: () => ui().set({ modal: { type: "new-conversation" } }) },
+    { id: "web", group: "Actions", label: "Open website…", icon: <Earth size={16} />, run: () => ui().go({ type: "oldweb" }) },
+    { id: "store", group: "Actions", label: "Open Agent Store", icon: <ShoppingBag size={16} />, run: () => ui().go({ type: "store" }) },
+    { id: "people", group: "Actions", label: "People & friend requests", icon: <Users size={16} />, run: () => ui().go({ type: "people" }) },
+    { id: "settings", group: "Actions", label: "Settings", hint: "⌘,", icon: <Settings size={16} />, run: () => ui().go({ type: "settings" }) },
+  ];
+  return [...list, ...(q ? rank(fixed, q, (a) => a.label, 4) : fixed)];
+}
+
+export function paletteItems(q: string): PaletteItem[] {
+  const rooms = Object.values(useRooms.getState().rooms).filter((r) => r.membership === "join");
+  const roomItems = rank(q ? rooms : [...rooms].sort((a, b) => b.lastTs - a.lastTs), q, (r) => r.name, q ? 6 : 5).map<PaletteItem>((r) => ({
+    id: `room:${r.roomId}`,
+    group: "Conversations",
+    label: r.name,
+    hint: r.preview,
+    icon: <NamedIcon name={r.icon} size={16} className="text-accent-icon" />,
+    run: () => ui().go({ type: "room", roomId: r.roomId }),
+  }));
+  if (!q) return [...roomItems, ...actions(q)];
+  const friends = rank(useSocial.getState().friends, q, (f) => `${f.profile.displayName} ${f.profile.handle ?? ""}`, 4).map<PaletteItem>((f) => ({
+    id: `person:${f.profile.userId}`,
+    group: "People",
+    label: f.profile.displayName,
+    hint: f.profile.handle ? `@${f.profile.handle}` : undefined,
+    icon: <Avatar userId={f.profile.userId} name={f.profile.displayName} url={f.profile.avatarUrl} size={18} />,
+    run: () => openDm(f.profile.userId),
+  }));
+  const agents = rank(useAgents.getState().catalog, q, (a) => `${a.name} ${a.tagline}`, 4).map<PaletteItem>((a) => ({
+    id: `agent:${a.id}`,
+    group: "Agents",
+    label: a.name,
+    hint: a.tagline,
+    icon: <Avatar userId={a.mxid} name={a.name} size={18} isAgent />,
+    run: () => ui().go({ type: "store", agentId: a.id }),
+  }));
+  const saved = rank(useSavedApps.getState().apps, q, (a) => a.title, 3).map<PaletteItem>((a) => ({
+    id: `app:${a.appEventId}`,
+    group: "Saved apps",
+    label: a.title,
+    icon: <Bookmark size={16} />,
+    run: () => (ui().go({ type: "room", roomId: a.roomId }), ui().openAppIn(a.roomId, a.appEventId, "split")),
+  }));
+  return [...roomItems, ...friends, ...agents, ...saved, ...actions(q)];
+}

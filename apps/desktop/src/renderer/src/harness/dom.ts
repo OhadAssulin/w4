@@ -1,0 +1,76 @@
+// DOM helpers for the screenshot harness: find by visible text / label, type into React inputs.
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function waitUntil(check: () => boolean, timeout = 20_000): Promise<boolean> {
+  const until = Date.now() + timeout;
+  while (Date.now() < until) {
+    if (check()) return true;
+    await sleep(100);
+  }
+  return false;
+}
+
+function visible(el: Element): boolean {
+  const r = (el as HTMLElement).getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
+
+export function findClickable(text: string): HTMLElement | null {
+  const needle = text.toLowerCase();
+  const all = [...document.querySelectorAll<HTMLElement>("button, a, [role='button'], [role='option'], [role='menuitem'], [role='radio'], label")];
+  const exact = all.find((el) => visible(el) && el.textContent?.trim().toLowerCase() === needle);
+  return (
+    exact ??
+    all.find((el) => visible(el) && (el.textContent?.toLowerCase().includes(needle) || el.getAttribute("aria-label")?.toLowerCase() === needle)) ??
+    null
+  );
+}
+
+export async function click(text: string): Promise<string> {
+  const ok = await waitUntil(() => {
+    const el = findClickable(text);
+    return Boolean(el && !(el as HTMLButtonElement).disabled);
+  }, 30_000);
+  const el = findClickable(text);
+  if (!ok || !el) return `not found: ${text}`;
+  el.click();
+  return "ok";
+}
+
+export async function type(label: string, value: string): Promise<string> {
+  const find = () =>
+    [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].find(
+      (el) => visible(el) && (el.getAttribute("aria-label") === label || el.getAttribute("placeholder") === label || el.name === label),
+    );
+  await waitUntil(() => Boolean(find()), 15_000);
+  const el = find();
+  if (!el) return `no input: ${label}`;
+  el.focus();
+  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  return "ok";
+}
+
+export async function waitText(text: string, timeout = 60_000): Promise<string> {
+  const ok = await waitUntil(() => document.body.innerText.includes(text), timeout);
+  return ok ? "ok" : `timeout waiting for "${text}"`;
+}
+
+export function press(key: string): string {
+  const target = document.activeElement ?? document.body;
+  target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, metaKey: key.length === 1 }));
+  return "ok";
+}
+
+/** Pastes a code into the focused 6-digit code input (exercises the paste path). */
+export async function pasteCode(code: string): Promise<string> {
+  await waitUntil(() => Boolean(document.querySelector("input[aria-label='Digit 1']")), 15_000);
+  const first = document.querySelector<HTMLInputElement>("input[aria-label='Digit 1']");
+  if (!first) return "no code input";
+  first.focus();
+  const dt = new DataTransfer();
+  dt.setData("text", code);
+  first.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  return "ok";
+}
