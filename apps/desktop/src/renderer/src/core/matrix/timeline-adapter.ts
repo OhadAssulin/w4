@@ -1,0 +1,217 @@
+// Room timeline (matrix-js-sdk events) → RoomTimeline (plain data).
+import { W4, type AppUpdate, type Mandate, type Spend } from "@w4/events";
+import { EventStatus, EventTimeline, type MatrixEvent, type Room } from "matrix-js-sdk";
+import { sanitize } from "../markdown";
+import { mentionsUser } from "../mentions";
+import { isAgent } from "../identity";
+import { reduceAppStates } from "../timeline-model";
+import type { AppState, ApprovalItem, Attachment, Reaction, RoomTimeline, SendStatus, TimelineItem } from "../types";
+import {
+  parseAgentCapabilities,
+  parseAgentMode,
+  parseAppMessage,
+  parseAppUpdate,
+  parseApprovalRequest,
+  parseApprovalResponse,
+  parseMandate,
+  parseSpend,
+  parseSuggestions,
+  stripHtmlReplyFallback,
+  stripReplyFallback,
+} from "./content";
+import { memberName } from "./room-adapter";
+
+function status(ev: MatrixEvent): SendStatus {
+  if (ev.status === EventStatus.NOT_SENT || ev.status === EventStatus.CANCELLED) return "failed";
+  if (ev.status === null || ev.status === EventStatus.SENT) return "sent";
+  return "sending";
+}
+
+function reactionsFor(room: Room, ev: MatrixEvent, me: string): Reaction[] {
+  const id = ev.getId();
+  if (!id) return [];
+  const rel = room.relations.getChildEventsForEvent(id, "m.annotation", "m.reaction");
+  if (!rel) return [];
+  return (rel.getSortedAnnotationsByKey() ?? []).map(([key, events]) => {
+    const list = [...events].filter((e) => !e.isRedacted());
+    const mineEv = list.find((e) => e.getSender() === me);
+    return {
+      key,
+      count: list.length,
+      mine: Boolean(mineEv),
+      myEventId: mineEv?.getId() ?? null,
+      senders: list.map((e) => memberName(room, e.getSender() ?? "")),
+    };
+  }).filter((r) => r.count > 0);
+}
+
+function attachmentOf(content: Record<string, unknown>): Attachment | null {
+  const msgtype = content.msgtype;
+  if (msgtype !== "m.image" && msgtype !== "m.file" && msgtype !== "m.video" && msgtype !== "m.audio") return null;
+  const info = (content.info ?? {}) as Record<string, unknown>;
+  return {
+    kind: msgtype === "m.image" ? "image" : "file",
+    name: String(content.filename ?? content.body ?? "file"),
+    mimetype: String(info.mimetype ?? "application/octet-stream"),
+    size: typeof info.size === "number" ? info.size : null,
+    url: typeof content.url === "string" ? content.url : null,
+    file: (content.file as Record<string, unknown> | undefined) ?? null,
+    width: typeof info.w === "number" ? info.w : null,
+    height: typeof info.h === "number" ? info.h : null,
+  };
+}
+
+function base(room: Room, ev: MatrixEvent, me: string) {
+  const sender = ev.getSender() ?? "";
+  const member = room.getMember(sender);
+  return {
+    id: ev.getId() ?? ev.getTxnId() ?? "",
+    key: ev.getTxnId() ?? ev.getId() ?? "",
+    senderId: sender,
+    senderName: memberName(room, sender),
+    senderAvatar: member?.getMxcAvatarUrl() ?? null,
+    isAgent: isAgent(sender) || ev.getContent()[W4.AGENT_KEY] === true,
+    isMine: sender === me,
+    ts: ev.getTs(),
+    status: status(ev),
+  };
+}
+
+function messageItem(room: Room, ev: MatrixEvent, me: string): TimelineItem {
+  const content = ev.getContent();
+  const b = base(room, ev, me);
+  const replyId = (ev.getWireContent()["m.relates_to"] as { "m.in_reply_to"?: { event_id?: string } } | undefined)?.[
+    "m.in_reply_to"
+  ]?.event_id;
+  const replied = replyId ? room.findEventById(replyId) : undefined;
+  const html =
+    content.format === "org.matrix.custom.html" && typeof content.formatted_body === "string"
+      ? sanitize(stripHtmlReplyFallback(content.formatted_body))
+      : null;
+  return {
+    ...b,
+    kind: "message",
+    body: stripReplyFallback(String(content.body ?? "")),
+    html,
+    edited: Boolean(ev.replacingEventId()),
+    redacted: ev.isRedacted(),
+    notice: content.msgtype === "m.notice",
+    replyTo: replyId
+      ? {
+          id: replyId,
+          senderName: replied ? memberName(room, replied.getSender() ?? "") : "",
+          body: replied ? stripReplyFallback(String(replied.getContent().body ?? "")) : "",
+        }
+      : null,
+    reactions: reactionsFor(room, ev, me),
+    suggestions: parseSuggestions(content),
+    attachment: attachmentOf(content),
+    mentionsMe: b.senderId !== me && mentionsUser(content, me),
+  };
+}
+
+function membershipText(room: Room, ev: MatrixEvent, me: string): string | null {
+  const content = ev.getContent();
+  const prev = ev.getPrevContent();
+  const target = ev.getStateKey() ?? "";
+  const name = target === me ? "You" : memberName(room, target);
+  if (content.membership === "join" && prev.membership !== "join") {
+    if (target === me && ev.getSender() === me && room.getCreator() === me) return null;
+    return `${name} joined the conversation`;
+  }
+  if (content.membership === "leave" && prev.membership === "join") return `${name} left the conversation`;
+  if (content.membership === "leave" && prev.membership === "invite" && ev.getSender() === target) return `${name} declined the invite`;
+  return null;
+}
+
+interface Collected {
+  updates: AppUpdate[];
+  spends: Spend[];
+  responses: Map<string, ApprovalItem["response"]>;
+}
+
+function convert(room: Room, ev: MatrixEvent, me: string, acc: Collected, lastMandateEvent: Map<string, string>): TimelineItem | null {
+  const type = ev.getType();
+  const content = ev.getContent();
+  if (ev.isRelation("m.replace")) return null;
+  if (type === "m.room.encrypted") return { ...base(room, ev, me), kind: "undecryptable" };
+  if (type === "m.room.message") {
+    if (content.msgtype === W4.APP_MSGTYPE && !ev.isRedacted()) {
+      const msg = parseAppMessage(content);
+      if (msg) return { ...base(room, ev, me), kind: "app", card: msg["w4.app"], reactions: reactionsFor(room, ev, me), suggestions: parseSuggestions(content) };
+    }
+    return messageItem(room, ev, me);
+  }
+  if (type === "m.room.member") {
+    const text = membershipText(room, ev, me);
+    return text ? { ...base(room, ev, me), kind: "system", text } : null;
+  }
+  if (type === W4.APP_UPDATE) {
+    const u = parseAppUpdate(content);
+    if (u) acc.updates.push(u);
+    return null;
+  }
+  if (type === W4.APPROVAL_RESPONSE) {
+    const r = parseApprovalResponse(content);
+    const sender = ev.getSender() ?? "";
+    if (r) acc.responses.set(r.requestId, { decision: r.decision, by: sender, byName: memberName(room, sender), ts: ev.getTs() });
+    return null;
+  }
+  if (type === W4.APPROVAL_REQUEST) {
+    const request = parseApprovalRequest(content);
+    return request ? { ...base(room, ev, me), kind: "approval", request, response: null } : null;
+  }
+  if (type === W4.SPEND) {
+    const spend = parseSpend(content);
+    if (!spend) return null;
+    acc.spends.push(spend);
+    return { ...base(room, ev, me), kind: "spend", spend };
+  }
+  if (type === W4.MANDATE) {
+    const key = ev.getStateKey() ?? "";
+    return lastMandateEvent.get(key) === ev.getId() ? { ...base(room, ev, me), kind: "mandate", mandateId: key } : null;
+  }
+  return null;
+}
+
+function roomStateList<T>(room: Room, type: string, parse: (c: unknown) => T | null): Array<[string, T]> {
+  return room.currentState
+    .getStateEvents(type)
+    .map((e) => [e.getStateKey() ?? "", parse(e.getContent())] as [string, T | null])
+    .filter((x): x is [string, T] => x[1] !== null);
+}
+
+export function buildTimeline(room: Room, me: string, paginating: boolean): RoomTimeline {
+  const events = room.getLiveTimeline().getEvents();
+  const acc: Collected = { updates: [], spends: [], responses: new Map() };
+  const lastMandateEvent = new Map<string, string>();
+  for (const ev of events) {
+    if (ev.getType() === W4.MANDATE) lastMandateEvent.set(ev.getStateKey() ?? "", ev.getId() ?? "");
+  }
+  const items: TimelineItem[] = [];
+  for (const ev of events) {
+    const item = convert(room, ev, me, acc, lastMandateEvent);
+    if (item) items.push(item);
+  }
+  for (const item of items) {
+    if (item.kind === "approval") item.response = acc.responses.get(item.request.requestId) ?? null;
+  }
+  const initial: Record<string, AppState> = {};
+  for (const item of items) {
+    if (item.kind === "app" && item.card.initialResult) initial[item.id] = { version: 0, result: item.card.initialResult };
+  }
+  const mandates: Mandate[] = roomStateList(room, W4.MANDATE, parseMandate).map(([, m]) => m);
+  return {
+    items,
+    canPaginate: room.getLiveTimeline().getPaginationToken(EventTimeline.BACKWARDS) !== null,
+    paginating,
+    appStates: reduceAppStates(acc.updates, initial),
+    mandates,
+    spends: acc.spends,
+    agentModes: Object.fromEntries(roomStateList(room, W4.AGENT_MODE, parseAgentMode).map(([k, v]) => [k, v.mode])),
+    agentCapabilities: Object.fromEntries(
+      roomStateList(room, W4.AGENT_CAPABILITIES, parseAgentCapabilities).map(([k, v]) => [k, v.capabilities]),
+    ),
+    loaded: true,
+  };
+}

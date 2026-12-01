@@ -1,0 +1,117 @@
+// Sending: text (markdown + mentions), reactions, attachments, typing, app calls, approvals.
+import { W4, type ApprovalResponse, type AppCall, type ToolResult } from "@w4/events";
+import type { MatrixEvent } from "matrix-js-sdk";
+import { appCalls } from "../apps/registry";
+import { newCallId } from "../app-calls";
+import { looksLikeMarkdown, renderMarkdown } from "../markdown";
+import { resolveMentions, type MentionCandidate } from "../mentions";
+import { mx } from "./client";
+import { imageSize, uploadEncrypted, uploadPlain } from "./media";
+
+type Content = Record<string, unknown>;
+
+// Custom Web4 event types aren't in the SDK's typed event map.
+function send(roomId: string, type: string, content: Content): Promise<{ event_id: string }> {
+  return (mx().sendEvent as unknown as (r: string, t: string, c: Content) => Promise<{ event_id: string }>)(roomId, type, content);
+}
+
+export function buildTextContent(text: string, mentions: MentionCandidate[]): Content {
+  const resolved = resolveMentions(text, mentions);
+  const content: Content = { msgtype: "m.text", body: text, "m.mentions": { user_ids: resolved.userIds } };
+  if (resolved.html) {
+    content.format = "org.matrix.custom.html";
+    content.formatted_body = looksLikeMarkdown(text) ? renderMarkdown(text) : resolved.html;
+  } else if (looksLikeMarkdown(text)) {
+    content.format = "org.matrix.custom.html";
+    content.formatted_body = renderMarkdown(text);
+  }
+  return content;
+}
+
+export async function sendText(roomId: string, text: string, mentions: MentionCandidate[] = [], replyTo?: string): Promise<void> {
+  const content = buildTextContent(text.trim(), mentions);
+  if (replyTo) content["m.relates_to"] = { "m.in_reply_to": { event_id: replyTo } };
+  await send(roomId, "m.room.message", content);
+}
+
+export async function toggleReaction(roomId: string, eventId: string, key: string, myReactionId: string | null): Promise<void> {
+  if (myReactionId) {
+    await mx().redactEvent(roomId, myReactionId);
+    return;
+  }
+  await send(roomId, "m.reaction", { "m.relates_to": { rel_type: "m.annotation", event_id: eventId, key } });
+}
+
+export async function redact(roomId: string, eventId: string): Promise<void> {
+  await mx().redactEvent(roomId, eventId);
+}
+
+export async function editText(roomId: string, eventId: string, text: string): Promise<void> {
+  const next = buildTextContent(text, []);
+  await send(roomId, "m.room.message", {
+    msgtype: "m.text",
+    body: `* ${text}`,
+    "m.new_content": next,
+    "m.relates_to": { rel_type: "m.replace", event_id: eventId },
+  });
+}
+
+export function retry(roomId: string, eventKey: string): void {
+  const room = mx().getRoom(roomId);
+  const ev = room?.getLiveTimeline().getEvents().find((e: MatrixEvent) => (e.getTxnId() ?? e.getId()) === eventKey);
+  if (room && ev) void mx().resendEvent(ev, room);
+}
+
+export function discardFailed(roomId: string, eventKey: string): void {
+  const room = mx().getRoom(roomId);
+  const ev = room?.getLiveTimeline().getEvents().find((e: MatrixEvent) => (e.getTxnId() ?? e.getId()) === eventKey);
+  if (ev) mx().cancelPendingEvent(ev);
+}
+
+export async function sendAttachment(roomId: string, file: File): Promise<void> {
+  const client = mx();
+  const encrypted = client.getRoom(roomId)?.hasEncryptionStateEvent() ?? true;
+  const isImage = file.type.startsWith("image/");
+  const info: Content = { mimetype: file.type || "application/octet-stream", size: file.size };
+  const size = await imageSize(file);
+  if (size) Object.assign(info, size);
+  const content: Content = { msgtype: isImage ? "m.image" : "m.file", body: file.name, filename: file.name, info };
+  if (encrypted) content.file = await uploadEncrypted(file);
+  else content.url = await uploadPlain(file, file.name);
+  await send(roomId, "m.room.message", content);
+}
+
+let typingTimer: ReturnType<typeof setTimeout> | undefined;
+let typingRoom: string | null = null;
+
+export function setTyping(roomId: string, typing: boolean): void {
+  const client = mx();
+  clearTimeout(typingTimer);
+  if (typing) {
+    if (typingRoom !== roomId) void client.sendTyping(roomId, true, 6000).catch(() => undefined);
+    typingRoom = roomId;
+    typingTimer = setTimeout(() => setTyping(roomId, false), 5000);
+  } else if (typingRoom) {
+    void client.sendTyping(typingRoom, false, 0).catch(() => undefined);
+    typingRoom = null;
+  }
+}
+
+/** App → agent tool call. Resolves when the agent's w4.app.result arrives (30 s timeout). */
+export async function callAppTool(roomId: string, appEventId: string, agent: string, name: string, args: Content): Promise<ToolResult> {
+  const callId = newCallId();
+  const wait = appCalls.wait(callId, appEventId);
+  const call: AppCall = { appEventId, callId, agent, name, arguments: args };
+  try {
+    await send(roomId, W4.APP_CALL, call as unknown as Content);
+  } catch (err) {
+    appCalls.fail(callId, new Error("Couldn't reach the conversation. Check your connection."));
+    void err;
+  }
+  return wait;
+}
+
+export async function respondToApproval(roomId: string, requestId: string, decision: ApprovalResponse["decision"], note?: string): Promise<void> {
+  const content: ApprovalResponse = { requestId, decision, ...(note ? { note } : {}) };
+  await send(roomId, W4.APPROVAL_RESPONSE, content as unknown as Content);
+}

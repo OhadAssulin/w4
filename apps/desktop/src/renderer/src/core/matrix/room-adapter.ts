@@ -1,0 +1,119 @@
+// Room (matrix-js-sdk) → RoomSnapshot (plain data for the room list).
+import { W4 } from "@w4/events";
+import type { MatrixEvent, Room, RoomMember } from "matrix-js-sdk";
+import { fallbackName, isAgent } from "../identity";
+import type { LastEvent, MemberSummary, PreviewKind, RoomSnapshot } from "../types";
+import { HIDDEN_TYPES, parseAppMessage, parseApprovalRequest, parseRoomMeta, parseSpend, stripReplyFallback } from "./content";
+
+export function memberName(room: Room, userId: string): string {
+  const m = room.getMember(userId);
+  const name = m?.rawDisplayName;
+  return name && name !== userId ? name : fallbackName(userId);
+}
+
+export function summarizeMember(m: RoomMember): MemberSummary {
+  const name = m.rawDisplayName && m.rawDisplayName !== m.userId ? m.rawDisplayName : fallbackName(m.userId);
+  return {
+    userId: m.userId,
+    name,
+    avatarUrl: m.getMxcAvatarUrl() ?? null,
+    isAgent: isAgent(m.userId),
+    membership: (m.membership ?? "leave") as MemberSummary["membership"],
+    powerLevel: m.powerLevel,
+  };
+}
+
+function isEdit(ev: MatrixEvent): boolean {
+  const rel = ev.getWireContent()["m.relates_to"] as { rel_type?: string } | undefined;
+  return rel?.rel_type === "m.replace";
+}
+
+/** Describes an event for the sidebar preview, or null if it shouldn't be one. */
+export function previewOf(ev: MatrixEvent, room: Room, me: string): LastEvent | null {
+  const type = ev.getType();
+  if (HIDDEN_TYPES.has(type) || isEdit(ev) || ev.isRedacted() || ev.isState()) return null;
+  const sender = ev.getSender() ?? "";
+  const base = { senderId: sender, senderName: memberName(room, sender), ts: ev.getTs(), isMine: sender === me };
+  const content = ev.getContent();
+  let kind: PreviewKind = "text";
+  let body = "";
+  if (type === "m.room.encrypted") {
+    kind = "encrypted";
+  } else if (type === "m.room.message") {
+    const msgtype = content.msgtype as string | undefined;
+    if (msgtype === W4.APP_MSGTYPE) {
+      kind = "app";
+      body = parseAppMessage(content)?.["w4.app"].title ?? String(content.body ?? "");
+    } else if (msgtype === "m.image") {
+      kind = "image";
+    } else if (msgtype === "m.file" || msgtype === "m.video" || msgtype === "m.audio") {
+      kind = "file";
+      body = String(content.body ?? "");
+    } else {
+      body = stripReplyFallback(String(content.body ?? ""));
+    }
+  } else if (type === W4.APPROVAL_REQUEST) {
+    kind = "approval";
+    body = parseApprovalRequest(content)?.title ?? "";
+  } else if (type === W4.SPEND) {
+    kind = "spend";
+    body = parseSpend(content)?.description ?? "";
+  } else {
+    return null;
+  }
+  return { ...base, kind, body };
+}
+
+/** Messages from others after my read receipt (encrypted rooms: computed locally). */
+function unreadCount(room: Room, events: MatrixEvent[], me: string): number {
+  const readUpTo = room.getEventReadUpTo(me);
+  let count = 0;
+  for (let i = events.length - 1; i >= 0; i--) {
+    const ev = events[i];
+    if (!ev) continue;
+    if (ev.getId() === readUpTo || ev.getSender() === me) break;
+    if (previewOf(ev, room, me)) count++;
+    if (count >= 99) break;
+  }
+  if (readUpTo && !events.some((e) => e.getId() === readUpTo) && count === events.length) {
+    return Math.min(99, room.getUnreadNotificationCount() || count);
+  }
+  return count;
+}
+
+export function snapshotRoom(room: Room, me: string, dmUserId: string | null): RoomSnapshot {
+  const events = room.getLiveTimeline().getEvents();
+  let lastEvent: LastEvent | null = null;
+  for (let i = events.length - 1; i >= 0 && !lastEvent; i--) {
+    const ev = events[i];
+    if (ev) lastEvent = previewOf(ev, room, me);
+  }
+  const membership = room.getMyMembership() === "invite" ? "invite" : "join";
+  const myMember = room.getMember(me);
+  const inviter = membership === "invite" ? (myMember?.events.member?.getSender() ?? null) : null;
+  const members = room
+    .getMembers()
+    .filter((m) => m.userId !== me && (m.membership === "join" || m.membership === "invite"))
+    .map(summarizeMember);
+  const dmMember = dmUserId ? room.getMember(dmUserId) : null;
+  const createEvent = room.currentState.getStateEvents("m.room.create", "");
+  return {
+    roomId: room.roomId,
+    name: room.name || "Conversation",
+    meta: parseRoomMeta(room.currentState.getStateEvents(W4.ROOM, "")?.getContent() ?? null),
+    membership,
+    inviterName: inviter ? memberName(room, inviter) : null,
+    members,
+    lastEvent,
+    createdTs: createEvent?.getTs() ?? events[0]?.getTs() ?? 0,
+    unread: membership === "join" ? unreadCount(room, events, me) : 0,
+    highlight: room.getUnreadNotificationCount("highlight" as never) > 0,
+    typingNames: room
+      .getMembers()
+      .filter((m) => m.typing && m.userId !== me)
+      .map((m) => summarizeMember(m).name),
+    dmUserId,
+    encrypted: room.hasEncryptionStateEvent(),
+    avatarUrl: dmMember?.getMxcAvatarUrl() ?? room.getMxcAvatarUrl() ?? null,
+  };
+}

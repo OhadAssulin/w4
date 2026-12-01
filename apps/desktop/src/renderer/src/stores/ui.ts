@@ -1,0 +1,85 @@
+import type { Workspace } from "@w4/events";
+import { create } from "zustand";
+
+export type View =
+  | { type: "home" }
+  | { type: "room"; roomId: string }
+  | { type: "store"; tab?: "agents" | "capabilities" | "developer"; agentId?: string }
+  | { type: "oldweb" }
+  | { type: "people" }
+  | { type: "settings"; tab?: SettingsTab };
+
+export type SettingsTab = "profile" | "account" | "security" | "notifications" | "developer";
+export type Layout = "chat" | "split" | "app";
+
+export type Modal =
+  | { type: "new-conversation"; agentMxid?: string; userId?: string }
+  | { type: "invite"; roomId: string; tab?: "people" | "agents" }
+  | { type: "add-agent-to-room"; agentMxid: string }
+  | { type: "share-url"; url: string; title?: string }
+  | { type: "invite-link"; token: string }
+  | { type: "sign-out" }
+  | { type: "verify-device"; deviceId?: string }
+  | { type: "recovery-key" };
+
+export interface Toast {
+  id: number;
+  text: string;
+  tone: "info" | "error" | "success";
+}
+
+interface UiState {
+  view: View;
+  layoutByRoom: Record<string, Layout>;
+  /** App instance (app card event id) open in each room's panel. */
+  openApp: Record<string, string | null>;
+  paletteOpen: boolean;
+  permissionsOpen: boolean;
+  sidebarCollapsed: boolean;
+  workspace: Workspace;
+  modal: Modal | null;
+  toasts: Toast[];
+  focused: boolean;
+  go: (view: View) => void;
+  setLayout: (roomId: string, layout: Layout) => void;
+  openAppIn: (roomId: string, appEventId: string | null, layout?: Layout) => void;
+  set: (patch: Partial<Pick<UiState, "paletteOpen" | "permissionsOpen" | "sidebarCollapsed" | "workspace" | "modal" | "focused">>) => void;
+  toast: (text: string, tone?: Toast["tone"]) => void;
+  dismissToast: (id: number) => void;
+}
+
+let toastId = 1;
+
+export const useUi = create<UiState>((set, get) => ({
+  view: { type: "home" },
+  layoutByRoom: {},
+  openApp: {},
+  paletteOpen: false,
+  permissionsOpen: false,
+  sidebarCollapsed: false,
+  workspace: "personal",
+  modal: null,
+  toasts: [],
+  focused: true,
+  go: (view) => set({ view, paletteOpen: false }),
+  setLayout: (roomId, layout) => set((s) => ({ layoutByRoom: { ...s.layoutByRoom, [roomId]: layout } })),
+  openAppIn: (roomId, appEventId, layout) =>
+    set((s) => ({
+      openApp: { ...s.openApp, [roomId]: appEventId },
+      layoutByRoom: {
+        ...s.layoutByRoom,
+        [roomId]: appEventId ? (layout ?? (s.layoutByRoom[roomId] === "app" ? "app" : "split")) : "chat",
+      },
+    })),
+  set: (patch) => set(patch),
+  toast: (text, tone = "info") => {
+    const id = toastId++;
+    set({ toasts: [...get().toasts.slice(-2), { id, text, tone }] });
+    setTimeout(() => get().dismissToast(id), tone === "error" ? 6000 : 3500);
+  },
+  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+}));
+
+export function activeRoomId(view: View): string | null {
+  return view.type === "room" ? view.roomId : null;
+}

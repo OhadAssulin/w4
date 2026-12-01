@@ -1,0 +1,40 @@
+import { useEffect } from "react";
+import { useUi, type Layout } from "@/stores/ui";
+
+const LAYOUTS: Record<string, Layout> = { "1": "chat", "2": "split", "3": "app" };
+
+/** ⌘K palette, ⌘N new conversation, ⌘1/2/3 layouts, ⌘, settings, ⌘\ sidebar, Esc closes panels. */
+export function useShortcuts(): void {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const ui = useUi.getState();
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        ui.set({ paletteOpen: !ui.paletteOpen });
+        return;
+      }
+      if (ui.modal || ui.paletteOpen) return;
+      if (mod && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        ui.set({ modal: { type: "new-conversation" } });
+      } else if (mod && LAYOUTS[e.key] && ui.view.type === "room") {
+        e.preventDefault();
+        const roomId = ui.view.roomId;
+        const layout = LAYOUTS[e.key] as Layout;
+        if (layout === "chat" || ui.openApp[roomId]) ui.setLayout(roomId, layout);
+        else window.dispatchEvent(new CustomEvent("w4:layout", { detail: layout }));
+      } else if (mod && e.key === ",") {
+        e.preventDefault();
+        ui.go({ type: "settings" });
+      } else if (mod && e.key === "\\") {
+        e.preventDefault();
+        ui.set({ sidebarCollapsed: !ui.sidebarCollapsed });
+      } else if (e.key === "Escape" && ui.permissionsOpen) {
+        ui.set({ permissionsOpen: false });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+}
