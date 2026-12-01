@@ -1,0 +1,14 @@
+{
+  "name": "@w4/events",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared Web4 Matrix event schemas and API types",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": { "zod": "^4.2.0" },
+  "devDependencies": { "vitest": "^4.0.0", "typescript": "^5.9.3" }
+}

@@ -1,0 +1,70 @@
+# Web4 Synapse config (generated from template by scripts/setup-dev.mjs).
+server_name: "{{SERVER_NAME}}"
+pid_file: /data/homeserver.pid
+public_baseurl: "{{PUBLIC_BASEURL}}"
+
+listeners:
+  - port: 8008
+    type: http
+    tls: false
+    x_forwarded: true
+    bind_addresses: ["0.0.0.0"]
+    resources:
+      - names: [client]
+        compress: false
+
+database:
+  name: psycopg2
+  args:
+    user: w4
+    password: "{{POSTGRES_PASSWORD}}"
+    database: synapse
+    host: postgres
+    cp_min: 5
+    cp_max: 10
+
+log_config: "/data/log.config"
+media_store_path: /data/media_store
+max_upload_size: 100M
+signing_key_path: "/data/{{SERVER_NAME}}.signing.key"
+report_stats: false
+macaroon_secret_key: "{{MACAROON_SECRET}}"
+form_secret: "{{FORM_SECRET}}"
+registration_shared_secret: "{{REGISTRATION_SECRET}}"
+
+# Accounts are created only through the Web4 API (Google/Apple/email/phone),
+# which hands the client a signed JWT to log in with.
+enable_registration: false
+password_config:
+  enabled: false
+jwt_config:
+  enabled: true
+  secret: "{{JWT_SECRET}}"
+  algorithm: HS256
+  subject_claim: sub
+  issuer: w4-api
+  audiences: [w4-synapse]
+
+# Privacy: every room is end-to-end encrypted, no federation at launch.
+encryption_enabled_by_default_for_room_type: all
+federation_domain_whitelist: []
+allow_public_rooms_over_federation: false
+user_directory:
+  enabled: true
+  search_all_users: false
+url_preview_enabled: false
+presence:
+  enabled: true
+
+trusted_key_servers: []
+suppress_key_server_warning: true
+
+# Agents are chatty participants; keep limits generous in development.
+rc_message:
+  per_second: 50
+  burst_count: 200
+rc_login:
+  address: { per_second: 10, burst_count: 50 }
+  account: { per_second: 10, burst_count: 50 }
+rc_joins:
+  local: { per_second: 20, burst_count: 100 }

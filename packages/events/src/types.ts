@@ -1,0 +1,38 @@
+// Matrix event type identifiers used by Web4. All are sent inside
+// end-to-end encrypted rooms, so the homeserver only ever sees ciphertext.
+export const W4 = {
+  /** msgtype on m.room.message: an interactive app card. */
+  APP_MSGTYPE: "w4.app",
+  /** Content key on m.room.message holding quick-reply suggestions. */
+  SUGGESTIONS_KEY: "w4.suggestions",
+  /** Content key on m.room.message marking an agent-authored message. */
+  AGENT_KEY: "w4.agent",
+  /** Message event: a participant's app asks the agent to run a tool. */
+  APP_CALL: "w4.app.call",
+  /** Message event: the agent's answer to a single app call. */
+  APP_RESULT: "w4.app.result",
+  /** Message event: new shared app state, applied by every participant. */
+  APP_UPDATE: "w4.app.update",
+  /** State event (state_key = mandate id): an agent spending mandate. */
+  MANDATE: "w4.mandate",
+  /** Message event: the agent asks a person to approve something. */
+  APPROVAL_REQUEST: "w4.approval.request",
+  /** Message event: the person's decision, signed by their device. */
+  APPROVAL_RESPONSE: "w4.approval.response",
+  /** Message event: an agent records a (v1: simulated) spend under a mandate. */
+  SPEND: "w4.spend",
+  /** State event (state_key = ""): room presentation (icon, kind). */
+  ROOM: "w4.room",
+  /** State event (state_key = agent mxid): capabilities granted in this room. */
+  AGENT_CAPABILITIES: "w4.agent.capabilities",
+  /** State event (state_key = agent mxid): how the agent participates. */
+  AGENT_MODE: "w4.agent.mode",
+  /** Account data: per-user sidebar organisation (pins, workspaces). */
+  SIDEBAR: "w4.sidebar",
+} as const;
+
+export type W4EventType = (typeof W4)[keyof typeof W4];
+
+/** Workspaces a conversation can belong to (stored per user). */
+export const WORKSPACES = ["personal", "work", "community"] as const;
+export type Workspace = (typeof WORKSPACES)[number];

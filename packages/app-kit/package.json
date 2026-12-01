@@ -1,0 +1,13 @@
+{
+  "name": "@w4/app-kit",
+  "version": "0.1.0",
+  "description": "Web4 app kit: design tokens, components and MCP Apps runtime for apps rendered in conversations.",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": { "@w4/events": "workspace:*" },
+  "devDependencies": { "@types/node": "^22.10.0", "typescript": "^5.9.3", "vitest": "^4.0.0" }
+}

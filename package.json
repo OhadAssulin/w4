@@ -1,0 +1,20 @@
+{
+  "name": "web4",
+  "private": true,
+  "packageManager": "pnpm@10.28.2",
+  "scripts": {
+    "dev:infra": "docker compose -f infra/docker-compose.yml up -d",
+    "dev:api": "pnpm --filter @w4/api dev",
+    "dev:gateway": "pnpm --filter @w4/agent-gateway dev",
+    "dev:desktop": "pnpm --filter @w4/desktop dev",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.0"
+  }
+}

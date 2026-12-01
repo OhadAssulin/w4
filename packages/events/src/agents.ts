@@ -1,0 +1,119 @@
+// Agent and capability manifests: the Agent Store's data model.
+//
+// One schema, four ways to build an agent (pick the easiest that fits):
+//  1. hosted  — no code: a system prompt + model + MCP servers. Web4 runs it.
+//  2. webhook — any language: Web4 POSTs conversation turns to your URL,
+//               you answer with messages and apps (JSON). Web4 holds the keys.
+//  3. sdk     — full control: run @w4/agent-sdk anywhere. Your process holds
+//               its own encryption keys, so not even Web4 can read its rooms.
+//  4. mcp     — your agent is an MCP client (Claude Code, Cursor, …) and
+//               joins conversations through the Web4 MCP server.
+import { z } from "zod";
+
+export const AgentScope = z.enum([
+  "read_conversation", // decrypt and read rooms it's invited to
+  "post_messages",
+  "post_apps",
+  "request_approvals",
+  "spend", // record spends under an approved mandate
+]);
+export type AgentScope = z.infer<typeof AgentScope>;
+
+export const Pricing = z.object({
+  type: z.enum(["free", "sample", "subscription", "usage"]).default("free"),
+  /** Display label, e.g. "$4/month" or "Free sample". */
+  label: z.string().default("Free"),
+});
+
+export const HostedRuntime = z.object({
+  type: z.literal("hosted"),
+  /** "provider:model", e.g. "anthropic:claude-opus-5-5". Defaults to the platform default. */
+  model: z.string().optional(),
+  systemPrompt: z.string(),
+  /** Capability ids from the registry (each is an MCP server). */
+  capabilities: z.array(z.string()).default([]),
+  /** Let the agent generate interactive apps on the fly. */
+  generativeApps: z.boolean().default(true),
+});
+
+export const WebhookRuntime = z.object({
+  type: z.literal("webhook"),
+  url: z.string().url(),
+  /** Requests are signed: X-W4-Signature = hex(HMAC-SHA256(secret, body)). */
+  secretHint: z.string().optional(),
+});
+
+export const SdkRuntime = z.object({ type: z.literal("sdk") });
+export const McpClientRuntime = z.object({ type: z.literal("mcp") });
+
+export const AgentRuntime = z.discriminatedUnion("type", [HostedRuntime, WebhookRuntime, SdkRuntime, McpClientRuntime]);
+export type AgentRuntime = z.infer<typeof AgentRuntime>;
+
+export const AgentManifest = z.object({
+  /** URL-safe slug, unique in the registry: "scout", "acme-travel". */
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/),
+  name: z.string().min(1).max(40),
+  /** One line for store cards. */
+  tagline: z.string().max(140),
+  description: z.string().default(""),
+  /** Emoji or https/mxc URL. */
+  avatar: z.string().default("🤖"),
+  /** Accent colour for the avatar tile (hex). */
+  color: z.string().default("#ece7f3"),
+  category: z.enum(["personal", "work", "community", "shopping", "research", "planning", "developer"]).default("personal"),
+  publisher: z.object({ name: z.string(), verified: z.boolean().default(false) }),
+  runtime: AgentRuntime,
+  scopes: z.array(AgentScope).default(["read_conversation", "post_messages", "post_apps"]),
+  defaultMode: z.enum(["mention", "active"]).default("mention"),
+  pricing: Pricing.default({ type: "free", label: "Free" }),
+  /** Shown as suggestion chips when the agent joins. */
+  starterPrompts: z.array(z.string()).default([]),
+  /** Anyone may invite it (public) or only its owner (private). */
+  visibility: z.enum(["public", "private"]).default("public"),
+});
+export type AgentManifest = z.infer<typeof AgentManifest>;
+
+/** A registered agent as returned by the API. */
+export const AgentRecord = AgentManifest.extend({
+  /** Matrix user id of the agent, e.g. "@agent-scout:w4.local". */
+  mxid: z.string(),
+  ownerId: z.string().nullable(),
+  firstParty: z.boolean(),
+  installs: z.number().int().default(0),
+  createdAt: z.string(),
+});
+export type AgentRecord = z.infer<typeof AgentRecord>;
+
+/** A capability = an MCP server an agent can be given in a conversation. */
+export const CapabilityManifest = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/),
+  name: z.string(),
+  tagline: z.string(),
+  icon: z.string().default("puzzle"),
+  /** Streamable HTTP MCP endpoint. "builtin:<name>" for capabilities Web4 ships. */
+  mcpUrl: z.string(),
+  /** Optional headers the gateway sends (e.g. an API key the publisher issued). */
+  headers: z.record(z.string(), z.string()).default({}),
+  publisher: z.object({ name: z.string(), verified: z.boolean().default(false) }),
+  pricing: Pricing.default({ type: "free", label: "Free" }),
+  /** Agents this capability is suggested for. */
+  suggestedFor: z.array(z.string()).default([]),
+});
+export type CapabilityManifest = z.infer<typeof CapabilityManifest>;
+
+/** Credentials returned once when a developer registers an sdk/mcp agent. */
+export const AgentCredentials = z.object({
+  agentId: z.string(),
+  mxid: z.string(),
+  homeserverUrl: z.string(),
+  /** Long-lived token the SDK exchanges for a Matrix login. Shown once. */
+  agentToken: z.string(),
+  /** Webhook signing secret (webhook agents only). Shown once. */
+  webhookSecret: z.string().optional(),
+});
+export type AgentCredentials = z.infer<typeof AgentCredentials>;
+
+/** Matrix localpart for an agent id. Agents live in their own namespace. */
+export const agentLocalpart = (agentId: string) => `agent-${agentId}`;
+export const isAgentMxid = (mxid: string) => /^@agent-[a-z0-9-]+:/.test(mxid);
+export const agentIdFromMxid = (mxid: string) => mxid.match(/^@agent-([a-z0-9-]+):/)?.[1] ?? null;

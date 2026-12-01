@@ -1,0 +1,52 @@
+#!/usr/bin/env node
+// Generates local dev secrets (.env files) and the Synapse config.
+// Safe to re-run: existing secrets are kept.
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const envPath = join(root, ".env");
+const secret = () => randomBytes(32).toString("base64url");
+
+function readEnv(path) {
+  if (!existsSync(path)) return {};
+  return Object.fromEntries(
+    readFileSync(path, "utf8").split("\n").filter((l) => l.includes("=") && !l.startsWith("#"))
+      .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
+  );
+}
+
+const env = {
+  SERVER_NAME: "w4.local",
+  PUBLIC_BASEURL: "http://localhost:8008/",
+  HOMESERVER_URL: "http://localhost:8008",
+  POSTGRES_PASSWORD: secret(),
+  DATABASE_URL: "",
+  JWT_SECRET: secret(),
+  MACAROON_SECRET: secret(),
+  FORM_SECRET: secret(),
+  REGISTRATION_SECRET: secret(),
+  API_SESSION_SECRET: secret(),
+  CONTACT_PEPPER: secret(),
+  GATEWAY_SHARED_SECRET: secret(),
+  API_URL: "http://localhost:8787",
+  GATEWAY_URL: "http://localhost:8788",
+  SMTP_URL: "smtp://localhost:1025",
+  MAIL_FROM: "Web4 <hello@w4.local>",
+  SMS_DRIVER: "console",
+  ...readEnv(envPath),
+};
+env.DATABASE_URL ||= `postgres://w4:${env.POSTGRES_PASSWORD}@localhost:5433/w4`;
+
+writeFileSync(envPath, Object.entries(env).map(([k, v]) => `${k}=${v}`).join("\n") + "\n");
+writeFileSync(join(root, "infra/.env"), `POSTGRES_PASSWORD=${env.POSTGRES_PASSWORD}\n`);
+
+const dataDir = join(root, "infra/data/synapse");
+mkdirSync(dataDir, { recursive: true });
+let cfg = readFileSync(join(root, "infra/synapse/homeserver.template.yaml"), "utf8");
+cfg = cfg.replace(/\{\{(\w+)\}\}/g, (_, k) => env[k] ?? "");
+writeFileSync(join(dataDir, "homeserver.yaml"), cfg);
+copyFileSync(join(root, "infra/synapse/log.config"), join(dataDir, "log.config"));
+console.log("Dev environment ready: .env, infra/.env, infra/data/synapse/homeserver.yaml");
