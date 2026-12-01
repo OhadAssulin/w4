@@ -1,0 +1,181 @@
+Web4
+Search, ask, open…
+⌘K
+New conversation
+Pinned
+My next guitar
+Scout: Here we go. Your shortlist is ready — and we can keep refining it right here.
+10:12 PM
+Next Trip
+Neta: And a week by the beach!
+Portfolio review
+You · How is my portfolio doing, and what drove the result?
+Recent
+Quantum Weekly
+Scout: I found a free core source and three useful paid inputs, totaling $4.00. Approve the standing mandate once and I can make these one-off purchases.
+Weekend crew
+Dani: I can arrive after 9:15. Somewhere with parking would help.
+TV shortlist
+Maya: Glare during the day is the big thing.
+Mom
+You · Of course. I’ll bring breakfast.
+Dani Roth
+Want to try out that new guitar this weekend?
+Scout
+What would you like to pick up today? I can help you explore your guitar shortlist, weekly briefing, portfolio or next trip. Each activity keeps its own conversation and progress.
+Old Web
+Open a website
+Agent Store
+:
+Agent Store
+A LITTLE EXTRA CAPABILITY
+Good company for your ideas.
+
+Invite an agent with a distinct job. Or give your existing agent a new skill.
+
+Agents
+Capabilities
+Installed
+
+Agents are participants you can invite to a conversation. Each has a role and a defined scope.
+
+Agent
+Cartwise
+
+Shopping and negotiation. Represents the buyer within a private mandate.
+
+Guitar studio
+Free sample
+Details
+Agent
+Counsel
+
+An ongoing agreement assistant. The guitar scenario includes a free one-task Counsel guest.
+
+Guitar studio
+$8/month
+Details
+Agent
+Quantum Analyst
+
+Ongoing technical research help. Quantum Weekly can also commission a one-off guest task for $2 under its mandate.
+
+Quantum Weekly
+$4/month
+Details
+Agent
+Scout
+
+Compares options, checks sources, and turns everyday decisions into clear shortlists.
+
+Personal
+Free sample
+Manage
+Agent
+Relay
+
+Keeps projects moving by summarizing threads, tracking decisions, and coordinating owners.
+
+Work
+Free sample
+Manage
+Agent
+Tempo
+
+Finds time, protects focus blocks, and builds realistic routines around your calendar.
+
+Personal
+Free sample
+Manage
+Agent
+Atlas
+
+Plans thoughtful trips from saved places, budgets, travel time, and friends’ recommendations.
+
+Personal
+Free sample
+Details
+Agent
+Pantry
+
+Creates flexible meal plans, reduces food waste, and keeps one smart shopping list.
+
+Personal
+Free sample
+Details
+Agent
+Hearth
+
+Coordinates household tasks, shared lists, repairs, and recurring family reminders.
+
+Personal
+Free sample
+Details
+Agent
+Focus
+
+Turns a crowded week into a practical plan with protected time and smaller next actions.
+
+Personal
+Free sample
+Details
+Agent
+Signal
+
+Monitors trusted sources, spots changes, and produces concise market and competitor briefs.
+
+Work
+Free sample
+Details
+Agent
+Pipeline
+
+Prepares account briefs, tracks follow-ups, and turns call notes into concrete next steps.
+
+Work
+Free sample
+Details
+Agent
+Ledger
+
+Explains business metrics, organizes forecasts, and flags unusual changes for review.
+
+Work
+Free sample
+Details
+Agent
+Talent
+
+Structures interview loops, summarizes feedback, and keeps candidate communication moving.
+
+Work
+Free sample
+Details
+Agent
+Launchpad
+
+Builds launch plans, aligns messaging, and keeps cross-functional readiness visible.
+
+Work
+Free sample
+Details
+Agent
+CareDesk
+
+Groups customer issues, drafts empathetic responses, and surfaces product feedback themes.
+
+Work
+Free sample
+Details
+Agent
+Sentinel
+
+Tracks security questionnaires, evidence requests, and readiness tasks across the team.
+
+Work
+Free sample
+Details
+
+Fictional catalog and sample pricing. No real subscriptions or account connections.
+
+Open real workspace →
