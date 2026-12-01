@@ -11,7 +11,7 @@ export const quantumAnalyst: AgentSeed = {
   category: "research",
   publisher: WEB4,
   pricing: { type: "subscription", label: "$4/month" },
-  scopes: ["read_conversation", "post_messages", "post_apps"],
+  scopes: ["read_conversation", "post_messages", "post_apps", "request_approvals", "spend"],
   starterPrompts: [
     "Give me this week's quantum briefing",
     "Explain quantum error correction simply",

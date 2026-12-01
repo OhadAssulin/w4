@@ -11,7 +11,7 @@ export const scout: AgentSeed = {
   category: "personal",
   publisher: WEB4,
   pricing: { type: "free", label: "Free" },
-  scopes: ["read_conversation", "post_messages", "post_apps"],
+  scopes: ["read_conversation", "post_messages", "post_apps", "request_approvals", "spend"],
   starterPrompts: [
     "Help me choose a gift under $50",
     "Compare three laptops for me",

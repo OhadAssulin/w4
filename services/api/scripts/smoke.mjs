@@ -1,4 +1,3 @@
-/* global process, console, fetch, URLSearchParams, TextDecoder, setTimeout, AbortController */
 // End-to-end smoke test against the running dev stack (API, Synapse, Mailpit).
 //   pnpm --filter @w4/api dev            # in one terminal
 //   pnpm --filter @w4/api smoke          # in another
