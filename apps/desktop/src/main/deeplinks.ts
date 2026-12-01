@@ -18,7 +18,8 @@ export function parseDeepLink(raw: string): DeepLink | null {
     case "invite":
       return /^[\w-]{6,128}$/.test(segment) ? { kind: "invite", token: segment } : null;
     case "room":
-      return /^![^\s/]+:[^\s/]+$/.test(segment) ? { kind: "room", roomId: segment } : null;
+      // Room v12 ids have no ":server" part.
+      return /^![\w\-.~]+(:[^\s/]+)?$/.test(segment) ? { kind: "room", roomId: segment } : null;
     default:
       return null;
   }

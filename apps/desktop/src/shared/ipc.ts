@@ -56,6 +56,20 @@ export interface AppDocument {
   resourceDomains: string[];
 }
 
+export interface ApiRequest {
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  /** Path on the Web4 API, e.g. "/me". */
+  path: string;
+  body?: unknown;
+  token?: string | null;
+}
+
+export interface ApiResponse {
+  status: number;
+  /** Raw response text (JSON) or "" — status 0 means the API was unreachable. */
+  text: string;
+}
+
 export interface NotifyPayload {
   title: string;
   body: string;
@@ -82,7 +96,10 @@ export const IPC = {
   oldWebCommand: "oldweb:command",
   oldWebBounds: "oldweb:bounds",
   oldWebUpdate: "oldweb:update",
-  harnessShow: "harness:show-tab-snapshot",
+  apiRequest: "api:request",
+  apiEventsOpen: "api:events-open",
+  apiEventsClose: "api:events-close",
+  apiEvent: "api:event",
 } as const;
 
 export interface W4Bridge {
@@ -91,6 +108,14 @@ export interface W4Bridge {
     load(): Promise<StoredSession | null>;
     save(session: StoredSession): Promise<void>;
     clear(): Promise<void>;
+  };
+  /** Web4 API calls go through the main process (no CORS, token never in a URL bar). */
+  api: {
+    request(req: ApiRequest): Promise<ApiResponse>;
+    /** Opens the social Server-Sent Events stream; events arrive via onEvent. */
+    openEvents(token: string): void;
+    closeEvents(): void;
+    onEvent(cb: (json: string) => void): () => void;
   };
   onDeepLink(cb: (link: DeepLink) => void): () => void;
   openExternal(url: string): Promise<void>;

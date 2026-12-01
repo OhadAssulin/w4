@@ -82,7 +82,7 @@ export function ConversationView({ roomId }: { roomId: string }) {
           }`}
         >
           <Timeline room={room} timeline={timeline} narrow={layout !== "chat"} />
-          <Composer room={room} timeline={timeline} />
+          <Composer room={room} timeline={timeline} narrow={layout !== "chat"} />
         </div>
         {current && (
           <div className={layout === "chat" ? "hidden" : "flex min-w-0 flex-1"}>

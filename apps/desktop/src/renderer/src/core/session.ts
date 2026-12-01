@@ -26,11 +26,26 @@ export async function boot(): Promise<void> {
     set({ phase: "signed-out" });
     return;
   }
-  await connect(stored, false).catch(async (err) => {
-    console.error("[session] restore failed", err);
-    await signOut(true);
-    set({ error: "Please sign in again." });
-  });
+  try {
+    await connect(stored, false);
+  } catch (err) {
+    console.error("[session] restore failed:", err instanceof Error ? `${err.name}: ${err.message}` : String(err));
+    stopMatrix();
+    if (isSessionGone(err)) {
+      await signOut(true);
+      set({ error: "Your session ended. Please sign in again." });
+    } else {
+      // Keep the session: this is usually the network. The user can retry or sign out.
+      set({ phase: "restore-error", error: "We couldn't open your conversations." });
+    }
+  }
+}
+
+/** Token revoked, or the local crypto store belongs to another device: a new sign-in is required. */
+function isSessionGone(err: unknown): boolean {
+  const e = err as { errcode?: string; httpStatus?: number; message?: string };
+  if (e?.errcode === "M_UNKNOWN_TOKEN" || e?.httpStatus === 401) return true;
+  return /doesn't match|does not match|account in the store/i.test(e?.message ?? "");
 }
 
 export async function signIn(result: LoginResult): Promise<void> {
@@ -58,6 +73,7 @@ async function connect(stored: StoredSession, isNew: boolean): Promise<void> {
   setApiToken(stored.accessToken);
   set({ phase: "connecting", userId: stored.userId, deviceId: stored.deviceId, isNew, sync: "syncing" });
   setRefreshHandler(markAll);
+  const startedAt = performance.now();
   const client = await startMatrix(stored, attachEngine);
   client.on(HttpApiEvent.SessionLoggedOut, () => {
     void signOut(true).then(() => set({ error: "You were signed out. Please sign in again." }));
@@ -68,11 +84,24 @@ async function connect(stored: StoredSession, isNew: boolean): Promise<void> {
   const [me, profile] = await Promise.all([api.me().catch(() => null), myProfile()]);
   set({ me, displayName: me?.displayName || profile.displayName, avatarUrl: me?.avatarUrl ?? profile.avatarUrl });
   await waitForFirstSync(isNew ? 15_000 : 4_000);
+  const firstSyncMs = Math.round(performance.now() - startedAt);
+  console.info(`[w4] first sync after ${firstSyncMs} ms (${client.getRooms().length} rooms)`);
+  set({ firstSyncMs });
   const status = await cryptoStatus().catch(() => null);
   set({ crypto: status });
-  if (isNew || (me && !me.onboarded)) set({ phase: "onboarding" });
+  const onboarded = me?.onboarded || Boolean(me?.personalAgentRoomId) || localStorage.getItem(onboardedKey(stored.userId)) === "1";
+  if (isNew || (me && !onboarded)) set({ phase: "onboarding" });
   else if (status?.accountHasCrossSigning && !status.deviceVerified) set({ phase: "verify-device" });
   else set({ phase: "ready" });
+}
+
+const onboardedKey = (userId: string) => `w4.onboarded.${userId}`;
+
+/** Onboarding finished on this device (also recorded on the server when possible). */
+export function markOnboarded(): void {
+  const userId = useSession.getState().userId;
+  if (userId) localStorage.setItem(onboardedKey(userId), "1");
+  useSession.getState().set({ phase: "ready", isNew: false });
 }
 
 export async function refreshCrypto(): Promise<void> {

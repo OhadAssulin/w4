@@ -3,7 +3,7 @@ import { create } from "zustand";
 import type { CryptoStatus } from "@/core/matrix/crypto";
 import type { VerificationView } from "@/core/matrix/verification";
 
-export type Phase = "booting" | "signed-out" | "connecting" | "onboarding" | "verify-device" | "ready";
+export type Phase = "booting" | "signed-out" | "connecting" | "restore-error" | "onboarding" | "verify-device" | "ready";
 export type SyncStatus = "idle" | "syncing" | "live" | "offline" | "error";
 
 interface SessionState {
@@ -21,6 +21,8 @@ interface SessionState {
   /** First sign-in on this account (shows onboarding). */
   isNew: boolean;
   error: string | null;
+  /** Milliseconds from client start to the first usable sync (for diagnostics). */
+  firstSyncMs: number | null;
   set: (patch: Partial<Omit<SessionState, "set">>) => void;
 }
 
@@ -36,5 +38,6 @@ export const useSession = create<SessionState>((set) => ({
   verification: { step: "idle" },
   isNew: false,
   error: null,
+  firstSyncMs: null,
   set: (patch) => set(patch),
 }));

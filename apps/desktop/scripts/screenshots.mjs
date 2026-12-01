@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SIGNIN_STEPS, SHELL_STEPS } from "./harness-steps.mjs";
+import { rememberIdentity } from "./lib/identities.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const HARNESS = join(ROOT, ".harness");
@@ -22,7 +23,9 @@ mkdirSync(HARNESS, { recursive: true });
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : {};
 const fresh = args.includes("--fresh") || !state.me;
 if (fresh) {
-  state.me = `alex.${Date.now().toString(36)}@example.com`;
+  const stamp = Date.now().toString(36);
+  state.me = `alex.${stamp}@example.com`;
+  state.handle = `alex_${stamp.slice(-5)}`;
   rmSync(USER_DATA, { recursive: true, force: true });
   writeFileSync(STATE, JSON.stringify(state, null, 2));
 }
@@ -31,7 +34,14 @@ function run(cmd, argv, env = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, argv, { cwd: ROOT, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
     const onData = (d) => {
-      for (const line of d.toString().split("\n")) if (/\[harness\]|\[seed\]|Error|error:/.test(line)) console.log(line);
+      for (const line of d.toString().split("\n")) {
+        if (/\[harness\]|\[seed\]|\[renderer:error\]|\[w4\]|Error|error:/.test(line)) console.log(line);
+        const userId = line.match(/\[harness\] state → (\{.*\})/)?.[1];
+        if (userId) {
+          const parsed = JSON.parse(userId);
+          if (parsed.userId && state.me) rememberIdentity(state.me, parsed.userId);
+        }
+      }
     };
     child.stdout.on("data", onData);
     child.stderr.on("data", onData);
@@ -41,7 +51,7 @@ function run(cmd, argv, env = {}) {
 
 function app(steps, name) {
   const script = join(HARNESS, `${name}.json`);
-  writeFileSync(script, JSON.stringify(steps.map((s) => s.replaceAll("{ME}", state.me))));
+  writeFileSync(script, JSON.stringify(steps.map((s) => s.replaceAll("{ME}", state.me).replaceAll("{HANDLE}", state.handle ?? "alex"))));
   return run(ELECTRON, ["."], { W4_SCREENSHOT: OUT, W4_USER_DATA: USER_DATA, W4_HARNESS_SCRIPT: script });
 }
 

@@ -1,11 +1,18 @@
 // Creating conversations (always encrypted), inviting, leaving and room state.
-import { W4, type AgentMode, type RoomMeta } from "@w4/events";
+import { agentStateKey, W4, type AgentMode, type RoomMeta } from "@w4/events";
 import { EventType, Preset, Visibility, type ICreateRoomOpts } from "matrix-js-sdk";
 import { isAgent } from "../identity";
 import { mx } from "./client";
 import { dmRoomFor } from "./engine";
 
+// Synapse replaces the default events map, so keep the protective defaults explicit.
 const W4_STATE_PL = {
+  "m.room.power_levels": 100,
+  "m.room.encryption": 100,
+  "m.room.history_visibility": 100,
+  "m.room.tombstone": 100,
+  "m.room.server_acl": 100,
+  "m.room.join_rules": 100,
   [W4.ROOM]: 0,
   [W4.AGENT_MODE]: 0,
   [W4.AGENT_CAPABILITIES]: 0,
@@ -37,9 +44,10 @@ export async function createRoom(input: CreateRoomInput): Promise<string> {
     initial_state: [
       { type: "m.room.encryption", state_key: "", content: { algorithm: "m.megolm.v1.aes-sha2" } },
       { type: W4.ROOM, state_key: "", content: input.meta },
+      // Per-agent state uses agentStateKey(): Matrix forbids "@…" keys that aren't the sender.
       ...input.invite.filter(isAgent).map((agent) => ({
         type: W4.AGENT_MODE,
-        state_key: agent,
+        state_key: agentStateKey(agent),
         content: { mode: input.direct ? "direct" : "mention", setBy: client.getSafeUserId() } satisfies AgentMode,
       })),
     ],
@@ -93,11 +101,11 @@ export async function renameRoom(roomId: string, name: string): Promise<void> {
 }
 
 export async function setAgentMode(roomId: string, agent: string, mode: AgentMode["mode"]): Promise<void> {
-  await sendState(roomId, W4.AGENT_MODE, { mode, setBy: mx().getSafeUserId() }, agent);
+  await sendState(roomId, W4.AGENT_MODE, { mode, setBy: mx().getSafeUserId() }, agentStateKey(agent));
 }
 
 export async function setAgentCapabilities(roomId: string, agent: string, capabilities: string[]): Promise<void> {
-  await sendState(roomId, W4.AGENT_CAPABILITIES, { capabilities, grantedBy: mx().getSafeUserId() }, agent);
+  await sendState(roomId, W4.AGENT_CAPABILITIES, { capabilities, grantedBy: mx().getSafeUserId() }, agentStateKey(agent));
 }
 
 export async function loadMembers(roomId: string): Promise<void> {

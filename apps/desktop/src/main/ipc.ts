@@ -2,7 +2,8 @@
 import { ipcMain, shell, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from "electron";
 import { z } from "zod";
 import { IPC } from "../shared/ipc";
-import { isRendererUrl } from "./config";
+import { apiRequest, ApiRequestSchema, SocialStream } from "./api-proxy";
+import { desktopConfig, isRendererUrl } from "./config";
 import { setBadge, showNotification } from "./notifications";
 import type { TabManager } from "./oldweb/tabs";
 import { registerAppDocument, releaseAppDocument } from "./protocols";
@@ -42,6 +43,11 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
       }
     });
 
+  const apiBase = desktopConfig().apiUrl;
+  const stream = new SocialStream(apiBase, win.webContents);
+  handle(IPC.apiRequest, (_e, arg) => apiRequest(apiBase, ApiRequestSchema.parse(arg) as never));
+  on(IPC.apiEventsOpen, (arg) => stream.open(z.string().min(1).max(4096).parse(arg)));
+  on(IPC.apiEventsClose, () => stream.close());
   handle(IPC.sessionLoad, () => loadSession());
   handle(IPC.sessionSave, (_e, arg) => saveSession(StoredSessionSchema.parse(arg)));
   handle(IPC.sessionClear, () => clearSession());

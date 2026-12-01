@@ -55,7 +55,7 @@ function start(): void {
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) =>
     cb(permission === "clipboard-sanitized-write" || permission === "notifications"),
   );
-  handleAppProtocol(join(import.meta.dirname, "../renderer"), uiCsp(config.apiUrl, config.homeserverUrl, false));
+  handleAppProtocol(join(import.meta.dirname, "../renderer"), uiCsp(config.homeserverUrl, false));
   handleW4AppProtocol();
   installMenu(config.dev);
   win = createMainWindow();

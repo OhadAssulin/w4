@@ -2,8 +2,9 @@
 import { shell, type WebContents } from "electron";
 import { isRendererUrl } from "./config";
 
-export function uiCsp(apiUrl: string, homeserverUrl: string, dev: boolean): string {
-  const connect = ["'self'", apiUrl, homeserverUrl];
+export function uiCsp(homeserverUrl: string, dev: boolean): string {
+  // The Web4 API is reached through the main process, so only the homeserver is allowed here.
+  const connect = ["'self'", homeserverUrl];
   if (dev) connect.push("ws://localhost:*", "http://localhost:*");
   return [
     "default-src 'none'",

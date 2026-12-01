@@ -1,7 +1,7 @@
 // First sign-in: profile → recovery key → meet Scout → find friends.
 import { useState } from "react";
 import { takePendingInvite } from "@/hooks/useDeepLinks";
-import { useSession } from "@/stores/session";
+import { markOnboarded } from "@/core/session";
 import { useUi } from "@/stores/ui";
 import { OnboardingFrame } from "./OnboardingFrame";
 import { FriendsPreview, StepFriends } from "./StepFriends";
@@ -13,7 +13,7 @@ type Step = "profile" | "recovery" | "scout" | "friends";
 const ORDER: Step[] = ["profile", "recovery", "scout", "friends"];
 
 function finish(scoutRoomId: string | null): void {
-  useSession.getState().set({ phase: "ready", isNew: false });
+  markOnboarded();
   if (scoutRoomId) useUi.getState().go({ type: "room", roomId: scoutRoomId });
   const token = takePendingInvite();
   if (token) useUi.getState().set({ modal: { type: "invite-link", token } });

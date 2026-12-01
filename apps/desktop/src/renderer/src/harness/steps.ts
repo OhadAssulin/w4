@@ -120,7 +120,12 @@ export async function runStep(step: string): Promise<string> {
       useUi.getState().go({ type: "oldweb" });
       return "ok";
     case "state":
-      return JSON.stringify({ phase: useSession.getState().phase, rooms: Object.values(useRooms.getState().rooms).map((r) => r.name) });
+      return JSON.stringify({
+        phase: useSession.getState().phase,
+        userId: useSession.getState().userId,
+        firstSyncMs: useSession.getState().firstSyncMs,
+        rooms: Object.values(useRooms.getState().rooms).map((r) => r.name),
+      });
     default:
       return `unknown step ${step}`;
   }

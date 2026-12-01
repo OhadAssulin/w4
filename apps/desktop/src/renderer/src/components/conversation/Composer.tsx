@@ -32,7 +32,7 @@ function useUploads(roomId: string) {
   return { uploading, upload };
 }
 
-export function Composer({ room, timeline }: { room: RoomSummary; timeline: RoomTimeline }) {
+export function Composer({ room, timeline, narrow = true }: { room: RoomSummary; timeline: RoomTimeline; narrow?: boolean }) {
   const s = useComposerState(room);
   const fileRef = useRef<HTMLInputElement>(null);
   const { uploading, upload } = useUploads(room.roomId);
@@ -55,6 +55,7 @@ export function Composer({ room, timeline }: { room: RoomSummary; timeline: Room
   const canSend = s.text.trim().length > 0;
   return (
     <div className="shrink-0 border-t border-[#eae5ed] px-[22px] pt-3 pb-2.5">
+      <div className={narrow ? "" : "mx-auto max-w-[760px] px-2.5"}>
       {suggestions && !s.text && <SuggestionChips suggestions={suggestions.suggestions} onPick={pickSuggestion} />}
       <div
         className="relative rounded-[10px] border border-[#e0d5e9] bg-surface transition-shadow focus-within:border-lavender-card-line focus-within:shadow-[0_0_0_3px_rgba(113,83,154,0.08)]"
@@ -121,6 +122,7 @@ export function Composer({ room, timeline }: { room: RoomSummary; timeline: Room
         <input ref={fileRef} type="file" multiple hidden onChange={(e) => e.target.files && void upload(e.target.files)} />
       </div>
       <TypingLine names={room.typingNames} />
+      </div>
     </div>
   );
 }

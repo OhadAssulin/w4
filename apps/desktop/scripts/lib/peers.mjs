@@ -43,8 +43,18 @@ export async function mailCode(email, since) {
 
 /** Real sign-in: email code via the Web4 API, then Matrix JWT login. */
 export async function signIn(email, deviceName = "Web4 harness peer") {
-  const since = Date.now();
-  await api().post("/auth/email/start", { email });
+  let since = Date.now();
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await api().post("/auth/email/start", { email });
+      break;
+    } catch (err) {
+      const wait = Number(String(err.message).match(/wait (\d+) seconds/)?.[1] ?? 0);
+      if (!wait || attempt > 3) throw err;
+      await sleep((wait + 1) * 1000);
+      since = Date.now();
+    }
+  }
   const code = await mailCode(email, since);
   const lr = await api().post("/auth/code/verify", { target: email, code });
   const tmp = sdk.createClient({ baseUrl: lr.homeserverUrl });

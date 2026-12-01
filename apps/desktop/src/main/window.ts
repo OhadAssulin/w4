@@ -31,7 +31,7 @@ export function createMainWindow(): BrowserWindow {
   });
   hardenUi(win.webContents);
   if (!config.harness) trackBounds(win);
-  if (config.dev) applyDevCsp(uiCsp(config.apiUrl, config.homeserverUrl, true));
+  if (config.dev) applyDevCsp(uiCsp(config.homeserverUrl, true));
   win.once("ready-to-show", () => {
     if (!config.harness) win.show();
   });

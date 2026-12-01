@@ -13,7 +13,7 @@ import {
   type AgentManifest,
 } from "@w4/events";
 import type { z } from "zod";
-import { config } from "./config";
+import { bridge, config } from "./config";
 
 export class ApiError extends Error {
   constructor(
@@ -40,25 +40,13 @@ const FRIENDLY: Record<number, string> = {
   429: "Too many attempts. Wait a minute and try again.",
 };
 
-async function request<T>(method: string, path: string, body?: unknown, schema?: z.ZodType<T>): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`${config.apiUrl}${path}`, {
-      method,
-      headers: {
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
-  } catch {
-    throw new ApiError("Can't reach Web4 right now. Check your connection.", 0, "offline");
-  }
-  const text = await res.text();
-  const data: unknown = text ? safeJson(text) : null;
-  if (!res.ok) {
-    const body = (data ?? {}) as { error?: { code?: string; message?: string } | string; message?: string };
-    const err = typeof body.error === "object" ? body.error : { message: body.message ?? body.error };
+async function request<T>(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown, schema?: z.ZodType<T>): Promise<T> {
+  const res = await bridge.api.request({ method, path, body, token });
+  if (res.status === 0) throw new ApiError("Can't reach Web4 right now. Check your connection.", 0, "offline");
+  const data: unknown = res.text ? safeJson(res.text) : null;
+  if (res.status < 200 || res.status >= 300) {
+    const payload = (data ?? {}) as { error?: { code?: string; message?: string } | string; message?: string };
+    const err = typeof payload.error === "object" ? payload.error : { message: payload.message ?? payload.error };
     const message = res.status >= 500 ? "Web4 is having trouble right now. Try again in a moment." : err?.message;
     throw new ApiError(message || FRIENDLY[res.status] || "Something went wrong.", res.status, err?.code);
   }
@@ -130,7 +118,6 @@ export const api = {
   registerAgent: (manifest: AgentManifest) =>
     request<{ agent: AgentRecord; credentials: AgentCredentials }>("POST", "/developer/agents", manifest),
   rotateAgent: (id: string) => request<AgentCredentials>("POST", `/developer/agents/${encodeURIComponent(id)}/rotate`),
-  eventsUrl: (accessToken: string) => `${config.apiUrl}/events?access_token=${encodeURIComponent(accessToken)}`,
 };
 
 export function errorMessage(err: unknown): string {

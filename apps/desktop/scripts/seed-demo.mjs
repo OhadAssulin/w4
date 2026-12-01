@@ -16,7 +16,7 @@ const PEOPLE = {
   neta: { name: "Neta", handle: "neta" },
   mom: { name: "Mom", handle: "mom.home" },
 };
-const W4_PL = { "w4.room": 0, "w4.agent.mode": 0, "w4.agent.capabilities": 0, "w4.mandate": 0, "m.room.name": 0 };
+const W4_PL = { "m.room.power_levels": 100, "m.room.encryption": 100, "m.room.history_visibility": 100, "m.room.join_rules": 100, "w4.room": 0, "w4.agent.mode": 0, "w4.agent.capabilities": 0, "w4.mandate": 0, "m.room.name": 0 };
 const log = (...a) => console.log("[seed]", ...a);
 
 async function person(key) {
@@ -38,7 +38,7 @@ async function createRoom(me, { name, icon, kind, invite, direct = false, modes 
     initial_state: [
       { type: "m.room.encryption", state_key: "", content: { algorithm: "m.megolm.v1.aes-sha2" } },
       { type: "w4.room", state_key: "", content: { kind, icon } },
-      ...Object.entries(modes).map(([agent, mode]) => ({ type: "w4.agent.mode", state_key: agent, content: { mode, setBy: me.userId } })),
+      ...Object.entries(modes).map(([agent, mode]) => ({ type: "w4.agent.mode", state_key: agent.replace(/^@/, ""), content: { mode, setBy: me.userId } })),
     ],
     power_level_content_override: { events: W4_PL, invite: 0 },
   });

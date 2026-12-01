@@ -3,6 +3,7 @@ import { SocialEvent } from "@w4/events";
 import { useSocial } from "@/stores/social";
 import { useUi } from "@/stores/ui";
 import { api, errorMessage } from "./api";
+import { bridge } from "./config";
 import { maybeMx } from "./matrix/client";
 import { invite } from "./matrix/rooms-admin";
 
@@ -21,27 +22,19 @@ export function isFriend(userId: string): boolean {
   return useSocial.getState().friends.some((f) => f.profile.userId === userId);
 }
 
-let source: EventSource | null = null;
-let retry: ReturnType<typeof setTimeout> | undefined;
+let unsubscribe: (() => void) | null = null;
 
+/** The main process holds the SSE connection (with reconnects) and relays each event. */
 export function connectSocialEvents(accessToken: string): void {
   disconnectSocialEvents();
-  source = new EventSource(api.eventsUrl(accessToken));
-  source.onmessage = (msg) => void handle(msg.data);
-  for (const type of ["friend_request", "friend_accepted", "invite_redeemed", "profile_updated"]) {
-    source.addEventListener(type, (msg) => void handle((msg as MessageEvent<string>).data));
-  }
-  source.onerror = () => {
-    source?.close();
-    source = null;
-    retry = setTimeout(() => connectSocialEvents(accessToken), 15_000);
-  };
+  unsubscribe = bridge.api.onEvent((data) => void handle(data));
+  bridge.api.openEvents(accessToken);
 }
 
 export function disconnectSocialEvents(): void {
-  clearTimeout(retry);
-  source?.close();
-  source = null;
+  unsubscribe?.();
+  unsubscribe = null;
+  bridge.api.closeEvents();
 }
 
 async function handle(data: string): Promise<void> {

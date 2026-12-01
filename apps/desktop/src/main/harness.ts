@@ -19,6 +19,11 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
   mkdirSync(dir, { recursive: true });
   const exec = <T>(js: string) => win.webContents.executeJavaScript(js, true) as Promise<T>;
   const run = (step: string) => exec<string>(`window.__w4harness.run(${JSON.stringify(step)})`);
+  win.webContents.on("console-message", (details) => {
+    if (details.level === "error" || details.level === "warning" || /\[w4\]|\[session\]/.test(details.message)) {
+      console.log(`[renderer:${details.level}] ${details.message.slice(0, 600)}`);
+    }
+  });
   try {
     await waitFor(() => exec<boolean>("Boolean(window.__w4harness && window.__w4harness.ready())"), 90_000);
     for (const step of loadSteps()) {
@@ -27,6 +32,8 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
       if (step.startsWith("mail-code:")) {
         const code = await mailCode(step.slice("mail-code:".length), started);
         result = await run(`code:${code}`);
+      } else if (step.startsWith("app-js:")) {
+        result = await inApp(win, step.slice("app-js:".length));
       } else {
         result = await run(step);
       }
@@ -42,6 +49,23 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
   } finally {
     if (!process.env.W4_HARNESS_KEEP_OPEN) app.quit();
   }
+}
+
+/** Runs code inside the open MCP App frame (w4app:// origin) and returns its result as text. */
+async function inApp(win: BrowserWindow, code: string): Promise<string> {
+  for (let i = 0; i < 40; i++) {
+    const frame = win.webContents.mainFrame.framesInSubtree.find((f) => f.url.startsWith("w4app://"));
+    if (frame) {
+      try {
+        const value: unknown = await frame.executeJavaScript(`Promise.resolve((async () => { ${code} })()).then((v) => JSON.stringify(v))`, true);
+        return String(value).slice(0, 400);
+      } catch (err) {
+        return `error: ${(err as Error).message}`;
+      }
+    }
+    await sleep(250);
+  }
+  return "no app frame";
 }
 
 interface MailList {

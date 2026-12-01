@@ -52,7 +52,6 @@ const syncDbName = (s: StoredSession) => `w4-sync-${s.userId}`;
 /** Creates the client, opens the encrypted crypto store and starts syncing. */
 export async function startMatrix(s: StoredSession, beforeStart?: (c: MatrixClient) => void): Promise<MatrixClient> {
   const store = new IndexedDBStore({ indexedDB: window.indexedDB, dbName: syncDbName(s), localStorage: window.localStorage });
-  await store.startup();
   const client = createClient({
     baseUrl: s.homeserverUrl,
     userId: s.userId,
@@ -63,6 +62,8 @@ export async function startMatrix(s: StoredSession, beforeStart?: (c: MatrixClie
     cryptoCallbacks,
     verificationMethods: ["m.sas.v1"],
   });
+  // The store must be attached to the client before it loads its cache.
+  await store.startup();
   await client.initRustCrypto({ cryptoDatabasePrefix: cryptoPrefix(s), storageKey: fromB64(s.storageKey) });
   current = client;
   currentSession = s;

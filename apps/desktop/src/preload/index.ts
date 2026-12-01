@@ -22,6 +22,12 @@ const bridge: W4Bridge = {
     save: (session) => ipcRenderer.invoke(IPC.sessionSave, session),
     clear: () => ipcRenderer.invoke(IPC.sessionClear),
   },
+  api: {
+    request: (req) => ipcRenderer.invoke(IPC.apiRequest, req),
+    openEvents: (token) => ipcRenderer.send(IPC.apiEventsOpen, token),
+    closeEvents: () => ipcRenderer.send(IPC.apiEventsClose),
+    onEvent: (cb) => subscribe(IPC.apiEvent, cb),
+  },
   onDeepLink: (cb) => {
     const off = subscribe(IPC.deepLink, cb);
     ipcRenderer.send(IPC.deepLinkReady);

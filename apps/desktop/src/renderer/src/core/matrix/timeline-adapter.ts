@@ -1,5 +1,5 @@
 // Room timeline (matrix-js-sdk events) → RoomTimeline (plain data).
-import { W4, type AppUpdate, type Mandate, type Spend } from "@w4/events";
+import { agentFromStateKey, W4, type AppUpdate, type Mandate, type Spend } from "@w4/events";
 import { EventStatus, EventTimeline, type MatrixEvent, type Room } from "matrix-js-sdk";
 import { sanitize } from "../markdown";
 import { mentionsUser } from "../mentions";
@@ -208,9 +208,10 @@ export function buildTimeline(room: Room, me: string, paginating: boolean): Room
     appStates: reduceAppStates(acc.updates, initial),
     mandates,
     spends: acc.spends,
-    agentModes: Object.fromEntries(roomStateList(room, W4.AGENT_MODE, parseAgentMode).map(([k, v]) => [k, v.mode])),
+    // Keys may be the agent mxid (written by the agent) or agentStateKey() (written by people).
+    agentModes: Object.fromEntries(roomStateList(room, W4.AGENT_MODE, parseAgentMode).map(([k, v]) => [agentFromStateKey(k), v.mode])),
     agentCapabilities: Object.fromEntries(
-      roomStateList(room, W4.AGENT_CAPABILITIES, parseAgentCapabilities).map(([k, v]) => [k, v.capabilities]),
+      roomStateList(room, W4.AGENT_CAPABILITIES, parseAgentCapabilities).map(([k, v]) => [agentFromStateKey(k), v.capabilities]),
     ),
     loaded: true,
   };
