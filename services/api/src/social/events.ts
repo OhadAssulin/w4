@@ -82,7 +82,8 @@ export function registerEventStream(app: FastifyInstance, ctx: AppContext): void
       clearInterval(heartbeat);
       unsubscribe();
     };
-    req.raw.on("close", close);
+    // The response's "close" fires when the client goes away (or we end the stream).
+    res.on("close", close);
     res.on("error", close);
   });
 }

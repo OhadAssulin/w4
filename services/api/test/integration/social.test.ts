@@ -238,3 +238,17 @@ describe("GET /events (SSE)", () => {
     controller.abort();
   });
 });
+
+describe("SSE lifecycle", () => {
+  it("unsubscribes when the client disconnects", async () => {
+    const { port } = h.app.server.address() as AddressInfo;
+    const [row] = await h.sql<{ id: string }[]>`select id from accounts where user_id = ${ben.userId}`;
+    const controller = new AbortController();
+    const res = await fetch(`http://127.0.0.1:${port}/events?access_token=${ben.token}`, { signal: controller.signal });
+    await res.body!.getReader().read();
+    expect(h.ctx.bus.subscriberCount(row!.id)).toBe(1);
+    controller.abort();
+    for (let i = 0; i < 50 && h.ctx.bus.subscriberCount(row!.id) > 0; i++) await new Promise((r) => setTimeout(r, 20));
+    expect(h.ctx.bus.subscriberCount(row!.id)).toBe(0);
+  });
+});
