@@ -1,0 +1,103 @@
+// Screenshot harness (W4_SCREENSHOT=<dir>): drives the real UI with a tiny step
+// DSL (see renderer/src/harness/steps.ts) and saves PNGs with capturePage on
+// "shot:<name>" steps. The window stays hidden but keeps painting
+// (paintWhenInitiallyHidden). "mail-code:<email>" reads a sign-in code from
+// Mailpit (dev only) and pastes it into the code input.
+import { app, nativeImage, type BrowserWindow, type NativeImage } from "electron";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { TabManager } from "./oldweb/tabs";
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function loadSteps(): string[] {
+  if (process.env.W4_HARNESS_SCRIPT) return JSON.parse(readFileSync(process.env.W4_HARNESS_SCRIPT, "utf8")) as string[];
+  return (process.env.W4_HARNESS_STEPS ?? "ready|shot:welcome").split("|").filter(Boolean);
+}
+
+export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: string): Promise<void> {
+  mkdirSync(dir, { recursive: true });
+  const exec = <T>(js: string) => win.webContents.executeJavaScript(js, true) as Promise<T>;
+  const run = (step: string) => exec<string>(`window.__w4harness.run(${JSON.stringify(step)})`);
+  try {
+    await waitFor(() => exec<boolean>("Boolean(window.__w4harness && window.__w4harness.ready())"), 90_000);
+    for (const step of loadSteps()) {
+      const started = Date.now();
+      let result: string;
+      if (step.startsWith("mail-code:")) {
+        const code = await mailCode(step.slice("mail-code:".length), started);
+        result = await run(`code:${code}`);
+      } else {
+        result = await run(step);
+      }
+      if (step.startsWith("shot:")) {
+        await sleep(Number(process.env.W4_HARNESS_SETTLE ?? 900));
+        writeFileSync(join(dir, `${step.slice(5)}.png`), (await capture(win, tabs)).toPNG());
+      }
+      console.log(`[harness] ${step} → ${result} (${Date.now() - started} ms)`);
+    }
+  } catch (err) {
+    console.error("[harness] failed:", err);
+    process.exitCode = 1;
+  } finally {
+    if (!process.env.W4_HARNESS_KEEP_OPEN) app.quit();
+  }
+}
+
+interface MailList {
+  messages: { ID: string; To: { Address: string }[]; Created: string }[];
+}
+
+/** Dev only: newest 6-digit code sent to `email` (polls Mailpit for up to 30 s). */
+async function mailCode(email: string, since: number): Promise<string> {
+  const base = process.env.W4_MAILPIT_URL ?? "http://localhost:8025";
+  for (let i = 0; i < 60; i++) {
+    const list = (await (await fetch(`${base}/api/v1/messages?limit=20`)).json()) as MailList;
+    const msg = list.messages.find((m) => m.To.some((t) => t.Address.toLowerCase() === email.toLowerCase()) && Date.parse(m.Created) >= since - 120_000);
+    if (msg) {
+      const full = (await (await fetch(`${base}/api/v1/message/${msg.ID}`)).json()) as { Text?: string; HTML?: string };
+      const code = `${full.Text ?? ""} ${full.HTML ?? ""}`.match(/\b(\d{6})\b/)?.[1];
+      if (code) return code;
+    }
+    await sleep(500);
+  }
+  throw new Error(`no sign-in code for ${email}`);
+}
+
+async function waitFor(check: () => Promise<boolean>, timeout: number): Promise<void> {
+  const until = Date.now() + timeout;
+  while (Date.now() < until) {
+    if (await check().catch(() => false)) return;
+    await sleep(250);
+  }
+  throw new Error("timed out waiting for the UI");
+}
+
+/** Captures the UI and, when Old Web is visible, pastes the active tab's pixels in place. */
+async function capture(win: BrowserWindow, tabs: TabManager): Promise<NativeImage> {
+  const base = await win.webContents.capturePage();
+  const rect = tabs.activeBounds();
+  const tab = tabs.active();
+  const [width] = win.getContentSize();
+  let image = base;
+  if (rect && tab && width) {
+    const page = await tab.view.webContents.capturePage();
+    image = composite(base, page, rect, base.getSize().width / width);
+  }
+  return image.resize({ width: 1440, quality: "best" });
+}
+
+function composite(base: NativeImage, overlay: NativeImage, rect: { x: number; y: number }, scale: number): NativeImage {
+  const { width: bw, height: bh } = base.getSize();
+  const { width: ow, height: oh } = overlay.getSize();
+  const out = Buffer.from(base.toBitmap());
+  const src = overlay.toBitmap();
+  const ox = Math.round(rect.x * scale);
+  const oy = Math.round(rect.y * scale);
+  for (let row = 0; row < oh && oy + row < bh; row++) {
+    const len = Math.min(ow, bw - ox) * 4;
+    if (len <= 0) break;
+    src.copy(out, ((oy + row) * bw + ox) * 4, row * ow * 4, row * ow * 4 + len);
+  }
+  return nativeImage.createFromBitmap(out, { width: bw, height: bh, scaleFactor: scale });
+}

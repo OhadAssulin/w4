@@ -1,0 +1,85 @@
+// Web4 desktop main process: window, protocols, deep links, session, tabs.
+import { app, BrowserWindow, ipcMain, session } from "electron";
+import { join, resolve } from "node:path";
+import type { DeepLink } from "../shared/ipc";
+import { IPC } from "../shared/ipc";
+import { desktopConfig } from "./config";
+import { findDeepLinkArg, parseDeepLink } from "./deeplinks";
+import { runHarness } from "./harness";
+import { registerIpc } from "./ipc";
+import { installMenu } from "./menu";
+import { TabManager } from "./oldweb/tabs";
+import { handleAppProtocol, handleW4AppProtocol, registerSchemes } from "./protocols";
+import { uiCsp } from "./security";
+import { createMainWindow } from "./window";
+
+
+if (process.env.W4_USER_DATA) app.setPath("userData", resolve(process.env.W4_USER_DATA));
+registerSchemes();
+
+const config = desktopConfig();
+let win: BrowserWindow | null = null;
+let rendererReady = false;
+const pendingLinks: DeepLink[] = [];
+
+function deliver(raw: string | undefined): void {
+  const link = raw ? parseDeepLink(raw) : null;
+  if (!link) return;
+  if (win && rendererReady) win.webContents.send(IPC.deepLink, link);
+  else pendingLinks.push(link);
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  }
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on("second-instance", (_e, argv) => deliver(findDeepLinkArg(argv)));
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    deliver(url);
+  });
+  if (!config.harness) {
+    if (process.defaultApp && process.argv[1]) {
+      app.setAsDefaultProtocolClient("w4", process.execPath, [resolve(process.argv[1])]);
+    } else {
+      app.setAsDefaultProtocolClient("w4");
+    }
+  }
+  void app.whenReady().then(start);
+}
+
+function start(): void {
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) =>
+    cb(permission === "clipboard-sanitized-write" || permission === "notifications"),
+  );
+  handleAppProtocol(join(import.meta.dirname, "../renderer"), uiCsp(config.apiUrl, config.homeserverUrl, false));
+  handleW4AppProtocol();
+  installMenu(config.dev);
+  win = createMainWindow();
+  const tabs = new TabManager(win);
+  registerIpc(win, tabs);
+  ipcMain.on(IPC.deepLinkReady, (e) => {
+    if (!win || e.sender !== win.webContents) return;
+    rendererReady = true;
+    for (const link of pendingLinks.splice(0)) win.webContents.send(IPC.deepLink, link);
+  });
+  win.webContents.on("did-start-navigation", (details) => {
+    if (details.isMainFrame && !details.isSameDocument) rendererReady = false;
+  });
+  win.on("closed", () => {
+    win = null;
+  });
+  deliver(findDeepLinkArg(process.argv));
+  if (config.harness && process.env.W4_SCREENSHOT) void runHarness(win, tabs, process.env.W4_SCREENSHOT);
+}
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin" || config.harness) app.quit();
+});
+
+app.on("activate", () => {
+  if (BrowserWindow.getAllWindows().length === 0 && app.isReady()) start();
+});

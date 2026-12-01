@@ -1,0 +1,50 @@
+// The only bridge between the sandboxed UI and the main process.
+// Exposes a minimal, explicit API (no raw ipcRenderer).
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
+import { IPC, type DesktopConfig, type W4Bridge } from "../shared/ipc";
+
+function readConfig(): DesktopConfig {
+  const arg = process.argv.find((a) => a.startsWith("--w4-config="));
+  const raw = arg ? arg.slice("--w4-config=".length) : "";
+  return JSON.parse(decodeURIComponent(raw)) as DesktopConfig;
+}
+
+function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
+  const listener = (_e: IpcRendererEvent, payload: T) => cb(payload);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+}
+
+const bridge: W4Bridge = {
+  config: readConfig(),
+  session: {
+    load: () => ipcRenderer.invoke(IPC.sessionLoad),
+    save: (session) => ipcRenderer.invoke(IPC.sessionSave, session),
+    clear: () => ipcRenderer.invoke(IPC.sessionClear),
+  },
+  onDeepLink: (cb) => {
+    const off = subscribe(IPC.deepLink, cb);
+    ipcRenderer.send(IPC.deepLinkReady);
+    return off;
+  },
+  openExternal: (url) => ipcRenderer.invoke(IPC.openExternal, url),
+  notify: (payload) => ipcRenderer.send(IPC.notify, payload),
+  onNotificationClick: (cb) => subscribe(IPC.notificationClick, cb),
+  setBadge: (count) => ipcRenderer.send(IPC.badge, count),
+  onFocusChange: (cb) => subscribe(IPC.focus, cb),
+  apps: {
+    register: (doc) => ipcRenderer.invoke(IPC.appRegister, doc),
+    release: (url) => ipcRenderer.send(IPC.appRelease, url),
+  },
+  oldWeb: {
+    open: (url) => ipcRenderer.send(IPC.oldWebOpen, url ?? null),
+    activate: (id) => ipcRenderer.send(IPC.oldWebActivate, id),
+    close: (id) => ipcRenderer.send(IPC.oldWebClose, id),
+    navigate: (input) => ipcRenderer.send(IPC.oldWebNavigate, input),
+    command: (cmd) => ipcRenderer.send(IPC.oldWebCommand, cmd),
+    setBounds: (rect) => ipcRenderer.send(IPC.oldWebBounds, rect),
+    onUpdate: (cb) => subscribe(IPC.oldWebUpdate, cb),
+  },
+};
+
+contextBridge.exposeInMainWorld("w4", bridge);

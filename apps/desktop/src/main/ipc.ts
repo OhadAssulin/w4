@@ -1,0 +1,65 @@
+// IPC handlers. Every payload is validated: the UI is treated as untrusted input.
+import { ipcMain, shell, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from "electron";
+import { z } from "zod";
+import { IPC } from "../shared/ipc";
+import { isRendererUrl } from "./config";
+import { setBadge, showNotification } from "./notifications";
+import type { TabManager } from "./oldweb/tabs";
+import { registerAppDocument, releaseAppDocument } from "./protocols";
+import { isWebUrl } from "./security";
+import { clearSession, loadSession, saveSession, StoredSessionSchema } from "./session-store";
+
+const Domain = z.string().max(253);
+const AppDocumentSchema = z.object({
+  html: z.string().max(5_000_000),
+  connectDomains: z.array(Domain).max(32),
+  resourceDomains: z.array(Domain).max(32),
+});
+const NotifySchema = z.object({ title: z.string().max(200), body: z.string().max(1000), roomId: z.string().max(255) });
+const RectSchema = z
+  .object({ x: z.number().finite(), y: z.number().finite(), width: z.number().min(0), height: z.number().min(0) })
+  .nullable();
+const TabId = z.number().int().positive();
+const Input = z.string().min(1).max(4096);
+const Command = z.enum(["back", "forward", "reload", "stop"]);
+
+type Sender = IpcMainEvent | IpcMainInvokeEvent;
+
+export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
+  const trusted = (e: Sender) => e.sender === win.webContents && isRendererUrl(e.senderFrame?.url ?? "");
+  const handle = (channel: string, fn: (e: IpcMainInvokeEvent, arg: unknown) => unknown) =>
+    ipcMain.handle(channel, (e, arg) => {
+      if (!trusted(e)) throw new Error("untrusted sender");
+      return fn(e, arg);
+    });
+  const on = (channel: string, fn: (arg: unknown) => void) =>
+    ipcMain.on(channel, (e, arg) => {
+      if (!trusted(e)) return;
+      try {
+        fn(arg);
+      } catch (err) {
+        console.warn(`[ipc] rejected ${channel}:`, (err as Error).message);
+      }
+    });
+
+  handle(IPC.sessionLoad, () => loadSession());
+  handle(IPC.sessionSave, (_e, arg) => saveSession(StoredSessionSchema.parse(arg)));
+  handle(IPC.sessionClear, () => clearSession());
+  handle(IPC.openExternal, async (_e, arg) => {
+    const url = Input.parse(arg);
+    if (isWebUrl(url)) await shell.openExternal(url);
+  });
+  handle(IPC.appRegister, (_e, arg) => registerAppDocument(AppDocumentSchema.parse(arg)));
+  on(IPC.appRelease, (arg) => releaseAppDocument(Input.parse(arg)));
+  on(IPC.notify, (arg) => showNotification(win, NotifySchema.parse(arg)));
+  on(IPC.badge, (arg) => setBadge(z.number().int().parse(arg)));
+  on(IPC.oldWebOpen, (arg) => {
+    const url = z.string().max(4096).nullable().parse(arg);
+    if (url) tabs.create(url);
+  });
+  on(IPC.oldWebActivate, (arg) => tabs.activate(TabId.parse(arg)));
+  on(IPC.oldWebClose, (arg) => tabs.close(TabId.parse(arg)));
+  on(IPC.oldWebNavigate, (arg) => tabs.navigate(Input.parse(arg)));
+  on(IPC.oldWebCommand, (arg) => tabs.command(Command.parse(arg)));
+  on(IPC.oldWebBounds, (arg) => tabs.setBounds(RectSchema.parse(arg)));
+}
