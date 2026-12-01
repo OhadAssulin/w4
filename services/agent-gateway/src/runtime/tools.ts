@@ -1,0 +1,277 @@
+// The tools a hosted agent's model can call, and what they do.
+import { z } from "zod";
+import { TEMPLATES, TEMPLATE_NAMES, templateJsonSchema } from "@w4/app-kit";
+import type { AgentScope } from "@w4/events";
+import { SpendRejectedError, type Logger, type RoomHandle, type StreamingReply } from "@w4/agent-sdk";
+import type { ServerToolSpec, ToolCall, ToolSpec } from "../llm/types.js";
+import { TOOL_SEP, type Capability, type CapabilityTool } from "../capabilities/types.js";
+import { postUiResourceApp } from "../capabilities/mcp-apps.js";
+
+const ReplyArgs = z.object({
+  text: z.string().min(1).max(8000).describe("The message, markdown ok. Concise."),
+  suggestions: z.array(z.string().min(1).max(60)).max(3).optional().describe("Optional follow-ups people can tap, phrased as they'd say them."),
+});
+
+const CreateAppArgs = z.object({
+  template: z.enum(TEMPLATE_NAMES).optional().describe("Preferred: a ready-made template. Give its `data`."),
+  data: z.record(z.string(), z.unknown()).optional().describe("Template data, matching that template's schema below."),
+  html: z.string().max(60_000).optional().describe("Custom app body HTML (+ <style>/<script>) when no template fits."),
+  state: z.record(z.string(), z.unknown()).optional().describe("Initial shared state for a custom html app."),
+  title: z.string().max(60).optional().describe("App card title (templates derive one from data)."),
+  summary: z.string().max(160).optional().describe("One line under the title on the card."),
+  icon: z.string().max(40).optional().describe("Lucide icon name, e.g. guitar, calendar, newspaper, vote."),
+});
+
+const UpdateAppArgs = z.object({
+  appEventId: z.string().describe("appEventId of one of your open apps."),
+  patch: z.record(z.string(), z.unknown()).describe("JSON merge patch: objects merge, null deletes a key, arrays replace."),
+  description: z.string().max(140).optional().describe("Short note shown in the app's activity, e.g. 'Added two lighter guitars'."),
+  replace: z.boolean().optional().describe("Replace the whole state instead of merging."),
+});
+
+const Amount = z.number().nonnegative().describe("Major units, e.g. 20 or 4.5 (USD dollars).");
+
+const ProposeMandateArgs = z.object({
+  owner: z.string().describe("User id of the person whose money it is (they approve)."),
+  title: z.string().max(80),
+  limit: Amount,
+  currency: z.string().length(3).default("USD"),
+  period: z.enum(["once", "day", "week", "month", "year"]).default("month"),
+  rules: z.array(z.string().max(160)).max(8).default([]).describe("Plain-language rules, e.g. 'No new subscriptions'."),
+  perPurchaseLimit: Amount.optional().describe("Above this, you must ask before each purchase."),
+});
+
+const RequestApprovalArgs = z.object({
+  approver: z.string().describe("User id who must approve."),
+  kind: z.enum(["purchase", "capability", "share"]),
+  title: z.string().max(80),
+  description: z.string().max(400).default(""),
+  amount: Amount.optional(),
+  currency: z.string().length(3).default("USD"),
+  mandateId: z.string().optional(),
+  details: z.array(z.object({ label: z.string().max(40), value: z.string().max(120) })).max(8).default([]),
+});
+
+const RecordSpendArgs = z.object({
+  mandateId: z.string(),
+  amount: Amount,
+  description: z.string().max(200),
+  merchant: z.string().max(80).optional(),
+  approvalRequestId: z.string().optional().describe("When above the per-purchase limit: the approved request id."),
+});
+
+const schema = (s: z.ZodType) => {
+  const json = z.toJSONSchema(s, { io: "input" }) as Record<string, unknown>;
+  delete json.$schema;
+  return json;
+};
+
+const cents = (major: number) => Math.round(major * 100);
+
+export function templateCatalog(): string {
+  return TEMPLATE_NAMES.map((name) => {
+    const def = TEMPLATES[name];
+    const json = templateJsonSchema(name);
+    delete json.$schema;
+    return `### template "${name}"\n${def.description}\ndata schema: ${JSON.stringify(json)}`;
+  }).join("\n\n");
+}
+
+export interface ToolResultText {
+  content: string;
+  isError?: boolean;
+}
+
+export interface TurnEnv {
+  handle: RoomHandle;
+  scopes: AgentScope[];
+  generativeApps: boolean;
+  capabilities: Capability[];
+  providerName: string;
+  log: Logger;
+  /** Streaming replies of the current model response, by tool-call index. */
+  streams: Map<number, StreamingReply>;
+  stats: { replies: number; apps: number; updates: number; spends: number };
+}
+
+export interface Toolset {
+  specs: ToolSpec[];
+  serverTools: ServerToolSpec[];
+  execute(call: ToolCall, index: number): Promise<ToolResultText>;
+}
+
+function zodMessage(err: z.ZodError): string {
+  return err.issues
+    .slice(0, 6)
+    .map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`)
+    .join("; ");
+}
+
+function builtinSpecs(env: TurnEnv): ToolSpec[] {
+  const specs: ToolSpec[] = [
+    { name: "reply", description: "Post a message to the conversation. The only way people see what you say.", inputSchema: schema(ReplyArgs), streamInput: true },
+  ];
+  if (env.scopes.includes("post_apps")) {
+    specs.push(
+      {
+        name: "create_app",
+        description: `Post an interactive app everyone in the room uses together. Use { template, data } (preferred, instant) or { html, state }${
+          env.generativeApps ? "" : " (custom html is disabled for you: templates only)"
+        }.\n\n${templateCatalog()}`,
+        inputSchema: schema(CreateAppArgs),
+        streamInput: true,
+      },
+      { name: "update_app", description: "Change the shared state of one of your open apps (everyone sees it immediately).", inputSchema: schema(UpdateAppArgs) },
+    );
+  }
+  if (env.scopes.includes("spend")) {
+    specs.push(
+      { name: "propose_mandate", description: "Ask a person for a spending mandate (they get an approval card). Required before any spend.", inputSchema: schema(ProposeMandateArgs) },
+      { name: "record_spend", description: "Record a purchase under an active mandate (v1: simulated, no money moves).", inputSchema: schema(RecordSpendArgs) },
+    );
+  }
+  if (env.scopes.includes("request_approvals") || env.scopes.includes("spend")) {
+    specs.push({ name: "request_approval", description: "Ask a person to approve something (shows an approval card).", inputSchema: schema(RequestApprovalArgs) });
+  }
+  return specs;
+}
+
+function llmToolName(capId: string, tool: string): string {
+  return `${capId}${TOOL_SEP}${tool}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+}
+
+export async function buildToolset(env: TurnEnv): Promise<Toolset> {
+  const specs = builtinSpecs(env);
+  const serverTools: ServerToolSpec[] = [];
+  const capTools = new Map<string, { cap: Capability; tool: CapabilityTool }>();
+  for (const cap of env.capabilities) {
+    if (cap.availability && !cap.availability(env.providerName).available) continue;
+    serverTools.push(...(cap.serverTools?.(env.providerName) ?? []));
+    try {
+      for (const tool of await cap.listTools()) {
+        const name = llmToolName(cap.id, tool.name);
+        capTools.set(name, { cap, tool });
+        specs.push({ name, description: `[${cap.manifest.name}] ${tool.description}`, inputSchema: tool.inputSchema });
+      }
+    } catch (err) {
+      env.log.warn("capability tools unavailable", { capability: cap.id, error: String((err as Error)?.message ?? err) });
+    }
+  }
+  return { specs, serverTools, execute: (call, index) => execute(env, capTools, call, index) };
+}
+
+async function execute(env: TurnEnv, capTools: Map<string, { cap: Capability; tool: CapabilityTool }>, call: ToolCall, index: number): Promise<ToolResultText> {
+  const h = env.handle;
+  try {
+    switch (call.name) {
+      case "reply": {
+        const a = ReplyArgs.safeParse(call.input);
+        if (!a.success) return { content: `Invalid reply: ${zodMessage(a.error)}`, isError: true };
+        const stream = env.streams.get(index);
+        if (stream) await stream.finish(a.data.text, { suggestions: a.data.suggestions });
+        else await h.reply(a.data.text, { suggestions: a.data.suggestions });
+        env.stats.replies++;
+        return { content: "Posted." };
+      }
+      case "create_app":
+        return await createApp(env, call.input);
+      case "update_app": {
+        const a = UpdateAppArgs.safeParse(call.input);
+        if (!a.success) return { content: `Invalid update_app: ${zodMessage(a.error)}`, isError: true };
+        const snap = await h.updateApp(a.data.appEventId, a.data.patch, { description: a.data.description, replace: a.data.replace });
+        env.stats.updates++;
+        return { content: `Updated to version ${snap.version}.` };
+      }
+      case "propose_mandate":
+        return await proposeMandate(env, call.input);
+      case "request_approval": {
+        const a = RequestApprovalArgs.safeParse(call.input);
+        if (!a.success) return { content: `Invalid request_approval: ${zodMessage(a.error)}`, isError: true };
+        const d = a.data;
+        void h
+          .requestApproval({ approver: d.approver, kind: d.kind, title: d.title, description: d.description, mandateId: d.mandateId, details: d.details, ...(d.amount !== undefined ? { amount: { amount: cents(d.amount), currency: d.currency } } : {}) })
+          .catch((err) => env.log.warn("approval request failed", { error: String(err) }));
+        return { content: "Approval requested. The person sees an approval card; you'll get a new turn when they answer. Don't act on it before then." };
+      }
+      case "record_spend":
+        return await recordSpend(env, call.input);
+    }
+    const capTool = capTools.get(call.name);
+    if (capTool) return await callCapability(env, capTool, call.input);
+    return { content: `Unknown tool ${call.name}`, isError: true };
+  } catch (err) {
+    env.log.warn("tool failed", { tool: call.name, error: String((err as Error)?.message ?? err) });
+    return { content: `${call.name} failed: ${String((err as Error)?.message ?? err)}`, isError: true };
+  }
+}
+
+async function createApp(env: TurnEnv, input: Record<string, unknown>): Promise<ToolResultText> {
+  const a = CreateAppArgs.safeParse(input);
+  if (!a.success) return { content: `Invalid create_app: ${zodMessage(a.error)}`, isError: true };
+  const d = a.data;
+  try {
+    let sent;
+    if (d.template) {
+      if (!d.data) return { content: `Template "${d.template}" needs \`data\`.`, isError: true };
+      sent = await env.handle.sendApp({ template: d.template, data: d.data, title: d.title, summary: d.summary, icon: d.icon });
+    } else if (d.html) {
+      if (!env.generativeApps) return { content: "Custom html apps are disabled for you; use a template.", isError: true };
+      sent = await env.handle.sendApp({ html: d.html, state: d.state ?? {}, title: d.title ?? "App", summary: d.summary, icon: d.icon });
+    } else {
+      return { content: "Give either { template, data } or { html, state }.", isError: true };
+    }
+    env.stats.apps++;
+    return { content: `App "${sent.title}" posted. appEventId=${sent.eventId}` };
+  } catch (err) {
+    if (err instanceof z.ZodError) return { content: `Template data doesn't match the schema: ${zodMessage(err)}`, isError: true };
+    throw err;
+  }
+}
+
+async function proposeMandate(env: TurnEnv, input: Record<string, unknown>): Promise<ToolResultText> {
+  const a = ProposeMandateArgs.safeParse(input);
+  if (!a.success) return { content: `Invalid propose_mandate: ${zodMessage(a.error)}`, isError: true };
+  const d = a.data;
+  const { mandate, approval } = await env.handle.proposeMandate({
+    owner: d.owner,
+    title: d.title,
+    limit: cents(d.limit),
+    currency: d.currency,
+    period: d.period,
+    rules: d.rules,
+    ...(d.perPurchaseLimit !== undefined ? { perPurchaseLimit: cents(d.perPurchaseLimit) } : {}),
+  });
+  approval.catch((err) => env.log.warn("mandate approval failed", { error: String(err) }));
+  return { content: `Mandate ${mandate.mandateId} proposed; ${d.owner} sees an approval card. You'll get a new turn when they answer. Don't spend before it's active.` };
+}
+
+async function recordSpend(env: TurnEnv, input: Record<string, unknown>): Promise<ToolResultText> {
+  const a = RecordSpendArgs.safeParse(input);
+  if (!a.success) return { content: `Invalid record_spend: ${zodMessage(a.error)}`, isError: true };
+  try {
+    const spend = await env.handle.recordSpend({ ...a.data, amount: cents(a.data.amount) });
+    env.stats.spends++;
+    return { content: `Recorded (simulated, no money moved): ${spend.spendId}.` };
+  } catch (err) {
+    if (err instanceof SpendRejectedError) return { content: `Not allowed: ${err.message}`, isError: true };
+    throw err;
+  }
+}
+
+async function callCapability(env: TurnEnv, ct: { cap: Capability; tool: CapabilityTool }, input: Record<string, unknown>): Promise<ToolResultText> {
+  const result = await ct.cap.callTool(ct.tool.name, input, { provider: env.providerName });
+  const text = result.content.map((c) => (typeof c.text === "string" ? c.text : JSON.stringify(c))).join("\n");
+  const structured = result.structuredContent ? `\n${JSON.stringify(result.structuredContent).slice(0, 6000)}` : "";
+  let note = "";
+  if (!result.isError && ct.tool.uiResourceUri) {
+    const posted = await postUiResourceApp(env.handle, ct.cap, ct.tool, input, result).catch((err) => {
+      env.log.warn("could not post MCP app", { capability: ct.cap.id, error: String(err) });
+      return null;
+    });
+    if (posted) {
+      env.stats.apps++;
+      note = `\n(The tool's interactive app "${posted.title}" was posted to the room: appEventId=${posted.eventId}.)`;
+    }
+  }
+  return { content: `${text}${structured}${note}`.slice(0, 12_000) || "(empty result)", isError: result.isError };
+}

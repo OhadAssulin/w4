@@ -1,0 +1,153 @@
+// Hosted agents: a manifest (persona + model + capabilities) becomes a
+// running agent. Messages, app requests and approval answers each run one
+// LLM turn with the room's context.
+import { HOST_TOOLS, type InternalAgent } from "@w4/events";
+import { errorResult, type Agent, type AppCallContext, type Logger, type MessageContext, type RoomHandle } from "@w4/agent-sdk";
+import type { ProviderRegistry } from "../llm/index.js";
+import type { CapabilityRegistry } from "../capabilities/registry.js";
+import { buildSystemPrompt } from "./prompt.js";
+import { renderTurnContext, type Trigger } from "./context.js";
+import { routeTurn } from "./router.js";
+import { buildToolset, type TurnEnv } from "./tools.js";
+import { runTurn } from "./turn.js";
+
+export interface HostedDeps {
+  providers: ProviderRegistry;
+  capabilities: CapabilityRegistry;
+  defaultModel: string;
+  fastModel: string;
+  log: Logger;
+}
+
+type Hosted = Extract<InternalAgent["runtime"], { type: "hosted" }>;
+
+export class HostedRuntime {
+  private readonly system: string[];
+  private readonly runtime: Hosted;
+
+  constructor(
+    private readonly record: InternalAgent,
+    private readonly deps: HostedDeps,
+  ) {
+    if (record.runtime.type !== "hosted") throw new Error(`${record.id} is not a hosted agent`);
+    this.runtime = record.runtime;
+    this.system = buildSystemPrompt({
+      agentName: record.name,
+      persona: this.runtime.systemPrompt,
+      generativeApps: this.runtime.generativeApps,
+      scopes: record.scopes,
+    });
+  }
+
+  attach(agent: Agent): void {
+    agent.onMessage((ctx) => this.onMessage(ctx));
+    agent.onAppCall((ctx) => this.onAppCall(ctx));
+    agent.onApproval(async (ctx) => {
+      const sender = await ctx.info().then((r) => r.members.find((m) => m.userId === ctx.outcome.by));
+      await this.turn(ctx, {
+        kind: "approval",
+        approverName: sender?.displayName ?? ctx.outcome.by ?? "Someone",
+        title: ctx.request.title ?? ctx.request.kind,
+        status: ctx.outcome.status,
+        note: ctx.outcome.note,
+        mandateId: ctx.request.mandateId,
+      });
+    });
+  }
+
+  private async onMessage(ctx: MessageContext): Promise<void> {
+    await ctx.withTyping(() =>
+      this.turn(ctx, { kind: "message", senderName: ctx.sender.displayName, senderId: ctx.sender.userId, text: ctx.text, addressed: ctx.mentionsMe || ctx.isReplyToMe || ctx.room.isDirect }),
+    );
+  }
+
+  private async onAppCall(ctx: AppCallContext) {
+    // Standard MCP Apps: tool calls from an MCP server's app go back to that server.
+    if (ctx.app?.capabilityId) {
+      const cap = await this.deps.capabilities.get(ctx.app.capabilityId);
+      if (!cap) return errorResult("That capability is no longer available.");
+      return cap.callTool(ctx.name, ctx.arguments);
+    }
+    if (ctx.name !== HOST_TOOLS.ASK_AGENT) return errorResult(`${this.record.name} doesn't handle "${ctx.name}".`);
+    const prompt = typeof ctx.arguments.prompt === "string" ? ctx.arguments.prompt : JSON.stringify(ctx.arguments);
+    await ctx.respond({ content: [{ type: "text", text: `${this.record.name} is on it.` }] });
+    await ctx.withTyping(() =>
+      this.turn(ctx, {
+        kind: "app_call",
+        senderName: ctx.sender.displayName,
+        senderId: ctx.sender.userId,
+        appTitle: ctx.app?.title ?? "App",
+        appEventId: ctx.call.appEventId,
+        prompt,
+        context: ctx.arguments.context,
+      }),
+    );
+    return undefined;
+  }
+
+  /** Apps this agent posted here: the local cache plus app cards found in history. */
+  private async openApps(handle: RoomHandle, historyAppIds: string[]) {
+    const known = new Map(handle.openApps().map((a) => [a.appEventId, a]));
+    for (const id of historyAppIds.slice(-3)) {
+      if (known.has(id)) continue;
+      const snap = await handle.getAppState(id).catch(() => null);
+      if (snap) known.set(id, snap);
+    }
+    return [...known.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4);
+  }
+
+  async turn(handle: RoomHandle, trigger: Trigger): Promise<void> {
+    const log = this.deps.log.child({ room: handle.roomId });
+    const started = Date.now();
+    const [room, history] = await Promise.all([handle.info(), handle.history(40)]);
+    const apps = await this.openApps(handle, history.filter((h) => h.kind === "app" && h.isMe).map((h) => h.eventId));
+    const mandates = this.record.scopes.includes("spend") ? await handle.mandates().catch(() => []) : null;
+    const capabilities = await this.deps.capabilities.resolve([...this.runtime.capabilities, ...room.capabilities]);
+    const route = routeTurn({ trigger, openApps: apps.length, manifestModel: this.runtime.model, defaultModel: this.deps.defaultModel, fastModel: this.deps.fastModel });
+    const { provider, model, providerName } = this.deps.providers.resolve(route.model);
+    const env: TurnEnv = {
+      handle,
+      scopes: this.record.scopes,
+      generativeApps: this.runtime.generativeApps,
+      capabilities,
+      providerName,
+      log,
+      streams: new Map(),
+      stats: { replies: 0, apps: 0, updates: 0, spends: 0 },
+    };
+    const prompt = renderTurnContext({
+      agentName: this.record.name,
+      agentId: this.record.id,
+      room,
+      history,
+      apps,
+      mandates,
+      capabilities: capabilities.map((c) => {
+        const note = c.availability?.(providerName).note;
+        return { id: c.id, name: c.manifest.name, tagline: note ? `${c.manifest.tagline} (${note})` : c.manifest.tagline };
+      }),
+      trigger,
+    });
+    try {
+      const toolset = await buildToolset(env);
+      const result = await runTurn({ provider, model, effort: route.effort, maxTokens: route.maxTokens, system: this.system, prompt, toolset, env, handle, log });
+      log.info("turn done", {
+        trigger: trigger.kind,
+        model: route.model,
+        route: route.reason,
+        ms: Date.now() - started,
+        steps: result.iterations,
+        replies: result.replies,
+        apps: result.apps,
+        in: result.usage.inputTokens,
+        out: result.usage.outputTokens,
+        cached: result.usage.cacheReadTokens,
+      });
+    } catch (err) {
+      log.error("turn failed", { trigger: trigger.kind, model: route.model, error: String((err as Error)?.message ?? err) });
+      if (trigger.kind !== "approval" && !env.stats.replies) {
+        await handle.reply("Sorry, I couldn't finish that just now. Please try again in a moment.").catch(() => undefined);
+      }
+    }
+  }
+}
