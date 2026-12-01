@@ -82,6 +82,8 @@ export const IPC = {
   sessionClear: "session:clear",
   deepLink: "deeplink",
   deepLinkReady: "deeplink:ready",
+  beforeQuit: "app:before-quit",
+  quitReady: "app:quit-ready",
   openExternal: "shell:open-external",
   notify: "notify",
   notificationClick: "notify:click",
@@ -118,6 +120,8 @@ export interface W4Bridge {
     onEvent(cb: (json: string) => void): () => void;
   };
   onDeepLink(cb: (link: DeepLink) => void): () => void;
+  /** Runs `cb` (e.g. finish sending messages) before the app quits. */
+  onBeforeQuit(cb: () => Promise<unknown>): () => void;
   openExternal(url: string): Promise<void>;
   notify(payload: NotifyPayload): void;
   onNotificationClick(cb: (roomId: string) => void): () => void;

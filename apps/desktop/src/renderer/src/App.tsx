@@ -3,6 +3,7 @@ import { Toasts } from "@/components/common/Toasts";
 import { VerificationModal } from "@/components/security/VerificationModal";
 import { boot } from "@/core/session";
 import { useDeepLinks } from "@/hooks/useDeepLinks";
+import { useFlushOnQuit } from "@/hooks/useFlushOnQuit";
 import { useWindowFocus } from "@/hooks/useWindowFocus";
 import { useHarness } from "@/harness/useHarness";
 import { Onboarding } from "@/screens/onboarding/Onboarding";
@@ -22,6 +23,7 @@ export function App() {
     void boot();
   }, []);
   useDeepLinks();
+  useFlushOnQuit();
   useWindowFocus();
   useHarness();
   return (

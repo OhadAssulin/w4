@@ -1,8 +1,9 @@
 // Screenshot harness DSL. Each step is "verb:arg"; the main process captures on "shot:<name>".
-//   click:<text>  type:<label>=<value>  wait:<text>  sleep:<ms>  go:<view>  room:<name>
+//   click:<text>  type:<label>=<value>  wait:<text>  sent  sleep:<ms>  go:<view>  room:<name>
 //   layout:<chat|split|app>  open-app  palette:<query>  escape  key:<key>  scroll-top  scroll-bottom
 //   join-invites  pin:<room name>  workspace:<id>  hover:<text>
 import { bridge } from "@/core/config";
+import { flushPendingSends } from "@/core/matrix/pending";
 import { join } from "@/core/matrix/rooms-admin";
 import { sidebarActions } from "@/core/matrix/sidebar";
 import { useRooms } from "@/stores/rooms";
@@ -73,6 +74,8 @@ export async function runStep(step: string): Promise<string> {
     }
     case "wait":
       return waitText(arg);
+    case "sent":
+      return (await flushPendingSends(30_000)) === 0 ? "ok" : "messages still sending";
     case "sleep":
       await sleep(Number(arg) || 500);
       return "ok";

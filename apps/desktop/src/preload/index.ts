@@ -33,6 +33,13 @@ const bridge: W4Bridge = {
     ipcRenderer.send(IPC.deepLinkReady);
     return off;
   },
+  onBeforeQuit: (cb) =>
+    subscribe(IPC.beforeQuit, () => {
+      void Promise.resolve()
+        .then(cb)
+        .catch(() => undefined)
+        .finally(() => ipcRenderer.send(IPC.quitReady));
+    }),
   openExternal: (url) => ipcRenderer.invoke(IPC.openExternal, url),
   notify: (payload) => ipcRenderer.send(IPC.notify, payload),
   onNotificationClick: (cb) => subscribe(IPC.notificationClick, cb),

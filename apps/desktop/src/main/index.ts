@@ -8,6 +8,7 @@ import { findDeepLinkArg, parseDeepLink } from "./deeplinks";
 import { runHarness } from "./harness";
 import { registerIpc } from "./ipc";
 import { installMenu } from "./menu";
+import { installQuitFlush } from "./quit";
 import { TabManager } from "./oldweb/tabs";
 import { handleAppProtocol, handleW4AppProtocol, registerSchemes } from "./protocols";
 import { uiCsp } from "./security";
@@ -59,6 +60,7 @@ function start(): void {
   handleW4AppProtocol();
   installMenu(config.dev);
   win = createMainWindow();
+  installQuitFlush(() => win);
   const tabs = new TabManager(win);
   registerIpc(win, tabs);
   ipcMain.on(IPC.deepLinkReady, (e) => {
