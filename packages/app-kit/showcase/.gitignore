@@ -1,0 +1,2 @@
+# Regenerate with scripts/build-showcase.ts (embeds ~200 KB of fonts).
+*.html

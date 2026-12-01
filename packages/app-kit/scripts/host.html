@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Minimal MCP Apps host used by screenshot.mjs --interact: answers ui/initialize with a
+     Web4 hostContext, applies w4_state_update with the same merge rules as the agent and
+     pushes ui/notifications/tool-result back, so templates can be exercised end to end. -->
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#fff}iframe{display:block;width:100%;border:0;height:400px}</style></head>
+<body><script>
+window.calls = [];
+function merge(t, p, me) {
+  if (p === null || typeof p !== "object" || Array.isArray(p)) return p;
+  var out = t && typeof t === "object" && !Array.isArray(t) ? Object.assign({}, t) : {};
+  Object.keys(p).forEach(function (k) { var key = k === "$me" ? me : k; if (p[k] === null) delete out[key]; else out[key] = merge(out[key], p[k], me); });
+  return out;
+}
+window.loadApp = function (html, initialState, me, participants, theme) {
+  var state = initialState, version = 0, frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", "allow-scripts");
+  window.addEventListener("message", function (ev) {
+    if (ev.source !== frame.contentWindow) return;
+    var m = ev.data, win = frame.contentWindow;
+    if (!m || m.jsonrpc !== "2.0") return;
+    var reply = function (result) { win.postMessage({ jsonrpc: "2.0", id: m.id, result: result }, "*"); };
+    if (m.method === "ui/initialize") {
+      reply({ protocolVersion: m.params.protocolVersion, hostInfo: { name: "w4-harness", version: "1" }, hostCapabilities: { openLinks: {}, serverTools: {} },
+        hostContext: { theme: theme || "light", displayMode: "inline", w4: { me: me, participants: participants, roomId: "!room:w4.local", appEventId: "$app" } } });
+    } else if (m.method === "ui/notifications/size-changed") {
+      frame.style.height = m.params.height + "px";
+    } else if (m.method === "tools/call") {
+      window.calls.push(m.params);
+      if (m.params.name === "w4_state_update") {
+        state = merge(state, m.params.arguments.patch, me.userId); version += 1;
+        var result = { content: [{ type: "text", text: "ok" }], structuredContent: { state: state, version: version, caller: me } };
+        setTimeout(function () { reply(result); win.postMessage({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: result }, "*"); }, 30);
+      } else reply({ content: [{ type: "text", text: "On it" }] });
+    } else if (m.method === "ui/message" || m.method === "ui/open-link") {
+      window.calls.push({ name: m.method, arguments: m.params }); reply({});
+    } else if (m.id !== undefined) reply({});
+  });
+  frame.srcdoc = html;
+  document.body.appendChild(frame);
+};
+</script></body></html>

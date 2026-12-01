@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { TEMPLATES, TEMPLATE_NAMES, buildAppDocument, byteLength, isTemplateName, renderTemplate, templateJsonSchema } from "../index.js";
+import { compactJs } from "./shared.js";
+
+const MAX_DOCUMENT_BYTES = 36 * 1024;
+
+function scriptOf(html: string): string {
+  return html.slice(html.indexOf("<script>") + "<script>".length, html.lastIndexOf("</script>"));
+}
+
+describe.each(TEMPLATE_NAMES)("template %s", (name) => {
+  const def = TEMPLATES[name];
+
+  it("example validates and renders", () => {
+    const app = renderTemplate(name, def.example);
+    expect(app.template).toBe(name);
+    expect(app.title.length).toBeGreaterThan(0);
+    expect(app.summary.length).toBeGreaterThan(0);
+    expect(app.html).toContain("w4.onState");
+    expect(Object.keys(app.state).length).toBeGreaterThan(3);
+    expect(() => new Function("w4", "document", scriptOf(app.html))).not.toThrow();
+  });
+
+  it(`full document stays under ${MAX_DOCUMENT_BYTES} bytes`, () => {
+    const app = renderTemplate(name, def.example);
+    const doc = buildAppDocument({ title: app.title, html: app.html, state: app.state });
+    expect(byteLength(doc)).toBeLessThan(MAX_DOCUMENT_BYTES);
+  });
+
+  it("schema converts to JSON Schema with descriptions", () => {
+    const schema = templateJsonSchema(name);
+    expect(schema.type).toBe("object");
+    expect(JSON.stringify(schema)).toContain("description");
+  });
+
+  it("rejects invalid data with a readable error", () => {
+    expect(() => renderTemplate(name, { options: "nope" })).toThrow(z.ZodError);
+  });
+
+  it("body never loads anything from the network", () => {
+    expect(def.body).not.toMatch(/https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+  });
+});
+
+describe("registry", () => {
+  it("knows its names", () => {
+    expect(isTemplateName("poll")).toBe(true);
+    expect(isTemplateName("nope")).toBe(false);
+  });
+
+  it("rejects network images", () => {
+    const data = structuredClone(TEMPLATES.shortlist.example) as { options: Array<{ image?: string }> };
+    data.options[0]!.image = "https://example.com/a.png";
+    expect(() => renderTemplate("shortlist", data)).toThrow(/data: URIs/);
+  });
+
+  it("fills defaults so minimal data works", () => {
+    const app = renderTemplate("poll", { heading: "Pick one", options: [{ id: "a", name: "A" }, { id: "b", name: "B" }] });
+    expect(app.state.votes).toEqual({});
+    expect(app.state.listTitle).toBe("The shortlist");
+  });
+});
+
+describe("compactJs", () => {
+  it("removes whitespace without touching strings", () => {
+    const out = compactJs('  var a = "x , y";\n\n  if (a === \'b c\') { a = a + 1; }\n');
+    expect(out).toBe('var a="x , y";\nif(a===\'b c\'){a=a+1;}');
+    expect(() => new Function(out)).not.toThrow();
+  });
+});
