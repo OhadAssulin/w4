@@ -1,10 +1,15 @@
 import js from "@eslint/js";
+import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   { ignores: ["**/node_modules/**", "**/dist/**", "**/out/**", "demo-tabs/**", "**/*.d.ts"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    files: ["scripts/**/*.mjs", "**/scripts/**/*.mjs", "examples/**/*.mjs"],
+    languageOptions: { globals: { ...globals.node } },
+  },
   {
     rules: {
       "max-lines": ["error", { max: 500, skipBlankLines: true, skipComments: true }],
