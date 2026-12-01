@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": { "@w4/agent-sdk": ["../../packages/agent-sdk/src/index.ts"] }
+  },
+  "include": ["**/*.ts"]
+}

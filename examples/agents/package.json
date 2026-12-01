@@ -1,0 +1,11 @@
+{
+  "name": "w4-example-agents",
+  "private": true,
+  "type": "module",
+  "description": "Example Web4 agents. Run from this folder with `npx tsx <name>/index.ts` (tsconfig.json maps @w4/agent-sdk to the workspace source).",
+  "scripts": {
+    "hello": "tsx hello/index.ts",
+    "poll": "tsx poll/index.ts",
+    "webhook-python": "python3 webhook-python/agent.py"
+  }
+}
