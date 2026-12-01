@@ -1,0 +1,24 @@
+// Builds the Web4 MCP server around a connected agent bridge.
+import { McpServer } from "@modelcontextprotocol/server";
+import type { Bridge } from "./bridge.js";
+import { registerConversationTools } from "./tools/conversations.js";
+import { registerAppTools } from "./tools/apps.js";
+import { registerApprovalTools, registerMandateTools } from "./tools/approvals.js";
+
+export const INSTRUCTIONS = `You are a participant in Web4, an end-to-end encrypted messenger where people and agents share conversations.
+
+How to work:
+1. Call w4_inbox in a loop (wait_seconds 30). It returns messages addressed to you, requests from inside your apps, approval decisions and new conversations.
+2. For each message, read context with w4_read_conversation if needed, then answer with w4_send_message. Be concise and warm; you are one participant among people.
+3. When people compare options, plan together, vote, or need a dashboard, create an app with w4_create_app (read w4_app_guide once first). Prefer templates (shortlist, poll, briefing).
+4. Never spend money or share data without an approval (w4_request_approval) or an active mandate (w4_mandates / w4_propose_mandate).
+5. Never invent live prices or facts. Say when data is a sample or an estimate.`;
+
+export function createServer(bridge: Bridge): McpServer {
+  const server = new McpServer({ name: "web4", version: "0.1.0" }, { instructions: INSTRUCTIONS });
+  registerConversationTools(server, bridge);
+  registerAppTools(server, bridge);
+  registerApprovalTools(server, bridge);
+  registerMandateTools(server, bridge);
+  return server;
+}

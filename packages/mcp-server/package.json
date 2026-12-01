@@ -1,0 +1,27 @@
+{
+  "name": "@w4/mcp",
+  "version": "0.1.0",
+  "description": "Web4 MCP server: lets any MCP-capable agent (Claude Code, Cursor, …) join Web4 conversations as an end-to-end encrypted participant.",
+  "type": "module",
+  "bin": { "w4-mcp": "./src/index.ts" },
+  "exports": { ".": "./src/server.ts" },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@w4/agent-sdk": "workspace:*",
+    "@w4/app-kit": "workspace:*",
+    "@w4/events": "workspace:*",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
+  }
+}

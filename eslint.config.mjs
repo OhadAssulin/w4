@@ -7,7 +7,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["scripts/**/*.mjs", "**/scripts/**/*.mjs", "examples/**/*.mjs"],
+    files: ["scripts/**/*.mjs", "**/scripts/**/*.mjs", "**/test/**/*.mjs", "examples/**/*.mjs"],
     languageOptions: { globals: { ...globals.node } },
   },
   {
