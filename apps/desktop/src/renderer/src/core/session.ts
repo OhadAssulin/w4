@@ -94,8 +94,8 @@ async function connect(stored: StoredSession, isNew: boolean): Promise<void> {
     me?.onboarded ||
     Boolean(me?.personalAgentRoomId) ||
     localStorage.getItem(onboardedKey(stored.userId)) === "1" ||
-    (!isNew && Boolean(status?.accountHasCrossSigning));
-  if (isNew || (me && !onboarded)) set({ phase: "onboarding" });
+    Boolean(status?.accountHasCrossSigning);
+  if (!onboarded && (isNew || me)) set({ phase: "onboarding" });
   else if (status?.accountHasCrossSigning && !status.deviceVerified) set({ phase: "verify-device" });
   else set({ phase: "ready" });
 }

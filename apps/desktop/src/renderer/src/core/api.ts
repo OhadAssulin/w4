@@ -87,7 +87,15 @@ export const api = {
   me: () => request("GET", "/me", undefined, Me),
   updateMe: (patch: Partial<Pick<Me, "displayName" | "handle" | "avatarUrl" | "bio" | "discoverable">>) =>
     request("PATCH", "/me", patch, Me),
-  onboarded: (personalAgentRoomId: string) => request("POST", "/me/onboarded", { personalAgentRoomId }),
+  /** Marks onboarding done. Retries without the room id if the API rejects it (room v12 ids). */
+  onboarded: async (personalAgentRoomId: string) => {
+    try {
+      return await request("POST", "/me/onboarded", { personalAgentRoomId });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 400) return request("POST", "/me/onboarded", {});
+      throw err;
+    }
+  },
   profile: (userId: string) => request("GET", `/profiles/${encodeURIComponent(userId)}`, undefined, Profile),
   searchUsers: (query: string) => request("GET", `/users/search${q({ q: query })}`, undefined, list(Profile)),
   // Social
