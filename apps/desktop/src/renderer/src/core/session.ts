@@ -89,7 +89,12 @@ async function connect(stored: StoredSession, isNew: boolean): Promise<void> {
   set({ firstSyncMs });
   const status = await cryptoStatus().catch(() => null);
   set({ crypto: status });
-  const onboarded = me?.onboarded || Boolean(me?.personalAgentRoomId) || localStorage.getItem(onboardedKey(stored.userId)) === "1";
+  // An account with cross-signing keys was set up on another device: this is a new device, not a new person.
+  const onboarded =
+    me?.onboarded ||
+    Boolean(me?.personalAgentRoomId) ||
+    localStorage.getItem(onboardedKey(stored.userId)) === "1" ||
+    (!isNew && Boolean(status?.accountHasCrossSigning));
   if (isNew || (me && !onboarded)) set({ phase: "onboarding" });
   else if (status?.accountHasCrossSigning && !status.deviceVerified) set({ phase: "verify-device" });
   else set({ phase: "ready" });

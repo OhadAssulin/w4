@@ -1,5 +1,10 @@
 // Matrix client lifecycle: JWT login, Rust crypto with an encrypted IndexedDB
-// store, and classic sync with lazy-loaded members (see README for why not sliding sync).
+// store, and classic /sync with lazy-loaded members plus an IndexedDB sync cache.
+// Why not simplified sliding sync (MSC4186, which Synapse supports)? In
+// matrix-js-sdk 45 it needs hand-built list/subscription management and its
+// e2ee/to-device extensions are less battle-tested than classic sync. With the
+// cache, a restored session renders in ~100-200 ms; a new account's first sync
+// is ~200 ms on the dev stack. Revisit for accounts with thousands of rooms.
 import type { LoginResult } from "@w4/events";
 import { createClient, IndexedDBStore, type MatrixClient } from "matrix-js-sdk";
 import type { StoredSession } from "../../../../shared/ipc";

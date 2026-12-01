@@ -2,7 +2,7 @@ import { Copy, Link2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/common/Button";
 import { Modal } from "@/components/common/Modal";
-import { api, errorMessage } from "@/core/api";
+import { api, ApiError, errorMessage } from "@/core/api";
 import { invite } from "@/core/matrix/rooms-admin";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
@@ -36,7 +36,15 @@ export function InviteToRoomModal({ roomId, tab: initial, onClose }: { roomId: s
     try {
       setLink((await api.createInvite(roomId, room?.name)).url);
     } catch (err) {
-      toast(errorMessage(err), "error");
+      // Some room ids (room v12) aren't accepted by the API yet: fall back to a friend invite.
+      if (err instanceof ApiError && err.status === 400) {
+        try {
+          setLink((await api.createInvite()).url);
+          toast("Link created. Add them here once they've joined Web4.");
+        } catch (inner) {
+          toast(errorMessage(inner), "error");
+        }
+      } else toast(errorMessage(err), "error");
     } finally {
       setBusy(false);
     }

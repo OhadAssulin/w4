@@ -7,7 +7,7 @@ import { identity } from "./lib/identities.mjs";
 const meEmail = process.argv[2];
 if (!meEmail) throw new Error("usage: seed-demo.mjs <me-email>");
 const SERVER = "w4.local";
-const AGENT = { scout: `@agent-scout:${SERVER}`, glory: `@agent-glory:${SERVER}`, quantum: `@agent-quantum-analyst:${SERVER}` };
+const AGENT = { scout: `@agent-scout:${SERVER}`, glory: `@agent-glory:${SERVER}`, quantum: `@agent-quantum-analyst:${SERVER}`, cartwise: `@agent-cartwise:${SERVER}` };
 const PEOPLE = {
   maya: { name: "Maya", handle: "maya" },
   dani: { name: "Dani Roth", handle: "dani" },
@@ -122,6 +122,9 @@ async function main() {
   await waitFor(() => me.client.getRoom(guitar)?.getMember(AGENT.scout)?.membership === "join", 60_000);
   await say(me, guitar, "@Scout can you find a few good fits? A quick comparison app we can both use would help.", [AGENT.scout]);
   await awaitAgent(me, guitar, AGENT.scout, ["app"]);
+  // Cartwise (shopping, may request approvals and record simulated spends) joins to help buy.
+  await me.client.invite(guitar, AGENT.cartwise);
+  await waitFor(() => me.client.getRoom(guitar)?.getMember(AGENT.cartwise)?.membership === "join", 60_000);
 
   const sidebar = me.client.getAccountData("w4.sidebar")?.getContent() ?? {};
   await me.client.setAccountData("w4.sidebar", { pinned: [guitar, trip, portfolio], workspaces: sidebar.workspaces ?? {}, archived: [] });

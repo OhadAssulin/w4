@@ -7,7 +7,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SIGNIN_STEPS, SHELL_STEPS } from "./harness-steps.mjs";
+import { NEW_DEVICE_STEPS, SIGNIN_STEPS, SHELL_STEPS } from "./harness-steps.mjs";
 import { rememberIdentity } from "./lib/identities.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -36,6 +36,11 @@ function run(cmd, argv, env = {}) {
     const onData = (d) => {
       for (const line of d.toString().split("\n")) {
         if (/\[harness\]|\[seed\]|\[renderer:error\]|\[w4\]|Error|error:/.test(line)) console.log(line);
+        const key = line.match(/\[harness\] read-recovery-key → KEY:([A-Za-z0-9 ]+)/)?.[1];
+        if (key) {
+          state.recoveryKey = key.trim();
+          writeFileSync(STATE, JSON.stringify(state, null, 2));
+        }
         const userId = line.match(/\[harness\] state → (\{.*\})/)?.[1];
         if (userId) {
           const parsed = JSON.parse(userId);
@@ -49,10 +54,10 @@ function run(cmd, argv, env = {}) {
   });
 }
 
-function app(steps, name) {
+function app(steps, name, userData = USER_DATA) {
   const script = join(HARNESS, `${name}.json`);
-  writeFileSync(script, JSON.stringify(steps.map((s) => s.replaceAll("{ME}", state.me).replaceAll("{HANDLE}", state.handle ?? "alex"))));
-  return run(ELECTRON, ["."], { W4_SCREENSHOT: OUT, W4_USER_DATA: USER_DATA, W4_HARNESS_SCRIPT: script });
+  writeFileSync(script, JSON.stringify(steps.map((s) => s.replaceAll("{ME}", state.me).replaceAll("{HANDLE}", state.handle ?? "alex").replaceAll("{KEY}", state.recoveryKey ?? ""))));
+  return run(ELECTRON, ["."], { W4_SCREENSHOT: OUT, W4_USER_DATA: userData, W4_HARNESS_SCRIPT: script });
 }
 
 if (fresh && (!only || only === "signin")) {
@@ -63,4 +68,10 @@ if ((fresh && !only) || only === "seed") {
   await run("node", ["scripts/seed-demo.mjs", state.me]);
 }
 if (!only || only === "shell") await app(SHELL_STEPS, "shell");
+if ((!only && state.recoveryKey) || only === "newdevice") {
+  const second = join(HARNESS, "userdata-second");
+  rmSync(second, { recursive: true, force: true });
+  console.log("[harness] signing in on a second device");
+  await app(NEW_DEVICE_STEPS, "newdevice", second);
+}
 console.log(`[harness] screenshots in ${OUT}`);

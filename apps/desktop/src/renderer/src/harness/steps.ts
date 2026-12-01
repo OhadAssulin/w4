@@ -119,6 +119,10 @@ export async function runStep(step: string): Promise<string> {
       bridge.oldWeb.open(arg);
       useUi.getState().go({ type: "oldweb" });
       return "ok";
+    case "read-recovery-key": {
+      const el = document.querySelector("[aria-label='Recovery key']");
+      return `KEY:${(el?.textContent ?? "").replace(/\s+/g, " ").trim()}`;
+    }
     case "state":
       return JSON.stringify({
         phase: useSession.getState().phase,
