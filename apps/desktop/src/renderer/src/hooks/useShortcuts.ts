@@ -1,20 +1,26 @@
 import { useEffect } from "react";
+import { bridge } from "@/core/config";
 import { useUi, type Layout } from "@/stores/ui";
 
 const LAYOUTS: Record<string, Layout> = { "1": "chat", "2": "split", "3": "app" };
 
-/** ⌘K palette, ⌘N new conversation, ⌘1/2/3 layouts, ⌘, settings, ⌘\ sidebar, Esc closes panels. */
+/** ⌘T open box, ⌘K palette, ⌘N new conversation, ⌘1/2/3 layouts, ⌘, settings, ⌘\ sidebar, Esc closes panels. */
 export function useShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const ui = useUi.getState();
       const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === "k") {
+      if (mod && e.key.toLowerCase() === "t" && !e.shiftKey) {
         e.preventDefault();
-        ui.set({ paletteOpen: !ui.paletteOpen });
+        ui.set({ launcherOpen: !ui.launcherOpen, paletteOpen: false });
         return;
       }
-      if (ui.modal || ui.paletteOpen) return;
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        ui.set({ paletteOpen: !ui.paletteOpen, launcherOpen: false });
+        return;
+      }
+      if (ui.modal || ui.paletteOpen || ui.launcherOpen) return;
       if (mod && e.key.toLowerCase() === "n") {
         e.preventDefault();
         ui.set({ modal: { type: "new-conversation" } });
@@ -35,6 +41,13 @@ export function useShortcuts(): void {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // While a website has focus the main process catches these and sends them here.
+    const off = bridge.oldWeb.onShortcut(({ key, shift }) => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey: shift, metaKey: true, ctrlKey: false, bubbles: true }));
+    });
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      off();
+    };
   }, []);
 }

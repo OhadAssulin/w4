@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { ActiveCallPill } from "@/components/calls/ActiveCallPill";
 import { IncomingCall } from "@/components/calls/IncomingCall";
+import { Launcher } from "@/components/launcher/Launcher";
 import { ModalHost } from "@/components/modals/ModalHost";
 import { CommandPalette } from "@/components/palette/CommandPalette";
 import { CollapsedRail } from "@/components/sidebar/CollapsedRail";
@@ -64,6 +65,7 @@ export function Shell() {
         <Main />
       </main>
       <CommandPalette />
+      <Launcher />
       <ModalHost />
       <IncomingCall />
       <ActiveCallPill />

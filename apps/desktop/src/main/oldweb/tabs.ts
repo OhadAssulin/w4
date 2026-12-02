@@ -6,7 +6,11 @@
 import { WebContentsView, session, type BrowserWindow, type Session } from "electron";
 import type { OldWebCommand, OldWebState, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
+import { recordTitle, recordVisit } from "./history";
 import { loadTabs, saveTabs, type SavedTab } from "./saved-tabs";
+
+/** Browser shortcuts that should reach Web4 even while a website has focus. */
+const FORWARDED_KEYS = new Set(["t", "k", "l", "w", "d", "r", "[", "]", "n", ","]);
 
 interface Tab extends SavedTab {
   /** null while asleep (restored from disk, or a pinned site that was closed). */
@@ -89,17 +93,31 @@ export class TabManager {
       Object.assign(tab, patch);
       this.changed();
     };
-    wc.on("page-title-updated", (_e, title) => update({ title }));
+    wc.on("page-title-updated", (_e, title) => {
+      recordTitle(tab.url, title);
+      update({ title });
+    });
     wc.on("page-favicon-updated", (_e, icons) => {
       const icon = icons[0];
       if (icon) void faviconDataUrl(icon).then((favicon) => favicon && update({ favicon }));
     });
-    wc.on("did-navigate", (_e, url) => update({ url }));
+    wc.on("did-navigate", (_e, url) => {
+      recordVisit(url, wc.getTitle());
+      update({ url });
+    });
     wc.on("did-navigate-in-page", (_e, url) => update({ url }));
     wc.on("did-start-loading", () => update({ loading: true }));
     wc.on("did-stop-loading", () => update({ loading: false }));
     wc.on("will-navigate", (event, url) => {
       if (!isWebUrl(url)) event.preventDefault();
+    });
+    // The page has keyboard focus here, so ⌘T / ⌘K / ⌘L… would never reach the UI.
+    wc.on("before-input-event", (event, input) => {
+      if (input.type !== "keyDown" || !(input.meta || input.control) || input.alt) return;
+      const k = input.key.toLowerCase();
+      if (!FORWARDED_KEYS.has(k)) return;
+      event.preventDefault();
+      if (!this.win.isDestroyed()) this.win.webContents.send("oldweb:shortcut", { key: k, shift: input.shift });
     });
     wc.setWindowOpenHandler(({ url }) => {
       if (isWebUrl(url)) this.create(url, tab.workspace);

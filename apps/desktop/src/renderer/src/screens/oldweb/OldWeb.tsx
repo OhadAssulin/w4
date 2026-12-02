@@ -55,7 +55,6 @@ function useOldWebShortcuts(address: React.RefObject<HTMLInputElement | null>): 
       const s = useOldWeb.getState();
       const tab = activeTab(s);
       if (e.key === "l") address.current?.focus();
-      else if (e.key === "t") s.setDraft(true);
       else if (e.key === "d" && tab && !s.draft) bridge.oldWeb.setPinned(tab.id, !tab.pinned);
       else if (e.key === "w" && tab && !s.draft) bridge.oldWeb.close(tab.id);
       else if (e.key === "r" && tab) bridge.oldWeb.command("reload");
@@ -73,7 +72,7 @@ export function OldWeb() {
   const content = useRef<HTMLDivElement>(null);
   const address = useRef<HTMLInputElement>(null);
   const showPage = useOldWeb((s) => !s.draft && activeTab(s) !== undefined);
-  const overlay = useUi((s) => s.paletteOpen || s.modal !== null);
+  const overlay = useUi((s) => s.paletteOpen || s.launcherOpen || s.modal !== null);
   useViewBounds(content, showPage && !overlay);
   useOldWebShortcuts(address);
   return (

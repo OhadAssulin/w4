@@ -34,6 +34,8 @@ interface UiState {
   /** App instance (app card event id) open in each room's panel. */
   openApp: Record<string, string | null>;
   paletteOpen: boolean;
+  /** The ⌘T box: open a person, agent, conversation or website. */
+  launcherOpen: boolean;
   permissionsOpen: boolean;
   sidebarCollapsed: boolean;
   workspace: Workspace;
@@ -43,7 +45,7 @@ interface UiState {
   go: (view: View) => void;
   setLayout: (roomId: string, layout: Layout) => void;
   openAppIn: (roomId: string, appEventId: string | null, layout?: Layout) => void;
-  set: (patch: Partial<Pick<UiState, "paletteOpen" | "permissionsOpen" | "sidebarCollapsed" | "workspace" | "modal" | "focused">>) => void;
+  set: (patch: Partial<Pick<UiState, "paletteOpen" | "launcherOpen" | "permissionsOpen" | "sidebarCollapsed" | "workspace" | "modal" | "focused">>) => void;
   toast: (text: string, tone?: Toast["tone"]) => void;
   dismissToast: (id: number) => void;
 }
@@ -55,13 +57,14 @@ export const useUi = create<UiState>((set, get) => ({
   layoutByRoom: {},
   openApp: {},
   paletteOpen: false,
+  launcherOpen: false,
   permissionsOpen: false,
   sidebarCollapsed: false,
   workspace: "personal",
   modal: null,
   toasts: [],
   focused: true,
-  go: (view) => set({ view, paletteOpen: false }),
+  go: (view) => set({ view, paletteOpen: false, launcherOpen: false }),
   setLayout: (roomId, layout) => set((s) => ({ layoutByRoom: { ...s.layoutByRoom, [roomId]: layout } })),
   openAppIn: (roomId, appEventId, layout) =>
     set((s) => ({

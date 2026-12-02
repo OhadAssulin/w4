@@ -6,6 +6,7 @@ import { apiRequest, ApiRequestSchema, SocialStream } from "./api-proxy";
 import { desktopConfig, isRendererUrl } from "./config";
 import { setBadge, showNotification } from "./notifications";
 import type { TabManager } from "./oldweb/tabs";
+import { searchHistory } from "./oldweb/history";
 import { registerAppDocument, releaseAppDocument } from "./protocols";
 import { isWebUrl } from "./security";
 import { isWeb4Server, saveServer } from "./server-setting";
@@ -89,6 +90,7 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
     tabs.setPinned(id, pinned);
   });
   on(IPC.oldWebResetPin, (arg) => tabs.resetToPinned(TabId.parse(arg)));
+  handle(IPC.oldWebHistory, (_e, arg) => searchHistory(z.string().max(500).parse(arg)));
   on(IPC.oldWebNavigate, (arg) => {
     const { input, workspace } = z.object({ input: Input, workspace: Workspace }).parse(arg);
     tabs.navigate(input, workspace);

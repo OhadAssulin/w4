@@ -1,0 +1,116 @@
+// What the ⌘T box offers for what you typed: people, agents, conversations,
+// open sites and sites you've visited, plus "open this address" and web search.
+// One best "top hit" across all of them drives the inline autocomplete.
+import { fuzzyScore, looksLikeUrl } from "@/core/fuzzy";
+import { ensureDm } from "@/core/matrix/rooms-admin";
+import type { RoomSummary } from "@/core/types";
+import { openSite, showSite } from "@/screens/oldweb/oldweb-store";
+import { useAgents } from "@/stores/agents";
+import { useRooms } from "@/stores/rooms";
+import { useSocial } from "@/stores/social";
+import { useUi } from "@/stores/ui";
+import type { HistoryHit, OldWebTab } from "../../../../shared/ipc";
+import { askScout } from "../palette/actions";
+
+export type LauncherKind = "tab" | "site" | "room" | "person" | "agent" | "url" | "search" | "ask";
+
+export interface LauncherItem {
+  id: string;
+  kind: LauncherKind;
+  group: string;
+  label: string;
+  sub?: string;
+  /** Text the input autocompletes to when this is the top hit (e.g. "github.com", "Ben Okafor"). */
+  complete?: string;
+  score: number;
+  /** For icons: avatar / favicon / room icon. */
+  userId?: string;
+  avatarUrl?: string | null;
+  favicon?: string | null;
+  roomIcon?: string;
+  run: () => void;
+}
+
+const ui = () => useUi.getState();
+const host = (url: string) => {
+  try {
+    return new URL(url).host.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
+function openDm(userId: string): void {
+  void ensureDm(userId)
+    .then(({ roomId }) => ui().go({ type: "room", roomId }))
+    .catch(() => ui().toast("Couldn't open that conversation", "error"));
+}
+
+/** A site matched by its host first ("git" → github.com), then by title. */
+function siteScore(url: string, title: string, q: string): number {
+  return Math.max(fuzzyScore(host(url), q) + 5, fuzzyScore(title, q));
+}
+
+const KIND_GROUP = { tab: "Open tabs", site: "Websites", room: "Conversations" } as const;
+
+export function launcherItems(query: string, tabs: OldWebTab[], history: HistoryHit[]): LauncherItem[] {
+  const q = query.trim();
+  const workspace = ui().workspace;
+  const rooms = Object.values(useRooms.getState().rooms).filter((r) => r.membership === "join");
+  const openTabs = tabs.filter((t) => t.workspace === workspace);
+
+  if (!q) {
+    const recentTabs = [...openTabs].sort((a, b) => b.lastActiveAt - a.lastActiveAt).slice(0, 4).map((t) => tabItem(t, 1));
+    const recentRooms = [...rooms].sort((a, b) => b.lastTs - a.lastTs).slice(0, 5).map((r) => roomItem(r, 1));
+    const openUrls = new Set(openTabs.map((t) => t.url));
+    const frequent = history.filter((h) => !openUrls.has(h.url)).slice(0, 4).map((h) => siteItem(h, 1));
+    return [...recentTabs, ...recentRooms, ...frequent];
+  }
+
+  const found: LauncherItem[] = [];
+  for (const t of openTabs) found.push(tabItem(t, siteScore(t.url, t.title, q) + 4));
+  const openUrls = new Set(openTabs.map((t) => t.url));
+  for (const h of history) if (!openUrls.has(h.url)) found.push(siteItem(h, siteScore(h.url, h.title, q)));
+  // DMs show as the person/agent below, so only list groups and activities as conversations.
+  const dmWith = new Set(rooms.filter((r) => r.dmUserId).map((r) => r.dmUserId));
+  for (const r of rooms) if (!r.dmUserId) found.push(roomItem(r, fuzzyScore(r.name, q) + 2));
+  for (const f of useSocial.getState().friends) {
+    const p = f.profile;
+    const score = Math.max(fuzzyScore(p.displayName, q), p.handle ? fuzzyScore(p.handle, q) - 2 : 0) + (dmWith.has(p.userId) ? 3 : 0);
+    found.push({ id: `person:${p.userId}`, kind: "person", group: "People", label: p.displayName, sub: p.handle ? `@${p.handle}` : undefined, complete: p.displayName, score, userId: p.userId, avatarUrl: p.avatarUrl, run: () => openDm(p.userId) });
+  }
+  for (const a of useAgents.getState().catalog) {
+    const score = Math.max(fuzzyScore(a.name, q), q.length >= 3 && a.tagline.toLowerCase().includes(q.toLowerCase()) ? 30 : 0);
+    found.push({ id: `agent:${a.id}`, kind: "agent", group: "Agents", label: a.name, sub: a.tagline, complete: a.name, score, userId: a.mxid, run: () => openDm(a.mxid) });
+  }
+  const matches = found.filter((i) => i.score > 20).sort((a, b) => b.score - a.score);
+  const perGroup = new Map<string, number>();
+  const shown = matches.filter((i) => {
+    const n = (perGroup.get(i.kind) ?? 0) + 1;
+    perGroup.set(i.kind, n);
+    return n <= 4;
+  });
+
+  const tail: LauncherItem[] = [];
+  if (looksLikeUrl(q)) tail.push({ id: "url", kind: "url", group: "Web", label: `Open ${q}`, score: 0, run: () => openSite(q) });
+  tail.push({ id: "search", kind: "search", group: "Web", label: `Search the web for “${q}”`, score: 0, run: () => openSite(q) });
+  tail.push({ id: "ask", kind: "ask", group: "Web", label: `Ask Scout: ${q}`, score: 0, run: () => void askScout(q) });
+
+  // A typed address beats everything except an exact site/person match.
+  const top = shown[0];
+  if (looksLikeUrl(q) && (!top || top.score < 90)) return [...tail.slice(0, 1).map((i) => ({ ...i, group: "Top hit" })), ...shown, ...tail.slice(1)];
+  if (!top) return tail;
+  return [{ ...top, group: "Top hit" }, ...shown.slice(1), ...tail];
+}
+
+function tabItem(t: OldWebTab, score: number): LauncherItem {
+  return { id: `tab:${t.id}`, kind: "tab", group: KIND_GROUP.tab, label: t.title || host(t.url), sub: `${host(t.url)} · Switch to tab`, complete: host(t.url), score, favicon: t.favicon, run: () => showSite(t.id) };
+}
+
+function siteItem(h: HistoryHit, score: number): LauncherItem {
+  return { id: `site:${h.url}`, kind: "site", group: KIND_GROUP.site, label: h.title || h.host, sub: h.url.replace(/^https?:\/\//, ""), complete: h.host, score, run: () => openSite(h.url) };
+}
+
+function roomItem(r: RoomSummary, score: number): LauncherItem {
+  return { id: `room:${r.roomId}`, kind: "room", group: KIND_GROUP.room, label: r.name, sub: r.preview, complete: r.name, score, roomIcon: r.icon, run: () => ui().go({ type: "room", roomId: r.roomId }) };
+}

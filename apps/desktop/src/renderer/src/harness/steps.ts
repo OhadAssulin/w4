@@ -2,7 +2,7 @@
 //   click:<text>  type:<label>=<value>  wait:<text>  sent  sleep:<ms>  go:<view>  room:<name>
 //   layout:<chat|split|app>  open-app  palette:<query>  escape  key:<key>  scroll-top  scroll-bottom
 //   join-invites  pin:<room name>  workspace:<id>  hover:<text>  dialog-click:<text> (inside the open dialog)
-//   select:<label>=<option text>  timeline-calls[:answered]  call-media[:audio] (waits until someone else's audio, and video, decrypt and decode)  call-state
+//   completion (⌘T box autocomplete)  view  select:<label>=<option text>  timeline-calls[:answered]  call-media[:audio] (waits until someone else's audio, and video, decrypt and decode)  call-state
 import { activeDevice, callStats } from "@/core/calls/controller";
 import { useCalls } from "@/core/calls/store";
 import { flushPendingSends } from "@/core/matrix/pending";
@@ -184,6 +184,10 @@ export async function runStep(step: string): Promise<string> {
       return callMedia(arg === "audio");
     case "call-state":
       return callState();
+    case "completion":
+      return `completion:${document.querySelector("[data-completion]")?.getAttribute("data-completion") ?? "(box closed)"}`;
+    case "view":
+      return JSON.stringify(useUi.getState().view);
     case "timeline-calls":
       return timelineCalls(arg === "answered");
     case "read-recovery-key": {

@@ -60,6 +60,14 @@ export interface OldWebState {
   activeId: number | null;
 }
 
+export interface HistoryHit {
+  url: string;
+  host: string;
+  title: string;
+  visits: number;
+  lastVisit: number;
+}
+
 export type OldWebCommand = "back" | "forward" | "reload" | "stop";
 
 export interface AppDocument {
@@ -108,6 +116,8 @@ export const IPC = {
   oldWebClose: "oldweb:close",
   oldWebPin: "oldweb:pin",
   oldWebResetPin: "oldweb:reset-pin",
+  oldWebHistory: "oldweb:history",
+  oldWebShortcut: "oldweb:shortcut",
   oldWebNavigate: "oldweb:navigate",
   oldWebCommand: "oldweb:command",
   oldWebBounds: "oldweb:bounds",
@@ -166,5 +176,9 @@ export interface W4Bridge {
     /** Where the web page should be drawn (CSS px), or null to hide it. */
     setBounds(rect: Rect | null): void;
     onUpdate(cb: (state: OldWebState) => void): () => void;
+    /** Sites you've visited that match what's typed (for ⌘T autocomplete). */
+    searchHistory(query: string): Promise<HistoryHit[]>;
+    /** A Web4 shortcut (⌘T, ⌘K, ⌘L…) pressed while a website had focus. */
+    onShortcut(cb: (shortcut: { key: string; shift: boolean }) => void): () => void;
   };
 }

@@ -34,6 +34,16 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
         result = await run(`code:${code}`);
       } else if (step.startsWith("app-js:")) {
         result = await inApp(win, step.slice("app-js:".length));
+      } else if (step.startsWith("web-key:")) {
+        // ⌘<key> typed into the website itself (tests shortcut forwarding).
+        const view = tabs.activeView();
+        if (view) {
+          view.webContents.focus();
+          const keyCode = step.slice("web-key:".length).toUpperCase();
+          view.webContents.sendInputEvent({ type: "keyDown", keyCode, modifiers: ["meta"] });
+          view.webContents.sendInputEvent({ type: "keyUp", keyCode, modifiers: ["meta"] });
+        }
+        result = view ? "ok" : "no web page";
       } else if (step.startsWith("web-js:")) {
         result = await inWebPage(tabs, step.slice("web-js:".length));
       } else {

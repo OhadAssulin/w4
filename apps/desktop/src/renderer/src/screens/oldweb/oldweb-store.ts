@@ -48,10 +48,9 @@ export function showSite(id: number): void {
   useUi.getState().go({ type: "oldweb" });
 }
 
-/** The start page: type an address to open a new tab. */
+/** A new tab: the ⌘T box (people, agents, conversations or websites). */
 export function newTab(): void {
-  useOldWeb.getState().setDraft(true);
-  useUi.getState().go({ type: "oldweb" });
+  useUi.getState().set({ launcherOpen: true, paletteOpen: false });
 }
 
 let subscribed = false;
