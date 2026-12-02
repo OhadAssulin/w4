@@ -38,6 +38,15 @@ const Env = z.object({
   HOMESERVER_URL: z.string().url(),
   /** URL clients use for the homeserver (defaults to HOMESERVER_URL). */
   HOMESERVER_PUBLIC_URL: optional.pipe(z.string().url().optional()),
+  /**
+   * The proxy in front of the API also serves /_matrix (infra/caddy). Clients that come
+   * through it get its origin as their homeserver, so LAN, Tailscale and localhost all work.
+   * Needs TRUST_PROXY=true.
+   */
+  HOMESERVER_SAME_ORIGIN: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
   SERVER_NAME: z.string().min(1),
   API_URL: z.string().url(),
 
@@ -84,6 +93,7 @@ export interface Config {
   databaseUrl: string;
   homeserverUrl: string;
   homeserverPublicUrl: string;
+  homeserverSameOrigin: boolean;
   serverName: string;
   apiUrl: string;
   jwtSecret: string;
@@ -153,6 +163,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     databaseUrl: env.DATABASE_URL,
     homeserverUrl,
     homeserverPublicUrl: trimSlash(env.HOMESERVER_PUBLIC_URL ?? homeserverUrl),
+    homeserverSameOrigin: env.HOMESERVER_SAME_ORIGIN && env.TRUST_PROXY,
     serverName: env.SERVER_NAME,
     apiUrl: trimSlash(env.API_URL),
     jwtSecret: env.JWT_SECRET,

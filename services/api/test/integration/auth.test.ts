@@ -52,6 +52,28 @@ describe("providers", () => {
   });
 });
 
+describe("homeserver URL behind the Web4 proxy", () => {
+  it("hands clients the origin they came in on, only when configured", async () => {
+    const proxied = await createHarness({ config: { EMAIL_SIGNIN: "direct", TRUST_PROXY: "true", HOMESERVER_SAME_ORIGIN: "true" } });
+    try {
+      const via = { "x-forwarded-host": "192.168.1.20:8080", "x-forwarded-proto": "http" };
+      const lan = await call(proxied.app, "POST", "/auth/email/direct", { body: { email: "lan@example.com" }, headers: via });
+      expect(lan.body.homeserverUrl).toBe("http://192.168.1.20:8080");
+      const local = await call(proxied.app, "POST", "/auth/email/direct", { body: { email: "lan@example.com" } });
+      expect(local.body.homeserverUrl).toBe("http://synapse.test");
+    } finally {
+      await proxied.close();
+    }
+    // Without HOMESERVER_SAME_ORIGIN a forwarded host is ignored.
+    await call(h.app, "POST", "/auth/email/start", { body: { email: "x@example.com" } });
+    const res = await call(h.app, "POST", "/auth/code/verify", {
+      body: { target: "x@example.com", code: h.mailbox.code("x@example.com") },
+      headers: { "x-forwarded-host": "evil.test" },
+    });
+    expect(res.body.homeserverUrl).toBe("http://synapse.test");
+  });
+});
+
 describe("email without a code", () => {
   it("is off unless EMAIL_SIGNIN=direct", async () => {
     const res = await call(h.app, "POST", "/auth/email/direct", { body: { email: "maya@example.com" } });

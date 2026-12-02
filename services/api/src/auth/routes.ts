@@ -48,7 +48,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
     if (!ctx.config.emailDirect) throw notFound("Email sign-in without a code is not enabled on this server.");
     const email = normaliseEmail(parse(EmailDirect, req.body).email);
     if (!email) throw badRequest("invalid_email", "That doesn't look like an email address.");
-    return completeSignIn(ctx, identityFor("email", email));
+    return completeSignIn(ctx, identityFor("email", email), req);
   });
 
   app.post("/auth/email/start", { config: limit(20, "15 minutes") }, async (req) => {
@@ -109,7 +109,7 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
       throw badRequest("invalid_code", left > 0 ? `That code is wrong. ${left} ${left === 1 ? "try" : "tries"} left.` : "That code is wrong. Request a new one.");
     }
     if (!(await consumeCode(ctx.sql, row.id))) throw invalidCode();
-    return completeSignIn(ctx, identityFor(channel, target));
+    return completeSignIn(ctx, identityFor(channel, target), req);
   });
 
   app.post("/auth/exchange", { config: limit(30, "15 minutes") }, async (req): Promise<LoginResult> => {
@@ -120,10 +120,10 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
     if (row.kind === "magic_link") {
       const used = row.auth_code_id ? await consumeCode(ctx.sql, row.auth_code_id) : null;
       if (!used) throw expired;
-      return completeSignIn(ctx, identityFor(used.channel, used.target));
+      return completeSignIn(ctx, identityFor(used.channel, used.target), req);
     }
     if (!row.identity) throw expired;
-    return completeSignIn(ctx, row.identity);
+    return completeSignIn(ctx, row.identity, req);
   });
 
   // The email button links here (https), and this page opens w4://auth?code=…

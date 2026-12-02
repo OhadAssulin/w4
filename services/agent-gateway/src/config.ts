@@ -9,6 +9,8 @@ const flag = (v: string | undefined) => /^(1|on|true|yes)$/i.test(v ?? "");
 
 export interface GatewayConfig {
   port: number;
+  /** Interface for the status server (/health, /agents). Local only by default. */
+  host: string;
   apiUrl: string;
   sharedSecret: string;
   homeserverUrl: string;
@@ -31,6 +33,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
   const gatewayUrl = env.GATEWAY_URL ? new URL(env.GATEWAY_URL) : null;
   return {
     port: Number(env.GATEWAY_PORT ?? gatewayUrl?.port ?? 8788),
+    host: env.GATEWAY_HOST ?? "127.0.0.1",
     apiUrl: env.API_URL ?? "http://localhost:8787",
     sharedSecret: env.GATEWAY_SHARED_SECRET ?? "",
     homeserverUrl: env.HOMESERVER_URL ?? "http://localhost:8008",

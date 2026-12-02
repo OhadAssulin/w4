@@ -36,6 +36,9 @@ const env = {
   SMTP_URL: "smtp://localhost:1025",
   MAIL_FROM: "Web4 <hello@w4.local>",
   SMS_DRIVER: "console",
+  // infra/caddy fronts the API and Synapse on one origin (docs/hosting.md).
+  TRUST_PROXY: "true",
+  HOMESERVER_SAME_ORIGIN: "true",
   ...readEnv(envPath),
 };
 env.DATABASE_URL ||= `postgres://w4:${env.POSTGRES_PASSWORD}@localhost:5433/w4`;

@@ -18,8 +18,8 @@ uses together; real websites open in tabs. Based on
 | `packages/mcp-server` | `@w4/mcp`: connect Claude Code / any MCP agent |
 | `packages/app-kit` | Design system + MCP Apps runtime + app templates |
 | `packages/events` | Shared event and API schemas (zod) |
-| `infra` | Local stack: Synapse, Postgres, Mailpit |
-| `docs` | [Plan](docs/plan/README.md), [contracts](docs/plan/contracts.md), [build an agent](docs/agents.md) |
+| `infra` | Backend stack: Synapse, Postgres, Mailpit, Caddy entry point |
+| `docs` | [Hosting for others](docs/hosting.md), [Plan](docs/plan/README.md), [contracts](docs/plan/contracts.md), [build an agent](docs/agents.md) |
 
 ## Run it locally
 
@@ -45,6 +45,10 @@ the API in development.
 `W4_DEFAULT_MODEL` / `W4_FAST_MODEL` in `.env`. Defaults:
 `anthropic:claude-opus-5-5` and `anthropic:claude-haiku-5-5`.
 
+**Let others connect:** the stack serves everything on one address,
+`http://<your-ip>:8080`. Friends enter it under **Server** on the welcome
+screen. See [docs/hosting.md](docs/hosting.md).
+
 ## Checks
 
 ```sh
@@ -52,6 +56,7 @@ pnpm typecheck && pnpm lint && pnpm test
 pnpm --filter @w4/api smoke          # API end-to-end
 node scripts/e2e-agent.mjs           # agent + app over E2EE with a real LLM
 node packages/mcp-server/test/e2e.mjs  # MCP agent end-to-end
+node apps/desktop/scripts/check-hosting.mjs http://<your-ip>:8080  # two people via the public address
 ```
 
 ## Privacy model

@@ -2,7 +2,7 @@
 import { createServer, type Server } from "node:http";
 import type { Supervisor } from "./supervisor.js";
 
-export function startServer(port: number, supervisor: Supervisor, info: () => Record<string, unknown>): Server {
+export function startServer(port: number, host: string, supervisor: Supervisor, info: () => Record<string, unknown>): Server {
   const startedAt = Date.now();
   const server = createServer((req, res) => {
     const send = (status: number, body: unknown) => {
@@ -27,6 +27,6 @@ export function startServer(port: number, supervisor: Supervisor, info: () => Re
     if (path === "/agents") return send(200, { agents: supervisor.summaries() });
     return send(404, { error: "not_found" });
   });
-  server.listen(port);
+  server.listen(port, host);
   return server;
 }

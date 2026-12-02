@@ -1,5 +1,8 @@
-# Local development stack for Web4.
+# Web4 backend stack: Postgres, Synapse, Mailpit and the Caddy entry point.
 # Run `node scripts/setup-dev.mjs` once to generate secrets and configs.
+#
+# Only Caddy (W4_PUBLIC_PORT, default 8080) listens on the network; everything
+# else is bound to 127.0.0.1. See docs/hosting.md for letting others connect.
 name: web4
 
 services:
@@ -12,7 +15,7 @@ services:
     volumes:
       - ./data/postgres:/var/lib/postgresql/data
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    ports: ["5433:5432"]
+    ports: ["127.0.0.1:5433:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U w4"]
       interval: 3s
@@ -26,7 +29,7 @@ services:
       SYNAPSE_CONFIG_PATH: /data/homeserver.yaml
     volumes:
       - ./data/synapse:/data
-    ports: ["8008:8008"]
+    ports: ["127.0.0.1:8008:8008"]
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8008/health"]
       interval: 3s
@@ -34,4 +37,18 @@ services:
 
   mailpit:
     image: axllent/mailpit:latest
-    ports: ["8025:8025", "1025:1025"]
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      synapse: { condition: service_healthy }
+    environment:
+      W4_SITE: ${W4_SITE:-:8080}
+      W4_API: ${W4_API:-host.docker.internal:8787}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+    # With a domain in W4_SITE, publish "80:80" and "443:443" instead (automatic HTTPS).
+    ports: ["${W4_PUBLIC_PORT:-8080}:8080"]

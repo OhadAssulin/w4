@@ -38,7 +38,7 @@ const supervisor = new Supervisor(source, {
   hosted: { providers, capabilities, defaultModel: config.defaultModel, fastModel: config.fastModel, log },
 });
 
-const server = startServer(config.port, supervisor, () => ({
+const server = startServer(config.port, config.host, supervisor, () => ({
   registry: source.kind,
   defaultModel: config.defaultModel,
   fastModel: config.fastModel,
