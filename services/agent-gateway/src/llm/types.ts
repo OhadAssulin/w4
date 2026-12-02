@@ -44,6 +44,8 @@ export interface ChatRequest {
   effort?: Effort;
   /** Called with (toolCallIndex, toolName, accumulated partial JSON) while a streamInput tool is generated. */
   onToolInputDelta?: (index: number, name: string, partialJson: string) => void;
+  /** Called while the provider runs one of its own tools (e.g. web search), with its partial input. */
+  onServerTool?: (name: string, partialJson: string) => void;
   signal?: AbortSignal;
 }
 

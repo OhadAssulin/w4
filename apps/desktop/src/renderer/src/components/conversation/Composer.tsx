@@ -121,7 +121,7 @@ export function Composer({ room, timeline, narrow = true }: { room: RoomSummary;
         </div>
         <input ref={fileRef} type="file" multiple hidden onChange={(e) => e.target.files && void upload(e.target.files)} />
       </div>
-      <TypingLine names={room.typingNames} />
+      <TypingLine />
       </div>
     </div>
   );

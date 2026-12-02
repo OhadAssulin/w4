@@ -1,5 +1,6 @@
 // Sync engine: listens to matrix-js-sdk and publishes plain snapshots into the
 // zustand stores, batched so a burst of sync events costs one render.
+import { clearActivity, onActivityToDevice } from "./agent-activity";
 import { onCallEvent, unwatchCalls, watchCalls } from "../calls/presence";
 import { W4 } from "@w4/events";
 import {
@@ -157,6 +158,8 @@ async function onLiveEvent(c: MatrixClient, ev: MatrixEvent, room: Room): Promis
     return;
   }
   if (onCallEvent(c, ev, room)) return;
+  // An agent's message (or app) means its "working on…" status is over.
+  if (ev.getType() === "m.room.message" && ev.getSender()) clearActivity(room.roomId, ev.getSender() ?? "");
   const me = c.getSafeUserId();
   const preview = previewOf(ev, room, me);
   if (preview && prepared) notifyIfNeeded(room, preview, ev);
@@ -193,7 +196,11 @@ export function attachEngine(c: MatrixClient): void {
     if (membership === "invite") autoJoinFriendInvites(c);
   });
   c.on(RoomStateEvent.Events, (ev) => markRoom(ev.getRoomId()));
-  c.on(RoomMemberEvent.Typing, (_ev, member) => markRoom(member.roomId, false));
+  c.on(RoomMemberEvent.Typing, (_ev, member) => {
+    if (!member.typing) clearActivity(member.roomId, member.userId);
+    markRoom(member.roomId, false);
+  });
+  c.on(ClientEvent.ToDeviceEvent, (ev) => void onActivityToDevice(c, ev).catch(() => undefined));
   c.on(RoomMemberEvent.Name, (_ev, member) => markRoom(member.roomId));
   c.on(ClientEvent.Room, () => markAll());
   c.on(ClientEvent.DeleteRoom, () => markAll());

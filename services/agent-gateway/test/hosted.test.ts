@@ -41,6 +41,9 @@ describe("hosted runtime (mock provider)", () => {
     // reply + create_app are terminal: no extra round trip
     expect(mock.requests).toHaveLength(1);
     expect(mock.requests[0]!.model).toBe("strong");
+    // People see what Scout is doing while it works.
+    expect(rec.activity[0]).toEqual({ label: "Thinking" });
+    expect(rec.activity.some((a) => a.label === "Building an app" && a.tool === "create_app")).toBe(true);
   });
 
   it("routes small talk to the fast model and just replies", async () => {

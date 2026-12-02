@@ -85,6 +85,10 @@ function unreadCount(room: Room, events: MatrixEvent[], me: string): number {
 }
 
 export function snapshotRoom(room: Room, me: string, dmUserId: string | null): RoomSnapshot {
+  const typing = room
+    .getMembers()
+    .filter((m) => m.typing && m.userId !== me)
+    .map(summarizeMember);
   const events = room.getLiveTimeline().getEvents();
   let lastEvent: LastEvent | null = null;
   for (let i = events.length - 1; i >= 0 && !lastEvent; i--) {
@@ -111,10 +115,8 @@ export function snapshotRoom(room: Room, me: string, dmUserId: string | null): R
     createdTs: createEvent?.getTs() ?? events[0]?.getTs() ?? 0,
     unread: membership === "join" ? unreadCount(room, events, me) : 0,
     highlight: room.getUnreadNotificationCount("highlight" as never) > 0,
-    typingNames: room
-      .getMembers()
-      .filter((m) => m.typing && m.userId !== me)
-      .map((m) => summarizeMember(m).name),
+    typingNames: typing.map((m) => m.name),
+    typingMembers: typing,
     dmUserId,
     encrypted: room.hasEncryptionStateEvent(),
     avatarUrl: dmMember?.getMxcAvatarUrl() ?? room.getMxcAvatarUrl() ?? null,

@@ -7,10 +7,12 @@ export interface Recorded {
   replies: { text: string; suggestions?: unknown[] }[];
   apps: { input: AppInput; title: string }[];
   updates: { appEventId: string; patch: Record<string, unknown> }[];
+  /** Live activity labels, in order ("" = cleared). */
+  activity: { label: string; detail?: string; tool?: string }[];
 }
 
 export function fakeRoom(opts: { history?: HistoryEntry[]; room?: Partial<RoomInfo>; apps?: AppStateSnapshot[] } = {}) {
-  const rec: Recorded = { replies: [], apps: [], updates: [] };
+  const rec: Recorded = { replies: [], apps: [], updates: [], activity: [] };
   const room: RoomInfo = {
     id: "!room:w4.local",
     name: "My next guitar",
@@ -50,6 +52,7 @@ export function fakeRoom(opts: { history?: HistoryEntry[]; room?: Partial<RoomIn
       return { appEventId, roomId: room.id, version: 2, state: patch, updatedAt: Date.now() };
     },
     withTyping: async <T>(fn: () => Promise<T>) => fn(),
+    activity: (label: string, o: { detail?: string; tool?: string } = {}) => void rec.activity.push({ label, ...o }),
   };
   return { handle: handle as unknown as RoomHandle, rec, room };
 }

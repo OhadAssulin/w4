@@ -29,6 +29,14 @@ export const W4 = {
   AGENT_MODE: "w4.agent.mode",
   /** Account data: per-user sidebar organisation (pins, workspaces). */
   SIDEBAR: "w4.sidebar",
+  /**
+   * To-device event: what an agent is doing right now ("Searching the web").
+   * Content is a room event encrypted with the room's Megolm session (so only
+   * members can read it) and never stored in the room's history.
+   */
+  AGENT_ACTIVITY: "w4.agent.activity",
+  /** Event type inside the decrypted activity payload. */
+  ACTIVITY: "w4.activity",
 } as const;
 
 export type W4EventType = (typeof W4)[keyof typeof W4];

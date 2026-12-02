@@ -6,6 +6,7 @@ import type { AppStateStore } from "./apps/store.js";
 import type { ApprovalBroker } from "./mandates/approvals.js";
 import type { MandateLedger } from "./mandates/ledger.js";
 import type { RecentSet } from "./util/async.js";
+import type { ActivityBroadcaster } from "./room/activity.js";
 
 export interface AgentCore {
   client: MatrixClient;
@@ -19,4 +20,6 @@ export interface AgentCore {
   /** Event ids this agent sent (reply detection). */
   sent: RecentSet;
   historyLimit: number;
+  /** Live "what I'm doing" updates per room. */
+  activity: ActivityBroadcaster;
 }

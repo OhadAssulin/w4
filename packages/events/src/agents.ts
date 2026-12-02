@@ -117,3 +117,26 @@ export type AgentCredentials = z.infer<typeof AgentCredentials>;
 export const agentLocalpart = (agentId: string) => `agent-${agentId}`;
 export const isAgentMxid = (mxid: string) => /^@agent-[a-z0-9-]+:/.test(mxid);
 export const agentIdFromMxid = (mxid: string) => mxid.match(/^@agent-([a-z0-9-]+):/)?.[1] ?? null;
+
+// ---------- Live agent activity ----------
+
+/** What an agent is doing right now, shown in the conversation's typing bubble. */
+export const AgentActivity = z.object({
+  /** Short, human label: "Searching the web", "Building a shortlist". Empty = done. */
+  label: z.string().max(80),
+  /** Optional detail: the query, the app's name… */
+  detail: z.string().max(200).optional(),
+  /** Machine name of the tool, if any ("web_search"). */
+  tool: z.string().max(64).optional(),
+  /** Sender clock (ms). Clients drop stale activity. */
+  ts: z.number(),
+});
+export type AgentActivity = z.infer<typeof AgentActivity>;
+
+/** To-device content: the encrypted activity for one room. */
+export const AgentActivityEnvelope = z.object({
+  room_id: z.string().max(255),
+  /** An m.room.encrypted content (m.megolm.v1.aes-sha2) whose plaintext type is W4.ACTIVITY. */
+  encrypted: z.record(z.string(), z.unknown()),
+});
+export type AgentActivityEnvelope = z.infer<typeof AgentActivityEnvelope>;

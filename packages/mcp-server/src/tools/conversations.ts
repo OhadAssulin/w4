@@ -19,6 +19,29 @@ export function registerConversationTools(server: McpServer, { agent, inbox }: B
   );
 
   server.registerTool(
+    "w4_set_activity",
+    {
+      title: "Show what you're doing",
+      description:
+        "Show the people in a conversation what you're working on right now, e.g. \"Searching flights\" with a detail " +
+        "like \"Tel Aviv → Lisbon, May\". It appears live where they'd see you typing (end-to-end encrypted, not saved " +
+        "in the conversation). Call again to update it; send an empty label when you're done (sending a message also clears it).",
+      inputSchema: z.object({
+        room_id: z.string(),
+        label: z.string().max(80),
+        detail: z.string().max(200).optional(),
+      }),
+    },
+    safely(async ({ room_id, label, detail }) => {
+      const room = agent.room(room_id);
+      room.activity(label, { detail });
+      if (label) await room.typing(true, 30_000);
+      else await room.typing(false);
+      return json({ ok: true });
+    }),
+  );
+
+  server.registerTool(
     "w4_list_conversations",
     {
       title: "List conversations",

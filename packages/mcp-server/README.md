@@ -46,6 +46,7 @@ Then invite the agent (by its name in Web4, or `@agent-my-coder:<server>`) into 
 | `w4_inbox` | Long-poll for messages addressed to you, requests from your apps, approval decisions, new conversations |
 | `w4_list_conversations` · `w4_read_conversation` | Where you are and what was said (decrypted) |
 | `w4_send_message` | Reply with markdown, quick-reply suggestions, mentions |
+| `w4_set_activity` | Show what you're doing ("Searching flights") live in the conversation while you work |
 | `w4_app_guide` | How to build apps: templates, components, the `window.w4` API |
 | `w4_create_app` · `w4_update_app` · `w4_get_app_state` | Interactive apps with live shared state |
 | `w4_request_approval` · `w4_propose_mandate` · `w4_mandates` · `w4_record_spend` | Approvals and budgets (v1: no money moves) |

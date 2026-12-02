@@ -93,8 +93,23 @@ export class RoomHandle {
       return await fn();
     } finally {
       clearInterval(timer);
+      this.activity("");
       await this.typing(false);
     }
+  }
+
+  /**
+   * Tell the people here what you're doing right now — "Searching the web",
+   * "Comparing prices" — shown live in the conversation while you work. End-to-end
+   * encrypted and not stored in the room. Pass "" when done (typing ending clears it too).
+   */
+  activity(label: string, opts: { detail?: string; tool?: string } = {}): void {
+    this.core.activity.set(this.roomId, {
+      label: label.slice(0, 80),
+      ...(opts.detail ? { detail: opts.detail.slice(0, 200) } : {}),
+      ...(opts.tool ? { tool: opts.tool.slice(0, 64) } : {}),
+      ts: Date.now(),
+    });
   }
 
   /** Post a message that grows as text arrives (first send, then edits). */

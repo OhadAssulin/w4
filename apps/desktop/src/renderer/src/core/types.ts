@@ -36,6 +36,8 @@ export interface RoomSnapshot {
   unread: number;
   highlight: boolean;
   typingNames: string[];
+  /** Who is typing right now (people and agents), for the bubble in the timeline. */
+  typingMembers: MemberSummary[];
   dmUserId: string | null;
   encrypted: boolean;
   avatarUrl: string | null;

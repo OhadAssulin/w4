@@ -1,5 +1,6 @@
 // The Agent: logs in, keeps an encrypted Matrix session alive, and turns
 // room events into friendly handler calls.
+import { ActivityBroadcaster } from "./room/activity.js";
 import { join } from "node:path";
 import { MatrixClient, RustSdkCryptoStorageProvider, SimpleFsStorageProvider, type RustSdkCryptoStoreType } from "@vector-im/matrix-bot-sdk";
 import { W4 } from "@w4/events";
@@ -124,7 +125,7 @@ export class Agent {
     const crypto = new RustSdkCryptoStorageProvider(join(this.storageDir, "crypto"), STORE_TYPE_SQLITE);
     this.matrix = new MatrixClient(this.session.homeserverUrl, this.session.accessToken, storage, crypto);
     const client = this.matrix;
-    this.core = {
+    const core: AgentCore = {
       client,
       userId: this.session.userId,
       displayName: this.displayName,
@@ -135,7 +136,10 @@ export class Agent {
       ledger: new MandateLedger(join(this.storageDir, "ledger.json"), () => this.client, () => this.userId),
       sent: new RecentSet(2000),
       historyLimit: this.options.historyLimit ?? 40,
+      activity: undefined as unknown as ActivityBroadcaster,
     };
+    core.activity = new ActivityBroadcaster(core);
+    this.core = core;
     this.st.userId = this.session.userId;
     this.st.deviceId = this.session.deviceId;
     return this;

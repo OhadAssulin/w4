@@ -2,6 +2,7 @@
 import type { RoomHandle, Logger } from "@w4/agent-sdk";
 import { addUsage, emptyUsage, type ChatMessage, type ChatPart, type ChatResponse, type Effort, type LlmProvider, type Usage } from "../llm/types.js";
 import type { Toolset, TurnEnv } from "./tools.js";
+import { toolActivity } from "./activity-labels.js";
 import { partialJsonString } from "./reply-stream.js";
 
 export interface TurnOptions {
@@ -39,6 +40,10 @@ async function runTools(opts: TurnOptions, res: ChatResponse): Promise<ChatPart[
   const results: ChatPart[] = [];
   // In order: a reply should land before the app it introduces.
   for (const [i, call] of res.toolCalls.entries()) {
+    if (call.name !== "reply") {
+      const a = toolActivity(call.name, JSON.stringify(call.input ?? {}));
+      opts.handle.activity(a.label, { detail: a.detail, tool: call.name });
+    }
     const out = await opts.toolset.execute(call, i);
     results.push({ type: "tool_result", id: call.id, content: out.content, ...(out.isError ? { isError: true } : {}) });
     opts.log.debug("tool", { tool: call.name, error: out.isError ?? false });
@@ -55,6 +60,8 @@ export async function runTurn(opts: TurnOptions): Promise<TurnResult> {
   let i = 0;
   for (; i < max; i++) {
     opts.env.streams.clear();
+    opts.handle.activity("Thinking");
+    const announced = new Set<number>();
     const res = await opts.provider.chat({
       model: opts.model,
       system: opts.system,
@@ -63,7 +70,14 @@ export async function runTurn(opts: TurnOptions): Promise<TurnResult> {
       serverTools: opts.toolset.serverTools,
       maxTokens: opts.maxTokens,
       effort: opts.effort,
-      onToolInputDelta: opts.streamReplies === false ? undefined : (index, name, json) => streamDelta(opts, index, name, json),
+      onToolInputDelta: (index, name, json) => {
+        if (name !== "reply") return announceTool(opts, announced, index, name, json);
+        if (opts.streamReplies !== false) streamDelta(opts, index, name, json);
+      },
+      onServerTool: (name, json) => {
+        const a = toolActivity(name, json);
+        opts.handle.activity(a.label, { detail: a.detail, tool: name });
+      },
     });
     usage = addUsage(usage, res.usage);
     stopReason = res.stopReason;
@@ -109,12 +123,23 @@ export function isFinalStep(res: ChatResponse, results: ChatPart[]): boolean {
   return !failed && names.includes("reply") && names.every((n) => TERMINAL.has(n));
 }
 
+/** While the model writes a tool call (e.g. a whole app), say what it's doing; refine the detail as it arrives. */
+function announceTool(opts: TurnOptions, announced: Set<number>, index: number, name: string, json: string): void {
+  const a = toolActivity(name, json);
+  const key = index * 2 + (a.detail ? 1 : 0);
+  if (announced.has(key)) return;
+  announced.add(key);
+  opts.handle.activity(a.label, { detail: a.detail, tool: name });
+}
+
 function streamDelta(opts: TurnOptions, index: number, name: string, json: string): void {
   if (name !== "reply") return;
   const text = partialJsonString(json, "text");
   if (!text) return;
   let stream = opts.env.streams.get(index);
   if (!stream) {
+    // The reply itself is now visible: no need for "Thinking…".
+    opts.handle.activity("");
     stream = opts.handle.streamReply();
     opts.env.streams.set(index, stream);
   }

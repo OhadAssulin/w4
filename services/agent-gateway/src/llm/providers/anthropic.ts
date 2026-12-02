@@ -135,21 +135,27 @@ export class AnthropicProvider implements LlmProvider {
           { signal: req.signal },
         ) as unknown as MessageStream)
       : this.client.messages.stream(body, { signal: req.signal });
-    if (req.onToolInputDelta) {
-      const tools = new Map<number, { name: string; json: string; order: number }>();
+    if (req.onToolInputDelta || req.onServerTool) {
+      const tools = new Map<number, { name: string; json: string; order: number; server: boolean }>();
       let order = 0;
+      const notify = (t: { name: string; json: string; order: number; server: boolean }) => {
+        try {
+          if (t.server) req.onServerTool?.(t.name, t.json);
+          else req.onToolInputDelta?.(t.order, t.name, t.json);
+        } catch {
+          // streaming UI must never break the request
+        }
+      };
       stream.on("streamEvent", (ev) => {
-        if (ev.type === "content_block_start" && ev.content_block.type === "tool_use") {
-          tools.set(ev.index, { name: ev.content_block.name, json: "", order: order++ });
+        if (ev.type === "content_block_start" && (ev.content_block.type === "tool_use" || ev.content_block.type === "server_tool_use")) {
+          const t = { name: ev.content_block.name, json: "", order: order++, server: ev.content_block.type === "server_tool_use" };
+          tools.set(ev.index, t);
+          if (t.server) notify(t);
         } else if (ev.type === "content_block_delta" && ev.delta.type === "input_json_delta") {
           const t = tools.get(ev.index);
           if (!t) return;
           t.json += ev.delta.partial_json;
-          try {
-            req.onToolInputDelta?.(t.order, t.name, t.json);
-          } catch {
-            // streaming UI must never break the request
-          }
+          notify(t);
         }
       });
     }

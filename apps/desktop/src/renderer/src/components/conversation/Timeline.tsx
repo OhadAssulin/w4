@@ -10,6 +10,7 @@ import { ApprovalCard } from "./ApprovalCard";
 import { EmptyTimeline } from "./EmptyTimeline";
 import { DaySeparator, MandateRow, SpendRow, SystemLine } from "./LedgerRows";
 import { MessageRow, UndecryptableRow } from "./MessageRow";
+import { TypingBubble } from "./TypingBubble";
 
 function Row({ row, roomId, timeline }: { row: TimelineRow; roomId: string; timeline: RoomTimeline }) {
   if (row.type === "day") return <DaySeparator label={row.label} />;
@@ -118,6 +119,7 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
           ) : (
             rows.map((row) => <Row key={row.key} row={row} roomId={roomId} timeline={timeline} />)
           )}
+          {timeline.loaded && <TypingBubble room={room} />}
         </div>
       </div>
       {showJump && (

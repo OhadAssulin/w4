@@ -12,6 +12,7 @@ export function snapshot(patch: Partial<RoomSnapshot> & { roomId: string }): Roo
     unread: 0,
     highlight: false,
     typingNames: [],
+    typingMembers: [],
     dmUserId: null,
     encrypted: true,
     avatarUrl: null,

@@ -2,7 +2,7 @@
 //   click:<text>  type:<label>=<value>  wait:<text>  sent  sleep:<ms>  go:<view>  room:<name>
 //   layout:<chat|split|app>  open-app  palette:<query>  escape  key:<key>  scroll-top  scroll-bottom
 //   join-invites  pin:<room name>  workspace:<id>  hover:<text>  dialog-click:<text> (inside the open dialog)
-//   completion (⌘T box autocomplete)  view  select:<label>=<option text>  timeline-calls[:answered]  call-media[:audio] (waits until someone else's audio, and video, decrypt and decode)  call-state
+//   wait-el:<css>  gone-el:<css>  activity-log:<ms>  completion (⌘T box autocomplete)  view  select:<label>=<option text>  timeline-calls[:answered]  call-media[:audio] (waits until someone else's audio, and video, decrypt and decode)  call-state
 import { activeDevice, callStats } from "@/core/calls/controller";
 import { useCalls } from "@/core/calls/store";
 import { flushPendingSends } from "@/core/matrix/pending";
@@ -87,6 +87,23 @@ function deviceName(kind: "audioinput" | "videoinput"): string | null {
   return knownDevices.find((d) => d.kind === kind && d.deviceId === id)?.label || id;
 }
 
+/** Every agent activity label shown in the typing bubble over `ms` (stops early once an app arrives). */
+async function activityLog(ms: number): Promise<string> {
+  const seen: string[] = [];
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    for (const el of document.querySelectorAll("[data-activity]")) {
+      const label = el.getAttribute("data-activity") ?? "";
+      const detail = el.nextElementSibling?.textContent?.replace(/^·\s*/, "") ?? "";
+      const entry = detail ? `${label} (${detail})` : label;
+      if (seen.at(-1) !== entry) seen.push(entry);
+    }
+    if (seen.length && document.body.innerText.includes("Open app")) break;
+    await sleep(100);
+  }
+  return seen.length ? `activity: ${seen.join(" → ")}` : "FAIL no activity shown";
+}
+
 /** Call items in the open room; with `answered`, waits for one that has a duration. */
 async function timelineCalls(needAnswered: boolean): Promise<string> {
   const calls = () => {
@@ -103,6 +120,30 @@ function scroll(where: "top" | "bottom"): string {
   const el = document.querySelector<HTMLElement>("[role='log']");
   if (el) el.scrollTop = where === "top" ? 0 : el.scrollHeight;
   return "ok";
+}
+
+/** Inspection steps used by the two-app tests (calls, ⌘T box, typing). */
+async function inspectStep(verb: string, arg: string): Promise<string | null> {
+  switch (verb) {
+    case "wait-el":
+      return (await waitUntil(() => Boolean(document.querySelector(arg)), 60_000)) ? "ok" : `timeout waiting for ${arg}`;
+    case "gone-el":
+      return (await waitUntil(() => !document.querySelector(arg), 30_000)) ? "ok" : `still there: ${arg}`;
+    case "activity-log":
+      return activityLog(Number(arg) || 30_000);
+    case "completion":
+      return `completion:${document.querySelector("[data-completion]")?.getAttribute("data-completion") ?? "(box closed)"}`;
+    case "view":
+      return JSON.stringify(useUi.getState().view);
+    case "timeline-calls":
+      return timelineCalls(arg === "answered");
+    case "call-media":
+      return callMedia(arg === "audio");
+    case "call-state":
+      return callState();
+    default:
+      return null;
+  }
 }
 
 export async function runStep(step: string): Promise<string> {
@@ -180,16 +221,6 @@ export async function runStep(step: string): Promise<string> {
     case "open-url":
       openSite(arg);
       return "ok";
-    case "call-media":
-      return callMedia(arg === "audio");
-    case "call-state":
-      return callState();
-    case "completion":
-      return `completion:${document.querySelector("[data-completion]")?.getAttribute("data-completion") ?? "(box closed)"}`;
-    case "view":
-      return JSON.stringify(useUi.getState().view);
-    case "timeline-calls":
-      return timelineCalls(arg === "answered");
     case "read-recovery-key": {
       const el = document.querySelector("[aria-label='Recovery key']");
       return `KEY:${(el?.textContent ?? "").replace(/\s+/g, " ").trim()}`;
@@ -202,6 +233,6 @@ export async function runStep(step: string): Promise<string> {
         rooms: Object.values(useRooms.getState().rooms).map((r) => r.name),
       });
     default:
-      return `unknown step ${step}`;
+      return (await inspectStep(verb, arg)) ?? `unknown step ${step}`;
   }
 }

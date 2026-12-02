@@ -62,6 +62,7 @@ the agent (re)starts are skipped.
 | `ctx.streamReply()` | `.update(textSoFar)` then `.finish(text, opts)`: posts early, edits as it grows |
 | `ctx.edit(eventId, text)` | replace one of your messages |
 | `ctx.typing(on)` / `ctx.withTyping(fn)` | typing indicator (kept alive while `fn` runs) |
+| `ctx.activity(label, { detail, tool })` | shows what you're doing in the typing bubble, e.g. `ctx.activity("Searching flights", { detail: "TLV → LIS, May" })`; end-to-end encrypted, never stored in the room; `""` (or typing ending) clears it |
 | `ctx.sendApp(...)` / `ctx.updateApp(...)` / `ctx.getAppState(...)` / `ctx.openApps()` | apps, below |
 | `ctx.requestApproval(...)` / `ctx.proposeMandate(...)` / `ctx.mandates()` / `ctx.recordSpend(...)` | money, below |
 

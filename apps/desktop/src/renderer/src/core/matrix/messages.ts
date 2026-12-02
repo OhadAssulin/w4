@@ -83,16 +83,20 @@ export async function sendAttachment(roomId: string, file: File): Promise<void> 
 
 let typingTimer: ReturnType<typeof setTimeout> | undefined;
 let typingRoom: string | null = null;
+// In order: a "stopped" that overtakes "typing" would leave others seeing us type.
+let typingChain: Promise<unknown> = Promise.resolve();
+const sendTypingInOrder = (roomId: string, on: boolean) => {
+  typingChain = typingChain.then(() => mx().sendTyping(roomId, on, on ? 6000 : 0)).catch(() => undefined);
+};
 
 export function setTyping(roomId: string, typing: boolean): void {
-  const client = mx();
   clearTimeout(typingTimer);
   if (typing) {
-    if (typingRoom !== roomId) void client.sendTyping(roomId, true, 6000).catch(() => undefined);
+    if (typingRoom !== roomId) sendTypingInOrder(roomId, true);
     typingRoom = roomId;
     typingTimer = setTimeout(() => setTyping(roomId, false), 5000);
   } else if (typingRoom) {
-    void client.sendTyping(typingRoom, false, 0).catch(() => undefined);
+    sendTypingInOrder(typingRoom, false);
     typingRoom = null;
   }
 }
