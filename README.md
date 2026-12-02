@@ -34,8 +34,11 @@ pnpm dev:gateway                                 # :8788 (needs an LLM key, see 
 pnpm dev:desktop                                 # the app
 ```
 
-Sign-in emails land in Mailpit at http://localhost:8025. Phone codes are
-printed by the API in development.
+Until 1.0, development email sign-in needs no code: enter any address and
+you're in (`EMAIL_SIGNIN=direct`, the default when `NODE_ENV=development`).
+Set `EMAIL_SIGNIN=code` to send a 6-digit code + magic link instead; those
+emails land in Mailpit at http://localhost:8025. Phone codes are printed by
+the API in development.
 
 **LLM:** agents use `provider:model` strings. Set `ANTHROPIC_API_KEY` (or
 `ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_BASE_URL` for a gateway) and optionally

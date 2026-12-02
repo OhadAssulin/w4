@@ -8,7 +8,7 @@ import type { Medium } from "./Welcome";
 
 const LABEL = { google: "Continue with Google", apple: "Continue with Apple" } as const;
 
-export function SignInOptions({ onPick }: { onPick: (m: Medium) => void }) {
+export function SignInOptions({ onPick }: { onPick: (m: Medium, emailDirect: boolean) => void }) {
   const [providers, setProviders] = useState<AuthProviders | null>(null);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
@@ -44,7 +44,7 @@ export function SignInOptions({ onPick }: { onPick: (m: Medium) => void }) {
             icon={primaryIsEmail ? undefined : <Mail size={16} />}
             trailing={primaryIsEmail ? <ArrowRight size={17} /> : undefined}
             className={primaryIsEmail ? "min-w-[208px] justify-between" : ""}
-            onClick={() => onPick("email")}
+            onClick={() => onPick("email", providers?.emailDirect ?? false)}
           >
             Continue with email
           </Button>
@@ -52,7 +52,7 @@ export function SignInOptions({ onPick }: { onPick: (m: Medium) => void }) {
         {(providers?.phone ?? true) && (
           <button
             type="button"
-            onClick={() => onPick("phone")}
+            onClick={() => onPick("phone", false)}
             className="inline-flex items-center gap-1.5 px-1 text-[15px] text-[#a68db0] hover:text-accent"
           >
             <Smartphone size={15} /> Continue with phone

@@ -10,11 +10,14 @@ export const AuthProviders = z.object({
   /** OIDC providers configured on this server, e.g. ["google", "apple"]. */
   oidc: z.array(z.enum(["google", "apple"])),
   email: z.boolean(),
+  /** Email sign-in needs no code: POST /auth/email/direct signs you straight in. */
+  emailDirect: z.boolean().optional(),
   phone: z.boolean(),
 });
 export type AuthProviders = z.infer<typeof AuthProviders>;
 
 export const EmailStart = z.object({ email: z.string().email() });
+export const EmailDirect = EmailStart;
 export const PhoneStart = z.object({ phone: z.string().min(6).max(20) });
 export const CodeVerify = z.object({
   /** The email or phone the code was sent to. */

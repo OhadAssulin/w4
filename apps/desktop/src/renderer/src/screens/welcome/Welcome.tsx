@@ -7,7 +7,7 @@ import { SignInOptions } from "./SignInOptions";
 import { useSession } from "@/stores/session";
 
 export type Medium = "email" | "phone";
-type Step = { kind: "options" } | { kind: "contact"; medium: Medium } | { kind: "code"; medium: Medium; target: string };
+type Step = { kind: "options" } | { kind: "contact"; medium: Medium; direct: boolean } | { kind: "code"; medium: Medium; target: string };
 
 export function Welcome() {
   const [step, setStep] = useState<Step>({ kind: "options" });
@@ -28,18 +28,19 @@ export function Welcome() {
                 encrypted, synced across your devices.
               </p>
               {error && <p className="mt-5 rounded-[8px] bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p>}
-              <SignInOptions onPick={(medium) => setStep({ kind: "contact", medium })} />
+              <SignInOptions onPick={(medium, direct) => setStep({ kind: "contact", medium, direct })} />
             </>
           )}
           {step.kind === "contact" && (
             <ContactStep
               medium={step.medium}
+              direct={step.direct}
               onBack={() => setStep({ kind: "options" })}
               onSent={(target) => setStep({ kind: "code", medium: step.medium, target })}
             />
           )}
           {step.kind === "code" && (
-            <CodeStep medium={step.medium} target={step.target} onBack={() => setStep({ kind: "contact", medium: step.medium })} />
+            <CodeStep medium={step.medium} target={step.target} onBack={() => setStep({ kind: "contact", medium: step.medium, direct: false })} />
           )}
           <p className="mt-6 flex max-w-[360px] gap-2 text-[11px] leading-[17px] text-[#a09aa8]">
             <ShieldCheck size={13} className="mt-px shrink-0" />

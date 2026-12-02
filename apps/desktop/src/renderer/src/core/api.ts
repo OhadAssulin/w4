@@ -78,6 +78,7 @@ export const api = {
   // Auth
   providers: () => request("GET", "/auth/providers", undefined, AuthProviders),
   emailStart: (email: string) => request<{ ok: boolean }>("POST", "/auth/email/start", { email }),
+  emailDirect: (email: string) => request("POST", "/auth/email/direct", { email }, LoginResult),
   phoneStart: (phone: string) => request<{ ok: boolean }>("POST", "/auth/phone/start", { phone }),
   verifyCode: (target: string, code: string) => request("POST", "/auth/code/verify", { target, code }, LoginResult),
   exchange: (code: string) => request("POST", "/auth/exchange", { code }, LoginResult),

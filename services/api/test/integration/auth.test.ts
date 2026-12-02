@@ -48,7 +48,30 @@ beforeEach(() => resetDatabase(h.sql));
 describe("providers", () => {
   it("reports what is enabled", async () => {
     const res = await call(h.app, "GET", "/auth/providers");
-    expect(res.body).toEqual({ oidc: ["google"], email: true, phone: true });
+    expect(res.body).toEqual({ oidc: ["google"], email: true, emailDirect: false, phone: true });
+  });
+});
+
+describe("email without a code", () => {
+  it("is off unless EMAIL_SIGNIN=direct", async () => {
+    const res = await call(h.app, "POST", "/auth/email/direct", { body: { email: "maya@example.com" } });
+    expect(res.status).toBe(404);
+  });
+
+  it("signs in with just the address when enabled", async () => {
+    const direct = await createHarness({ config: { EMAIL_SIGNIN: "direct" } });
+    try {
+      const providers = await call(direct.app, "GET", "/auth/providers");
+      expect(providers.body).toMatchObject({ email: true, emailDirect: true });
+      const first = await call(direct.app, "POST", "/auth/email/direct", { body: { email: "Maya@Example.com" } });
+      expect(first.status).toBe(200);
+      expect(first.body).toMatchObject({ homeserverUrl: "http://synapse.test", isNew: true });
+      const again = await call(direct.app, "POST", "/auth/email/direct", { body: { email: "maya@example.com" } });
+      expect(again.body.userId).toBe(first.body.userId);
+      expect(direct.mailbox.sent).toHaveLength(0);
+    } finally {
+      await direct.close();
+    }
   });
 });
 

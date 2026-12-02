@@ -1,7 +1,7 @@
 // Public sign-in endpoints: providers, email/phone codes, magic links, exchange.
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { AuthProviders, CodeVerify, EmailStart, ExchangeCode, PhoneStart, type LoginResult } from "@w4/events";
+import { AuthProviders, CodeVerify, EmailDirect, EmailStart, ExchangeCode, PhoneStart, type LoginResult } from "@w4/events";
 import type { AppContext } from "../context.js";
 import { ApiError, badRequest, forbidden, notFound } from "../http/errors.js";
 import { limit } from "../http/rate-limit.js";
@@ -38,9 +38,18 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
 
   app.get("/auth/providers", async (): Promise<AuthProviders> => ({
     oidc: [...ctx.oidc.keys()],
-    email: ctx.mailer !== null,
+    email: ctx.mailer !== null || ctx.config.emailDirect,
+    emailDirect: ctx.config.emailDirect,
     phone: ctx.sms !== null,
   }));
+
+  // Pre-1.0: sign in with just an email address, no code. Off unless EMAIL_SIGNIN=direct.
+  app.post("/auth/email/direct", { config: limit(20, "15 minutes") }, async (req): Promise<LoginResult> => {
+    if (!ctx.config.emailDirect) throw notFound("Email sign-in without a code is not enabled on this server.");
+    const email = normaliseEmail(parse(EmailDirect, req.body).email);
+    if (!email) throw badRequest("invalid_email", "That doesn't look like an email address.");
+    return completeSignIn(ctx, identityFor("email", email));
+  });
 
   app.post("/auth/email/start", { config: limit(20, "15 minutes") }, async (req) => {
     const mailer = ctx.mailer;

@@ -52,6 +52,11 @@ const Env = z.object({
 
   SMTP_URL: optional,
   MAIL_FROM: z.string().default("Web4 <hello@w4.local>"),
+  /**
+   * "direct": email sign-in without a code (pre-1.0 convenience, anyone can sign in as any email).
+   * "code": email a 6-digit code + magic link. Defaults to "direct" in development only.
+   */
+  EMAIL_SIGNIN: optional.pipe(z.enum(["code", "direct"]).optional()),
 
   SMS_DRIVER: optional.pipe(z.enum(["console", "twilio", "none"]).optional()),
   TWILIO_ACCOUNT_SID: optional,
@@ -88,6 +93,8 @@ export interface Config {
   corsOrigins: string[];
   authRedirects: string[];
   smtp: { url: string; from: string } | null;
+  /** Email sign-in skips the code: the address alone signs you in. */
+  emailDirect: boolean;
   sms:
     | { driver: "console" }
     | { driver: "twilio"; accountSid: string; authToken: string; serviceSid: string }
@@ -155,6 +162,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     corsOrigins: env.CORS_ORIGINS,
     authRedirects: env.AUTH_REDIRECTS,
     smtp: env.SMTP_URL ? { url: env.SMTP_URL, from: env.MAIL_FROM } : null,
+    emailDirect: (env.EMAIL_SIGNIN ?? (env.NODE_ENV === "development" ? "direct" : "code")) === "direct",
     sms: smsConfig(env),
     google:
       env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET

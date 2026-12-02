@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/common/Button";
 import { TextField } from "@/components/common/Fields";
 import { api, errorMessage } from "@/core/api";
+import { signIn } from "@/core/session";
 import type { Medium } from "./Welcome";
 
 export function normalizePhone(input: string): string {
@@ -10,7 +11,15 @@ export function normalizePhone(input: string): string {
   return digits.startsWith("+") ? digits : `+${digits}`;
 }
 
-export function ContactStep({ medium, onBack, onSent }: { medium: Medium; onBack: () => void; onSent: (target: string) => void }) {
+interface Props {
+  medium: Medium;
+  /** Email sign-in without a code (server has EMAIL_SIGNIN=direct). */
+  direct: boolean;
+  onBack: () => void;
+  onSent: (target: string) => void;
+}
+
+export function ContactStep({ medium, direct, onBack, onSent }: Props) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +32,10 @@ export function ContactStep({ medium, onBack, onSent }: { medium: Medium; onBack
     setError(null);
     const target = email ? value.trim().toLowerCase() : normalizePhone(value);
     try {
+      if (email && direct) {
+        await signIn(await api.emailDirect(target));
+        return;
+      }
       if (email) await api.emailStart(target);
       else await api.phoneStart(target);
       onSent(target);
@@ -48,7 +61,9 @@ export function ContactStep({ medium, onBack, onSent }: { medium: Medium; onBack
         {email ? "What's your email?" : "What's your number?"}
       </h1>
       <p className="mt-4 text-[15px] leading-[24px] text-[#8c8796]">
-        {email
+        {email && direct
+          ? "Enter your email to sign in. New here? This creates your account."
+          : email
           ? "We'll email you a 6-digit code and a magic link. New here? This creates your account."
           : "We'll text you a 6-digit code. Include your country code, like +1 or +44."}
       </p>
@@ -63,7 +78,7 @@ export function ContactStep({ medium, onBack, onSent }: { medium: Medium; onBack
         error={error}
       />
       <Button type="submit" variant="cta" size="lg" className="mt-5 min-w-[200px] justify-between" disabled={!valid} loading={busy} trailing={<ArrowRight size={17} />}>
-        Send code
+        {email && direct ? "Continue" : "Send code"}
       </Button>
     </form>
   );

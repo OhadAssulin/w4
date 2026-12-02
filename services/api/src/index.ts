@@ -21,12 +21,14 @@ async function main(): Promise<void> {
   app.log.info(
     {
       email: ctx.mailer !== null,
+      emailDirect: config.emailDirect,
       sms: config.sms.driver,
       oidc: [...ctx.oidc.keys()],
       rateLimits: config.rateLimits,
     },
     "sign-in providers",
   );
+  if (config.emailDirect) app.log.warn("EMAIL_SIGNIN=direct: anyone can sign in with any email address, no code required");
 
   await app.listen({ host: config.host, port: config.port });
 
