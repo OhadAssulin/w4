@@ -45,6 +45,14 @@ export interface OldWebTab {
   loading: boolean;
   canGoBack: boolean;
   canGoForward: boolean;
+  /** Pinned sites stay in the sidebar across restarts (like Arc). */
+  pinned: boolean;
+  /** Where a pinned site was pinned ("back to pinned page"). */
+  pinnedUrl: string | null;
+  /** Not loaded right now (restored from disk, or closed while pinned). */
+  sleeping: boolean;
+  workspace: string;
+  lastActiveAt: number;
 }
 
 export interface OldWebState {
@@ -98,6 +106,8 @@ export const IPC = {
   oldWebOpen: "oldweb:open",
   oldWebActivate: "oldweb:activate",
   oldWebClose: "oldweb:close",
+  oldWebPin: "oldweb:pin",
+  oldWebResetPin: "oldweb:reset-pin",
   oldWebNavigate: "oldweb:navigate",
   oldWebCommand: "oldweb:command",
   oldWebBounds: "oldweb:bounds",
@@ -142,10 +152,16 @@ export interface W4Bridge {
     release(url: string): void;
   };
   oldWeb: {
-    open(url?: string): void;
+    /** Opens a website in a new tab, in the given sidebar workspace. */
+    open(url: string, workspace: string): void;
     activate(id: number): void;
+    /** Pinned sites go to sleep (and stay); other tabs close. */
     close(id: number): void;
-    navigate(input: string): void;
+    setPinned(id: number, pinned: boolean): void;
+    /** Return a pinned site to the page it was pinned on. */
+    resetToPinned(id: number): void;
+    /** Navigates the active tab (or opens one in `workspace` if there is none). */
+    navigate(input: string, workspace: string): void;
     command(cmd: OldWebCommand): void;
     /** Where the web page should be drawn (CSS px), or null to hide it. */
     setBounds(rect: Rect | null): void;

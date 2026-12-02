@@ -1,3 +1,4 @@
+import { newTab } from "./oldweb/oldweb-store";
 import { Earth, MessageCirclePlus, ShoppingBag, Sparkles } from "lucide-react";
 import { LogoMark } from "@/components/common/Logo";
 import { useSession } from "@/stores/session";
@@ -10,7 +11,7 @@ export function Home() {
   const actions = [
     { icon: <MessageCirclePlus size={18} />, label: "New conversation", hint: "⌘N", run: () => set({ modal: { type: "new-conversation" } }) },
     { icon: <Sparkles size={18} />, label: "Ask Scout", hint: "", run: () => void openScout() },
-    { icon: <Earth size={18} />, label: "Open a website", hint: "", run: () => go({ type: "oldweb" }) },
+    { icon: <Earth size={18} />, label: "Open a website", hint: "", run: () => newTab() },
     { icon: <ShoppingBag size={18} />, label: "Browse the Agent Store", hint: "", run: () => go({ type: "store" }) },
   ];
   return (

@@ -1,8 +1,8 @@
+import { newTab, openSite } from "@/screens/oldweb/oldweb-store";
 import { Bookmark, Earth, MessageCirclePlus, Settings, ShoppingBag, Sparkles, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/common/Avatar";
 import { NamedIcon } from "@/components/common/Icon";
-import { bridge } from "@/core/config";
 import { looksLikeUrl, rank } from "@/core/fuzzy";
 import { ensureDm } from "@/core/matrix/rooms-admin";
 import { useAgents } from "@/stores/agents";
@@ -32,12 +32,12 @@ function openDm(userId: string): void {
 function actions(q: string): PaletteItem[] {
   const list: PaletteItem[] = [];
   if (q && looksLikeUrl(q)) {
-    list.push({ id: "open-url", group: "Actions", label: `Open ${q}`, hint: "Old Web", icon: <Earth size={16} />, run: () => (bridge.oldWeb.open(q), ui().go({ type: "oldweb" })) });
+    list.push({ id: "open-url", group: "Actions", label: `Open ${q}`, hint: "Old Web", icon: <Earth size={16} />, run: () => openSite(q) });
   }
   if (q) list.push({ id: "ask", group: "Actions", label: `Ask Scout: ${q}`, icon: <Sparkles size={16} />, run: () => void askScout(q) });
   const fixed: PaletteItem[] = [
     { id: "new", group: "Actions", label: "New conversation", hint: "⌘N", icon: <MessageCirclePlus size={16} />, run: () => ui().set({ modal: { type: "new-conversation" } }) },
-    { id: "web", group: "Actions", label: "Open website…", icon: <Earth size={16} />, run: () => ui().go({ type: "oldweb" }) },
+    { id: "web", group: "Actions", label: "Open website…", icon: <Earth size={16} />, run: () => newTab() },
     { id: "store", group: "Actions", label: "Open Agent Store", icon: <ShoppingBag size={16} />, run: () => ui().go({ type: "store" }) },
     { id: "people", group: "Actions", label: "People & friend requests", icon: <Users size={16} />, run: () => ui().go({ type: "people" }) },
     { id: "settings", group: "Actions", label: "Settings", hint: "⌘,", icon: <Settings size={16} />, run: () => ui().go({ type: "settings" }) },

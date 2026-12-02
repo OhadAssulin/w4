@@ -1,16 +1,16 @@
-// Old Web: each tab is an isolated Chromium page (WebContentsView) drawn into
-// the rectangle the UI reports. Tabs use their own persistent session, so
-// websites never share cookies or storage with Web4 itself.
+// Old Web: each website is a tab drawn into the rectangle the UI reports
+// (WebContentsView). Tabs show in the sidebar like conversations; pinned ones
+// persist across restarts (saved-tabs.ts) and sleep until opened, like Arc.
+// They use their own persistent session, so websites never share cookies or
+// storage with Web4 itself, and logins survive restarts.
 import { WebContentsView, session, type BrowserWindow, type Session } from "electron";
 import type { OldWebCommand, OldWebState, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
+import { loadTabs, saveTabs, type SavedTab } from "./saved-tabs";
 
-interface Tab {
-  id: number;
-  view: WebContentsView;
-  title: string;
-  url: string;
-  favicon: string | null;
+interface Tab extends SavedTab {
+  /** null while asleep (restored from disk, or a pinned site that was closed). */
+  view: WebContentsView | null;
   loading: boolean;
 }
 
@@ -29,36 +29,65 @@ function webSession(): Session {
   return oldWebSession;
 }
 
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+};
+
 export class TabManager {
   private tabs = new Map<number, Tab>();
   private activeId: number | null = null;
-  private nextId = 1;
+  private nextId: number;
   private bounds: Rect | null = null;
 
-  constructor(private win: BrowserWindow) {}
+  constructor(private win: BrowserWindow) {
+    const saved = loadTabs();
+    this.nextId = saved.nextId;
+    for (const t of saved.tabs) this.tabs.set(t.id, { ...t, view: null, loading: false });
+  }
 
-  create(url: string): number {
+  /** Opens a website in a new tab in `workspace` and shows it. */
+  create(url: string, workspace = "personal"): number {
+    const target = normalizeUrl(url);
     const id = this.nextId++;
+    const tab: Tab = { id, url: target, title: hostOf(target), favicon: null, pinned: false, pinnedUrl: null, workspace, lastActiveAt: Date.now(), view: null, loading: true };
+    this.tabs.set(id, tab);
+    this.wake(tab);
+    this.activate(id);
+    return id;
+  }
+
+  private wake(tab: Tab): void {
+    if (tab.view) return;
     const view = new WebContentsView({
       // The screenshot harness keeps the window hidden; offscreen rendering still paints.
       webPreferences: { sandbox: true, contextIsolation: true, session: webSession(), offscreen: Boolean(process.env.W4_SCREENSHOT) },
     });
     view.setBackgroundColor("#ffffff");
-    const target = normalizeUrl(url);
-    const tab: Tab = { id, view, title: new URL(target).host, url: target, favicon: null, loading: true };
-    this.tabs.set(id, tab);
+    tab.view = view;
+    tab.loading = true;
     this.win.contentView.addChildView(view);
-    this.wire(tab);
-    void view.webContents.loadURL(target).catch(() => undefined);
-    this.activate(id);
-    return id;
+    this.wire(tab, view);
+    void view.webContents.loadURL(tab.url).catch(() => undefined);
   }
 
-  private wire(tab: Tab): void {
-    const wc = tab.view.webContents;
+  private sleep(tab: Tab): void {
+    if (!tab.view) return;
+    this.win.contentView.removeChildView(tab.view);
+    tab.view.webContents.close();
+    tab.view = null;
+    tab.loading = false;
+  }
+
+  private wire(tab: Tab, view: WebContentsView): void {
+    const wc = view.webContents;
     const update = (patch: Partial<Tab>) => {
+      if (tab.view !== view) return;
       Object.assign(tab, patch);
-      this.emit();
+      this.changed();
     };
     wc.on("page-title-updated", (_e, title) => update({ title }));
     wc.on("page-favicon-updated", (_e, icons) => {
@@ -73,40 +102,61 @@ export class TabManager {
       if (!isWebUrl(url)) event.preventDefault();
     });
     wc.setWindowOpenHandler(({ url }) => {
-      if (isWebUrl(url)) this.create(url);
+      if (isWebUrl(url)) this.create(url, tab.workspace);
       return { action: "deny" };
     });
   }
 
+  /** Shows a tab, waking it (at its last page) if it was asleep. */
   activate(id: number): void {
-    if (!this.tabs.has(id)) return;
+    const tab = this.tabs.get(id);
+    if (!tab) return;
+    this.wake(tab);
+    tab.lastActiveAt = Date.now();
     this.activeId = id;
     this.layout();
-    this.emit();
+    this.changed();
   }
 
+  /** Pinned sites go back to sleep but stay in the sidebar; other tabs are closed. */
   close(id: number): void {
     const tab = this.tabs.get(id);
     if (!tab) return;
-    this.win.contentView.removeChildView(tab.view);
-    tab.view.webContents.close();
-    this.tabs.delete(id);
-    if (this.activeId === id) this.activeId = [...this.tabs.keys()].pop() ?? null;
+    this.sleep(tab);
+    if (!tab.pinned) this.tabs.delete(id);
+    if (this.activeId === id) this.activeId = null;
     this.layout();
-    this.emit();
+    this.changed();
   }
 
-  navigate(input: string): void {
+  setPinned(id: number, pinned: boolean): void {
+    const tab = this.tabs.get(id);
+    if (!tab) return;
+    tab.pinned = pinned;
+    tab.pinnedUrl = pinned ? tab.url : null;
+    this.changed();
+  }
+
+  /** Arc's "back to pinned page": return a pinned site to where it was pinned. */
+  resetToPinned(id: number): void {
+    const tab = this.tabs.get(id);
+    if (!tab?.pinnedUrl) return;
+    tab.url = tab.pinnedUrl;
+    if (tab.view) void tab.view.webContents.loadURL(tab.pinnedUrl).catch(() => undefined);
+    this.activate(id);
+  }
+
+  navigate(input: string, workspace?: string): void {
     const tab = this.active();
-    if (!tab) {
-      this.create(input);
+    if (!tab?.view) {
+      this.create(input, workspace);
       return;
     }
     void tab.view.webContents.loadURL(normalizeUrl(input)).catch(() => undefined);
   }
 
   command(cmd: OldWebCommand): void {
-    const wc = this.active()?.view.webContents;
+    const wc = this.active()?.view?.webContents;
     if (!wc) return;
     const nav = wc.navigationHistory;
     if (cmd === "back" && nav.canGoBack()) nav.goBack();
@@ -125,27 +175,43 @@ export class TabManager {
   }
 
   activeBounds(): Rect | null {
-    return this.active() ? this.bounds : null;
+    return this.active()?.view ? this.bounds : null;
+  }
+
+  /** The active tab's page (for the screenshot harness). */
+  activeView(): WebContentsView | null {
+    return this.active()?.view ?? null;
   }
 
   private layout(): void {
     for (const tab of this.tabs.values()) {
+      if (!tab.view) continue;
       const visible = tab.id === this.activeId && this.bounds !== null;
       tab.view.setVisible(visible);
       if (visible && this.bounds) tab.view.setBounds(roundRect(this.bounds));
     }
   }
 
+  private changed(): void {
+    saveTabs({ tabs: [...this.tabs.values()].map(({ view: _v, loading: _l, ...saved }) => saved), nextId: this.nextId });
+    this.emit();
+  }
+
   emit(): void {
     if (this.win.isDestroyed()) return;
-    const tabs = [...this.tabs.values()].map(({ id, title, url, favicon, loading, view }) => ({
-      id,
-      title,
-      url,
-      favicon,
-      loading,
-      canGoBack: view.webContents.navigationHistory.canGoBack(),
-      canGoForward: view.webContents.navigationHistory.canGoForward(),
+    const tabs = [...this.tabs.values()].map((t) => ({
+      id: t.id,
+      title: t.title,
+      url: t.url,
+      favicon: t.favicon,
+      loading: t.loading,
+      canGoBack: t.view?.webContents.navigationHistory.canGoBack() ?? false,
+      canGoForward: t.view?.webContents.navigationHistory.canGoForward() ?? false,
+      pinned: t.pinned,
+      pinnedUrl: t.pinnedUrl,
+      sleeping: !t.view,
+      workspace: t.workspace,
+      lastActiveAt: t.lastActiveAt,
     }));
     const state: OldWebState = { tabs, activeId: this.activeId };
     this.win.webContents.send("oldweb:update", state);

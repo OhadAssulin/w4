@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import type { OldWebTab } from "../../../../shared/ipc";
 import { bridge } from "@/core/config";
+import { useUi } from "@/stores/ui";
 
 interface OldWebState {
   tabs: OldWebTab[];
@@ -21,6 +22,36 @@ export const useOldWeb = create<OldWebState>((set) => ({
 
 export function activeTab(s: Pick<OldWebState, "tabs" | "activeId">): OldWebTab | undefined {
   return s.tabs.find((t) => t.id === s.activeId);
+}
+
+const workspace = () => useUi.getState().workspace;
+
+/** Opens a website in a new tab (in the current workspace) and shows it. */
+export function openSite(url: string): void {
+  bridge.oldWeb.open(url, workspace());
+  useUi.getState().go({ type: "oldweb" });
+}
+
+/** Navigates the open site, or opens one if the start page is showing. */
+export function goTo(input: string): void {
+  const text = input.trim();
+  if (!text) return;
+  const s = useOldWeb.getState();
+  if (s.draft || !activeTab(s)) bridge.oldWeb.open(text, workspace());
+  else bridge.oldWeb.navigate(text, workspace());
+}
+
+/** Shows a site from the sidebar (waking it if it was asleep). */
+export function showSite(id: number): void {
+  bridge.oldWeb.activate(id);
+  useOldWeb.getState().setDraft(false);
+  useUi.getState().go({ type: "oldweb" });
+}
+
+/** The start page: type an address to open a new tab. */
+export function newTab(): void {
+  useOldWeb.getState().setDraft(true);
+  useUi.getState().go({ type: "oldweb" });
 }
 
 let subscribed = false;

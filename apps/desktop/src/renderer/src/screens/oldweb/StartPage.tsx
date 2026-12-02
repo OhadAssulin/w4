@@ -1,6 +1,6 @@
 import { ArrowRight, Lock } from "lucide-react";
 import { useState } from "react";
-import { go } from "./AddressBar";
+import { goTo as go } from "./oldweb-store";
 
 const SUGGESTIONS = ["wikipedia.org", "news.ycombinator.com", "github.com", "developer.mozilla.org"];
 

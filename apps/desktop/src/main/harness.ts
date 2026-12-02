@@ -34,6 +34,8 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
         result = await run(`code:${code}`);
       } else if (step.startsWith("app-js:")) {
         result = await inApp(win, step.slice("app-js:".length));
+      } else if (step.startsWith("web-js:")) {
+        result = await inWebPage(tabs, step.slice("web-js:".length));
       } else {
         result = await run(step);
       }
@@ -53,6 +55,22 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
   } finally {
     if (!process.env.W4_HARNESS_KEEP_OPEN) app.quit();
   }
+}
+
+/** Runs code in the open Old Web page and returns its result as text. */
+async function inWebPage(tabs: TabManager, code: string): Promise<string> {
+  for (let i = 0; i < 40; i++) {
+    const view = tabs.activeView();
+    if (view && !view.webContents.isLoading()) {
+      try {
+        return String(await view.webContents.executeJavaScript(`(() => { ${code} })()`, true)).slice(0, 400);
+      } catch (err) {
+        return `error: ${(err as Error).message}`;
+      }
+    }
+    await sleep(250);
+  }
+  return "no web page";
 }
 
 /** Runs code inside the open MCP App frame (w4app:// origin) and returns its result as text. */
@@ -107,10 +125,10 @@ async function capture(win: BrowserWindow, tabs: TabManager): Promise<NativeImag
   const scale = 1440 / width;
   const base = (await win.webContents.capturePage()).resize({ width: 1440, quality: "best" });
   const rect = tabs.activeBounds();
-  const tab = tabs.active();
-  if (!rect || !tab) return base;
+  const view = tabs.activeView();
+  if (!rect || !view) return base;
   const target = { x: Math.round(rect.x * scale), y: Math.round(rect.y * scale), width: Math.round(rect.width * scale), height: Math.round(rect.height * scale) };
-  const page = (await tab.view.webContents.capturePage()).resize({ width: target.width, height: target.height, quality: "best" });
+  const page = (await view.webContents.capturePage()).resize({ width: target.width, height: target.height, quality: "best" });
   return composite(base, page, target);
 }
 

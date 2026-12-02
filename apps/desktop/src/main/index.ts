@@ -64,6 +64,8 @@ function start(): void {
   win = createMainWindow();
   installQuitFlush(() => win);
   const tabs = new TabManager(win);
+  // Restored tabs (pinned sites) appear in the sidebar as soon as the UI is up.
+  win.webContents.on("did-finish-load", () => tabs.emit());
   registerIpc(win, tabs);
   ipcMain.on(IPC.deepLinkReady, (e) => {
     if (!win || e.sender !== win.webContents) return;

@@ -2,6 +2,7 @@ import type { Workspace } from "@w4/events";
 import { ArrowUpRight, BriefcaseBusiness, Earth, ShoppingBag, User, Users } from "lucide-react";
 import { Avatar } from "@/components/common/Avatar";
 import { useSession } from "@/stores/session";
+import { newTab, useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useUi } from "@/stores/ui";
 
 const WORKSPACES: { id: Workspace; label: string; icon: React.ReactNode }[] = [
@@ -12,6 +13,7 @@ const WORKSPACES: { id: Workspace; label: string; icon: React.ReactNode }[] = [
 
 export function SidebarFooter() {
   const view = useUi((s) => s.view);
+  const draft = useOldWeb((s) => s.draft || s.activeId === null);
   const workspace = useUi((s) => s.workspace);
   const { go, set } = useUi.getState();
   const userId = useSession((s) => s.userId) ?? "";
@@ -23,9 +25,9 @@ export function SidebarFooter() {
       <div className="pt-[11px] pb-[9px]">
         <button
           type="button"
-          onClick={() => go({ type: "oldweb" })}
+          onClick={newTab}
           className={`flex items-center gap-[11px] rounded-[8px] py-[5px] pr-[18px] pl-[10px] text-left transition-colors ${
-            view.type === "oldweb" ? "bg-lavender-row" : "hover:bg-black/[0.035]"
+            view.type === "oldweb" && draft ? "bg-lavender-row" : "hover:bg-black/[0.035]"
           }`}
         >
           <Earth size={20} strokeWidth={1.5} className="text-ink-2" />

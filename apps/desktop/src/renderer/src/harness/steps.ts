@@ -5,13 +5,13 @@
 //   select:<label>=<option text>  timeline-calls[:answered]  call-media[:audio] (waits until someone else's audio, and video, decrypt and decode)  call-state
 import { activeDevice, callStats } from "@/core/calls/controller";
 import { useCalls } from "@/core/calls/store";
-import { bridge } from "@/core/config";
 import { flushPendingSends } from "@/core/matrix/pending";
 import { join } from "@/core/matrix/rooms-admin";
 import { sidebarActions } from "@/core/matrix/sidebar";
 import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
 import { useTimeline } from "@/stores/timeline";
+import { openSite } from "@/screens/oldweb/oldweb-store";
 import { useUi, type Layout } from "@/stores/ui";
 import { click, pasteCode, press, select, type, waitText, waitUntil } from "./dom";
 
@@ -178,8 +178,7 @@ export async function runStep(step: string): Promise<string> {
       useUi.getState().set({ workspace: arg as never });
       return "ok";
     case "open-url":
-      bridge.oldWeb.open(arg);
-      useUi.getState().go({ type: "oldweb" });
+      openSite(arg);
       return "ok";
     case "call-media":
       return callMedia(arg === "audio");

@@ -26,6 +26,7 @@ const RectSchema = z
 const TabId = z.number().int().positive();
 const Input = z.string().min(1).max(4096);
 const Command = z.enum(["back", "forward", "reload", "stop"]);
+const Workspace = z.enum(["personal", "work", "community"]);
 
 type Sender = IpcMainEvent | IpcMainInvokeEvent;
 
@@ -78,12 +79,20 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
   on(IPC.notify, (arg) => showNotification(win, NotifySchema.parse(arg)));
   on(IPC.badge, (arg) => setBadge(z.number().int().parse(arg)));
   on(IPC.oldWebOpen, (arg) => {
-    const url = z.string().max(4096).nullable().parse(arg);
-    if (url) tabs.create(url);
+    const { url, workspace } = z.object({ url: Input, workspace: Workspace }).parse(arg);
+    tabs.create(url, workspace);
   });
   on(IPC.oldWebActivate, (arg) => tabs.activate(TabId.parse(arg)));
   on(IPC.oldWebClose, (arg) => tabs.close(TabId.parse(arg)));
-  on(IPC.oldWebNavigate, (arg) => tabs.navigate(Input.parse(arg)));
+  on(IPC.oldWebPin, (arg) => {
+    const { id, pinned } = z.object({ id: TabId, pinned: z.boolean() }).parse(arg);
+    tabs.setPinned(id, pinned);
+  });
+  on(IPC.oldWebResetPin, (arg) => tabs.resetToPinned(TabId.parse(arg)));
+  on(IPC.oldWebNavigate, (arg) => {
+    const { input, workspace } = z.object({ input: Input, workspace: Workspace }).parse(arg);
+    tabs.navigate(input, workspace);
+  });
   on(IPC.oldWebCommand, (arg) => tabs.command(Command.parse(arg)));
   on(IPC.oldWebBounds, (arg) => tabs.setBounds(RectSchema.parse(arg)));
 }

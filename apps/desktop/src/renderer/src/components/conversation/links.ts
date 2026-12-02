@@ -1,10 +1,9 @@
 import { bridge } from "@/core/config";
-import { useUi } from "@/stores/ui";
+import { openSite } from "@/screens/oldweb/oldweb-store";
 
-/** Real websites open in an Old Web tab, right next to the conversation. */
+/** Real websites open in an Old Web tab, listed in the sidebar like a conversation. */
 export function openInOldWeb(url: string): void {
-  bridge.oldWeb.open(url);
-  useUi.getState().go({ type: "oldweb" });
+  openSite(url);
 }
 
 /** Click handler for rendered message HTML: route links instead of navigating. */

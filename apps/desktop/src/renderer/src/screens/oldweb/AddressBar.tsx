@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Earth, RotateCw, Share, X } from "lucide-react";
 import { forwardRef, useEffect, useState } from "react";
 import { bridge } from "@/core/config";
 import { useUi } from "@/stores/ui";
-import { activeTab, useOldWeb } from "./oldweb-store";
+import { activeTab, goTo, useOldWeb } from "./oldweb-store";
 
 function NavButton({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -17,15 +17,6 @@ function NavButton({ label, disabled, onClick, children }: { label: string; disa
       {children}
     </button>
   );
-}
-
-/** Opens what the user typed: a new tab from the start page, else navigates the active tab. */
-export function go(input: string): void {
-  const text = input.trim();
-  if (!text) return;
-  const s = useOldWeb.getState();
-  if (s.draft || !activeTab(s)) bridge.oldWeb.open(text);
-  else bridge.oldWeb.navigate(text);
 }
 
 export const AddressBar = forwardRef<HTMLInputElement>(function AddressBar(_props, ref) {
@@ -55,7 +46,7 @@ export const AddressBar = forwardRef<HTMLInputElement>(function AddressBar(_prop
         className="relative flex min-w-0 flex-1"
         onSubmit={(e) => {
           e.preventDefault();
-          go(value);
+          goTo(value);
           setEditing(false);
           (document.activeElement as HTMLElement | null)?.blur();
         }}
@@ -86,7 +77,7 @@ export const AddressBar = forwardRef<HTMLInputElement>(function AddressBar(_prop
           </span>
         )}
       </form>
-      <NavButton label="Go" disabled={!value.trim()} onClick={() => go(value)}>
+      <NavButton label="Go" disabled={!value.trim()} onClick={() => goTo(value)}>
         <ArrowRight size={17} strokeWidth={1.7} />
       </NavButton>
       {tab?.loading ? (
