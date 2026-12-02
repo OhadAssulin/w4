@@ -1,5 +1,4 @@
-import { newTab } from "@/screens/oldweb/oldweb-store";
-import { Earth, PanelLeftOpen, Plus, Search, ShoppingBag } from "lucide-react";
+import { PanelLeftOpen, Plus, Search, ShoppingBag } from "lucide-react";
 import { useMemo } from "react";
 import { IconButton } from "@/components/common/Button";
 import { NamedIcon } from "@/components/common/Icon";
@@ -38,9 +37,6 @@ export function CollapsedRail() {
           </IconButton>
         ))}
       </div>
-      <IconButton label="Old Web" onClick={newTab}>
-        <Earth size={18} />
-      </IconButton>
       <IconButton label="Agent Store" onClick={() => go({ type: "store" })}>
         <ShoppingBag size={18} />
       </IconButton>
