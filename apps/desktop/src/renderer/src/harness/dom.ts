@@ -15,9 +15,9 @@ function visible(el: Element): boolean {
   return r.width > 0 && r.height > 0;
 }
 
-export function findClickable(text: string): HTMLElement | null {
+export function findClickable(text: string, root: ParentNode = document): HTMLElement | null {
   const needle = text.toLowerCase();
-  const all = [...document.querySelectorAll<HTMLElement>("button, a, [role='button'], [role='option'], [role='menuitem'], [role='radio'], label")];
+  const all = [...root.querySelectorAll<HTMLElement>("button, a, [role='button'], [role='option'], [role='menuitem'], [role='radio'], label")];
   const exact = all.find((el) => visible(el) && el.textContent?.trim().toLowerCase() === needle);
   return (
     exact ??
@@ -26,12 +26,18 @@ export function findClickable(text: string): HTMLElement | null {
   );
 }
 
-export async function click(text: string): Promise<string> {
+/** Clicks by visible text; `scope` (a CSS selector) limits the search, e.g. to the open dialog. */
+export async function click(text: string, scope?: string): Promise<string> {
+  const root = () => (scope ? document.querySelector(scope) : document);
+  const find = () => {
+    const r = root();
+    return r ? findClickable(text, r) : null;
+  };
   const ok = await waitUntil(() => {
-    const el = findClickable(text);
+    const el = find();
     return Boolean(el && !(el as HTMLButtonElement).disabled);
   }, 30_000);
-  const el = findClickable(text);
+  const el = find();
   if (!ok || !el) return `not found: ${text}`;
   el.click();
   return "ok";

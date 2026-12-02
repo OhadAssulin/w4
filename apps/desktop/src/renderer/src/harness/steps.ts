@@ -1,7 +1,7 @@
 // Screenshot harness DSL. Each step is "verb:arg"; the main process captures on "shot:<name>".
 //   click:<text>  type:<label>=<value>  wait:<text>  sent  sleep:<ms>  go:<view>  room:<name>
 //   layout:<chat|split|app>  open-app  palette:<query>  escape  key:<key>  scroll-top  scroll-bottom
-//   join-invites  pin:<room name>  workspace:<id>  hover:<text>
+//   join-invites  pin:<room name>  workspace:<id>  hover:<text>  dialog-click:<text> (inside the open dialog)
 import { bridge } from "@/core/config";
 import { flushPendingSends } from "@/core/matrix/pending";
 import { join } from "@/core/matrix/rooms-admin";
@@ -68,6 +68,8 @@ export async function runStep(step: string): Promise<string> {
       return pasteCode(arg);
     case "click":
       return click(arg);
+    case "dialog-click":
+      return click(arg, "[role='dialog']");
     case "type": {
       const [label = "", ...rest] = arg.split("=");
       return type(label, rest.join("="));
