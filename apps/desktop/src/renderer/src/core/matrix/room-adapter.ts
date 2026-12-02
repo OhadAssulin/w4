@@ -1,6 +1,6 @@
 // Room (matrix-js-sdk) → RoomSnapshot (plain data for the room list).
 import { W4 } from "@w4/events";
-import type { MatrixEvent, Room, RoomMember } from "matrix-js-sdk";
+import { EventType, type MatrixEvent, type Room, type RoomMember } from "matrix-js-sdk";
 import { fallbackName, isAgent } from "../identity";
 import type { LastEvent, MemberSummary, PreviewKind, RoomSnapshot } from "../types";
 import { HIDDEN_TYPES, parseAppMessage, parseApprovalRequest, parseRoomMeta, parseSpend, stripReplyFallback } from "./content";
@@ -52,6 +52,9 @@ export function previewOf(ev: MatrixEvent, room: Room, me: string): LastEvent | 
     } else {
       body = stripReplyFallback(String(content.body ?? ""));
     }
+  } else if (type === EventType.RTCNotification) {
+    kind = "call";
+    body = /video/.test(String(content["m.call.intent"] ?? "")) ? "Video call" : "Call";
   } else if (type === W4.APPROVAL_REQUEST) {
     kind = "approval";
     body = parseApprovalRequest(content)?.title ?? "";

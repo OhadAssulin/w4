@@ -7,10 +7,15 @@ import { isRendererUrl } from "./config";
 const UI_PERMISSIONS = new Set(["clipboard-sanitized-write", "notifications"]);
 const CALL_PERMISSIONS = new Set(["media", "display-capture", "speaker-selection"]);
 
-/** Harness runs (W4_FAKE_MEDIA=1) get Chromium's fake camera/microphone and no prompts. */
+/**
+ * Harness runs get Chromium's fake camera/microphone and no prompts:
+ * W4_FAKE_MEDIA=1, or Chromium options such as W4_FAKE_MEDIA="device-count=2" (two cameras).
+ */
 export function useFakeMediaIfAsked(): void {
-  if (!process.env.W4_FAKE_MEDIA) return;
-  app.commandLine.appendSwitch("use-fake-device-for-media-stream");
+  const fake = process.env.W4_FAKE_MEDIA;
+  if (!fake) return;
+  if (fake === "1") app.commandLine.appendSwitch("use-fake-device-for-media-stream");
+  else app.commandLine.appendSwitch("use-fake-device-for-media-stream", fake);
   app.commandLine.appendSwitch("use-fake-ui-for-media-stream");
 }
 

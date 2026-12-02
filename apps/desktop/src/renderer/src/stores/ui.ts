@@ -9,7 +9,7 @@ export type View =
   | { type: "people" }
   | { type: "settings"; tab?: SettingsTab };
 
-export type SettingsTab = "profile" | "account" | "security" | "notifications" | "developer";
+export type SettingsTab = "profile" | "account" | "security" | "notifications" | "calls" | "developer";
 export type Layout = "chat" | "split" | "app";
 
 export type Modal =

@@ -9,6 +9,7 @@ import E2EEWorker from "livekit-client/e2ee-worker?worker";
 import { api } from "../api";
 import { config } from "../config";
 import { mx } from "../matrix/client";
+import { preferredDevice, setPreferredDevice, type DeviceKind } from "./devices";
 import { MatrixKeyProvider } from "./key-provider";
 import { startRinging, stopRinging } from "./ringtone";
 import { useUi } from "@/stores/ui";
@@ -87,7 +88,15 @@ export async function startCall(roomId: string, opts: { video: boolean; ring: bo
     const { token, room: alias } = await api.callToken(roomId);
     await ensureCallsAllowed(roomId);
     const keys = new MatrixKeyProvider();
-    const room = new Room({ adaptiveStream: true, dynacast: true, e2ee: { keyProvider: keys, worker: new E2EEWorker() } });
+    const room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      e2ee: { keyProvider: keys, worker: new E2EEWorker() },
+      // Remembered devices (a missing one falls back to the default: deviceId is a preference, not exact).
+      audioCaptureDefaults: { deviceId: preferredDevice("audioinput") },
+      videoCaptureDefaults: { deviceId: preferredDevice("videoinput") },
+      audioOutput: { deviceId: preferredDevice("audiooutput") },
+    });
     const session = client.matrixRTC.getRoomSession(matrixRoom);
     const onKey = (key: Uint8Array, index: number, _m: unknown, identity: string) => void keys.setKey(key, index, identity);
     session.on(MatrixRTCSessionEvent.EncryptionKeyChanged, onKey);
@@ -193,6 +202,19 @@ export interface MediaStats {
   audioEnergy: number;
   /** Video frames decoded: only grows if decryption worked. */
   framesDecoded: number;
+}
+
+/** Use this microphone / camera / speaker from now on (and right away in a call). */
+export async function switchDevice(kind: DeviceKind, deviceId: string): Promise<void> {
+  setPreferredDevice(kind, deviceId);
+  if (!live) return;
+  await live.room.switchActiveDevice(kind, deviceId);
+  publish(live);
+}
+
+/** The device a call is using right now, if any. */
+export function activeDevice(kind: DeviceKind): string | undefined {
+  return live?.room.getActiveDevice(kind);
 }
 
 /** For the harness: proof that media from each remote participant decrypts and decodes. */

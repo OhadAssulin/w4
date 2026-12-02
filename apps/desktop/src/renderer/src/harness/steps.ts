@@ -2,8 +2,8 @@
 //   click:<text>  type:<label>=<value>  wait:<text>  sent  sleep:<ms>  go:<view>  room:<name>
 //   layout:<chat|split|app>  open-app  palette:<query>  escape  key:<key>  scroll-top  scroll-bottom
 //   join-invites  pin:<room name>  workspace:<id>  hover:<text>  dialog-click:<text> (inside the open dialog)
-//   call-media[:audio] (waits until someone else's audio, and video, decrypt and decode)  call-state
-import { callStats } from "@/core/calls/controller";
+//   select:<label>=<option text>  timeline-calls[:answered]  call-media[:audio] (waits until someone else's audio, and video, decrypt and decode)  call-state
+import { activeDevice, callStats } from "@/core/calls/controller";
 import { useCalls } from "@/core/calls/store";
 import { bridge } from "@/core/config";
 import { flushPendingSends } from "@/core/matrix/pending";
@@ -11,8 +11,9 @@ import { join } from "@/core/matrix/rooms-admin";
 import { sidebarActions } from "@/core/matrix/sidebar";
 import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
+import { useTimeline } from "@/stores/timeline";
 import { useUi, type Layout } from "@/stores/ui";
-import { click, pasteCode, press, type, waitText, waitUntil } from "./dom";
+import { click, pasteCode, press, select, type, waitText, waitUntil } from "./dom";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -69,7 +70,33 @@ function callState(): string {
     status: active?.status ?? null,
     people: participants.map((p) => ({ user: p.userId, mic: p.micOn, camera: Boolean(p.camera), screen: Boolean(p.screen), encrypted: p.encrypted })),
     inCall,
+    devices: { mic: deviceName("audioinput"), camera: deviceName("videoinput") },
   });
+}
+
+async function deviceList(): Promise<MediaDeviceInfo[]> {
+  return navigator.mediaDevices.enumerateDevices();
+}
+let knownDevices: MediaDeviceInfo[] = [];
+void deviceList().then((d) => (knownDevices = d)).catch(() => undefined);
+navigator.mediaDevices?.addEventListener("devicechange", () => void deviceList().then((d) => (knownDevices = d)));
+
+function deviceName(kind: "audioinput" | "videoinput"): string | null {
+  const id = activeDevice(kind);
+  if (!id) return null;
+  return knownDevices.find((d) => d.kind === kind && d.deviceId === id)?.label || id;
+}
+
+/** Call items in the open room; with `answered`, waits for one that has a duration. */
+async function timelineCalls(needAnswered: boolean): Promise<string> {
+  const calls = () => {
+    const ui = useUi.getState();
+    const items = useTimeline.getState().byRoom[ui.view.type === "room" ? ui.view.roomId : ""]?.items ?? [];
+    return items.filter((i) => i.kind === "call");
+  };
+  const ok = () => calls().some((c) => c.outcome === "answered" && (c.durationMs ?? 0) > 0);
+  if (needAnswered && !(await waitUntil(ok, 20_000))) return `FAIL no answered call with a duration: ${JSON.stringify(calls().map((c) => [c.outcome, c.durationMs]))}`;
+  return JSON.stringify(calls().map((c) => ({ outcome: c.outcome, by: c.senderName, video: c.video, durationMs: c.durationMs, declinedBy: c.declinedByName })));
 }
 
 function scroll(where: "top" | "bottom"): string {
@@ -94,6 +121,10 @@ export async function runStep(step: string): Promise<string> {
       return pasteCode(arg);
     case "click":
       return click(arg);
+    case "select": {
+      const [label = "", ...rest] = arg.split("=");
+      return select(label, rest.join("="));
+    }
     case "dialog-click":
       return click(arg, "[role='dialog']");
     case "type": {
@@ -154,6 +185,8 @@ export async function runStep(step: string): Promise<string> {
       return callMedia(arg === "audio");
     case "call-state":
       return callState();
+    case "timeline-calls":
+      return timelineCalls(arg === "answered");
     case "read-recovery-key": {
       const el = document.querySelector("[aria-label='Recovery key']");
       return `KEY:${(el?.textContent ?? "").replace(/\s+/g, " ").trim()}`;

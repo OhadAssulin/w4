@@ -5,6 +5,7 @@ import { buildRows, type TimelineRow } from "@/core/timeline-model";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useNow } from "@/hooks/useNow";
 import { AppCardView } from "./AppCardView";
+import { CallEventRow } from "./CallEventRow";
 import { ApprovalCard } from "./ApprovalCard";
 import { EmptyTimeline } from "./EmptyTimeline";
 import { DaySeparator, MandateRow, SpendRow, SystemLine } from "./LedgerRows";
@@ -28,6 +29,8 @@ function Row({ row, roomId, timeline }: { row: TimelineRow; roomId: string; time
       return <SystemLine item={item} />;
     case "undecryptable":
       return <UndecryptableRow item={item} showHeader={showHeader} />;
+    case "call":
+      return <CallEventRow roomId={roomId} item={item} />;
   }
 }
 

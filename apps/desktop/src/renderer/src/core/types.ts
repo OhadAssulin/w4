@@ -13,7 +13,7 @@ export interface MemberSummary {
   powerLevel: number;
 }
 
-export type PreviewKind = "text" | "app" | "approval" | "spend" | "image" | "file" | "encrypted" | "membership";
+export type PreviewKind = "text" | "app" | "approval" | "spend" | "image" | "file" | "encrypted" | "membership" | "call";
 
 export interface LastEvent {
   senderId: string;
@@ -134,6 +134,17 @@ export interface UndecryptableItem extends ItemBase {
   kind: "undecryptable";
 }
 
+/** A call that was started in the room, with what happened to it (see core/call-history.ts). */
+export interface CallItem extends ItemBase {
+  kind: "call";
+  video: boolean;
+  outcome: "answered" | "missed" | "declined" | "no-answer";
+  declinedByName: string | null;
+  durationMs: number | null;
+  /** The newest call in the room: it may still be in progress. */
+  latest: boolean;
+}
+
 export type TimelineItem =
   | MessageItem
   | AppItem
@@ -141,7 +152,8 @@ export type TimelineItem =
   | SpendItem
   | MandateItem
   | SystemItem
-  | UndecryptableItem;
+  | UndecryptableItem
+  | CallItem;
 
 export interface AppState {
   version: number;

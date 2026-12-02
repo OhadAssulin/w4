@@ -58,6 +58,20 @@ export async function type(label: string, value: string): Promise<string> {
   return "ok";
 }
 
+/** Picks the option whose text contains `optionText` in the <select> labelled `label`. */
+export async function select(label: string, optionText: string): Promise<string> {
+  const find = () => [...document.querySelectorAll<HTMLSelectElement>("select")].find((el) => el.getAttribute("aria-label") === label);
+  const needle = optionText.toLowerCase();
+  const option = () => [...(find()?.options ?? [])].find((o) => o.textContent?.toLowerCase().includes(needle));
+  await waitUntil(() => Boolean(option()), 15_000);
+  const el = find();
+  const opt = option();
+  if (!el || !opt) return `no option "${optionText}" in ${label}: ${[...(el?.options ?? [])].map((o) => o.textContent).join(" | ")}`;
+  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(el, opt.value);
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+  return `ok (${opt.textContent})`;
+}
+
 export async function waitText(text: string, timeout = 150_000): Promise<string> {
   const needle = text.toLowerCase();
   const ok = await waitUntil(() => document.body.innerText.toLowerCase().includes(needle), timeout);

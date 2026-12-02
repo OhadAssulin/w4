@@ -3,7 +3,7 @@ import { EventType, type MatrixClient, type MatrixEvent, type Room } from "matri
 import { MatrixRTCSessionEvent, MatrixRTCSessionManagerEvents, type MatrixRTCSession } from "matrix-js-sdk/lib/matrixrtc/index.js";
 import { useUi } from "@/stores/ui";
 import { bridge } from "../config";
-import { currentCallRoom } from "./controller";
+import { currentCallRoom, leaveCall } from "./controller";
 import { startRinging, stopRinging } from "./ringtone";
 import { useCalls } from "./store";
 
@@ -70,7 +70,7 @@ export function onCallEvent(c: MatrixClient, ev: MatrixEvent, room: Room): boole
     useCalls.getState().set({ incoming: { roomId: room.roomId, eventId: ev.getId() ?? "", senderId: sender, video, expiresAt } });
     startRinging();
     if (ringTimer) clearTimeout(ringTimer);
-    ringTimer = setTimeout(dismissIncoming, expiresAt - Date.now());
+    ringTimer = setTimeout(() => missed(name, video, room.roomId), expiresAt - Date.now());
     bridge.notify({ title: name, body: video ? "Incoming video call" : "Incoming call", roomId: room.roomId });
   } else {
     bridge.notify({ title: room.name || "Web4", body: `${name} started a call`, roomId: room.roomId });
@@ -82,6 +82,14 @@ function onDecline(c: MatrixClient, ev: MatrixEvent, room: Room): void {
   if (ev.getSender() === c.getSafeUserId() || currentCallRoom() !== room.roomId) return;
   const name = room.getMember(ev.getSender() ?? "")?.name ?? "They";
   useUi.getState().toast(`${name} declined the call`);
+  // Nobody else is here: a declined 1:1 call is over.
+  if (useCalls.getState().participants.length <= 1) void leaveCall();
+}
+
+/** The ring ran out without an answer. */
+function missed(name: string, video: boolean, roomId: string): void {
+  dismissIncoming();
+  bridge.notify({ title: name, body: video ? "Missed video call" : "Missed call", roomId });
 }
 
 export function dismissIncoming(): void {

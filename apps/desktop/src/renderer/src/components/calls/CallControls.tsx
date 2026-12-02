@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { leaveCall, setCamera, setMic, setScreenShare } from "@/core/calls/controller";
 import { useCalls } from "@/core/calls/store";
 import { useUi } from "@/stores/ui";
+import { DeviceMenu } from "./DeviceMenu";
 
 function Control({ label, on, danger, onClick, children }: { label: string; on?: boolean; danger?: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -35,9 +36,11 @@ export function CallControls({ hasApp, compact }: { hasApp: boolean; compact?: b
       <Control label={active.micOn ? "Mute" : "Unmute"} on={active.micOn} onClick={() => run(() => setMic(!active.micOn), "change the microphone")}>
         {active.micOn ? <Mic size={19} /> : <MicOff size={19} />}
       </Control>
+      {!compact && <DeviceMenu kinds={["audioinput", "audiooutput"]} label="Choose microphone and speaker" />}
       <Control label={active.camOn ? "Turn camera off" : "Turn camera on"} on={active.camOn} onClick={() => run(() => setCamera(!active.camOn), "change the camera")}>
         {active.camOn ? <Video size={19} /> : <VideoOff size={19} />}
       </Control>
+      {!compact && <DeviceMenu kinds={["videoinput"]} label="Choose camera" />}
       <Control label={active.sharing ? "Stop sharing" : "Share screen"} onClick={() => run(() => setScreenShare(!active.sharing), "share your screen")}>
         <MonitorUp size={19} className={active.sharing ? "text-[#8fd19e]" : ""} />
       </Control>

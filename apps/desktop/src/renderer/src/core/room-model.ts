@@ -33,6 +33,8 @@ function describe(last: LastEvent): string {
       return `Sent ${last.body || "a file"}`;
     case "encrypted":
       return "Encrypted message";
+    case "call":
+      return last.body || "Call";
     default:
       return truncate(plainText(last.body), 160);
   }

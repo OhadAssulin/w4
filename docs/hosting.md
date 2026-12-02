@@ -64,7 +64,8 @@ pnpm dev:livekit            # next to dev:api and dev:gateway
 ```
 
 LiveKit runs on the host, not in Docker: Docker on macOS can't forward its UDP
-media port. Call setup goes through the same `:8080` address
+media port. `dev:livekit` restarts it whenever your network changes (it only
+offers the addresses it saw at startup); tell friends your new address too. Call setup goes through the same `:8080` address
 (`/livekit/sfu`); audio and video go straight to your Mac on **UDP 7882**
 (TCP 7881 as a fallback). The first call may make macOS ask whether
 `livekit-server` and Electron may accept incoming connections: allow both, or

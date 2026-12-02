@@ -10,7 +10,7 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "test": "pnpm -r test",
-    "dev:livekit": "livekit-server --config infra/data/livekit.yaml"
+    "dev:livekit": "node scripts/livekit-dev.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
