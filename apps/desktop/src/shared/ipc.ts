@@ -6,6 +6,8 @@ export interface DesktopConfig {
   serverUrl: string | null;
   apiUrl: string;
   homeserverUrl: string;
+  /** LiveKit signalling URL for calls. */
+  callsUrl: string;
   platform: NodeJS.Platform;
   appVersion: string;
   /** Screenshot harness mode: the main process drives the UI through window.__w4harness. */

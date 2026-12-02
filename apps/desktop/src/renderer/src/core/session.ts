@@ -1,4 +1,5 @@
 // Session orchestration: boot, sign in, onboarding decision, sign out.
+import { leaveCall } from "./calls/controller";
 import type { LoginResult } from "@w4/events";
 import { HttpApiEvent } from "matrix-js-sdk";
 import type { StoredSession } from "../../../shared/ipc";
@@ -120,6 +121,7 @@ export async function refreshMe(): Promise<void> {
 
 /** local=true skips the server logout (e.g. the token is already invalid). */
 export async function signOut(local = false): Promise<void> {
+  await leaveCall().catch(() => undefined);
   disconnectSocialEvents();
   detachEngine();
   if (local) stopMatrix();

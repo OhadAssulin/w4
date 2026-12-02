@@ -1,10 +1,22 @@
 // Content Security Policies and webContents hardening.
 import { shell, type WebContents } from "electron";
+import type { DesktopConfig } from "../shared/ipc";
 import { isRendererUrl } from "./config";
 
-export function uiCsp(homeserverUrl: string, dev: boolean): string {
-  // The Web4 API is reached through the main process, so only the homeserver is allowed here.
-  const connect = ["'self'", homeserverUrl];
+/** "ws://host:8080/livekit/sfu" → ["ws://host:8080", "http://host:8080"] (LiveKit also probes over http). */
+function callOrigins(callsUrl: string): string[] {
+  try {
+    const { host, protocol } = new URL(callsUrl);
+    const secure = protocol === "wss:" || protocol === "https:";
+    return [`${secure ? "wss" : "ws"}://${host}`, `${secure ? "https" : "http"}://${host}`];
+  } catch {
+    return [];
+  }
+}
+
+export function uiCsp(config: Pick<DesktopConfig, "homeserverUrl" | "callsUrl">, dev: boolean): string {
+  // The Web4 API is reached through the main process; the UI talks to Matrix and LiveKit directly.
+  const connect = [...new Set(["'self'", config.homeserverUrl, ...callOrigins(config.callsUrl)])];
   if (dev) connect.push("ws://localhost:*", "http://localhost:*");
   return [
     "default-src 'none'",

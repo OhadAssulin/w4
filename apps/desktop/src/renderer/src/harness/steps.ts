@@ -2,6 +2,9 @@
 //   click:<text>  type:<label>=<value>  wait:<text>  sent  sleep:<ms>  go:<view>  room:<name>
 //   layout:<chat|split|app>  open-app  palette:<query>  escape  key:<key>  scroll-top  scroll-bottom
 //   join-invites  pin:<room name>  workspace:<id>  hover:<text>  dialog-click:<text> (inside the open dialog)
+//   call-media[:audio] (waits until someone else's audio, and video, decrypt and decode)  call-state
+import { callStats } from "@/core/calls/controller";
+import { useCalls } from "@/core/calls/store";
 import { bridge } from "@/core/config";
 import { flushPendingSends } from "@/core/matrix/pending";
 import { join } from "@/core/matrix/rooms-admin";
@@ -44,6 +47,29 @@ async function joinInvites(): Promise<string> {
   const invites = Object.values(useRooms.getState().rooms).filter((r) => r.membership === "invite");
   for (const r of invites) await join(r.roomId).catch(() => undefined);
   return `joined ${invites.length}`;
+}
+
+/** Waits until another participant's audio (and video) decrypt and decode: energy > 0, frames decoded. */
+async function callMedia(audioOnly: boolean): Promise<string> {
+  const until = Date.now() + 45_000;
+  let last: Awaited<ReturnType<typeof callStats>> = {};
+  while (Date.now() < until) {
+    last = await callStats();
+    const ok = Object.values(last).some((r) => r.audioEnergy > 0 && (audioOnly || r.framesDecoded > 10));
+    const everyoneEncrypted = useCalls.getState().participants.every((p) => p.encrypted);
+    if (ok && everyoneEncrypted) return `media flowing ${JSON.stringify(last)}`;
+    await sleep(500);
+  }
+  return `FAIL no media: ${JSON.stringify(last)} encrypted=${useCalls.getState().participants.map((p) => p.encrypted).join(",")}`;
+}
+
+function callState(): string {
+  const { active, participants, inCall } = useCalls.getState();
+  return JSON.stringify({
+    status: active?.status ?? null,
+    people: participants.map((p) => ({ user: p.userId, mic: p.micOn, camera: Boolean(p.camera), screen: Boolean(p.screen), encrypted: p.encrypted })),
+    inCall,
+  });
 }
 
 function scroll(where: "top" | "bottom"): string {
@@ -124,6 +150,10 @@ export async function runStep(step: string): Promise<string> {
       bridge.oldWeb.open(arg);
       useUi.getState().go({ type: "oldweb" });
       return "ok";
+    case "call-media":
+      return callMedia(arg === "audio");
+    case "call-state":
+      return callState();
     case "read-recovery-key": {
       const el = document.querySelector("[aria-label='Recovery key']");
       return `KEY:${(el?.textContent ?? "").replace(/\s+/g, " ").trim()}`;

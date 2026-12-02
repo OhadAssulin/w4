@@ -9,6 +9,8 @@ export function desktopConfig(): DesktopConfig {
     serverUrl: server,
     apiUrl: trimSlash(process.env.W4_API_URL ?? server ?? "http://localhost:8787"),
     homeserverUrl: trimSlash(process.env.W4_HOMESERVER_URL ?? server ?? "http://localhost:8008"),
+    // LiveKit signalling for calls: through the server's entry point, or straight to it locally.
+    callsUrl: trimSlash(process.env.W4_CALLS_URL ?? (server ? `${server.replace(/^http/, "ws")}/livekit/sfu` : "ws://localhost:7880")),
     platform: process.platform,
     appVersion: app.getVersion(),
     harness: Boolean(process.env.W4_SCREENSHOT),

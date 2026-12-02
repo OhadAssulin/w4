@@ -1,5 +1,6 @@
 // Sync engine: listens to matrix-js-sdk and publishes plain snapshots into the
 // zustand stores, batched so a burst of sync events costs one render.
+import { onCallEvent, unwatchCalls, watchCalls } from "../calls/presence";
 import { W4 } from "@w4/events";
 import {
   ClientEvent,
@@ -155,6 +156,7 @@ async function onLiveEvent(c: MatrixClient, ev: MatrixEvent, room: Room): Promis
     if (result) appCalls.handleResult(result);
     return;
   }
+  if (onCallEvent(c, ev, room)) return;
   const me = c.getSafeUserId();
   const preview = previewOf(ev, room, me);
   if (preview && prepared) notifyIfNeeded(room, preview, ev);
@@ -201,6 +203,7 @@ export function attachEngine(c: MatrixClient): void {
     markAll();
   });
   c.on(CryptoEvent.VerificationRequestReceived, onIncomingVerification);
+  watchCalls(c);
   unsubscribeSocial?.();
   unsubscribeSocial = watchFriendInvites(c);
   unsubscribeUi?.();
@@ -218,6 +221,7 @@ export function detachEngine(): void {
   unsubscribeUi = null;
   unsubscribeSocial?.();
   unsubscribeSocial = null;
+  unwatchCalls();
   client?.removeAllListeners();
   client = null;
   prepared = false;

@@ -52,6 +52,28 @@ network; a DHCP reservation on the router keeps it fixed.
 
 **Use this computer** switches back to a local server.
 
+## Calls
+
+Voice, video and screen sharing use MatrixRTC in the conversation and a
+LiveKit media server, with media end-to-end encrypted (keys travel over
+Matrix, so LiveKit never sees them).
+
+```sh
+brew install livekit        # once
+pnpm dev:livekit            # next to dev:api and dev:gateway
+```
+
+LiveKit runs on the host, not in Docker: Docker on macOS can't forward its UDP
+media port. Call setup goes through the same `:8080` address
+(`/livekit/sfu`); audio and video go straight to your Mac on **UDP 7882**
+(TCP 7881 as a fallback). The first call may make macOS ask whether
+`livekit-server` and Electron may accept incoming connections: allow both, or
+calls connect but carry no media.
+
+`node apps/desktop/scripts/call-test.mjs http://192.168.1.20:8080` checks a
+ringing DM video call, screen sharing and a group voice call between two real
+apps with fake camera and microphone.
+
 ## Who can reach it
 
 | Where your friends are | What to use |

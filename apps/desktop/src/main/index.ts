@@ -1,5 +1,5 @@
 // Web4 desktop main process: window, protocols, deep links, session, tabs.
-import { app, BrowserWindow, ipcMain, session } from "electron";
+import { app, BrowserWindow, ipcMain } from "electron";
 import { join, resolve } from "node:path";
 import type { DeepLink } from "../shared/ipc";
 import { IPC } from "../shared/ipc";
@@ -12,11 +12,13 @@ import { installQuitFlush } from "./quit";
 import { TabManager } from "./oldweb/tabs";
 import { handleAppProtocol, handleW4AppProtocol, registerSchemes } from "./protocols";
 import { uiCsp } from "./security";
+import { installMediaPermissions, useFakeMediaIfAsked } from "./media";
 import { createMainWindow } from "./window";
 
 
 if (process.env.W4_USER_DATA) app.setPath("userData", resolve(process.env.W4_USER_DATA));
 registerSchemes();
+useFakeMediaIfAsked();
 
 const config = desktopConfig();
 let win: BrowserWindow | null = null;
@@ -55,10 +57,8 @@ if (!app.requestSingleInstanceLock()) {
 function start(): void {
   // Packaged builds get build/icon.icns from electron-builder; in dev, set the Dock icon ourselves.
   if (process.platform === "darwin" && !app.isPackaged) app.dock?.setIcon(join(import.meta.dirname, "../../build/icon.png"));
-  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) =>
-    cb(permission === "clipboard-sanitized-write" || permission === "notifications"),
-  );
-  handleAppProtocol(join(import.meta.dirname, "../renderer"), uiCsp(config.homeserverUrl, false));
+  installMediaPermissions(config.harness);
+  handleAppProtocol(join(import.meta.dirname, "../renderer"), uiCsp(config, false));
   handleW4AppProtocol();
   installMenu(config.dev);
   win = createMainWindow();

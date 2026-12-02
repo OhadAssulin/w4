@@ -2,7 +2,7 @@
   "name": "@w4/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Web4 — people, agents and apps in one conversation",
+  "description": "Web4 \u2014 people, agents and apps in one conversation",
   "main": "out/main/index.js",
   "type": "module",
   "scripts": {
@@ -24,6 +24,7 @@
     "@w4/app-kit": "workspace:*",
     "@w4/events": "workspace:*",
     "dompurify": "^3.5.0",
+    "livekit-client": "^2.26.2",
     "lucide-react": "^1.85.0",
     "marked": "^18.4.0",
     "matrix-js-sdk": "^45.2.0",
@@ -55,7 +56,12 @@
     },
     "mac": {
       "icon": "build/icon.icns",
-      "category": "public.app-category.social-networking"
+      "category": "public.app-category.social-networking",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Web4 uses your camera for video calls.",
+        "NSMicrophoneUsageDescription": "Web4 uses your microphone for calls.",
+        "NSScreenCaptureUsageDescription": "Web4 shares your screen when you choose to in a call."
+      }
     }
   }
 }

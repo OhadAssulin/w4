@@ -99,6 +99,7 @@ export const api = {
     }
   },
   profile: (userId: string) => request("GET", `/profiles/${encodeURIComponent(userId)}`, undefined, Profile),
+  callToken: (roomId: string) => request<{ token: string; room: string; identity: string }>("POST", "/calls/token", { roomId }),
   checkHandle: (handle: string) => request("GET", `/handles/check${q({ handle })}`, undefined, HandleCheck),
   searchUsers: (query: string) => request("GET", `/users/search${q({ q: query })}`, undefined, list(Profile)),
   // Social

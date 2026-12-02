@@ -11,9 +11,10 @@ import { forbidden, notFound, unauthorized } from "../http/errors.js";
 import { limit } from "../http/rate-limit.js";
 import { parse } from "../http/validate.js";
 import { sha256Hex } from "../lib/crypto.js";
+import { RoomId } from "../social/ids.js";
 
 const TOKEN_TTL = "6h";
-const Body = z.object({ roomId: z.string().regex(/^![^:\s]+:[^\s]+$/).max(255) });
+const Body = z.object({ roomId: RoomId });
 
 /** The LiveKit room for a Matrix room: stable, and doesn't reveal the room id. */
 export const livekitRoomFor = (roomId: string) => `w4-${sha256Hex(roomId).slice(0, 32)}`;

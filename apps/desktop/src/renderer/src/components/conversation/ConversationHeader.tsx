@@ -6,6 +6,7 @@ import { NamedIcon } from "@/components/common/Icon";
 import { firstName, participantLine } from "@/core/format";
 import type { RoomSummary } from "@/core/types";
 import { useUi, type Layout } from "@/stores/ui";
+import { CallButtons } from "@/components/calls/CallButtons";
 import { MembersPopover } from "./MembersPopover";
 
 interface Props {
@@ -40,6 +41,7 @@ export function ConversationHeader({ room, layout, hasApp, onLayout }: Props) {
           <ChevronDown size={13} />
         </button>
       </div>
+      <CallButtons room={room} />
       <Segmented<Layout>
         value={hasApp ? layout : "chat"}
         onChange={onLayout}

@@ -64,7 +64,8 @@ export async function runDuo({ out, args, benSteps, avaSteps, success }) {
     mkdirSync(join(dir, "userdata"), { recursive: true });
     if (person.server) writeFileSync(join(dir, "userdata/server.json"), JSON.stringify({ url: person.server }));
     writeFileSync(join(dir, "steps.json"), JSON.stringify(steps));
-    const env = { ...process.env, W4_SCREENSHOT: out, W4_USER_DATA: join(dir, "userdata"), W4_HARNESS_SCRIPT: join(dir, "steps.json") };
+    // W4_FAKE_MEDIA: Chromium's fake camera (test pattern) and microphone (beep), no prompts.
+    const env = { ...process.env, W4_FAKE_MEDIA: "1", W4_SCREENSHOT: out, W4_USER_DATA: join(dir, "userdata"), W4_HARNESS_SCRIPT: join(dir, "steps.json") };
     if (args.watch) Object.assign(env, { W4_HARNESS_SIDE: person.key === "ben" ? "right" : "left", W4_HARNESS_KEEP_OPEN: "1" });
     delete env.W4_API_URL;
     delete env.W4_HOMESERVER_URL;

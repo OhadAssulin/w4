@@ -27,6 +27,10 @@ describe("call tokens", () => {
       video: { room: livekitRoomFor(ROOM), roomJoin: true, canPublish: true, canSubscribe: true },
     });
     expect(livekitRoomFor(ROOM)).not.toContain("lunch");
+    // Room version 12 ids have no server part.
+    const v12 = "!3kYvEgbD9xE8pL0aQzWbRmT5uNcXhJf2sKoLiA7dPq";
+    h.matrix.joined.get(maya.userId)?.add(v12);
+    expect((await call(h.app, "POST", "/calls/token", { token: maya.token, body: { roomId: v12 } })).status).toBe(200);
   });
 
   it("refuses people who aren't in the room, and anonymous callers", async () => {

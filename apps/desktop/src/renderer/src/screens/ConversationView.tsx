@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef } from "react";
 import { AppPanel } from "@/components/apps/AppPanel";
+import { CallStage, CallStrip } from "@/components/calls/CallStage";
 import { Composer } from "@/components/conversation/Composer";
 import { ConversationHeader } from "@/components/conversation/ConversationHeader";
 import { InviteView } from "@/components/conversation/InviteView";
 import { Timeline } from "@/components/conversation/Timeline";
 import { PermissionsPanel } from "@/components/permissions/PermissionsPanel";
+import { useCalls } from "@/core/calls/store";
 import type { AppItem } from "@/core/types";
 import { useRoom, useRoomTimeline } from "@/hooks/useRoom";
 import { useUi, type Layout } from "@/stores/ui";
@@ -52,7 +54,11 @@ export function ConversationView({ roomId }: { roomId: string }) {
   const apps = useMemo(() => timeline.items.filter((i): i is AppItem => i.kind === "app"), [timeline.items]);
   useAutoOpenApps(roomId, apps, timeline.loaded);
   const current = apps.find((a) => a.id === openId) ?? null;
-  const layout: Layout = current ? layoutPref : "chat";
+  const inThisCall = useCalls((s) => s.active?.roomId === roomId);
+  const callPanel = useCalls((s) => s.panel);
+  // In a call here the call takes the right-hand panel (or a strip above the app).
+  const showCall = inThisCall && (callPanel === "call" || !current);
+  const layout: Layout = showCall ? (layoutPref === "app" ? "app" : "split") : current ? layoutPref : "chat";
 
   if (!room) {
     return (
@@ -84,8 +90,10 @@ export function ConversationView({ roomId }: { roomId: string }) {
           <Timeline room={room} timeline={timeline} narrow={layout !== "chat"} />
           <Composer room={room} timeline={timeline} narrow={layout !== "chat"} />
         </div>
-        {current && (
-          <div className={layout === "chat" ? "hidden" : "flex min-w-0 flex-1"}>
+        {showCall && <CallStage room={room} hasApp={apps.length > 0} />}
+        {current && !showCall && (
+          <div className={layout === "chat" ? "hidden" : "flex min-w-0 flex-1 flex-col"}>
+            {inThisCall && <CallStrip room={room} />}
             <AppPanel room={room} timeline={timeline} item={current} apps={apps} fullscreen={layout === "app"} />
           </div>
         )}

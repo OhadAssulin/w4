@@ -20,6 +20,8 @@ const W4_STATE_PL = {
   "m.room.name": 0,
   "m.room.topic": 0,
   "m.room.avatar": 0,
+  // Calls (MatrixRTC): every member may announce they're in the call.
+  "org.matrix.msc3401.call.member": 0,
 };
 
 export interface CreateRoomInput {

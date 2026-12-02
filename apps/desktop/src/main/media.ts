@@ -1,0 +1,38 @@
+// Camera, microphone and screen sharing for calls. Only the Web4 UI itself may
+// use them: MCP App frames (w4app://) share this session and are always refused,
+// and Old Web tabs live in their own session (oldweb/tabs.ts).
+import { app, desktopCapturer, session } from "electron";
+import { isRendererUrl } from "./config";
+
+const UI_PERMISSIONS = new Set(["clipboard-sanitized-write", "notifications"]);
+const CALL_PERMISSIONS = new Set(["media", "display-capture", "speaker-selection"]);
+
+/** Harness runs (W4_FAKE_MEDIA=1) get Chromium's fake camera/microphone and no prompts. */
+export function useFakeMediaIfAsked(): void {
+  if (!process.env.W4_FAKE_MEDIA) return;
+  app.commandLine.appendSwitch("use-fake-device-for-media-stream");
+  app.commandLine.appendSwitch("use-fake-ui-for-media-stream");
+}
+
+export function installMediaPermissions(harness: boolean): void {
+  const ses = session.defaultSession;
+  ses.setPermissionRequestHandler((_wc, permission, cb, details) => {
+    if (UI_PERMISSIONS.has(permission)) return cb(true);
+    cb(CALL_PERMISSIONS.has(permission) && isRendererUrl(details.requestingUrl ?? ""));
+  });
+  ses.setPermissionCheckHandler((_wc, permission, _origin, details) => {
+    if (!CALL_PERMISSIONS.has(permission)) return true;
+    return isRendererUrl(details.requestingUrl ?? "");
+  });
+  // Screen sharing: macOS shows its own picker; the harness takes the first screen.
+  ses.setDisplayMediaRequestHandler(
+    (request, cb) => {
+      if (!isRendererUrl(request.frame?.url ?? "")) return cb({});
+      void desktopCapturer
+        .getSources({ types: ["screen", "window"] })
+        .then(([first]) => cb(first ? { video: first } : {}))
+        .catch(() => cb({}));
+    },
+    { useSystemPicker: !harness },
+  );
+}
