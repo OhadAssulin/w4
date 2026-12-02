@@ -53,6 +53,8 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 function start(): void {
+  // Packaged builds get build/icon.icns from electron-builder; in dev, set the Dock icon ourselves.
+  if (process.platform === "darwin" && !app.isPackaged) app.dock?.setIcon(join(import.meta.dirname, "../../build/icon.png"));
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) =>
     cb(permission === "clipboard-sanitized-write" || permission === "notifications"),
   );
