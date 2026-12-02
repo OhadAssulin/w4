@@ -7,6 +7,9 @@
 //
 //   pnpm --filter @w4/desktop build
 //   node apps/desktop/scripts/two-people.mjs http://192.168.1.20:8080
+//   node apps/desktop/scripts/two-people.mjs http://192.168.1.20:8080 --watch
+//     --watch: windows on screen side by side, a slower chat, and both stay
+//     open afterwards so you can keep typing in either one.
 //
 // Needs the stack, API and gateway running, and EMAIL_SIGNIN=direct.
 import { spawn } from "node:child_process";
@@ -16,7 +19,8 @@ import { join } from "node:path";
 const ROOT = join(import.meta.dirname, "..");
 const OUT = join(ROOT, ".harness/two-people");
 const ELECTRON = join(ROOT, "node_modules/.bin/electron");
-const PUBLIC = (process.argv[2] ?? "").replace(/\/+$/, "");
+const PUBLIC = (process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "").replace(/\/+$/, "");
+const WATCH = process.argv.includes("--watch");
 if (!/^https?:\/\//.test(PUBLIC)) {
   console.error("usage: node apps/desktop/scripts/two-people.mjs <public server url>");
   process.exit(2);
@@ -27,6 +31,26 @@ const ava = { key: "ava", name: "Ava Stone", handle: `ava_${s}`, email: `ava.${s
 const ben = { key: "ben", name: "Ben Okafor", handle: `ben_${s}`, email: `ben.${s}@example.com`, server: PUBLIC };
 const hello = `Hi Ava, it's Ben on the other computer (${s})`;
 const reply = `Hey Ben! Got it, encrypted and all (${s})`;
+// Watch mode: a short back-and-forth after the first exchange, paced for a human.
+const chat = WATCH
+  ? [
+      ["ben", "Want to grab lunch on Friday?"],
+      ["ava", "Sure! 12:30 works for me 🍜"],
+      ["ben", "Great, I'll ask Scout to find a place."],
+      ["ava", "Perfect, see you then 👋"],
+    ]
+  : [];
+const pace = WATCH ? ["sleep:2500"] : [];
+
+/** Steps for `who` in the watch-mode chat: wait for the other side's line, then answer. */
+function chatSteps(who, other) {
+  const out = [];
+  for (const [speaker, text] of chat) {
+    if (speaker === who) out.push(...pace, `type:Message ${other.name}…=${text}`, "key:Enter", "sent");
+    else out.push(`wait:${text}`);
+  }
+  return out;
+}
 
 const signUp = (p) => [
   "ready",
@@ -43,8 +67,7 @@ const signUp = (p) => [
   "click:Continue",
   "wait:Say hi to Scout",
   "click:Say hi to Scout",
-  "wait:Better with your people.",
-  "click:Done",
+  "click:Done", // waits for the button; the step's heading is hidden on narrow windows
   "phase:ready",
   "sleep:1500",
 ];
@@ -57,10 +80,12 @@ const benSteps = [
   "click:Accept",
   "sleep:1500",
   "click:Message",
+  ...pace,
   `type:Message ${ava.name}…=${hello}`,
   "key:Enter",
   "sent",
   `wait:${reply}`,
+  ...chatSteps("ben", ava),
   "sleep:1000",
   "shot:ben-2-conversation",
   "state",
@@ -77,13 +102,17 @@ const avaSteps = [
   "join-invites",
   `room:${ben.name}`,
   `wait:${hello}`,
+  ...pace,
   `type:Message ${ben.name}…=${reply}`,
   "key:Enter",
   "sent",
+  ...chatSteps("ava", ben),
   "sleep:2500",
   "shot:ava-2-conversation",
   "state",
 ];
+
+const onDone = new Map();
 
 function launch(person, steps, onLine) {
   const dir = join(OUT, person.key);
@@ -92,6 +121,7 @@ function launch(person, steps, onLine) {
   if (person.server) writeFileSync(join(dir, "userdata/server.json"), JSON.stringify({ url: person.server }));
   writeFileSync(join(dir, "steps.json"), JSON.stringify(steps));
   const env = { ...process.env, W4_SCREENSHOT: OUT, W4_USER_DATA: join(dir, "userdata"), W4_HARNESS_SCRIPT: join(dir, "steps.json") };
+  if (WATCH) Object.assign(env, { W4_HARNESS_SIDE: person.key === "ben" ? "right" : "left", W4_HARNESS_KEEP_OPEN: "1" });
   delete env.W4_API_URL;
   delete env.W4_HOMESERVER_URL;
   const child = spawn(ELECTRON, ["."], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
@@ -103,11 +133,16 @@ function launch(person, steps, onLine) {
       console.log(`${tag} ${line}`);
       if (/→ (not found|no input|timeout|no room|phase is|messages still)/.test(line)) failures.push(line);
       onLine?.(line);
+      if (line.includes("[harness] state →")) onDone.get(person.key)?.();
     }
   };
   child.stdout.on("data", read);
   child.stderr.on("data", read);
-  return new Promise((resolve) => child.on("exit", () => resolve(failures)));
+  // In watch mode the windows stay open: report once the script's last step ("state") has run.
+  return new Promise((resolve) => {
+    child.on("exit", () => resolve(failures));
+    if (WATCH) onDone.set(person.key, () => resolve(failures));
+  });
 }
 
 console.log(`Ben (${PUBLIC}) and Ava (localhost) — handles @${ben.handle}, @${ava.handle}`);
@@ -118,4 +153,5 @@ await benReady;
 const avaDone = launch(ava, avaSteps);
 const failures = [...(await benDone), ...(await avaDone)];
 console.log(failures.length ? `FAILED:\n${failures.join("\n")}` : `BOTH SIDES TALKED. Screenshots in ${OUT}`);
-process.exit(failures.length ? 1 : 0);
+if (WATCH) console.log("Both windows stay open — keep chatting in either one. Quit them with ⌘Q.");
+else process.exit(failures.length ? 1 : 0);

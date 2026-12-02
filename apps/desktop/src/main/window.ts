@@ -1,4 +1,4 @@
-import { BrowserWindow, session } from "electron";
+import { BrowserWindow, screen, session } from "electron";
 import { join } from "node:path";
 import { desktopConfig, rendererUrl } from "./config";
 import { hardenUi, uiCsp } from "./security";
@@ -8,7 +8,10 @@ const here = import.meta.dirname;
 
 export function createMainWindow(): BrowserWindow {
   const config = desktopConfig();
-  const bounds = config.harness ? { width: 1440, height: 900 } : restoreBounds();
+  // W4_HARNESS_SIDE=left|right shows a harness window on that half of the screen (watch mode).
+  const side = config.harness ? process.env.W4_HARNESS_SIDE : undefined;
+  const visibleHarness = side === "left" || side === "right";
+  const bounds = visibleHarness ? halfScreen(side) : config.harness ? { width: 1440, height: 900 } : restoreBounds();
   const win = new BrowserWindow({
     ...bounds,
     minWidth: 960,
@@ -33,12 +36,19 @@ export function createMainWindow(): BrowserWindow {
   if (!config.harness) trackBounds(win);
   if (config.dev) applyDevCsp(uiCsp(config.homeserverUrl, true));
   win.once("ready-to-show", () => {
-    if (!config.harness) win.show();
+    if (!config.harness || visibleHarness) win.show();
   });
   win.on("focus", () => win.webContents.send("window:focus", true));
   win.on("blur", () => win.webContents.send("window:focus", false));
   void win.loadURL(rendererUrl());
   return win;
+}
+
+function halfScreen(side: "left" | "right") {
+  const area = screen.getPrimaryDisplay().workArea;
+  const width = Math.max(960, Math.floor(area.width / 2));
+  const x = side === "left" ? area.x : area.x + area.width - width;
+  return { x, y: area.y, width, height: Math.max(640, area.height) };
 }
 
 /** In development the UI comes from Vite; attach a CSP header to its responses. */
