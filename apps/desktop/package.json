@@ -2,7 +2,7 @@
   "name": "@w4/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Web4 \u2014 people, agents and apps in one conversation",
+  "description": "Web4 — people, agents and apps in one conversation",
   "main": "out/main/index.js",
   "type": "module",
   "scripts": {
@@ -17,6 +17,7 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@fontsource-variable/newsreader": "^5.3.0",
+    "@matrix-org/matrix-sdk-crypto-wasm": "18.9.2",
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/core": "^2.4.0",
     "@modelcontextprotocol/ext-apps": "^2.0.4",
