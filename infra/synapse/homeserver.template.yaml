@@ -56,6 +56,10 @@ url_preview_enabled: false
 presence:
   enabled: true
 
+# Calls (MatrixRTC): delayed events (MSC4140) mark you as gone from a call when
+# your app disappears without saying goodbye.
+max_event_delay_duration: 24h
+
 trusted_key_servers: []
 suppress_key_server_warning: true
 

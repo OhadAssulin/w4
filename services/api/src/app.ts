@@ -17,6 +17,7 @@ import { registerEventStream } from "./social/events.js";
 import { registerRegistryRoutes } from "./registry/routes.js";
 import { registerDeveloperRoutes } from "./registry/developer.js";
 import { registerInternalRoutes } from "./registry/internal.js";
+import { registerCallRoutes } from "./calls/routes.js";
 
 export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   const { config } = ctx;
@@ -86,6 +87,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   registerRegistryRoutes(app, ctx);
   registerDeveloperRoutes(app, ctx);
   registerInternalRoutes(app, ctx);
+  registerCallRoutes(app, ctx);
 
   return app;
 }

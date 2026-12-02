@@ -46,6 +46,7 @@ services:
     environment:
       W4_SITE: ${W4_SITE:-:8080}
       W4_API: ${W4_API:-host.docker.internal:8787}
+      W4_LIVEKIT: ${W4_LIVEKIT:-host.docker.internal:7880}
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro

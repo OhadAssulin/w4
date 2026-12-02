@@ -59,6 +59,10 @@ const Env = z.object({
   /** Where OIDC/magic-link flows may send people back to. */
   AUTH_REDIRECTS: csv("w4://auth"),
 
+  /** LiveKit (calls). Without both, POST /calls/token reports calls as disabled. */
+  LIVEKIT_API_KEY: optional,
+  LIVEKIT_API_SECRET: optional,
+
   SMTP_URL: optional,
   MAIL_FROM: z.string().default("Web4 <hello@w4.local>"),
   /**
@@ -103,6 +107,7 @@ export interface Config {
   corsOrigins: string[];
   authRedirects: string[];
   smtp: { url: string; from: string } | null;
+  livekit: { apiKey: string; apiSecret: string } | null;
   /** Email sign-in skips the code: the address alone signs you in. */
   emailDirect: boolean;
   sms:
@@ -173,6 +178,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     corsOrigins: env.CORS_ORIGINS,
     authRedirects: env.AUTH_REDIRECTS,
     smtp: env.SMTP_URL ? { url: env.SMTP_URL, from: env.MAIL_FROM } : null,
+    livekit: env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET ? { apiKey: env.LIVEKIT_API_KEY, apiSecret: env.LIVEKIT_API_SECRET } : null,
     emailDirect: (env.EMAIL_SIGNIN ?? (env.NODE_ENV === "development" ? "direct" : "code")) === "direct",
     sms: smsConfig(env),
     google:

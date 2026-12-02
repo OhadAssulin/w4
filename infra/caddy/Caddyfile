@@ -1,9 +1,11 @@
 # Web4's single public entry point.
 #   /_matrix/*, /_synapse/client/*  -> Synapse
+#   /livekit/sfu/*                  -> LiveKit signalling (calls; media bypasses Caddy)
 #   everything else                 -> the Web4 API
 #
 # W4_SITE   ":8080" serves plain HTTP on every interface (LAN / Tailscale).
 #           A domain such as "w4.example.com" gets automatic HTTPS instead.
+# W4_LIVEKIT where LiveKit signalling runs (the host in local hosting).
 # W4_API    where the API runs: the host machine in local hosting, "api:8787" in a container.
 {
 	admin off
@@ -15,6 +17,10 @@
 	@matrix path /_matrix/* /_synapse/client/*
 	handle @matrix {
 		reverse_proxy synapse:8008
+	}
+
+	handle_path /livekit/sfu/* {
+		reverse_proxy {$W4_LIVEKIT:host.docker.internal:7880}
 	}
 
 	handle {

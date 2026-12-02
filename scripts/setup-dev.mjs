@@ -36,6 +36,8 @@ const env = {
   SMTP_URL: "smtp://localhost:1025",
   MAIL_FROM: "Web4 <hello@w4.local>",
   SMS_DRIVER: "console",
+  LIVEKIT_API_KEY: `w4${randomBytes(6).toString("hex")}`,
+  LIVEKIT_API_SECRET: secret(),
   // infra/caddy fronts the API and Synapse on one origin (docs/hosting.md).
   TRUST_PROXY: "true",
   HOMESERVER_SAME_ORIGIN: "true",
@@ -52,4 +54,8 @@ let cfg = readFileSync(join(root, "infra/synapse/homeserver.template.yaml"), "ut
 cfg = cfg.replace(/\{\{(\w+)\}\}/g, (_, k) => env[k] ?? "");
 writeFileSync(join(dataDir, "homeserver.yaml"), cfg);
 copyFileSync(join(root, "infra/synapse/log.config"), join(dataDir, "log.config"));
-console.log("Dev environment ready: .env, infra/.env, infra/data/synapse/homeserver.yaml");
+
+// LiveKit runs on the host (pnpm dev:livekit): Docker on macOS can't forward its UDP media port.
+const livekit = readFileSync(join(root, "infra/livekit/livekit.template.yaml"), "utf8").replace(/\{\{(\w+)\}\}/g, (_, k) => env[k] ?? "");
+writeFileSync(join(root, "infra/data/livekit.yaml"), livekit, { mode: 0o600 });
+console.log("Dev environment ready: .env, infra/.env, infra/data/synapse/homeserver.yaml, infra/data/livekit.yaml");

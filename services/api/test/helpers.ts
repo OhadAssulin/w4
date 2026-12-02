@@ -61,6 +61,14 @@ export class FakeMatrix implements MatrixApi {
     return userId ? { userId, deviceId: "TESTDEVICE" } : null;
   }
 
+  /** Rooms each user is joined to (tests add to this). */
+  readonly joined = new Map<string, Set<string>>();
+
+  async isJoined(accessToken: string, roomId: string) {
+    const userId = this.tokens.get(accessToken);
+    return Boolean(userId && this.joined.get(userId)?.has(roomId));
+  }
+
   async setDisplayName(_token: string, userId: string, displayName: string) {
     this.displayNames.set(userId, displayName);
   }
