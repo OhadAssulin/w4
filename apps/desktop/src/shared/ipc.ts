@@ -2,6 +2,8 @@
 // Every payload crossing into main is validated there (see main/ipc.ts).
 
 export interface DesktopConfig {
+  /** Server picked on the welcome screen; null = this computer (localhost). */
+  serverUrl: string | null;
   apiUrl: string;
   homeserverUrl: string;
   platform: NodeJS.Platform;
@@ -102,7 +104,10 @@ export const IPC = {
   apiEventsOpen: "api:events-open",
   apiEventsClose: "api:events-close",
   apiEvent: "api:event",
+  serverSet: "server:set",
 } as const;
+
+export type ServerSetResult = { ok: true; restart: "auto" | "manual" } | { ok: false; error: string };
 
 export interface W4Bridge {
   config: DesktopConfig;
@@ -119,6 +124,8 @@ export interface W4Bridge {
     closeEvents(): void;
     onEvent(cb: (json: string) => void): () => void;
   };
+  /** Switch Web4 server (null = this computer). Signs out and restarts the app. */
+  setServer(url: string | null): Promise<ServerSetResult>;
   onDeepLink(cb: (link: DeepLink) => void): () => void;
   /** Runs `cb` (e.g. finish sending messages) before the app quits. */
   onBeforeQuit(cb: () => Promise<unknown>): () => void;

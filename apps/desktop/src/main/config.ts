@@ -1,10 +1,14 @@
 import { app } from "electron";
 import type { DesktopConfig } from "../shared/ipc";
+import { savedServer } from "./server-setting";
 
 export function desktopConfig(): DesktopConfig {
+  // A chosen server is one origin: the API at /, Matrix at /_matrix (infra/caddy).
+  const server = savedServer();
   return {
-    apiUrl: trimSlash(process.env.W4_API_URL ?? "http://localhost:8787"),
-    homeserverUrl: trimSlash(process.env.W4_HOMESERVER_URL ?? "http://localhost:8008"),
+    serverUrl: server,
+    apiUrl: trimSlash(process.env.W4_API_URL ?? server ?? "http://localhost:8787"),
+    homeserverUrl: trimSlash(process.env.W4_HOMESERVER_URL ?? server ?? "http://localhost:8008"),
     platform: process.platform,
     appVersion: app.getVersion(),
     harness: Boolean(process.env.W4_SCREENSHOT),

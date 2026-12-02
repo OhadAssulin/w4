@@ -1,5 +1,5 @@
 // IPC handlers. Every payload is validated: the UI is treated as untrusted input.
-import { ipcMain, shell, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from "electron";
+import { app, ipcMain, shell, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from "electron";
 import { z } from "zod";
 import { IPC } from "../shared/ipc";
 import { apiRequest, ApiRequestSchema, SocialStream } from "./api-proxy";
@@ -8,7 +8,10 @@ import { setBadge, showNotification } from "./notifications";
 import type { TabManager } from "./oldweb/tabs";
 import { registerAppDocument, releaseAppDocument } from "./protocols";
 import { isWebUrl } from "./security";
+import { isWeb4Server, saveServer } from "./server-setting";
 import { clearSession, loadSession, saveSession, StoredSessionSchema } from "./session-store";
+import { normalizeServerUrl } from "../shared/server-url";
+import type { ServerSetResult } from "../shared/ipc";
 
 const Domain = z.string().max(253);
 const AppDocumentSchema = z.object({
@@ -51,6 +54,21 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
   handle(IPC.sessionLoad, () => loadSession());
   handle(IPC.sessionSave, (_e, arg) => saveSession(StoredSessionSchema.parse(arg)));
   handle(IPC.sessionClear, () => clearSession());
+  handle(IPC.serverSet, async (_e, arg): Promise<ServerSetResult> => {
+    const raw = z.string().max(200).nullable().parse(arg);
+    const origin = raw === null ? null : normalizeServerUrl(raw);
+    if (raw !== null && !origin) return { ok: false, error: "That doesn't look like a server address." };
+    if (origin && !(await isWeb4Server(origin))) {
+      return { ok: false, error: `Couldn't reach a Web4 server at ${origin}. Check the address and that you're on the same network.` };
+    }
+    saveServer(origin);
+    clearSession();
+    // In development electron-vite owns the process, so a relaunch would lose the UI server.
+    if (desktopConfig().dev) return { ok: true, restart: "manual" };
+    app.relaunch();
+    setTimeout(() => app.quit(), 100);
+    return { ok: true, restart: "auto" };
+  });
   handle(IPC.openExternal, async (_e, arg) => {
     const url = Input.parse(arg);
     if (isWebUrl(url)) await shell.openExternal(url);

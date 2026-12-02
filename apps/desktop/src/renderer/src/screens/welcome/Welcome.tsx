@@ -3,6 +3,7 @@ import { useState } from "react";
 import { HeroCard, HeroHeading } from "./Hero";
 import { CodeStep } from "./CodeStep";
 import { ContactStep } from "./ContactStep";
+import { ServerPicker } from "./ServerPicker";
 import { SignInOptions } from "./SignInOptions";
 import { useSession } from "@/stores/session";
 
@@ -44,8 +45,9 @@ export function Welcome() {
           )}
           <p className="mt-6 flex max-w-[360px] gap-2 text-[11px] leading-[17px] text-[#a09aa8]">
             <ShieldCheck size={13} className="mt-px shrink-0" />
-            Web4 never asks for a password. Sign in with a one-time code, a magic link or your Google or Apple account.
+            Web4 never asks for a password. Sign in with your email, phone, or your Google or Apple account.
           </p>
+          {step.kind === "options" && <ServerPicker />}
         </div>
         <div className="max-[1100px]:hidden">
           <HeroCard />
