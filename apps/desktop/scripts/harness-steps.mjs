@@ -1,14 +1,17 @@
 // Step scripts for the screenshot harness (see src/renderer/src/harness/steps.ts).
+
+/** Email sign-in: "{EMAIL_SIGNIN}" expands to these, with or without a code (API EMAIL_SIGNIN). */
+export const emailSignIn = (direct, shot = false) =>
+  direct
+    ? ["click:Continue"]
+    : ["click:Send code", "wait:Check your inbox", ...(shot ? ["shot:03-code"] : []), "mail-code:{ME}"];
 export const SIGNIN_STEPS = [
   "ready",
   "shot:01-welcome",
   "click:Continue with email",
   "type:Email address={ME}",
   "shot:02-email",
-  "click:Send code",
-  "wait:Check your inbox",
-  "shot:03-code",
-  "mail-code:{ME}",
+  "{EMAIL_SIGNIN:shot}",
   "phase:onboarding",
   "type:Maya Roth=Alex Rivera",
   "type:maya={HANDLE}",
@@ -110,9 +113,7 @@ export const NEW_DEVICE_STEPS = [
   "ready",
   "click:Continue with email",
   "type:Email address={ME}",
-  "click:Send code",
-  "wait:Check your inbox",
-  "mail-code:{ME}",
+  "{EMAIL_SIGNIN}",
   "phase:verify-device",
   "sleep:600",
   "shot:70-new-device",

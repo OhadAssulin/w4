@@ -7,7 +7,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { NEW_DEVICE_STEPS, SIGNIN_STEPS, SHELL_STEPS } from "./harness-steps.mjs";
+import { emailSignIn, NEW_DEVICE_STEPS, SIGNIN_STEPS, SHELL_STEPS } from "./harness-steps.mjs";
 import { rememberIdentity } from "./lib/identities.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -18,6 +18,12 @@ const USER_DATA = join(HARNESS, "userdata-main");
 const ELECTRON = join(ROOT, "node_modules/.bin/electron");
 const args = process.argv.slice(2);
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
+
+const API = process.env.W4_API_URL ?? "http://localhost:8787";
+const emailDirect = await fetch(`${API}/auth/providers`)
+  .then((r) => r.json())
+  .then((p) => Boolean(p.emailDirect))
+  .catch(() => false);
 
 mkdirSync(HARNESS, { recursive: true });
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : {};
@@ -56,7 +62,8 @@ function run(cmd, argv, env = {}) {
 
 function app(steps, name, userData = USER_DATA) {
   const script = join(HARNESS, `${name}.json`);
-  writeFileSync(script, JSON.stringify(steps.map((s) => s.replaceAll("{ME}", state.me).replaceAll("{HANDLE}", state.handle ?? "alex").replaceAll("{KEY}", state.recoveryKey ?? ""))));
+  const expanded = steps.flatMap((s) => (s.startsWith("{EMAIL_SIGNIN") ? emailSignIn(emailDirect, s.includes(":shot")) : [s]));
+  writeFileSync(script, JSON.stringify(expanded.map((s) => s.replaceAll("{ME}", state.me).replaceAll("{HANDLE}", state.handle ?? "alex").replaceAll("{KEY}", state.recoveryKey ?? ""))));
   return run(ELECTRON, ["."], { W4_SCREENSHOT: OUT, W4_USER_DATA: userData, W4_HARNESS_SCRIPT: script });
 }
 
