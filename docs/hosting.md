@@ -32,6 +32,12 @@ ipconfig getifaddr en0                          # your address, e.g. 192.168.1.2
 node apps/desktop/scripts/check-hosting.mjs http://192.168.1.20:8080   # two people, encrypted, both ways
 ```
 
+To watch it end to end, `pnpm --filter @w4/desktop build` and then
+`node apps/desktop/scripts/two-people.mjs http://192.168.1.20:8080`. It runs two
+real apps at once, one on the public address and one on localhost. They
+befriend each other, open an encrypted DM and trade messages, and it saves
+screenshots of both to `apps/desktop/.harness/two-people/`.
+
 Restart `pnpm dev:api` after changing `.env` (the watcher only reloads on code changes).
 Give friends the address from `ipconfig`. It changes if your Mac changes
 network; a DHCP reservation on the router keeps it fixed.
