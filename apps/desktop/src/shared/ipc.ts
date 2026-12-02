@@ -8,7 +8,8 @@ export interface DesktopConfig {
   homeserverUrl: string;
   /** LiveKit signalling URL for calls. */
   callsUrl: string;
-  platform: NodeJS.Platform;
+  /** process.platform on desktop ("darwin", "win32", "linux"); "ios" on iPhone. */
+  platform: string;
   appVersion: string;
   /** Screenshot harness mode: the main process drives the UI through window.__w4harness. */
   harness: boolean;

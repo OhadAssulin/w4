@@ -141,7 +141,7 @@ export function AppFrame(props: Props) {
         allow=""
         referrerPolicy="no-referrer"
         onLoad={() => status !== "error" && setStatus("ready")}
-        className={`h-full w-full border-0 transition-opacity duration-200 ${status === "ready" ? "opacity-100" : "opacity-0"}`}
+        className={`h-full w-px min-w-full border-0 transition-opacity duration-200 ${status === "ready" ? "opacity-100" : "opacity-0"}`}
       />
       {status === "loading" && (
         <div className="absolute inset-0 space-y-4 p-6" aria-label="Loading app">

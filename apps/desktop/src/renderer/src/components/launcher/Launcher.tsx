@@ -102,7 +102,7 @@ function LauncherBox() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#1d1726]/25 pt-[14vh]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#1d1726]/25 pt-[14vh] max-[700px]:pt-[calc(env(safe-area-inset-top)+12px)]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div role="dialog" aria-label="Open" className="animate-pop w-[640px] max-w-[calc(100vw-48px)] overflow-hidden rounded-[16px] border border-line bg-surface shadow-[0_30px_80px_-24px_rgba(37,25,52,0.5)]">
         <div className="relative flex h-[60px] items-center gap-3 border-b border-line-soft px-5">
           <Search size={19} className="shrink-0 text-muted" />
@@ -145,7 +145,7 @@ function LauncherBox() {
           <kbd className="shrink-0 rounded-[5px] border border-line px-1.5 font-sans text-[11px] text-faint">esc</kbd>
         </div>
         <ResultList items={items} index={index} onHover={setIndex} onRun={run} />
-        <div className="flex gap-4 border-t border-line-soft px-5 py-2 text-[11px] text-faint">
+        <div className="flex gap-4 border-t border-line-soft px-5 py-2 text-[11px] text-faint max-[700px]:hidden">
           <span>↵ open</span>
           <span>tab complete</span>
           <span>↑↓ choose</span>

@@ -19,16 +19,20 @@ def lerp(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
 
-def draw() -> Image.Image:
+def draw(full_bleed: bool = False) -> Image.Image:
+    """macOS: rounded body on Apple's icon grid. iOS (full_bleed): a plain opaque square; iOS rounds it."""
     s = SIZE * SS
-    inset, radius = 100 * SS, 185 * SS  # Apple's macOS icon grid: 824px body, ~22.5% corners
+    inset, radius = (0, 0) if full_bleed else (100 * SS, 185 * SS)  # macOS grid: 824px body, ~22.5% corners
     # Diagonal gradient body.
     grad = Image.new("RGB", (s, s))
     px = ImageDraw.Draw(grad)
     for y in range(0, s, SS):
         px.rectangle([0, y, s, y + SS], fill=lerp(TOP, BOTTOM, y / s))
     mask = Image.new("L", (s, s), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([inset, inset, s - inset, s - inset], radius, fill=255)
+    if full_bleed:
+        ImageDraw.Draw(mask).rectangle([0, 0, s, s], fill=255)
+    else:
+        ImageDraw.Draw(mask).rounded_rectangle([inset, inset, s - inset, s - inset], radius, fill=255)
     icon = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     icon.paste(grad, (0, 0), mask)
 
@@ -41,7 +45,7 @@ def draw() -> Image.Image:
     icon.alpha_composite(Image.merge("RGBA", (*[Image.new("L", (s, s), 255)] * 3, shine)))
 
     # "W4" wordmark, optically centred.
-    font = ImageFont.truetype(FONT[0], 340 * SS, index=FONT[1])
+    font = ImageFont.truetype(FONT[0], (400 if full_bleed else 340) * SS, index=FONT[1])
     d = ImageDraw.Draw(icon)
     text, gap = ("W", "4"), -14 * SS
     widths = [d.textlength(t, font=font) for t in text]
@@ -59,6 +63,8 @@ def main() -> None:
     OUT.mkdir(exist_ok=True)
     icon = draw()
     icon.save(OUT / "icon.png")
+    # iOS: opaque, full-bleed (the system applies the rounded mask).
+    draw(full_bleed=True).convert("RGB").save(OUT / "icon-ios.png")
     if not shutil.which("iconutil"):
         return
     with tempfile.TemporaryDirectory() as tmp:

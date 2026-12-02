@@ -7,6 +7,7 @@ import { InviteView } from "@/components/conversation/InviteView";
 import { Timeline } from "@/components/conversation/Timeline";
 import { PermissionsPanel } from "@/components/permissions/PermissionsPanel";
 import { useCalls } from "@/core/calls/store";
+import { usePhone } from "@/hooks/usePhone";
 import type { AppItem } from "@/core/types";
 import { useRoom, useRoomTimeline } from "@/hooks/useRoom";
 import { useUi, type Layout } from "@/stores/ui";
@@ -58,7 +59,10 @@ export function ConversationView({ roomId }: { roomId: string }) {
   const callPanel = useCalls((s) => s.panel);
   // In a call here the call takes the right-hand panel (or a strip above the app).
   const showCall = inThisCall && (callPanel === "call" || !current);
-  const layout: Layout = showCall ? (layoutPref === "app" ? "app" : "split") : current ? layoutPref : "chat";
+  const phone = usePhone();
+  const wide: Layout = showCall ? (layoutPref === "app" ? "app" : "split") : current ? layoutPref : "chat";
+  // No room for split view on a phone: an app or call takes the whole screen.
+  const layout: Layout = phone && wide === "split" ? "app" : wide;
 
   if (!room) {
     return (
@@ -83,7 +87,7 @@ export function ConversationView({ roomId }: { roomId: string }) {
       <ConversationHeader room={room} layout={layout} hasApp={apps.length > 0} onLayout={onLayout} />
       <div className="relative flex min-h-0 flex-1">
         <div
-          className={`flex min-h-0 flex-col bg-bg ${
+          className={`flex min-h-0 min-w-0 flex-col bg-bg ${
             layout === "chat" ? "flex-1" : layout === "split" ? "w-[clamp(360px,40%,470px)] shrink-0 border-r border-[#eae5ed]" : "hidden"
           }`}
         >

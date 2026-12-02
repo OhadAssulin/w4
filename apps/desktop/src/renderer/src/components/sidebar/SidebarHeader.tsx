@@ -1,26 +1,31 @@
 import { PanelLeftClose, Plus, Search } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
 import { IconButton } from "@/components/common/Button";
+import { usePhone } from "@/hooks/usePhone";
 import { useUi } from "@/stores/ui";
 
 export function SidebarHeader() {
   const set = useUi((s) => s.set);
+  const phone = usePhone();
   return (
-    <div className="drag shrink-0 px-[13px] pt-[34px]">
+    <div className={`drag shrink-0 px-[13px] ${phone ? "pt-3" : "pt-[34px]"}`}>
       <div className="flex h-9 items-center justify-between pl-[7px] pr-[7px]">
         <Logo />
-        <IconButton label="Collapse sidebar" onClick={() => set({ sidebarCollapsed: true })}>
-          <PanelLeftClose size={18} strokeWidth={1.6} />
-        </IconButton>
+        {!phone && (
+          <IconButton label="Collapse sidebar" onClick={() => set({ sidebarCollapsed: true })}>
+            <PanelLeftClose size={18} strokeWidth={1.6} />
+          </IconButton>
+        )}
       </div>
       <button
         type="button"
-        onClick={() => set({ paletteOpen: true })}
+        // No ⌘ keys on a phone: the field opens the "open anything" box.
+        onClick={() => set(phone ? { launcherOpen: true } : { paletteOpen: true })}
         className="mt-[13px] flex h-[42px] w-full items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left transition-colors hover:border-lavender-card-line"
       >
         <Search size={17} strokeWidth={1.7} className="text-ink-2" />
         <span className="flex-1 text-[15px] text-[#514a5b]">Search, ask, open…</span>
-        <kbd className="font-sans text-[12px] text-muted">⌘K</kbd>
+        {!phone && <kbd className="font-sans text-[12px] text-muted">⌘K</kbd>}
       </button>
       <button
         type="button"

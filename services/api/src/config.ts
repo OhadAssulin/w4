@@ -55,7 +55,8 @@ const Env = z.object({
   GATEWAY_SHARED_SECRET: secret("GATEWAY_SHARED_SECRET"),
   CONTACT_PEPPER: secret("CONTACT_PEPPER", 16),
 
-  CORS_ORIGINS: csv("http://localhost:5173"),
+  // The iPhone app's web view has the origin capacitor://localhost.
+  CORS_ORIGINS: csv("http://localhost:5173,capacitor://localhost,http://localhost:5180"),
   /** Where OIDC/magic-link flows may send people back to. */
   AUTH_REDIRECTS: csv("w4://auth"),
 

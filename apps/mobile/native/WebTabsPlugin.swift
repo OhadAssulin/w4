@@ -1,0 +1,148 @@
+// Old Web tabs on iPhone: real WKWebViews drawn where the Web4 UI reports
+// (like Electron's WebContentsView on desktop). Cookies and storage persist in
+// iOS's default website data store, so logins survive restarts.
+import Capacitor
+import WebKit
+
+@objc(WebTabsPlugin)
+public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, WKUIDelegate {
+    public let identifier = "WebTabsPlugin"
+    public let jsName = "WebTabs"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "close", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "load", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "command", returnType: CAPPluginReturnPromise),
+    ]
+
+    private var tabs: [Int: WKWebView] = [:]
+    private var observers: [Int: [NSKeyValueObservation]] = [:]
+
+    private func host() -> UIView? { bridge?.viewController?.view }
+
+    @objc func open(_ call: CAPPluginCall) {
+        guard let id = call.getInt("id"), let raw = call.getString("url"), let url = URL(string: raw) else { return call.reject("id and url are required") }
+        DispatchQueue.main.async {
+            if self.tabs[id] == nil {
+                let config = WKWebViewConfiguration()
+                config.websiteDataStore = .default()
+                config.allowsInlineMediaPlayback = true
+                let view = WKWebView(frame: .zero, configuration: config)
+                view.navigationDelegate = self
+                view.uiDelegate = self
+                view.allowsBackForwardNavigationGestures = true
+                view.isHidden = true
+                view.tag = id
+                self.host()?.addSubview(view)
+                self.tabs[id] = view
+                self.observe(id, view)
+            }
+            self.tabs[id]?.load(URLRequest(url: url))
+            call.resolve()
+        }
+    }
+
+    private func observe(_ id: Int, _ view: WKWebView) {
+        let send = { [weak self, weak view] in
+            guard let self, let view else { return }
+            self.notifyListeners("update", data: [
+                "id": id,
+                "url": view.url?.absoluteString ?? "",
+                "title": view.title ?? "",
+                "loading": view.isLoading,
+                "canGoBack": view.canGoBack,
+                "canGoForward": view.canGoForward,
+            ])
+        }
+        observers[id] = [
+            view.observe(\.title) { _, _ in send() },
+            view.observe(\.url) { _, _ in send() },
+            view.observe(\.isLoading) { _, _ in send() },
+            view.observe(\.canGoBack) { _, _ in send() },
+            view.observe(\.canGoForward) { _, _ in send() },
+        ]
+    }
+
+    @objc func close(_ call: CAPPluginCall) {
+        guard let id = call.getInt("id") else { return call.reject("id is required") }
+        DispatchQueue.main.async {
+            self.observers[id] = nil
+            self.tabs[id]?.removeFromSuperview()
+            self.tabs[id] = nil
+            call.resolve()
+        }
+    }
+
+    /// Shows one tab in the rectangle the UI reports (CSS px == points); hides the rest.
+    @objc func show(_ call: CAPPluginCall) {
+        guard let id = call.getInt("id") else { return call.reject("id is required") }
+        let rect = CGRect(x: call.getDouble("x") ?? 0, y: call.getDouble("y") ?? 0, width: call.getDouble("width") ?? 0, height: call.getDouble("height") ?? 0)
+        DispatchQueue.main.async {
+            let origin = self.bridge?.webView?.frame.origin ?? .zero
+            for (tabId, view) in self.tabs {
+                view.isHidden = tabId != id
+                if tabId == id {
+                    view.frame = rect.offsetBy(dx: origin.x, dy: origin.y)
+                    self.host()?.bringSubviewToFront(view)
+                }
+            }
+            call.resolve()
+        }
+    }
+
+    @objc func hide(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.tabs.values.forEach { $0.isHidden = true }
+            call.resolve()
+        }
+    }
+
+    @objc func load(_ call: CAPPluginCall) {
+        guard let id = call.getInt("id"), let raw = call.getString("url"), let url = URL(string: raw) else { return call.reject("id and url are required") }
+        DispatchQueue.main.async {
+            self.tabs[id]?.load(URLRequest(url: url))
+            call.resolve()
+        }
+    }
+
+    @objc func command(_ call: CAPPluginCall) {
+        guard let id = call.getInt("id"), let command = call.getString("command") else { return call.reject("id and command are required") }
+        DispatchQueue.main.async {
+            guard let view = self.tabs[id] else { return call.resolve() }
+            switch command {
+            case "back": if view.canGoBack { view.goBack() }
+            case "forward": if view.canGoForward { view.goForward() }
+            case "reload": view.reload()
+            case "stop": view.stopLoading()
+            default: break
+            }
+            call.resolve()
+        }
+    }
+
+    // Only web pages; links that open a new window become a new Web4 tab.
+    public func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let scheme = action.request.url?.scheme?.lowercased() ?? ""
+        decisionHandler(["http", "https", "about", "blob", "data"].contains(scheme) ? .allow : .cancel)
+    }
+
+    public func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url?.absoluteString { notifyListeners("newWindow", data: ["id": webView.tag, "url": url]) }
+        return nil
+    }
+
+    public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        // The page's icon, handed to the UI as a data: URL (its CSP blocks remote images).
+        let js = "(document.querySelector(\"link[rel~='icon']\") || {}).href || (location.origin + '/favicon.ico')"
+        webView.evaluateJavaScript(js) { [weak self] value, _ in
+            guard let self, let href = value as? String, let url = URL(string: href) else { return }
+            URLSession.shared.dataTask(with: url) { data, response, _ in
+                guard let data, data.count < 64_000, let type = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Type"), type.hasPrefix("image/") else { return }
+                let mime = type.split(separator: ";").first.map(String.init) ?? "image/x-icon"
+                self.notifyListeners("update", data: ["id": webView.tag, "favicon": "data:\(mime);base64,\(data.base64EncodedString())"])
+            }.resume()
+        }
+    }
+}

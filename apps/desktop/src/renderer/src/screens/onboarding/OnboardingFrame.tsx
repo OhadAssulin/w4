@@ -26,8 +26,8 @@ interface Props {
 export function OnboardingFrame({ step, total, children, aside }: Props) {
   return (
     <div className="drag flex h-full overflow-y-auto bg-white">
-      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-10 px-[134px] py-16 max-[1180px]:px-16">
-        <div className="no-drag w-[460px] shrink-0">
+      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-10 px-[134px] py-16 max-[1180px]:px-16 max-[700px]:items-start max-[700px]:px-6 max-[700px]:pt-[calc(env(safe-area-inset-top)+28px)] max-[700px]:pb-10">
+        <div className="no-drag w-[460px] shrink-0 max-[700px]:w-full">
           <div className="mb-14 flex items-center justify-between">
             <span className="text-[34px] leading-none font-bold tracking-[-0.07em] text-[#656072]">w4</span>
             {step !== undefined && total !== undefined && <StepDots step={step} total={total} />}

@@ -1,0 +1,164 @@
+// Old Web on iPhone: the same tabs as desktop (sidebar entries, Arc-style pins,
+// asleep until opened, 12 h archive) with real WKWebViews from the WebTabs
+// plugin drawn where the UI reports. State and history persist in Preferences;
+// cookies persist in iOS's default website data store.
+import { Preferences } from "@capacitor/preferences";
+import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+import type { OldWebCommand, OldWebState, OldWebTab, Rect, W4Bridge } from "../../../desktop/src/shared/ipc";
+import { normalizeUrl, searchVisits, type Visit } from "./web-history";
+
+type Update = { id: number; url?: string; title?: string; loading?: boolean; canGoBack?: boolean; canGoForward?: boolean; favicon?: string };
+interface WebTabsPlugin {
+  open(o: { id: number; url: string }): Promise<void>;
+  close(o: { id: number }): Promise<void>;
+  show(o: { id: number; x: number; y: number; width: number; height: number }): Promise<void>;
+  hide(): Promise<void>;
+  load(o: { id: number; url: string }): Promise<void>;
+  command(o: { id: number; command: OldWebCommand }): Promise<void>;
+  addListener(event: "update", cb: (u: Update) => void): Promise<PluginListenerHandle>;
+  addListener(event: "newWindow", cb: (u: { id: number; url: string }) => void): Promise<PluginListenerHandle>;
+}
+const WebTabs = registerPlugin<WebTabsPlugin>("WebTabs");
+
+const ARCHIVE_AFTER_MS = 12 * 60 * 60 * 1000;
+const TABS_KEY = "w4.oldweb.tabs";
+const HISTORY_KEY = "w4.oldweb.history";
+
+type Tab = Omit<OldWebTab, "sleeping"> & { awake: boolean };
+const readJson = async <T>(key: string, fallback: T): Promise<T> => JSON.parse((await Preferences.get({ key })).value ?? "null") ?? fallback;
+
+class Tabs {
+  tabs = new Map<number, Tab>();
+  visits = new Map<string, Visit>();
+  nextId = 1;
+  activeId: number | null = null;
+  bounds: Rect | null = null;
+  listeners = new Set<(s: OldWebState) => void>();
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+
+  async load(): Promise<void> {
+    const saved = await readJson<{ tabs: Tab[]; nextId: number } | null>(TABS_KEY, null);
+    const now = Date.now();
+    for (const t of saved?.tabs ?? []) {
+      if (t.pinned || now - t.lastActiveAt < ARCHIVE_AFTER_MS) this.tabs.set(t.id, { ...t, awake: false, loading: false, canGoBack: false, canGoForward: false });
+    }
+    this.nextId = saved?.nextId ?? 1;
+    for (const v of await readJson<Visit[]>(HISTORY_KEY, [])) this.visits.set(v.url, v);
+    await WebTabs.addListener("update", (u) => this.onUpdate(u));
+    await WebTabs.addListener("newWindow", ({ id, url }) => this.create(url, this.tabs.get(id)?.workspace ?? "personal"));
+  }
+
+  changed(): void {
+    this.saveTimer ??= setTimeout(() => {
+      this.saveTimer = null;
+      const list = [...this.tabs.values()].map(({ awake: _a, loading: _l, canGoBack: _b, canGoForward: _f, ...t }) => t);
+      void Preferences.set({ key: TABS_KEY, value: JSON.stringify({ tabs: list, nextId: this.nextId }) });
+      void Preferences.set({ key: HISTORY_KEY, value: JSON.stringify([...this.visits.values()].sort((a, b) => b.lastVisit - a.lastVisit).slice(0, 1000)) });
+    }, 400);
+    this.emit();
+  }
+
+  emit(): void {
+    const state: OldWebState = { tabs: [...this.tabs.values()].map(({ awake, ...t }) => ({ ...t, sleeping: !awake })), activeId: this.activeId };
+    for (const cb of this.listeners) cb(state);
+  }
+
+  layout(): void {
+    const tab = this.activeId === null ? undefined : this.tabs.get(this.activeId);
+    if (tab?.awake && this.bounds) void WebTabs.show({ id: tab.id, ...this.bounds });
+    else void WebTabs.hide();
+  }
+
+  wake(tab: Tab): void {
+    if (tab.awake) return;
+    tab.awake = true;
+    tab.loading = true;
+    void WebTabs.open({ id: tab.id, url: tab.url });
+  }
+
+  create(url: string, workspace: string): void {
+    const target = normalizeUrl(url);
+    const id = this.nextId++;
+    this.tabs.set(id, { id, url: target, title: new URL(target).host, favicon: null, loading: true, canGoBack: false, canGoForward: false, pinned: false, pinnedUrl: null, workspace, lastActiveAt: Date.now(), awake: false });
+    this.activate(id);
+  }
+
+  activate(id: number): void {
+    const tab = this.tabs.get(id);
+    if (!tab) return;
+    this.wake(tab);
+    tab.lastActiveAt = Date.now();
+    this.activeId = id;
+    this.layout();
+    this.changed();
+  }
+
+  close(id: number): void {
+    const tab = this.tabs.get(id);
+    if (!tab) return;
+    if (tab.awake) void WebTabs.close({ id });
+    tab.awake = false;
+    if (!tab.pinned) this.tabs.delete(id);
+    if (this.activeId === id) this.activeId = null;
+    this.layout();
+    this.changed();
+  }
+
+  private onUpdate(u: Update): void {
+    const tab = this.tabs.get(u.id);
+    if (!tab) return;
+    if (u.url && u.url !== tab.url && /^https?:/.test(u.url)) this.recordVisit(u.url, u.title ?? tab.title);
+    for (const [k, v] of Object.entries(u)) if (k !== "id" && v !== undefined && v !== "") (tab as Record<string, unknown>)[k] = v;
+    const visit = u.title ? this.visits.get(tab.url.replace(/#.*$/, "")) : undefined;
+    if (visit && u.title) visit.title = u.title;
+    this.changed();
+  }
+
+  private recordVisit(url: string, title: string): void {
+    if (/^https:\/\/duckduckgo\.com\/\?/.test(url)) return;
+    const k = url.replace(/#.*$/, "");
+    const prev = this.visits.get(k);
+    this.visits.set(k, { url: k, title: title || prev?.title || k, visits: (prev?.visits ?? 0) + 1, lastVisit: Date.now() });
+  }
+}
+
+export async function createOldWeb(): Promise<W4Bridge["oldWeb"]> {
+  const s = new Tabs();
+  await s.load();
+  return {
+    open: (url, workspace) => s.create(url, workspace),
+    activate: (id) => s.activate(id),
+    close: (id) => s.close(id),
+    setPinned(id, pinned) {
+      const tab = s.tabs.get(id);
+      if (!tab) return;
+      tab.pinned = pinned;
+      tab.pinnedUrl = pinned ? tab.url : null;
+      s.changed();
+    },
+    resetToPinned(id) {
+      const tab = s.tabs.get(id);
+      if (!tab?.pinnedUrl) return;
+      tab.url = tab.pinnedUrl;
+      if (tab.awake) void WebTabs.load({ id, url: tab.pinnedUrl });
+      s.activate(id);
+    },
+    navigate(input, workspace) {
+      const tab = s.activeId === null ? undefined : s.tabs.get(s.activeId);
+      if (!tab?.awake) return s.create(input, workspace);
+      void WebTabs.load({ id: tab.id, url: normalizeUrl(input) });
+    },
+    command: (cmd) => s.activeId !== null && void WebTabs.command({ id: s.activeId, command: cmd }),
+    setBounds(rect) {
+      s.bounds = rect;
+      s.layout();
+    },
+    onUpdate(cb) {
+      s.listeners.add(cb);
+      queueMicrotask(() => s.emit());
+      return () => s.listeners.delete(cb);
+    },
+    searchHistory: async (query) => searchVisits(s.visits, query),
+    onShortcut: () => () => undefined,
+  };
+}

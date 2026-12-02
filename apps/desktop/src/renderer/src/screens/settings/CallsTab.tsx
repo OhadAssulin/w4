@@ -15,7 +15,7 @@ function DeviceSelect({ kind, devices, label, value, onChange }: { kind: DeviceK
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value)}
       disabled={devices.length === 0}
-      className="h-9 w-[280px] max-w-full truncate rounded-[8px] border border-line bg-surface px-2.5 text-[13px] text-ink outline-none focus:border-lavender-card-line"
+      className="h-9 w-[280px] max-w-full truncate max-[700px]:w-full rounded-[8px] border border-line bg-surface px-2.5 text-[13px] text-ink outline-none focus:border-lavender-card-line"
     >
       {devices.length === 0 && <option value="">No {label.toLowerCase()} found</option>}
       {devices.map((d) => (
@@ -63,7 +63,7 @@ function MicLevel({ deviceId }: { deviceId: string | undefined }) {
     };
   }, [deviceId]);
   return (
-    <div className="mt-2 h-1.5 w-[280px] max-w-full overflow-hidden rounded-full bg-line-soft" aria-label="Microphone level" data-level={level.toFixed(2)}>
+    <div className="mt-2 h-1.5 w-[280px] max-w-full max-[700px]:w-full overflow-hidden rounded-full bg-line-soft" aria-label="Microphone level" data-level={level.toFixed(2)}>
       <div className="h-full rounded-full bg-[#2f9e5b] transition-[width] duration-75" style={{ width: `${Math.round(level * 100)}%` }} />
     </div>
   );
@@ -87,7 +87,7 @@ function CameraPreview({ deviceId }: { deviceId: string | undefined }) {
       stream?.getTracks().forEach((t) => t.stop());
     };
   }, [deviceId]);
-  return <video ref={ref} autoPlay playsInline muted aria-label="Camera preview" className="mt-3 aspect-video w-[280px] max-w-full -scale-x-100 rounded-[10px] bg-[#2b2733] object-cover" />;
+  return <video ref={ref} autoPlay playsInline muted aria-label="Camera preview" className="mt-3 aspect-video w-[280px] max-w-full max-[700px]:w-full -scale-x-100 rounded-[10px] bg-[#2b2733] object-cover" />;
 }
 
 /** A short chime through the chosen speaker. */

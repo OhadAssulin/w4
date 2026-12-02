@@ -1,4 +1,5 @@
 // Composer logic: drafts, mention autocomplete, typing notifications, sending.
+import { isPhone } from "@/hooks/usePhone";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { activeMention, filterCandidates, insertMention, type MentionCandidate, type MentionQuery } from "@/core/mentions";
 import { editText, sendText, setTyping } from "@/core/matrix/messages";
@@ -24,7 +25,8 @@ export function useComposerState(room: RoomSummary) {
     setText(useTimeline.getState().drafts[roomId] ?? "");
     picked.current = [];
     setQuery(null);
-    inputRef.current?.focus();
+    // On a phone, opening a chat shouldn't throw up the keyboard.
+    if (!isPhone()) inputRef.current?.focus();
   }, [roomId]);
 
   useEffect(() => {

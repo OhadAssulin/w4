@@ -2,12 +2,12 @@ import { Check, MessageCircle } from "lucide-react";
 
 export function HeroHeading() {
   return (
-    <h1 className="text-[66px] leading-[80px] font-bold tracking-[-0.058em] text-[#302c3c]">
+    <h1 className="text-[66px] leading-[80px] font-bold max-[700px]:text-[48px] max-[700px]:leading-[56px] tracking-[-0.058em] text-[#302c3c]">
       Your people.
       <br />
       Your agents.
       <br />
-      <span className="font-serif text-[76px] font-normal italic tracking-[-0.035em] text-[#ab89ad]">One place.</span>
+      <span className="font-serif text-[76px] font-normal italic max-[700px]:text-[56px] tracking-[-0.035em] text-[#ab89ad]">One place.</span>
     </h1>
   );
 }

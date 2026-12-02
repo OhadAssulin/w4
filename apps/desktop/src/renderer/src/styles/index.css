@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("..");
 @import "@fontsource-variable/dm-sans/wght.css";
 @import "@fontsource-variable/dm-sans/wght-italic.css";
 @import "@fontsource-variable/newsreader/opsz.css";

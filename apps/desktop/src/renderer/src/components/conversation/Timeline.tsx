@@ -110,7 +110,7 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
   return (
     <div className="relative min-h-0 flex-1">
       <div ref={ref} onScroll={onScroll} className="scroll-thin h-full overflow-y-auto [overflow-anchor:none]" role="log" aria-label={`Messages in ${room.name}`}>
-        <div className={`mx-auto pb-6 ${narrow ? "max-w-none px-6" : "max-w-[760px] px-8"}`}>
+        <div className={`mx-auto pb-6 ${narrow ? "max-w-none px-6" : "max-w-[760px] px-8 max-[700px]:px-4"}`}>
           {timeline.paginating && <p className="pt-4 text-center text-[12px] text-faint">Loading earlier messages…</p>}
           {!timeline.loaded ? (
             <TimelineSkeleton />

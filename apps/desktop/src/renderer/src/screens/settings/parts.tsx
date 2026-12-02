@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+import { BackButton } from "@/components/common/BackButton";
 
 /** 68px draggable screen header, matching the conversation header. */
 export function ScreenHeader({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
-    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-[#eae5ed] bg-header pr-[30px] pl-[26px]">
-      <span className="shrink-0 text-muted">{icon}</span>
+    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-[#eae5ed] bg-header pr-[30px] pl-[26px] max-[700px]:pr-4 max-[700px]:pl-5">
+      <BackButton />
+      <span className="shrink-0 text-muted max-[700px]:hidden">{icon}</span>
       <h1 className="min-w-0 flex-1 truncate pl-0.5 text-[17px] font-semibold tracking-[-0.01em] text-ink">{title}</h1>
       {children}
     </header>
@@ -33,7 +35,7 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 /** A row inside a Card: label + optional description on the left, control on the right. */
 export function Row({ label, description, children, icon }: { label: ReactNode; description?: ReactNode; children?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex min-h-[60px] items-center gap-4 border-b border-line-soft px-4 py-3 last:border-b-0">
+    <div className="flex min-h-[60px] items-center gap-4 border-b border-line-soft px-4 py-3 last:border-b-0 max-[700px]:flex-col max-[700px]:items-stretch max-[700px]:gap-2.5">
       {icon && <span className="shrink-0 text-accent-icon">{icon}</span>}
       <div className="min-w-0 flex-1">
         <div className="text-[14px] font-medium text-ink">{label}</div>

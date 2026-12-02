@@ -1,0 +1,77 @@
+// window.w4 for iPhone: the same contract the desktop preload provides
+// (shared/ipc.ts W4Bridge), implemented with Capacitor and the WebTabs plugin.
+import { App } from "@capacitor/app";
+import type { DeepLink, ServerSetResult, W4Bridge } from "../../../desktop/src/shared/ipc";
+import { parseDeepLink } from "../../../desktop/src/main/deeplinks";
+import { normalizeServerUrl } from "../../../desktop/src/shared/server-url";
+import { apiClient } from "./api";
+import { registerAppDocument, releaseAppDocument } from "./app-documents";
+import { loadConfig, saveServer } from "./config";
+import { createOldWeb } from "./oldweb";
+import { clearSession, loadSession, saveSession } from "./session";
+
+async function isWeb4Server(origin: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${origin}/auth/providers`, { signal: AbortSignal.timeout(6000) });
+    return res.ok && Array.isArray(((await res.json()) as { oidc?: unknown }).oidc);
+  } catch {
+    return false;
+  }
+}
+
+export async function installBridge(): Promise<void> {
+  const config = await loadConfig();
+  const api = apiClient(config.apiUrl);
+  const oldWeb = await createOldWeb();
+  const pendingLinks: DeepLink[] = [];
+  let onLink: ((l: DeepLink) => void) | null = null;
+  const deliver = (raw: string) => {
+    const link = parseDeepLink(raw);
+    if (!link) return;
+    if (onLink) onLink(link);
+    else pendingLinks.push(link);
+  };
+  void App.addListener("appUrlOpen", ({ url }) => deliver(url));
+  void App.getLaunchUrl().then((l) => l?.url && deliver(l.url));
+
+  const bridge: W4Bridge = {
+    config,
+    session: { load: loadSession, save: saveSession, clear: clearSession },
+    api: { request: api.request, openEvents: api.openEvents, closeEvents: api.closeEvents, onEvent: api.onEvent },
+    async setServer(url): Promise<ServerSetResult> {
+      const origin = url === null ? null : normalizeServerUrl(url);
+      if (url !== null && !origin) return { ok: false, error: "That doesn't look like a server address." };
+      if (origin && !(await isWeb4Server(origin))) return { ok: false, error: `Couldn't reach a Web4 server at ${origin}. Check the address and that you're on the same network.` };
+      await saveServer(origin);
+      await clearSession();
+      setTimeout(() => window.location.reload(), 100);
+      return { ok: true, restart: "auto" };
+    },
+    onDeepLink(cb) {
+      onLink = cb;
+      for (const l of pendingLinks.splice(0)) cb(l);
+      return () => {
+        if (onLink === cb) onLink = null;
+      };
+    },
+    // iOS gives no quit event; going to the background is the last chance to flush.
+    onBeforeQuit(cb) {
+      const sub = App.addListener("pause", () => void cb());
+      return () => void sub.then((s) => s.remove());
+    },
+    openExternal: async (url) => {
+      window.open(url, "_blank");
+    },
+    // Lock-screen notifications need APNs (a later step); in-app toasts still show.
+    notify: () => undefined,
+    onNotificationClick: () => () => undefined,
+    setBadge: () => undefined,
+    onFocusChange(cb) {
+      const sub = App.addListener("appStateChange", ({ isActive }) => cb(isActive));
+      return () => void sub.then((s) => s.remove());
+    },
+    apps: { register: async (doc) => registerAppDocument(doc), release: releaseAppDocument },
+    oldWeb,
+  };
+  window.w4 = bridge;
+}

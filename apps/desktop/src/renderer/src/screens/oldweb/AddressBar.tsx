@@ -34,14 +34,14 @@ export const AddressBar = forwardRef<HTMLInputElement>(function AddressBar(_prop
   };
 
   return (
-    <div className="flex h-[58px] shrink-0 items-center gap-1.5 border-b border-[#ddd1e5] bg-surface pr-[26px] pl-[20px]">
+    <div className="flex h-[58px] shrink-0 items-center gap-1.5 border-b border-[#ddd1e5] bg-surface pr-[26px] pl-[20px] max-[700px]:gap-0.5 max-[700px]:pr-2 max-[700px]:pl-2">
       <NavButton label="Back" disabled={!tab?.canGoBack} onClick={() => bridge.oldWeb.command("back")}>
         <ArrowLeft size={17} strokeWidth={1.7} />
       </NavButton>
       <NavButton label="Forward" disabled={!tab?.canGoForward} onClick={() => bridge.oldWeb.command("forward")}>
         <ArrowRight size={17} strokeWidth={1.7} />
       </NavButton>
-      <Earth size={18} strokeWidth={1.5} className="mr-1.5 ml-1 shrink-0 text-[#a28ab0]" />
+      <Earth size={18} strokeWidth={1.5} className="mr-1.5 ml-1 shrink-0 text-[#a28ab0] max-[700px]:hidden" />
       <form
         className="relative flex min-w-0 flex-1"
         onSubmit={(e) => {
@@ -95,7 +95,7 @@ export const AddressBar = forwardRef<HTMLInputElement>(function AddressBar(_prop
         onClick={share}
         className="ml-2 flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] border border-line bg-surface px-2.5 text-[13px] text-ink-2 transition-colors hover:border-lavender-card-line hover:bg-lavender-card disabled:opacity-50"
       >
-        <Share size={14} /> Share to conversation
+        <Share size={14} /> <span className="max-[700px]:hidden">Share to conversation</span>
       </button>
     </div>
   );

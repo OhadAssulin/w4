@@ -31,7 +31,7 @@ export function ServerPicker() {
     return (
       <p className="mt-4 flex items-center gap-1.5 text-[12px] text-[#a09aa8]">
         <Server size={12} />
-        Server: <span className="text-ink-2">{current ? serverLabel(current) : "this computer"}</span>
+        Server: <span className="text-ink-2">{current ? serverLabel(current) : config.platform === "ios" ? serverLabel(config.apiUrl) : "this computer"}</span>
         <button type="button" onClick={() => setEditing(true)} className="ml-1 font-medium text-accent-link hover:underline">
           Change
         </button>

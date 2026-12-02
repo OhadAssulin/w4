@@ -131,6 +131,11 @@ async function inspectStep(verb: string, arg: string): Promise<string | null> {
       return (await waitUntil(() => !document.querySelector(arg), 30_000)) ? "ok" : `still there: ${arg}`;
     case "activity-log":
       return activityLog(Number(arg) || 30_000);
+    case "js": {
+      // Evaluate an expression in the UI (debugging the iPhone app, where there's no devtools here).
+      const value: unknown = await new Function(`return (async () => (${arg}))()`)();
+      return `js:${typeof value === "string" ? value : JSON.stringify(value)}`.slice(0, 600);
+    }
     case "completion":
       return `completion:${document.querySelector("[data-completion]")?.getAttribute("data-completion") ?? "(box closed)"}`;
     case "view":

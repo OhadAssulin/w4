@@ -41,15 +41,15 @@ export function Settings({ tab = "profile" }: { tab?: SettingsTab }) {
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-bg">
       <ScreenHeader icon={<SettingsIcon size={20} strokeWidth={1.6} />} title="Settings" />
-      <div className="flex min-h-0 flex-1">
-        <nav className="flex w-[220px] shrink-0 flex-col gap-0.5 border-r border-[#eae5ed] px-3 py-5" aria-label="Settings sections">
+      <div className="flex min-h-0 flex-1 max-[700px]:flex-col">
+        <nav className="flex w-[220px] shrink-0 flex-col gap-0.5 border-r border-[#eae5ed] px-3 py-5 max-[700px]:w-full max-[700px]:flex-row max-[700px]:overflow-x-auto max-[700px]:border-r-0 max-[700px]:border-b max-[700px]:py-2" aria-label="Settings sections">
           {TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               aria-current={tab === t.id ? "page" : undefined}
               onClick={() => go({ type: "settings", tab: t.id })}
-              className={`flex h-10 items-center gap-2.5 rounded-[8px] px-3 text-left text-[14px] transition-colors ${
+              className={`flex h-10 shrink-0 items-center gap-2.5 rounded-[8px] px-3 text-left text-[14px] transition-colors ${
                 tab === t.id ? "bg-lavender-row font-medium text-accent-strong" : "text-ink-2 hover:bg-black/[0.035]"
               }`}
             >
@@ -57,17 +57,17 @@ export function Settings({ tab = "profile" }: { tab?: SettingsTab }) {
               {t.label}
             </button>
           ))}
-          <span className="flex-1" />
+          <span className="flex-1 max-[700px]:hidden" />
           <button
             type="button"
             onClick={() => set({ modal: { type: "sign-out" } })}
-            className="flex h-10 items-center gap-2.5 rounded-[8px] px-3 text-left text-[14px] text-danger transition-colors hover:bg-danger-soft"
+            className="flex h-10 shrink-0 items-center gap-2.5 rounded-[8px] px-3 text-left text-[14px] text-danger transition-colors hover:bg-danger-soft"
           >
             <LogOut size={17} strokeWidth={1.6} /> Sign out
           </button>
         </nav>
         <div className="scroll-thin min-w-0 flex-1 overflow-y-auto">
-          <div key={tab} className="animate-fade-up mx-auto max-w-[720px] px-10 py-9">
+          <div key={tab} className="animate-fade-up mx-auto max-w-[720px] px-10 py-9 max-[700px]:px-4 max-[700px]:py-5">
             <Body tab={tab} />
           </div>
         </div>

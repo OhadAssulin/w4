@@ -2,6 +2,7 @@ import { LayoutGrid, Mic, MicOff, MonitorUp, PhoneOff, Video, VideoOff, Users } 
 import type { ReactNode } from "react";
 import { leaveCall, setCamera, setMic, setScreenShare } from "@/core/calls/controller";
 import { useCalls } from "@/core/calls/store";
+import { config } from "@/core/config";
 import { useUi } from "@/stores/ui";
 import { DeviceMenu } from "./DeviceMenu";
 
@@ -41,9 +42,9 @@ export function CallControls({ hasApp, compact }: { hasApp: boolean; compact?: b
         {active.camOn ? <Video size={19} /> : <VideoOff size={19} />}
       </Control>
       {!compact && <DeviceMenu kinds={["videoinput"]} label="Choose camera" />}
-      <Control label={active.sharing ? "Stop sharing" : "Share screen"} onClick={() => run(() => setScreenShare(!active.sharing), "share your screen")}>
+      {config.platform !== "ios" && <Control label={active.sharing ? "Stop sharing" : "Share screen"} onClick={() => run(() => setScreenShare(!active.sharing), "share your screen")}>
         <MonitorUp size={19} className={active.sharing ? "text-[#8fd19e]" : ""} />
-      </Control>
+      </Control>}
       {hasApp && (
         <Control label={panel === "call" ? "Show the app" : "Show the call"} onClick={() => set({ panel: panel === "call" ? "app" : "call" })}>
           {panel === "call" ? <LayoutGrid size={19} /> : <Users size={19} />}

@@ -1,5 +1,6 @@
 import { ChevronDown, Earth, Pin, ShieldCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { BackButton } from "@/components/common/BackButton";
 import { IconButton } from "@/components/common/Button";
 import { siteHost, SiteIcon } from "@/components/sidebar/WebRow";
 import { bridge } from "@/core/config";
@@ -13,7 +14,8 @@ import { useViewBounds } from "./useViewBounds";
 function OldWebHeader() {
   const tab = useOldWeb((s) => (s.draft ? undefined : activeTab(s)));
   return (
-    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-[#eae5ed] bg-header pr-[30px] pl-[26px]">
+    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-[#eae5ed] bg-header pr-[30px] pl-[26px] max-[700px]:gap-2 max-[700px]:pr-3 max-[700px]:pl-4">
+      <BackButton />
       {tab ? <SiteIcon tab={tab} /> : <Earth size={20} strokeWidth={1.5} className="shrink-0 text-muted" />}
       <div className="min-w-0 flex-1 pl-0.5">
         <h1 className="truncate text-[17px] leading-[22px] font-semibold tracking-[-0.01em] text-ink">

@@ -15,9 +15,9 @@ export function Welcome() {
   const error = useSession((s) => s.error);
   return (
     <div className="drag flex h-full overflow-y-auto bg-white">
-      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-10 px-[134px] py-16 max-[1180px]:px-16">
-        <div className="no-drag w-[420px] shrink-0">
-          <div className="mb-[76px] flex items-end gap-1.5">
+      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-10 px-[134px] py-16 max-[1180px]:px-16 max-[700px]:items-start max-[700px]:px-6 max-[700px]:pt-[calc(env(safe-area-inset-top)+28px)] max-[700px]:pb-10">
+        <div className="no-drag w-[420px] shrink-0 max-[700px]:w-full">
+          <div className="mb-[76px] flex items-end gap-1.5 max-[700px]:mb-10">
             <span className="text-[34px] leading-none font-bold tracking-[-0.07em] text-[#656072]">w4</span>
           </div>
           <p className="micro mb-8 text-[10px] tracking-[0.28em] text-[#a097ad]">Your real workspace</p>
