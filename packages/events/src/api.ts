@@ -40,6 +40,17 @@ export type LoginResult = z.infer<typeof LoginResult>;
 
 // ---------- Profiles ----------
 
+/** Shown for accounts that haven't set a name yet. */
+export const DEFAULT_DISPLAY_NAME = "Web4 member";
+
+/** GET /handles/check?handle=… — the same rules PATCH /me enforces. */
+export const HandleCheck = z.object({
+  status: z.enum(["available", "yours", "taken", "reserved"]),
+  /** Why the handle can't be used (reserved only). */
+  reason: z.string().optional(),
+});
+export type HandleCheck = z.infer<typeof HandleCheck>;
+
 export const Profile = z.object({
   userId: z.string(),
   displayName: z.string(),

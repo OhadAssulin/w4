@@ -49,15 +49,15 @@ function AvatarPicker() {
 
 export function ProfileTab() {
   const me = useSession((s) => s.me);
-  const userId = useSession((s) => s.userId);
   const sessionName = useSession((s) => s.displayName);
   const [name, setName] = useState(me?.displayName || sessionName);
   const [handle, setHandle] = useState(me?.handle ?? "");
   const [bio, setBio] = useState(me?.bio ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const status = useHandleAvailability(handle, userId, me?.handle ?? null);
-  const hint = handleHint(status, handle);
+  const availability = useHandleAvailability(handle, me?.handle ?? null);
+  const status = availability.status;
+  const hint = handleHint(availability, handle);
   const dirty = useMemo(
     () => name.trim() !== (me?.displayName || sessionName) || handle !== (me?.handle ?? "") || bio !== (me?.bio ?? ""),
     [name, handle, bio, me, sessionName],

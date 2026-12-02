@@ -4,7 +4,8 @@ import { Avatar } from "@/components/common/Avatar";
 import { Button } from "@/components/common/Button";
 import { TextField } from "@/components/common/Fields";
 import { api, ApiError } from "@/core/api";
-import { normalizeHandle, suggestHandle } from "@/core/handles";
+import { DEFAULT_DISPLAY_NAME } from "@w4/events";
+import { handleFromEmail, nameFromEmail, normalizeHandle, suggestHandle } from "@/core/handles";
 import { setDisplayName, uploadAvatar } from "@/core/matrix/profile";
 import { refreshMe } from "@/core/session";
 import { handleHint, useHandleAvailability } from "@/hooks/useHandleAvailability";
@@ -45,7 +46,9 @@ export interface ProfileDraft {
 
 export function StepProfile({ onDone, onPreview }: { onDone: () => void; onPreview: (d: ProfileDraft) => void }) {
   const session = useSession();
-  const [name, setName] = useState(session.me?.displayName || session.displayName || "");
+  // New email accounts have no name yet (the API shows a placeholder): suggest one from the address.
+  const saved = session.me ? session.me.displayName : session.displayName;
+  const [name, setName] = useState(saved && saved !== DEFAULT_DISPLAY_NAME ? saved : nameFromEmail(session.me?.email));
   const [handle, setHandle] = useState(session.me?.handle ?? "");
   const [handleTouched, setHandleTouched] = useState(Boolean(session.me?.handle));
   const [file, setFile] = useState<File | null>(null);
@@ -54,12 +57,13 @@ export function StepProfile({ onDone, onPreview }: { onDone: () => void; onPrevi
   const photo = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
   useEffect(() => {
-    if (!handleTouched) setHandle(suggestHandle(name));
-  }, [name, handleTouched]);
+    if (!handleTouched) setHandle(suggestHandle(name) || handleFromEmail(session.me?.email));
+  }, [name, handleTouched, session.me?.email]);
   useEffect(() => onPreview({ name, handle, photo }), [name, handle, photo, onPreview]);
-  const status = useHandleAvailability(handle, session.userId, session.me?.handle ?? null);
-  const hint = handleHint(status, handle);
-  const blocked = status === "invalid" || status === "taken" || status === "checking" || status === "empty";
+  const availability = useHandleAvailability(handle, session.me?.handle ?? null);
+  const status = availability.status;
+  const hint = handleHint(availability, handle);
+  const blocked = status === "invalid" || status === "taken" || status === "reserved" || status === "checking" || status === "empty";
   const canContinue = name.trim().length > 0 && !blocked && !busy;
 
   const submit = async () => {

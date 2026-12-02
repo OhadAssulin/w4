@@ -5,6 +5,7 @@ import {
   CapabilityManifest,
   Friend,
   FriendRequest,
+  HandleCheck,
   Invite,
   LoginResult,
   Me,
@@ -98,6 +99,7 @@ export const api = {
     }
   },
   profile: (userId: string) => request("GET", `/profiles/${encodeURIComponent(userId)}`, undefined, Profile),
+  checkHandle: (handle: string) => request("GET", `/handles/check${q({ handle })}`, undefined, HandleCheck),
   searchUsers: (query: string) => request("GET", `/users/search${q({ q: query })}`, undefined, list(Profile)),
   // Social
   friends: () => request("GET", "/friends", undefined, list(Friend)),

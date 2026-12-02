@@ -1,7 +1,7 @@
 // Profiles: /me, PATCH /me, /me/onboarded, /profiles/:userId, /users/search.
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { isAgentMxid, ProfileUpdate, type Me, type Profile } from "@w4/events";
+import { isAgentMxid, ProfileUpdate, type HandleCheck, type Me, type Profile } from "@w4/events";
 import type { AppContext } from "../context.js";
 import { userOf } from "../http/auth.js";
 import { badRequest, conflict, notFound } from "../http/errors.js";
@@ -102,6 +102,15 @@ export function registerProfileRoutes(app: FastifyInstance, ctx: AppContext): vo
     const row = await accountByUserId(ctx.sql, userId);
     if (!row) throw notFound("We couldn't find that person.");
     return toProfile(row);
+  });
+
+  app.get("/handles/check", { config: { auth: "user" } }, async (req): Promise<HandleCheck> => {
+    const { handle } = parse(z.object({ handle: Update.shape.handle.unwrap() }), req.query);
+    const reason = handleProblem(handle);
+    if (reason) return { status: "reserved", reason };
+    const [owner] = await ctx.sql<{ id: string }[]>`select id from accounts where handle = ${handle}`;
+    if (!owner) return { status: "available" };
+    return { status: owner.id === userOf(req).accountId ? "yours" : "taken" };
   });
 
   app.get("/users/search", { config: { auth: "any" } }, async (req): Promise<Profile[]> => {

@@ -1,36 +1,33 @@
 import { useEffect, useState } from "react";
 import { checkHandle, HANDLE_RE, type HandleStatus } from "@/core/handles";
 
+export interface HandleAvailability {
+  status: HandleStatus;
+  /** Server's explanation when the handle is reserved. */
+  reason?: string;
+}
+
 /** Debounced live availability for a handle being typed. */
-export function useHandleAvailability(handle: string, myUserId: string | null, currentHandle: string | null): HandleStatus {
-  const [status, setStatus] = useState<HandleStatus>("empty");
+export function useHandleAvailability(handle: string, currentHandle: string | null): HandleAvailability {
+  const [result, setResult] = useState<HandleAvailability>({ status: "empty" });
   useEffect(() => {
-    if (!handle) {
-      setStatus("empty");
-      return;
-    }
-    if (!HANDLE_RE.test(handle)) {
-      setStatus("invalid");
-      return;
-    }
-    if (currentHandle && handle === currentHandle) {
-      setStatus("yours");
-      return;
-    }
-    setStatus("checking");
+    if (!handle) return setResult({ status: "empty" });
+    if (!HANDLE_RE.test(handle)) return setResult({ status: "invalid" });
+    if (currentHandle && handle === currentHandle) return setResult({ status: "yours" });
+    setResult({ status: "checking" });
     let live = true;
     const t = setTimeout(() => {
-      void checkHandle(handle, myUserId).then((s) => live && setStatus(s));
+      void checkHandle(handle).then((r) => live && setResult(r));
     }, 350);
     return () => {
       live = false;
       clearTimeout(t);
     };
-  }, [handle, myUserId, currentHandle]);
-  return status;
+  }, [handle, currentHandle]);
+  return result;
 }
 
-export function handleHint(status: HandleStatus, handle: string): { text: string; tone: "ok" | "bad" | "muted" } | null {
+export function handleHint({ status, reason }: HandleAvailability, handle: string): { text: string; tone: "ok" | "bad" | "muted" } | null {
   switch (status) {
     case "invalid":
       return { text: "3–24 characters: lowercase letters, numbers, dots or underscores.", tone: "bad" };
@@ -41,6 +38,8 @@ export function handleHint(status: HandleStatus, handle: string): { text: string
       return { text: `✓ @${handle} is yours`, tone: "ok" };
     case "taken":
       return { text: `@${handle} is taken. Try another.`, tone: "bad" };
+    case "reserved":
+      return { text: `${reason ?? "That handle is reserved."} Try another.`, tone: "bad" };
     case "unknown":
       return { text: "We'll check this handle when you continue.", tone: "muted" };
     default:

@@ -139,6 +139,17 @@ describe("profiles and search", () => {
     mayaEvents.stop();
   });
 
+  it("checks a handle with the same rules PATCH /me enforces", async () => {
+    const check = async (handle: string) => (await call(h.app, "GET", `/handles/check?handle=${handle}`, { token: ben.token })).body;
+    expect(await check("ben")).toEqual({ status: "yours" });
+    expect(await check("maya")).toEqual({ status: "taken" });
+    expect(await check("ben.levi")).toEqual({ status: "available" });
+    expect(await check("web4.member")).toMatchObject({ status: "reserved", reason: "That handle is reserved." });
+    expect(await check("support")).toMatchObject({ status: "reserved" });
+    expect((await call(h.app, "GET", "/handles/check?handle=A!", { token: ben.token })).status).toBe(400);
+    expect((await call(h.app, "GET", "/handles/check?handle=ben.levi")).status).toBe(401);
+  });
+
   it("serves people and agents from /profiles", async () => {
     const person = await call(h.app, "GET", `/profiles/${encodeURIComponent(ben.userId)}`, { token: maya.token });
     expect(person.body).toMatchObject({ displayName: "Ben Levi", isAgent: false });

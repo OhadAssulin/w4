@@ -1,5 +1,5 @@
 // Account rows and their public/private projections.
-import type { Me, Profile } from "@w4/events";
+import { DEFAULT_DISPLAY_NAME, type Me, type Profile } from "@w4/events";
 import type { Queryable } from "../db/connection.js";
 
 export interface AccountRow {
@@ -22,7 +22,7 @@ export interface AccountRow {
 export function toProfile(row: AccountRow): Profile {
   return {
     userId: row.user_id,
-    displayName: row.display_name || row.handle || "Web4 member",
+    displayName: row.display_name || row.handle || DEFAULT_DISPLAY_NAME,
     handle: row.handle,
     avatarUrl: row.avatar_url,
     bio: row.bio,
