@@ -1,4 +1,4 @@
-# LiveKit media server for Web4 calls (generated into infra/data by scripts/setup-dev.mjs).
+# LiveKit media server for W4 calls (generated into infra/data by scripts/setup-dev.mjs).
 # Signalling (7880) is local only: clients reach it through Caddy at /livekit/sfu.
 # Media goes straight to this machine: UDP 7882, with TCP 7881 as a fallback.
 port: 7880

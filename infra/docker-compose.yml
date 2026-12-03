@@ -1,4 +1,4 @@
-# Web4 backend stack: Postgres, Synapse, Mailpit and the Caddy entry point.
+# W4 backend stack: Postgres, Synapse, Mailpit and the Caddy entry point.
 # Run `node scripts/setup-dev.mjs` once to generate secrets and configs.
 #
 # Only Caddy (W4_PUBLIC_PORT, default 8080) listens on the network; everything
