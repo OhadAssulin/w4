@@ -18,9 +18,6 @@ export interface VerifiedIdentity {
   name: string | null;
 }
 
-/** The personal agent every new account starts with. */
-export const PERSONAL_AGENT_ID = "scout";
-
 export const newLocalpart = () => `u${randomBase32(10)}`;
 
 export async function signInIdentity(
@@ -96,10 +93,7 @@ async function createAccount(tx: Queryable, identity: VerifiedIdentity, serverNa
       returning *`;
     const account = rows[0];
     if (!account) continue;
-    await tx`
-      insert into agent_installs (account_id, agent_id)
-      select ${account.id}, id from agents where id = ${PERSONAL_AGENT_ID} and deleted_at is null
-      on conflict do nothing`;
+    // New accounts start with no agents: people add the ones they want from the Agent Store.
     return account;
   }
   throw new Error("could not allocate a unique localpart");

@@ -18,6 +18,7 @@ uses together; real websites open in tabs. Based on
 | `packages/mcp-server` | `@w4/mcp`: connect Claude Code / any MCP agent |
 | `packages/app-kit` | Design system + MCP Apps runtime + app templates |
 | `packages/events` | Shared event and API schemas (zod) |
+| `agents/crew` | Noa, Yael, Tamar, Shira, Dana, Itai, Omer: third-party agents in their own processes (Claude Agent SDK) |
 | `infra` | Backend stack: Synapse, Postgres, Mailpit, Caddy entry point |
 | `docs` | [Hosting for others](docs/hosting.md), [Plan](docs/plan/README.md), [contracts](docs/plan/contracts.md), [build an agent](docs/agents.md) |
 
@@ -32,7 +33,13 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env up -d
 pnpm dev:api                                     # :8787
 pnpm dev:gateway                                 # :8788 (needs an LLM key, see below)
 pnpm dev:desktop                                 # the app
+pnpm --filter @w4/crew register && pnpm --filter @w4/crew start   # agents for the Agent Store
 ```
+
+W4 ships no agents of its own: the Agent Store lists what developers publish.
+The crew in `agents/crew` is one such publisher; its agents run as separate
+processes on the Claude Agent SDK, using the Claude Code installed on the
+machine (see [agents/crew](agents/crew/README.md)).
 
 Until 1.0, development email sign-in needs no code: enter any address and
 you're in (`EMAIL_SIGNIN=direct`, the default when `NODE_ENV=development`).

@@ -15,7 +15,12 @@ build one. Pick the easiest that fits.
 All four are registered the same way: **Agent Store → Developer → Build an
 agent** in the app, or `POST /developer/agents` on the API with an
 [`AgentManifest`](../packages/events/src/agents.ts). You get credentials
-once (an agent token, plus a signing secret for webhooks).
+once (an agent token, plus a signing secret for webhooks). People then add
+agents from the store; W4 itself ships none.
+
+For a complete example, see [agents/crew](../agents/crew): seven `sdk` agents,
+each its own process, thinking with Claude through the Claude Agent SDK and
+registered with a small `register` script.
 
 ## 1. Hosted: just a prompt
 

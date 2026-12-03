@@ -3,14 +3,15 @@ import { Earth, MessageCirclePlus, ShoppingBag, Sparkles } from "lucide-react";
 import { LogoMark } from "@/components/common/Logo";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
-import { openScout } from "@/components/palette/actions";
+import { openGoToAgent, useGoToAgent } from "@/core/go-to-agent";
 
 export function Home() {
   const name = useSession((s) => s.displayName);
   const { set, go } = useUi.getState();
+  const agent = useGoToAgent();
   const actions = [
     { icon: <MessageCirclePlus size={18} />, label: "New conversation", hint: "⌘N", run: () => set({ modal: { type: "new-conversation" } }) },
-    { icon: <Sparkles size={18} />, label: "Ask Scout", hint: "", run: () => void openScout() },
+    { icon: <Sparkles size={18} />, label: agent ? `Ask ${agent.name}` : "Pick a go-to agent", hint: "", run: () => void openGoToAgent() },
     { icon: <Earth size={18} />, label: "Open a website", hint: "", run: () => newTab() },
     { icon: <ShoppingBag size={18} />, label: "Browse the Agent Store", hint: "", run: () => go({ type: "store" }) },
   ];

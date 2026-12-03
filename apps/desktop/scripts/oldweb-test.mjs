@@ -52,7 +52,7 @@ const first = [
   `open-url:${SITE}/other`,
   "wait:Another site",
   "sleep:800",
-  "room:Scout",
+  "room:Noa",
   "sleep:800",
   "shot:2-sidebar-with-sites",
   "click:Second page",

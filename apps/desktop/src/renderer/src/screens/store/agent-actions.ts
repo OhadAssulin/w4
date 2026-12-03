@@ -2,6 +2,7 @@
 import type { AgentRecord, AgentScope } from "@w4/events";
 import { createRoom, ensureDm } from "@/core/matrix/rooms-admin";
 import { sendText } from "@/core/matrix/messages";
+import { goToAgent } from "@/core/go-to-agent";
 import { useUi } from "@/stores/ui";
 
 export const CATEGORY_LABEL: Record<AgentRecord["category"], string> = {
@@ -22,14 +23,14 @@ export const SCOPE_LABEL: Record<AgentScope, string> = {
   spend: "Spend within a budget you approve",
 };
 
-/** The personal agent every account gets: it lives in its own DM. */
+/** Agents that live in a private chat with you: personal ones, and your go-to agent. */
 export function isPersonalAgent(agent: AgentRecord): boolean {
-  return agent.firstParty && agent.id === "scout";
+  return agent.category === "personal" || goToAgent()?.mxid === agent.mxid;
 }
 
-/** "Manage" for agents you already have (installed, yours, or your personal agent). */
+/** "Manage" for agents you already have (installed or yours). */
 export function isManaged(agent: AgentRecord, installed: string[], me: string | null): boolean {
-  return installed.includes(agent.id) || (me !== null && agent.ownerId === me) || isPersonalAgent(agent);
+  return installed.includes(agent.id) || (me !== null && agent.ownerId === me);
 }
 
 export function trustLine(agent: AgentRecord): string {

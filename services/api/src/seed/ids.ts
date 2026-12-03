@@ -1,4 +1,5 @@
 // Ids owned by the platform. Third parties can never register these.
+/** Agents W4 used to run itself (retired): their ids are never handed to anyone else. */
 export const FIRST_PARTY_AGENT_IDS = ["scout", "glory", "quantum-analyst", "cartwise", "counsel", "relay", "tempo"] as const;
 export const FIRST_PARTY_CAPABILITY_IDS = ["price-history", "web-research", "calendar-planner", "markets"] as const;
 

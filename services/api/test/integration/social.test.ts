@@ -154,8 +154,12 @@ describe("profiles and search", () => {
     const person = await call(h.app, "GET", `/profiles/${encodeURIComponent(ben.userId)}`, { token: maya.token });
     expect(person.body).toMatchObject({ displayName: "Ben Levi", isAgent: false });
     expect(person.body).not.toHaveProperty("email");
-    const agent = await call(h.app, "GET", `/profiles/${encodeURIComponent("@agent-scout:w4.test")}`, { token: maya.token });
-    expect(agent.body).toMatchObject({ displayName: "Scout", isAgent: true });
+    await call(h.app, "POST", "/developer/agents", {
+      token: ben.token,
+      body: { id: "noa", name: "Noa", tagline: "Compares options", publisher: { name: "Ben" }, runtime: { type: "sdk" } },
+    });
+    const agent = await call(h.app, "GET", `/profiles/${encodeURIComponent("@agent-noa:w4.test")}`, { token: maya.token });
+    expect(agent.body).toMatchObject({ displayName: "Noa", isAgent: true });
   });
 });
 

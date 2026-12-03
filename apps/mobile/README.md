@@ -39,7 +39,7 @@ open -a Simulator                              # boot an iPhone
 node apps/mobile/scripts/ios-harness.mjs       # builds, installs fresh, runs the tour
 ```
 
-The tour signs up, asks Scout for a shortlist (live activity, the app full screen),
+The tour signs up, asks Noa for a shortlist (live activity, the app full screen),
 uses the open box, opens a website and the call settings, with screenshots in
 `apps/mobile/.harness/ios/`. The harness reuses the desktop step runner.
 

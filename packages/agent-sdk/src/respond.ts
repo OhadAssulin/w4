@@ -38,7 +38,7 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** "Scout", "@scout", "scout," … but not "boyscouts". */
+/** "Noa", "@noa", "noa," … but not "Noam". */
 export function textMentions(body: string, names: string[]): boolean {
   return names
     .map((n) => n.trim())
@@ -55,7 +55,7 @@ export function explicitlyMentions(input: Pick<RespondInput, "mentions" | "forma
 export function decideResponse(input: RespondInput): RespondDecision {
   const explicit = explicitlyMentions(input);
   // Intentional mentions (m.mentions) or the agent's name typed in the text both count:
-  // people often write "Scout, what do you think?" without picking a mention pill.
+  // people often write "Noa, what do you think?" without picking a mention pill.
   const mentionsMe = explicit || textMentions(input.body, input.myNames);
   const isReplyToMe = !!input.replyToSender && input.replyToSender === input.myUserId;
   const base = { mentionsMe, isReplyToMe };

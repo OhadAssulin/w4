@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The draggable line between the chat and an app. Scout makes a shortlist app;
+// The draggable line between the chat and an app. Noa makes a shortlist app;
 // it opens beside the chat; the divider is dragged right then left (through the
 // app's iframe), nudged with the arrow keys, reset with a double-click, and the
 // width it was left at survives switching conversations.
@@ -17,8 +17,8 @@ const me = { name: "Ava Stone", handle: `ava_${stamp}`, email: `ava.split.${stam
 
 const steps = [
   ...signUp(me),
-  "room:Scout",
-  "type:Message Scout…=Find me 3 electric guitars under $800 for blues. Put them in a shortlist app.",
+  "room:Noa",
+  "type:Message Noa…=Find me 3 electric guitars under $800 for blues. Put them in a shortlist app.",
   "key:Enter",
   "sent",
   "wait:Open app",
@@ -40,7 +40,7 @@ const steps = [
   "split-reset",
   "drag-split:600",
   "go:home",
-  "room:Scout",
+  "room:Noa",
   "layout:split",
   "sleep:800",
   "split-width",

@@ -1,7 +1,7 @@
 // Desktop notifications, end to end in the real app (hidden window; the harness
 // logs notifications instead of showing them):
-//  - Scout answers while you're in Settings → a notification from Scout
-//  - mute Scout → no notification; unmute from Settings → they're back
+//  - Noa answers while you're in Settings → a notification from Noa
+//  - mute Noa → no notification; unmute from Settings → they're back
 //  - "Sender only" previews hide the text
 //   pnpm --filter @w4/desktop build && node scripts/notifications-test.mjs
 // Requires Synapse, the API (email sign-in without codes) and the agent gateway.
@@ -18,18 +18,18 @@ const ELECTRON = join(ROOT, "node_modules/.bin/electron");
 const stamp = Date.now().toString(36);
 const me = `notify.${stamp}@example.com`;
 
-const ask = (text) => ["room:Scout", "sleep:800", `type:Message Scout…=${text}`, "key:Enter", "sent", "go:settings=notifications", "wait:Notify me about"];
+const ask = (text) => ["room:Noa", "sleep:800", `type:Message Noa…=${text}`, "key:Enter", "sent", "go:settings=notifications", "wait:Notify me about"];
 const steps = [
   ...SIGNIN_STEPS.filter((s) => !s.startsWith("shot:")).flatMap((s) => (s.startsWith("{EMAIL_SIGNIN") ? ["click:Continue"] : [s])),
-  "room:Scout",
+  "room:Noa",
   "sleep:4000",
   "notify-reset",
   ...ask("Give me one fun fact about octopuses, one sentence."),
   "sleep:600",
   "shot:80-settings",
   "notified:1",
-  // Muted: Scout's answer shouldn't notify.
-  "context:Scout",
+  // Muted: Noa's answer shouldn't notify.
+  "context:Noa",
   "click:Mute notifications",
   "sleep:1500",
   ...ask("And one about owls, one sentence."),
@@ -76,8 +76,8 @@ await new Promise((resolve) => {
   });
 });
 
-const fromScout = notifications.filter((n) => n.title === "Scout");
-if (!fromScout.some((n) => n.body && n.body !== "New message" && n.replyable)) problems.push("no full notification from Scout");
+const fromScout = notifications.filter((n) => n.title === "Noa");
+if (!fromScout.some((n) => n.body && n.body !== "New message" && n.replyable)) problems.push("no full notification from Noa");
 if (!fromScout.some((n) => n.body === "New message")) problems.push("sender-only preview still showed the text");
 console.log(`[notifications-test] notifications: ${JSON.stringify(notifications)}`);
 console.log(`[notifications-test] screenshots in ${OUT}`);

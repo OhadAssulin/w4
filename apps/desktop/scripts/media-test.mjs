@@ -21,7 +21,7 @@ const stamp = Date.now().toString(36);
 const me = `media.${stamp}@example.com`;
 const steps = [
   ...SIGNIN_STEPS.filter((s) => !s.startsWith("shot:")).flatMap((s) => (s.startsWith("{EMAIL_SIGNIN") ? ["click:Continue"] : [s])),
-  "room:Scout",
+  "room:Noa",
   "sleep:1500",
   "sample-media",
   "wait:3 items",

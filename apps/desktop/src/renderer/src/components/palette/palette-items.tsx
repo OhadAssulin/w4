@@ -10,7 +10,7 @@ import { useRooms } from "@/stores/rooms";
 import { useSocial } from "@/stores/social";
 import { useUi } from "@/stores/ui";
 import { useSavedApps } from "@/components/apps/saved-apps";
-import { askScout } from "./actions";
+import { askGoToAgent, goToAgent } from "@/core/go-to-agent";
 import { hiddenCommands } from "./hidden-commands";
 
 export interface PaletteItem {
@@ -41,7 +41,8 @@ function actions(q: string): PaletteItem[] {
   if (q && looksLikeUrl(q)) {
     list.push({ id: "open-url", group: "Actions", label: `Open ${q}`, hint: "Old Web", icon: <Earth size={16} />, run: () => openSite(q) });
   }
-  if (q) list.push({ id: "ask", group: "Actions", label: `Ask Scout: ${q}`, icon: <Sparkles size={16} />, run: () => void askScout(q) });
+  const agent = goToAgent();
+  if (q && agent) list.push({ id: "ask", group: "Actions", label: `Ask ${agent.name}: ${q}`, icon: <Sparkles size={16} />, run: () => void askGoToAgent(q) });
   const { conversation, more } = hiddenCommands();
   const fixed: PaletteItem[] = [
     ...conversation,

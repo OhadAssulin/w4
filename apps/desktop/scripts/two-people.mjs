@@ -19,7 +19,7 @@ const chat = args.watch
   ? [
       ["ben", "Want to grab lunch on Friday?"],
       ["ava", "Sure! 12:30 works for me 🍜"],
-      ["ben", "Great, I'll ask Scout to find a place."],
+      ["ben", "Great, I'll ask Noa to find a place."],
       ["ava", "Perfect, see you then 👋"],
     ]
   : [];

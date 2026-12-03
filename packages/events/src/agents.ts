@@ -50,7 +50,7 @@ export const AgentRuntime = z.discriminatedUnion("type", [HostedRuntime, Webhook
 export type AgentRuntime = z.infer<typeof AgentRuntime>;
 
 export const AgentManifest = z.object({
-  /** URL-safe slug, unique in the registry: "scout", "acme-travel". */
+  /** URL-safe slug, unique in the registry: "noa", "acme-travel". */
   id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/),
   name: z.string().min(1).max(40),
   /** One line for store cards. */
@@ -75,7 +75,7 @@ export type AgentManifest = z.infer<typeof AgentManifest>;
 
 /** A registered agent as returned by the API. */
 export const AgentRecord = AgentManifest.extend({
-  /** Matrix user id of the agent, e.g. "@agent-scout:w4.local". */
+  /** Matrix user id of the agent, e.g. "@agent-noa:w4.local". */
   mxid: z.string(),
   ownerId: z.string().nullable(),
   firstParty: z.boolean(),

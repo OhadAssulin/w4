@@ -1,10 +1,11 @@
 import type { AgentRecord } from "@w4/events";
-import { ArrowUpRight, BadgeCheck, Check, Lock, MessageCirclePlus, ShieldCheck, UserPlus } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Check, Lock, MessageCirclePlus, ShieldCheck, Star, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/common/Button";
 import { Modal } from "@/components/common/Modal";
 import { setInstalled } from "@/core/agents";
 import { errorMessage } from "@/core/api";
+import { makeGoToAgent, useGoToAgent } from "@/core/go-to-agent";
 import { useAgents } from "@/stores/agents";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
@@ -71,6 +72,13 @@ function useDetailsActions(agent: AgentRecord, onClose: () => void) {
         await setInstalled(agent.id, on);
         toast(on ? `${agent.name} is in your agents` : `${agent.name} removed from your agents`, "success");
       }),
+    goTo: () =>
+      run("goto", async () => {
+        const roomId = await makeGoToAgent(agent);
+        toast(`${agent.name} is your go-to agent`, "success");
+        onClose();
+        useUi.getState().go({ type: "room", roomId });
+      }),
   };
 }
 
@@ -81,6 +89,7 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
   const isInstalled = installed.includes(agent.id);
   const a = useDetailsActions(agent, onClose);
   const trusted = agent.runtime.type === "sdk";
+  const isGoTo = useGoToAgent()?.mxid === agent.mxid;
   return (
     <Modal
       label={`${agent.name} details`}
@@ -88,9 +97,12 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
       width={560}
       footer={
         <>
-          {!isPersonalAgent(agent) && (
-            <Button variant="ghost" size="sm" className="mr-auto" loading={a.busy === "install"} onClick={() => void a.install(!isInstalled)}>
-              {isInstalled ? "Remove from my agents" : "Add to my agents"}
+          <Button variant="ghost" size="sm" className="mr-auto" loading={a.busy === "install"} onClick={() => void a.install(!isInstalled)}>
+            {isInstalled ? "Remove from my agents" : "Add to my agents"}
+          </Button>
+          {!isGoTo && (
+            <Button variant="ghost" size="sm" icon={<Star size={14} />} loading={a.busy === "goto"} onClick={() => void a.goTo()}>
+              Make my go-to agent
             </Button>
           )}
           <Button variant="secondary" icon={<UserPlus size={15} />} onClick={a.addTo}>
@@ -139,7 +151,7 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
             </div>
           </Section>
         )}
-        {managed && !isPersonalAgent(agent) && agent.ownerId === me && (
+        {managed && agent.ownerId === me && (
           <p className="mt-5 text-[12px] text-faint">You built this agent. Manage its credentials in the Developer tab.</p>
         )}
       </div>

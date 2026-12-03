@@ -26,7 +26,7 @@ const participants = [
   { userId: "@noa:w4.local", displayName: "Noa", isAgent: false },
   { userId: "@leo:w4.local", displayName: "Leo", isAgent: false },
   { userId: "@dani:w4.local", displayName: "Dani", isAgent: false },
-  { userId: "@agent-scout:w4.local", displayName: "Scout", isAgent: true },
+  { userId: "@agent-noa:w4.local", displayName: "Noa", isAgent: true },
 ];
 
 /** Some activity so the screenshots show multiplayer state. */

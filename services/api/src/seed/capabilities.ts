@@ -13,7 +13,6 @@ export const FIRST_PARTY_CAPABILITIES: z.input<typeof CapabilityManifest>[] = [
     mcpUrl: "builtin:price-history",
     publisher: WEB4,
     pricing: { type: "free", label: "Free" },
-    suggestedFor: ["scout", "cartwise"],
   },
   {
     id: "web-research",
@@ -23,7 +22,6 @@ export const FIRST_PARTY_CAPABILITIES: z.input<typeof CapabilityManifest>[] = [
     mcpUrl: "builtin:web-research",
     publisher: WEB4,
     pricing: { type: "free", label: "Free" },
-    suggestedFor: ["scout", "quantum-analyst", "counsel"],
   },
   {
     id: "calendar-planner",
@@ -33,7 +31,6 @@ export const FIRST_PARTY_CAPABILITIES: z.input<typeof CapabilityManifest>[] = [
     mcpUrl: "builtin:calendar-planner",
     publisher: WEB4,
     pricing: { type: "free", label: "Free" },
-    suggestedFor: ["glory", "tempo"],
   },
   {
     id: "markets",
@@ -43,6 +40,5 @@ export const FIRST_PARTY_CAPABILITIES: z.input<typeof CapabilityManifest>[] = [
     mcpUrl: "builtin:markets",
     publisher: WEB4,
     pricing: { type: "sample", label: "Free sample" },
-    suggestedFor: ["quantum-analyst"],
   },
 ];

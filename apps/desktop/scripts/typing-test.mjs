@@ -2,7 +2,7 @@
 // Typing shows inside the conversation, and agents stream what they're doing.
 //  1. Ben types (without sending): Ava sees his typing bubble in the timeline.
 //     He sends: the bubble goes away.
-//  2. Ava asks Scout for a shortlist: while Scout works, Ava's app shows its live
+//  2. Ava asks Noa for a shortlist: while Noa works, Ava's app shows its live
 //     activity in the bubble ("Thinking", "Building an app · …"), sent end-to-end
 //     encrypted and outside the room's history.
 //
@@ -49,19 +49,19 @@ const avaSteps = [
   `wait:${draft}`,
   "gone-el:[data-typing]",
   "shot:ava-2-sent",
-  // 2. Scout works; its activity streams into the bubble.
+  // 2. Noa works; its activity streams into the bubble.
   ...pace,
-  "room:Scout",
-  "type:Message Scout…=Find me 3 electric guitars under $800 for blues. Put them in a shortlist app.",
+  "room:Noa",
+  "type:Message Noa…=Find me 3 electric guitars under $800 for blues. Put them in a shortlist app.",
   "key:Enter",
   "sent",
   "wait-el:[data-activity]",
-  "shot:ava-3-scout-activity",
+  "shot:ava-3-agent-activity",
   "activity-log:90000",
   "wait:Open app",
   "gone-el:[data-typing]",
   "sleep:800",
-  "shot:ava-4-scout-done",
+  "shot:ava-4-agent-done",
   "state",
 ];
 

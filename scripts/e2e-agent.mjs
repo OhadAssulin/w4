@@ -3,13 +3,13 @@
 // Synapse (E2EE) + the agent gateway + a real LLM.
 //
 //   1. log in a fresh test user (dev JWT from /.env)
-//   2. create an encrypted DM with @agent-scout:w4.local
+//   2. create an encrypted DM with an agent (a hosted one, run by the gateway: --agent @agent-<id>:w4.local)
 //   3. ask for an electric guitar; wait (≤90s) for a decrypted text reply
 //      and a w4.app card
 //   4. call w4_state_update through a w4.app.call and verify the
 //      w4.app.update that comes back carries the patched state
 //
-// Usage: node scripts/e2e-agent.mjs [--agent @agent-scout:w4.local] [--timeout 90]
+// Usage: node scripts/e2e-agent.mjs --agent @agent-<id>:w4.local [--timeout 90]
 // Needs the gateway running: pnpm --filter @w4/agent-gateway dev
 import { createHmac, randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -34,7 +34,11 @@ const env = Object.fromEntries(
     .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
 );
 const HS = env.HOMESERVER_URL ?? "http://localhost:8008";
-const AGENT = opt("agent", `@agent-scout:${env.SERVER_NAME ?? "w4.local"}`);
+const AGENT = opt("agent", "");
+if (!AGENT) {
+  console.error("Usage: node scripts/e2e-agent.mjs --agent @agent-<id>:w4.local [--timeout 90]");
+  process.exit(2);
+}
 const TIMEOUT_S = Number(opt("timeout", "90"));
 const PROMPT = "I'm looking for an electric guitar for blues and rock under $1,200";
 

@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 // A group with two people and an agent, using a shared MCP App (see lib/duo.mjs).
-//  1. Ava adds Ben as a friend, then creates "Lunch Friday" with Ben and Scout.
-//  2. Ben joins and answers. Ava @mentions Scout and asks for a shortlist.
-//  3. Scout replies with an interactive app. Both open it.
+//  1. Ava adds Ben as a friend, then creates "Lunch Friday" with Ben and Noa.
+//  2. Ben joins and answers. Ava @mentions Noa and asks for a shortlist.
+//  3. Noa replies with an interactive app. Both open it.
 //  4. Ava clicks Like inside the app; Ben's copy must show her like, and he
 //     likes the same option; Ava's copy must then show both likes.
 //
 //   pnpm --filter @w4/desktop build
-//   node apps/desktop/scripts/group-with-scout.mjs http://192.168.1.20:8080 [--watch]
+//   node apps/desktop/scripts/group-with-agent.mjs http://192.168.1.20:8080 [--watch]
 //
-// Needs the stack, API, gateway (with an LLM key) running, and EMAIL_SIGNIN=direct.
+// Needs the stack, API, and the crew (agents/crew) running, and EMAIL_SIGNIN=direct.
 import { join } from "node:path";
 import { acceptRequest, duoArgs, runDuo, sendRequest, signUp } from "./lib/duo.mjs";
 
-const args = duoArgs("group-with-scout.mjs");
+const args = duoArgs("group-with-agent.mjs");
 const { ava, ben, pace } = args;
 const GROUP = `Lunch Friday ${args.stamp}`;
 const COMPOSER = "type:Message everyone…";
 const hi = "Hey Ben, lunch on Friday? 🍽️";
 const answer = "Count me in! Somewhere with good vegetarian options please 🌱";
 const ask =
-  "@Scout can you find us 4 vegetarian-friendly lunch spots in Tel Aviv for Friday around 12:30? Send them as a shortlist we can both like.";
+  "@Noa can you find us 4 vegetarian-friendly lunch spots in Tel Aviv for Friday around 12:30? Send them as a shortlist we can both like.";
 const wrapUp = "We both like it — let's book it!";
 
 // Runs inside the app frame (w4app://). Likes are shared state keyed by user id.
@@ -80,8 +80,8 @@ const avaSteps = [
   "modal:new-conversation", // ⌘N; the W4 theme has no button for it
   "type:Search friends and agents=Ben",
   `dialog-click:${ben.name}`,
-  "type:Search friends and agents=Scout",
-  "dialog-click:Scout",
+  "type:Search friends and agents=Noa",
+  "dialog-click:Noa",
   `type:My next guitar=${GROUP}`,
   "sleep:600",
   "shot:ava-1-new-group",
@@ -120,7 +120,7 @@ const avaSteps = [
 const oneLine = (steps) => steps.map((st) => st.replace(/\s*\n\s*/g, " "));
 
 await runDuo({
-  out: join(import.meta.dirname, "../.harness/group-with-scout"),
+  out: join(import.meta.dirname, "../.harness/group-with-agent"),
   args,
   benSteps: oneLine(benSteps),
   avaSteps: oneLine(avaSteps),

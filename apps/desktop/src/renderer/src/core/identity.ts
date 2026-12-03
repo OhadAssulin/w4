@@ -15,7 +15,7 @@ export function isAgent(userId: string): boolean {
   return isAgentMxid(userId) || byMxid.has(userId);
 }
 
-/** "@agent-scout:w4.local" → "Scout" when the profile has no display name. */
+/** "@agent-noa:w4.local" → "Noa" when the profile has no display name. */
 export function fallbackName(userId: string): string {
   const record = byMxid.get(userId);
   if (record) return record.name;

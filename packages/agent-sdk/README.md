@@ -168,7 +168,7 @@ createAgent({
   agentToken,                  // or getLoginToken: async () => ({ matrixLoginToken, homeserverUrl })
   apiUrl,                      // W4_API_URL / API_URL, default http://localhost:8787
   storageDir: ".w4-agent",     // W4_AGENT_STORE; session, sync token, encryption keys, app state
-  name: "Scout", avatar: "https://…/scout.png",   // profile (display name is also how people mention you)
+  name: "Noa", avatar: "https://…/noa.png",   // profile (display name is also how people mention you)
   starterPrompts: ["Compare three laptops"],        // suggestion chips on the intro
   intro: "Hi! …" | false | (room) => string | null,
   acceptInvite: ({ roomId, inviter, isDirect }) => true,

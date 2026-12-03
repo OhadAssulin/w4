@@ -77,7 +77,7 @@ export const Me = Profile.extend({
   phone: z.string().nullable(),
   discoverable: z.boolean(),
   onboarded: z.boolean(),
-  /** Room id of the DM with the personal agent (Scout), once created. */
+  /** Room id of the DM with the go-to agent picked in onboarding, once created. */
   personalAgentRoomId: z.string().nullable(),
 });
 export type Me = z.infer<typeof Me>;

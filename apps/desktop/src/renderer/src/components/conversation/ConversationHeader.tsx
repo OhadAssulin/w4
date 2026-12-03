@@ -53,7 +53,7 @@ function ClassicHeader({ room, layout, hasApp, onLayout }: Props) {
   const permissionsOpen = useUi((s) => s.permissionsOpen);
   const set = useUi((s) => s.set);
   const phone = usePhone();
-  // People first, then agents (as in "Maya, Scout").
+  // People first, then agents (as in "Maya, Noa").
   const joined = room.members.filter((m) => m.membership === "join").sort((a, b) => Number(a.isAgent) - Number(b.isAgent));
   const names = joined.map((m) => (m.isAgent ? m.name : firstName(m.name)));
   const invited = room.members.length - joined.length;

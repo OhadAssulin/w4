@@ -7,11 +7,11 @@ import { identity } from "./lib/identities.mjs";
 const meEmail = process.argv[2];
 if (!meEmail) throw new Error("usage: seed-demo.mjs <me-email>");
 const SERVER = "w4.local";
-const AGENT = { scout: `@agent-scout:${SERVER}`, glory: `@agent-glory:${SERVER}`, quantum: `@agent-quantum-analyst:${SERVER}`, cartwise: `@agent-cartwise:${SERVER}` };
+const AGENT = { noa: `@agent-noa:${SERVER}`, yael: `@agent-yael:${SERVER}`, tamar: `@agent-tamar:${SERVER}`, shira: `@agent-shira:${SERVER}` };
 const PEOPLE = {
   maya: { name: "Maya", handle: "maya" },
   dani: { name: "Dani Roth", handle: "dani" },
-  noa: { name: "Noa", handle: "noa" },
+  gili: { name: "Gili", handle: "gili" },
   leo: { name: "Leo", handle: "leo" },
   neta: { name: "Neta", handle: "neta" },
   mom: { name: "Mom", handle: "mom.home" },
@@ -95,36 +95,36 @@ async function main() {
   await say(me, tv, "We should finally replace the living room TV. OLED or something brighter?");
   await say(ppl.maya, tv, "Glare during the day is the big thing.");
 
-  const crew = await createRoom(me, { name: "Weekend crew", icon: "users", kind: "group", invite: [ppl.maya.userId, ppl.noa.userId, ppl.leo.userId, ppl.dani.userId, AGENT.glory] });
+  const crew = await createRoom(me, { name: "Weekend crew", icon: "users", kind: "group", invite: [ppl.maya.userId, ppl.gili.userId, ppl.leo.userId, ppl.dani.userId, AGENT.yael] });
   await say(ppl.maya, crew, "Breakfast on Saturday? Somewhere central with outdoor seats.");
-  await say(ppl.noa, crew, "Vegan options, please!");
+  await say(ppl.gili, crew, "Vegan options, please!");
   await say(ppl.leo, crew, "I need to be home before 11:30.");
   await say(ppl.dani, crew, "I can arrive after 9:15. Somewhere with parking would help.");
-  await say(me, crew, "@Glory can you turn this into a plan we can all vote on?", [AGENT.glory]);
-  await awaitAgent(me, crew, AGENT.glory, ["app"]);
+  await say(me, crew, "@Yael can you turn this into a plan we can all vote on?", [AGENT.yael]);
+  await awaitAgent(me, crew, AGENT.yael, ["app"]);
 
-  const quantum = await createRoom(me, { name: "Quantum Weekly", icon: "newspaper", kind: "activity", invite: [AGENT.scout, AGENT.quantum] });
-  await say(me, quantum, "@Scout Build my weekly Quantum news briefing, covering research, developer tools and startups. Spend up to $20 a month on useful content and specialist analysis. Do not start new subscriptions without asking me.", [AGENT.scout]);
-  await awaitAgent(me, quantum, AGENT.scout, ["text"]);
+  const quantum = await createRoom(me, { name: "Quantum Weekly", icon: "newspaper", kind: "activity", invite: [AGENT.noa, AGENT.tamar] });
+  await say(me, quantum, "@Noa Build my weekly Quantum news briefing, covering research, developer tools and startups. Spend up to $20 a month on useful content and specialist analysis. Do not start new subscriptions without asking me.", [AGENT.noa]);
+  await awaitAgent(me, quantum, AGENT.noa, ["text"]);
 
   const trip = await createRoom(me, { name: "Next Trip", icon: "plane", kind: "group", invite: [ppl.neta.userId] });
   await say(me, trip, "Lisbon in May? Three days in the city to start.");
   await say(ppl.neta, trip, "And a week by the beach!");
 
-  const portfolio = await createRoom(me, { name: "Portfolio review", icon: "chart-column", kind: "activity", invite: [AGENT.scout] });
+  const portfolio = await createRoom(me, { name: "Portfolio review", icon: "chart-column", kind: "activity", invite: [AGENT.noa] });
   await say(me, portfolio, "How is my portfolio doing, and what drove the result?");
-  await awaitAgent(me, portfolio, AGENT.scout, ["text"], 120_000);
+  await awaitAgent(me, portfolio, AGENT.noa, ["text"], 120_000);
 
   const guitar = await createRoom(me, { name: "My next guitar", icon: "guitar", kind: "activity", invite: [ppl.maya.userId] });
   await say(me, guitar, "I'm looking for a new electric guitar. Blues and rock, under around $1,200. Something I'll want to pick up every day.");
   await say(ppl.maya, guitar, "Something with a little soul. Let's find one that feels like you.");
-  await me.client.invite(guitar, AGENT.scout);
-  await waitFor(() => me.client.getRoom(guitar)?.getMember(AGENT.scout)?.membership === "join", 60_000);
-  await say(me, guitar, "@Scout can you find a few good fits? A quick comparison app we can both use would help.", [AGENT.scout]);
-  await awaitAgent(me, guitar, AGENT.scout, ["app"]);
-  // Cartwise (shopping, may request approvals and record simulated spends) joins to help buy.
-  await me.client.invite(guitar, AGENT.cartwise);
-  await waitFor(() => me.client.getRoom(guitar)?.getMember(AGENT.cartwise)?.membership === "join", 60_000);
+  await me.client.invite(guitar, AGENT.noa);
+  await waitFor(() => me.client.getRoom(guitar)?.getMember(AGENT.noa)?.membership === "join", 60_000);
+  await say(me, guitar, "@Noa can you find a few good fits? A quick comparison app we can both use would help.", [AGENT.noa]);
+  await awaitAgent(me, guitar, AGENT.noa, ["app"]);
+  // Shira (shopping, may request approvals and record simulated spends) joins to help buy.
+  await me.client.invite(guitar, AGENT.shira);
+  await waitFor(() => me.client.getRoom(guitar)?.getMember(AGENT.shira)?.membership === "join", 60_000);
 
   const sidebar = me.client.getAccountData("w4.sidebar")?.getContent() ?? {};
   await me.client.setAccountData("w4.sidebar", { pinned: [guitar, trip, portfolio], workspaces: sidebar.workspaces ?? {}, archived: [] });

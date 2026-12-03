@@ -44,8 +44,9 @@ export const signUp = (p) => [
   "wait:I saved my recovery key",
   "click:I saved my recovery key",
   "click:Continue",
-  "wait:Say hi to Scout",
-  "click:Say hi to Scout",
+  "wait:Meet your first agent",
+  "click:Noa",
+  "click:Say hi to",
   "click:Done", // waits for the button; the step's heading is hidden on narrow windows
   "phase:ready",
   "sleep:1500",

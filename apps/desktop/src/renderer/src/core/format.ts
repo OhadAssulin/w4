@@ -54,7 +54,7 @@ export function truncate(text: string, max: number): string {
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 }
 
-/** "Maya, Scout" / "Maya, Noa, Leo +2" */
+/** "Maya, Noa" / "Maya, Neta, Leo +2" */
 export function participantLine(names: string[], max = 3): string {
   if (names.length === 0) return "Just you";
   if (names.length <= max) return names.join(", ");

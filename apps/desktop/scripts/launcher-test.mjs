@@ -3,7 +3,7 @@
 // they share "Lunch Club"; Ava has visited a local test site. Then Ava presses ⌘T:
 //   "Be"   → autocompletes "Ben Okafor", Enter opens their chat
 //   "Lun"  → Tab completes "Lunch Club", Enter opens the group
-//   "Sco"  → Scout (agent), Enter opens the chat with Scout
+//   "No"  → Noa (agent), Enter opens the chat with Noa
 //   "loc"  → autocompletes the site from history, Enter opens it
 //   "W4" → "Switch to tab" for the open site
 //   an address → "Open …" is the top hit

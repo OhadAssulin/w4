@@ -62,7 +62,7 @@ export const PollData = z.object({
     .record(z.string(), z.string())
     .default({})
     .describe("Votes already stated in chat: user id → option id. Usually empty."),
-  footer: z.string().default("").describe("Small closing line, e.g. 'Coordinated by Glory'."),
+  footer: z.string().default("").describe("Small closing line, e.g. 'Coordinated by Yael'."),
 });
 export type PollData = z.infer<typeof PollData>;
 
@@ -107,7 +107,7 @@ const example: PollData = {
     },
   ],
   votes: { "@noa:w4.local": "oat-oak", "@maya:w4.local": "oat-oak", "@leo:w4.local": "early-bird" },
-  footer: "Coordinated by Glory · sample venues, not booked",
+  footer: "Coordinated by Yael · sample venues, not booked",
 };
 
 export const pollTemplate: TemplateDefinition<PollData> = {

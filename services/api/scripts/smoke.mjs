@@ -195,17 +195,22 @@ async function social({ sessionA, sessionB, sessionC, meA, meB, loginC }) {
   streamB.close();
 }
 
-/** 4. Seeded catalog, gateway login for Scout, developer registration + agent-token login. */
+/** 4. Catalog (no W4-run agents), gateway login for a hosted agent, developer registration + agent-token login. */
 async function registry({ sessionA, meA }) {
   const agents = await api("GET", "/agents");
-  check("registry: 7 first-party agents", agents.length >= 7 && agents.filter((x) => x.firstParty).length === 7, agents.map((x) => x.id).join(","));
+  check("registry: W4 runs no agents of its own", agents.every((x) => !x.firstParty), agents.map((x) => x.id).join(","));
+  const hostedId = `smoke-hosted-${run}`;
+  await api("POST", "/developer/agents", {
+    token: sessionA.access_token,
+    body: { id: hostedId, name: "Smoke Host", tagline: "Hosted by the gateway", publisher: { name: "Smoke Labs" }, runtime: { type: "hosted", systemPrompt: "You are a smoke test." } },
+  });
   const internal = await api("GET", "/internal/agents?runtime=hosted,webhook", { token: GATEWAY_SECRET });
-  check("internal: hosted agents with system prompts", internal.filter((x) => x.firstParty && x.runtime.systemPrompt.length > 200).length === 7);
-  const scoutLogin = await api("POST", "/internal/agents/scout/login", { token: GATEWAY_SECRET });
-  const scoutSession = await matrixLogin(scoutLogin.matrixLoginToken);
-  check("internal: scout logs into Synapse", (await whoami(scoutSession.access_token)) === "@agent-scout:w4.local", scoutSession.user_id);
-  const scoutProfile = await api("GET", `/profiles/${encodeURIComponent(meA.userId)}`, { token: scoutSession.access_token });
-  check("agents: read-only access with agent token", scoutProfile.userId === meA.userId);
+  check("internal: hosted agents with system prompts", internal.some((x) => x.id === hostedId && x.runtime.systemPrompt.length > 0));
+  const hostedLogin = await api("POST", `/internal/agents/${hostedId}/login`, { token: GATEWAY_SECRET });
+  const hostedSession = await matrixLogin(hostedLogin.matrixLoginToken);
+  check("internal: a hosted agent logs into Synapse", (await whoami(hostedSession.access_token)) === `@agent-${hostedId}:w4.local`, hostedSession.user_id);
+  const agentView = await api("GET", `/profiles/${encodeURIComponent(meA.userId)}`, { token: hostedSession.access_token });
+  check("agents: read-only access with agent token", agentView.userId === meA.userId);
 
   const devId = `smoke-${run}`;
   const registered = await api("POST", "/developer/agents", {

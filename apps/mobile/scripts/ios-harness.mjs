@@ -6,7 +6,7 @@
 //   node apps/mobile/scripts/ios-harness.mjs [steps.json]
 //
 // Without a steps file it runs the iPhone tour below. Needs the stack, API,
-// gateway and EMAIL_SIGNIN=direct; the simulator reaches the Mac at localhost.
+// gateway, the crew (agents/crew) and EMAIL_SIGNIN=direct; the simulator reaches the Mac at localhost.
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -29,13 +29,13 @@ const me = { name: "Ava Stone", handle: `ava_${s}`, email: `ava.ios.${s}@example
 const tour = [
   ...signUp(me),
   "shot:1-list",
-  "room:Scout",
+  "room:Noa",
   "sleep:800",
-  "type:Message Scout…=Find me 3 running shoes under $150. Put them in a shortlist app.",
+  "type:Message Noa…=Find me 3 running shoes under $150. Put them in a shortlist app.",
   "key:Enter",
   "sent",
   "wait-el:[data-activity]",
-  "shot:2-scout-working",
+  "shot:2-noa-working",
   "activity-log:90000",
   // On a phone the app opens full screen as soon as it arrives.
   "wait-el:iframe[title]",

@@ -10,7 +10,7 @@ import { useRooms } from "@/stores/rooms";
 import { useSocial } from "@/stores/social";
 import { useUi } from "@/stores/ui";
 import type { HistoryHit, OldWebTab } from "../../../../shared/ipc";
-import { askScout } from "../palette/actions";
+import { askGoToAgent, goToAgent } from "@/core/go-to-agent";
 
 export type LauncherKind = "tab" | "site" | "room" | "person" | "agent" | "url" | "search" | "ask";
 
@@ -94,7 +94,8 @@ export function launcherItems(query: string, tabs: OldWebTab[], history: History
   const tail: LauncherItem[] = [];
   if (looksLikeUrl(q)) tail.push({ id: "url", kind: "url", group: "Web", label: `Open ${q}`, score: 0, run: () => openSite(q) });
   tail.push({ id: "search", kind: "search", group: "Web", label: `Search the web for “${q}”`, score: 0, run: () => openSite(q) });
-  tail.push({ id: "ask", kind: "ask", group: "Web", label: `Ask Scout: ${q}`, score: 0, run: () => void askScout(q) });
+  const agent = goToAgent();
+  if (agent) tail.push({ id: "ask", kind: "ask", group: "Web", label: `Ask ${agent.name}: ${q}`, score: 0, run: () => void askGoToAgent(q) });
 
   // A typed address beats everything except an exact site/person match.
   const top = shown[0];
