@@ -82,7 +82,7 @@ const avaSteps = [
   "click:Leave call",
   "sleep:1500",
   // 3. A group with Ben, and a voice call in it.
-  "click:New conversation",
+  "modal:new-conversation", // ⌘N; the W4 theme has no button for it
   "type:Search friends and agents=Ben",
   `dialog-click:${ben.name}`,
   `type:Weekend crew=${GROUP}`,

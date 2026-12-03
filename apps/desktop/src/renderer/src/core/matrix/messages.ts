@@ -1,4 +1,5 @@
 // Sending: text (markdown + mentions), reactions, attachments, typing, app calls, approvals.
+import type { Reaction } from "../types";
 import { W4, type ApprovalResponse, type AppCall, type ToolResult } from "@w4/events";
 import type { MatrixEvent } from "matrix-js-sdk";
 import { appCalls } from "../apps/registry";
@@ -34,12 +35,16 @@ export async function sendText(roomId: string, text: string, mentions: MentionCa
   await send(roomId, "m.room.message", content);
 }
 
-export async function toggleReaction(roomId: string, eventId: string, key: string, myReactionId: string | null): Promise<void> {
-  if (myReactionId) {
-    await mx().redactEvent(roomId, myReactionId);
-    return;
-  }
-  await send(roomId, "m.reaction", { "m.relates_to": { rel_type: "m.annotation", event_id: eventId, key } });
+/**
+ * WhatsApp-style: one reaction per person. Picking an emoji replaces any other
+ * reaction of mine on that message; picking the same one again removes it.
+ */
+export async function setMyReaction(roomId: string, eventId: string, key: string, reactions: Reaction[]): Promise<void> {
+  const mine = reactions.filter((r) => r.mine && r.myEventId);
+  const same = mine.find((r) => r.key === key);
+  await Promise.all(mine.filter((r) => r.key !== key).map((r) => mx().redactEvent(roomId, r.myEventId as string)));
+  if (same) await mx().redactEvent(roomId, same.myEventId as string);
+  else await send(roomId, "m.reaction", { "m.relates_to": { rel_type: "m.annotation", event_id: eventId, key } });
 }
 
 export async function redact(roomId: string, eventId: string): Promise<void> {

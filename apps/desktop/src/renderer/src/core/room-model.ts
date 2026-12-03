@@ -10,12 +10,13 @@ const DEFAULT_ICONS: Record<RoomKind, string> = {
   activity: "sparkles",
 };
 
-export function previewText(last: LastEvent | null, typingNames: string[] = []): string {
-  if (typingNames.length === 1) return `${typingNames[0]} is typing…`;
+/** The room list line. `withSender: false` (one-to-one chats in W4/Dark) drops "Name:" like WhatsApp. */
+export function previewText(last: LastEvent | null, typingNames: string[] = [], withSender = true): string {
+  if (typingNames.length === 1) return withSender ? `${typingNames[0]} is typing…` : "typing…";
   if (typingNames.length > 1) return "Several people are typing…";
   if (!last) return "";
   const body = describe(last);
-  if (last.kind === "membership") return body;
+  if (last.kind === "membership" || !withSender) return body;
   return last.isMine ? `You · ${body}` : `${last.senderName}: ${body}`;
 }
 
@@ -56,6 +57,10 @@ export function summarize(s: RoomSnapshot, sidebar: Sidebar, isAgent: (userId: s
     kind,
     icon: s.meta?.icon || DEFAULT_ICONS[kind],
     preview: s.membership === "invite" ? `${s.inviterName ?? "Someone"} invited you` : previewText(s.lastEvent, s.typingNames),
+    previewPlain:
+      s.membership === "invite"
+        ? `${s.inviterName ?? "Someone"} invited you`
+        : previewText(s.lastEvent, s.typingNames, kind === "group" || kind === "activity"),
     lastTs: s.lastEvent?.ts ?? s.createdTs,
     pinned: sidebar.pinned.includes(s.roomId),
     workspace: sidebar.workspaces[s.roomId] ?? "personal",

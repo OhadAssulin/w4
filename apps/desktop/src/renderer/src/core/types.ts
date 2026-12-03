@@ -47,6 +47,8 @@ export interface RoomSummary extends RoomSnapshot {
   kind: RoomKind;
   icon: string;
   preview: string;
+  /** Like `preview`, without "Name:" in one-to-one chats (W4 / Dark list). */
+  previewPlain: string;
   lastTs: number;
   pinned: boolean;
   workspace: Workspace;
@@ -59,7 +61,8 @@ export interface Reaction {
   count: number;
   mine: boolean;
   myEventId: string | null;
-  senders: string[];
+  /** Who reacted, in the order they did. */
+  by: { userId: string; name: string }[];
 }
 
 export interface Attachment {

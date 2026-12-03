@@ -3,7 +3,9 @@ import { useShallow } from "zustand/react/shallow";
 import { Avatar } from "@/components/common/Avatar";
 import { activityOf, useAgentActivity } from "@/core/matrix/agent-activity";
 import type { MemberSummary, RoomSummary } from "@/core/types";
+import { useTheme } from "@/core/theme";
 import { useNow } from "@/hooks/useNow";
+import { SenderName } from "./SenderName";
 
 function Dots() {
   return (
@@ -16,13 +18,22 @@ function Dots() {
 }
 
 /** One person or agent who's typing — for agents, what they're doing right now. */
-function Typer({ member, label, detail }: { member: MemberSummary; label: string | null; detail?: string }) {
+function Typer({ member, label, detail, group }: { member: MemberSummary; label: string | null; detail?: string; group: boolean }) {
+  const { modern } = useTheme();
   return (
-    <div className="mt-[18px] flex items-end gap-2.5 pr-[16px]" data-typing={member.userId}>
-      <Avatar userId={member.userId} name={member.name} url={member.avatarUrl} size={24} isAgent={member.isAgent} />
+    <div className={`flex items-end gap-2.5 pr-[16px] ${modern ? "mt-3" : "mt-[18px]"}`} data-typing={member.userId}>
+      {!modern && <Avatar userId={member.userId} name={member.name} url={member.avatarUrl} size={24} isAgent={member.isAgent} />}
       <div className="min-w-0">
-        <p className="mb-1 text-[12px] font-medium text-muted">{member.name}</p>
-        <div className="inline-flex max-w-full items-center gap-2 rounded-[14px] rounded-bl-[5px] border border-line bg-surface px-3 py-2 text-[14px] text-ink-2">
+        {modern ? (
+          group && <SenderName userId={member.userId} name={member.name} isAgent={member.isAgent} />
+        ) : (
+          <p className="mb-1 text-[12px] font-medium text-muted">{member.name}</p>
+        )}
+        <div
+          className={`inline-flex max-w-full items-center gap-2 border px-3 py-2 text-[14px] text-ink-2 ${
+            modern ? "rounded-[18px] border-bubble-in-line bg-bubble-in" : "rounded-[14px] rounded-bl-[5px] border-line bg-surface"
+          }`}
+        >
           {label ? (
             <>
               <LoaderCircle size={14} className="shrink-0 animate-spin text-accent" />
@@ -41,7 +52,7 @@ function Typer({ member, label, detail }: { member: MemberSummary; label: string
 }
 
 /** Typing indicators inside the conversation, where the next message will appear. */
-export function TypingBubble({ room }: { room: RoomSummary }) {
+export function TypingBubble({ room, group }: { room: RoomSummary; group: boolean }) {
   useNow(5_000); // drop stale activity
   const activity = useAgentActivity(useShallow((s) => s.byRoom[room.roomId] ?? {}));
   const state = { byRoom: { [room.roomId]: activity } };
@@ -53,7 +64,7 @@ export function TypingBubble({ room }: { room: RoomSummary }) {
     <div aria-live="polite" aria-label="Typing">
       {typers.map((m) => {
         const a = m.isAgent ? activityOf(state, room.roomId, m.userId) : null;
-        return <Typer key={m.userId} member={m} label={a?.label ?? null} detail={a?.detail} />;
+        return <Typer key={m.userId} member={m} label={a?.label ?? null} detail={a?.detail} group={group} />;
       })}
     </div>
   );

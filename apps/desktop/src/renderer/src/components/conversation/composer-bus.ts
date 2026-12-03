@@ -11,6 +11,9 @@ interface ComposerBus {
   edit: (roomId: string, item: MessageItem) => void;
   clear: () => void;
   put: (roomId: string, text: string) => void;
+  /** Asks the composer to open its file picker (⌘K "Attach a file" in the quiet composer). */
+  attach: { roomId: string; nonce: number } | null;
+  requestAttach: (roomId: string) => void;
 }
 
 export const useComposerBus = create<ComposerBus>((set) => ({
@@ -21,4 +24,6 @@ export const useComposerBus = create<ComposerBus>((set) => ({
   edit: (roomId, item) => set({ editing: { roomId, item }, reply: null }),
   clear: () => set({ reply: null, editing: null }),
   put: (roomId, text) => set({ insert: { roomId, text, nonce: Date.now() } }),
+  attach: null,
+  requestAttach: (roomId) => set({ attach: { roomId, nonce: Date.now() } }),
 }));

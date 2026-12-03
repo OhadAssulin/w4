@@ -2,15 +2,8 @@ import { agentRecord } from "@/core/identity";
 import { initials } from "@/core/format";
 import { useMediaUrl } from "@/hooks/useMedia";
 import { AgentAvatar } from "./AgentAvatar";
+import { hashTint, tintStyle } from "./tints";
 
-const TINTS = ["#f2dfd8", "#e3e9dc", "#dfe4f0", "#efe2ee", "#f1e8d6", "#dcebe8"];
-const INKS = ["#8a5546", "#58704a", "#4f5f86", "#7a5577", "#7d6438", "#3f6f66"];
-
-function hash(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-  return Math.abs(h);
-}
 
 interface Props {
   userId: string;
@@ -30,11 +23,11 @@ export function Avatar({ userId, name, url, size = 24, isAgent, className = "" }
     return <AgentAvatar size={size} color={rec?.color} emoji={avatar} />;
   }
   if (src) return <PersonImage src={src} size={size} name={name} className={className} />;
-  const i = hash(userId) % TINTS.length;
+  const tint = tintStyle(hashTint(userId));
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ${className}`}
-      style={{ width: size, height: size, background: TINTS[i], color: INKS[i], fontSize: Math.max(10, size * 0.42) }}
+      style={{ width: size, height: size, ...tint, fontSize: Math.max(10, size * 0.42) }}
       aria-hidden="true"
     >
       {initials(name).slice(0, size < 28 ? 1 : 2)}

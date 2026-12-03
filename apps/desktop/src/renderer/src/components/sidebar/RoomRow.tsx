@@ -8,6 +8,8 @@ import { leave } from "@/core/matrix/rooms-admin";
 import { markRead, sidebarActions } from "@/core/matrix/sidebar";
 import type { RoomSummary } from "@/core/types";
 import { useUi } from "@/stores/ui";
+import { RoomAvatar } from "@/components/common/RoomAvatar";
+import { useTheme } from "@/core/theme";
 
 const WORKSPACE_LABEL: Record<Workspace, string> = { personal: "Personal", work: "Work", community: "Community" };
 const WORKSPACE_ICON: Record<Workspace, React.ReactNode> = {
@@ -61,8 +63,26 @@ interface Props {
   onOpen: (roomId: string) => void;
 }
 
+/** Right side of a row: unread count, else a pin (pinned) or the time (W4 / Dark). */
+function RowEnd({ room, active, unread, modern }: { room: RoomSummary; active: boolean; unread: boolean; modern: boolean }) {
+  const showTime = room.lastEvent && (modern ? !room.pinned || unread : active || unread);
+  return (
+    <span className="flex shrink-0 flex-col items-end gap-1 self-center group-hover:invisible">
+      {modern && room.pinned && !unread && <Pin size={17} strokeWidth={1.6} className="text-muted" aria-label="Pinned" />}
+      {showTime && <span className={`text-[13px] ${unread && modern ? "font-medium text-accent" : "text-muted"}`}>{listTime(room.lastTs)}</span>}
+      {unread && (
+        <span className="min-w-[18px] rounded-full bg-accent px-1.5 text-center text-[11px] leading-[18px] font-semibold text-surface">
+          {room.unread > 9 ? "9+" : room.unread}
+        </span>
+      )}
+      {room.membership === "invite" && <span className="h-2 w-2 rounded-full bg-cta" />}
+    </span>
+  );
+}
+
 export const RoomRow = memo(function RoomRow({ room, active, onOpen }: Props) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const { modern } = useTheme();
   const unread = room.unread > 0 && !active;
   return (
     <div className="group relative">
@@ -74,29 +94,27 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen }: Props) {
           setAnchor(new DOMRect(e.clientX, e.clientY, 0, 0));
         }}
         aria-current={active ? "page" : undefined}
-        className={`relative flex h-[58px] w-full items-center gap-[10px] overflow-hidden rounded-[8px] pr-2.5 pl-[11px] text-left transition-colors ${
-          active ? "bg-lavender-row" : "hover:bg-hover"
-        }`}
+        className={`relative flex w-full items-center overflow-hidden text-left transition-colors ${
+          modern ? "h-[64px] gap-3 rounded-[10px] pr-3 pl-[10px]" : "h-[58px] gap-[10px] rounded-[8px] pr-2.5 pl-[11px]"
+        } ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
       >
-        {active && <span className="absolute inset-y-0 left-0 w-[3px] rounded-l-[8px] bg-accent-bar" />}
-        <NamedIcon name={room.icon} size={20} className="shrink-0 text-accent-icon" />
+        {active && <span className="absolute inset-y-0 left-0 w-[3px] bg-accent-bar" />}
+        {modern ? <RoomAvatar room={room} size={40} /> : <NamedIcon name={room.icon} size={20} className="shrink-0 text-accent-icon" />}
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-[15px] leading-[20px] font-semibold ${active ? "text-accent-strong" : "text-ink"}`}>
             {room.name}
           </span>
           <span className={`block truncate text-[13px] leading-[18px] ${unread ? "font-medium text-ink-2" : "text-muted"}`}>
-            {room.typingNames.length > 0 ? <span className="text-accent">{room.preview}</span> : room.preview}
+            {room.typingNames.length > 0 ? (
+              <span className="text-accent">{modern ? room.previewPlain : room.preview}</span>
+            ) : modern ? (
+              room.previewPlain
+            ) : (
+              room.preview
+            )}
           </span>
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1 self-center group-hover:invisible">
-          {room.lastEvent && (active || unread) && <span className="text-[13px] text-muted">{listTime(room.lastTs)}</span>}
-          {unread && (
-            <span className="min-w-[18px] rounded-full bg-accent px-1.5 text-center text-[11px] leading-[18px] font-semibold text-white">
-              {room.unread > 9 ? "9+" : room.unread}
-            </span>
-          )}
-          {room.membership === "invite" && <span className="h-2 w-2 rounded-full bg-cta" />}
-        </span>
+        <RowEnd room={room} active={active} unread={unread} modern={modern} />
       </button>
       <button
         type="button"

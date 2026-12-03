@@ -4,7 +4,9 @@ import { paginate } from "@/core/matrix/engine";
 import { buildRows, type TimelineRow } from "@/core/timeline-model";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useNow } from "@/hooks/useNow";
+import { useTheme } from "@/core/theme";
 import { AppCardView } from "./AppCardView";
+import { BubbleContext } from "./bubble-context";
 import { CallEventRow } from "./CallEventRow";
 import { ApprovalCard } from "./ApprovalCard";
 import { EmptyTimeline } from "./EmptyTimeline";
@@ -60,6 +62,8 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
   const now = useNow(60_000);
   const rows = useMemo(() => buildRows(timeline.items, now), [timeline.items, now]);
   const roomId = room.roomId;
+  const { modern } = useTheme();
+  const bubble = useMemo(() => ({ group: room.kind === "group" || room.kind === "activity" }), [room.kind]);
 
   useEffect(() => {
     atBottom.current = true;
@@ -110,16 +114,20 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
   return (
     <div className="relative min-h-0 flex-1">
       <div ref={ref} onScroll={onScroll} className="scroll-thin h-full overflow-y-auto [overflow-anchor:none]" role="log" aria-label={`Messages in ${room.name}`}>
-        <div className={`mx-auto pb-6 ${narrow ? "max-w-none px-6" : "max-w-[760px] px-8 max-[700px]:px-4"}`}>
+        <div className={`mx-auto pb-6 ${narrow ? "max-w-none px-6" : `${modern ? "max-w-[1040px] px-7" : "max-w-[760px] px-8"} max-[700px]:px-4`}`}>
           {timeline.paginating && <p className="pt-4 text-center text-[12px] text-faint">Loading earlier messages…</p>}
           {!timeline.loaded ? (
             <TimelineSkeleton />
           ) : rows.length === 0 && !timeline.canPaginate ? (
             <EmptyTimeline room={room} />
           ) : (
-            rows.map((row) => <Row key={row.key} row={row} roomId={roomId} timeline={timeline} />)
+            <BubbleContext.Provider value={bubble}>
+              {rows.map((row) => (
+                <Row key={row.key} row={row} roomId={roomId} timeline={timeline} />
+              ))}
+            </BubbleContext.Provider>
           )}
-          {timeline.loaded && <TypingBubble room={room} />}
+          {timeline.loaded && <TypingBubble room={room} group={bubble.group} />}
         </div>
       </div>
       {showJump && (

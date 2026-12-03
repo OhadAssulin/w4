@@ -2,6 +2,7 @@ import { Receipt } from "lucide-react";
 import { memo } from "react";
 import type { Mandate, Spend } from "@w4/events";
 import { formatCents } from "@/core/format";
+import { useTheme } from "@/core/theme";
 import type { MandateItem, SpendItem, SystemItem } from "@/core/types";
 import { BudgetMeter } from "./BudgetMeter";
 
@@ -54,5 +55,7 @@ export function SystemLine({ item }: { item: SystemItem }) {
 }
 
 export function DaySeparator({ label }: { label: string }) {
+  const { modern } = useTheme();
+  if (modern) return <p className="mt-7 mb-3 text-center text-[12px] font-medium tracking-[0.16em] text-muted uppercase first:mt-5">{label}</p>;
   return <p className="mt-6 mb-1 text-center text-[13px] text-muted first:mt-2">{label}</p>;
 }

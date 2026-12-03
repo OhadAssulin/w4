@@ -1,55 +1,47 @@
-import { Copy, Ellipsis, Heart, Pencil, Reply, Trash2 } from "lucide-react";
+import { Ellipsis, SmilePlus } from "lucide-react";
 import { useState } from "react";
-import { Menu, type MenuItem } from "@/components/common/Menu";
-import { redact, toggleReaction } from "@/core/matrix/messages";
+import { Menu } from "@/components/common/Menu";
 import type { MessageItem } from "@/core/types";
-import { useUi } from "@/stores/ui";
-import { useComposerBus } from "./composer-bus";
+import { usePhone } from "@/hooks/usePhone";
+import { messageMenuItems } from "./message-menu";
+import { ReactionPicker } from "./reactions/ReactionPicker";
 
-const HEART = "❤️";
-
-export function MessageActions({ roomId, item }: { roomId: string; item: MessageItem }) {
-  const [anchor, setAnchor] = useState<DOMRect | null>(null);
-  const hearted = item.reactions.find((r) => r.key === HEART && r.mine);
-  if (item.status !== "sent" || item.redacted) return null;
-  const items: MenuItem[] = [
-    { label: "Reply", icon: <Reply size={15} />, onSelect: () => useComposerBus.getState().replyTo(roomId, item) },
-    {
-      label: "Copy text",
-      icon: <Copy size={15} />,
-      onSelect: () => void navigator.clipboard.writeText(item.body).then(() => useUi.getState().toast("Copied")),
-    },
-    ...(item.isMine && !item.attachment
-      ? [{ label: "Edit", icon: <Pencil size={15} />, onSelect: () => useComposerBus.getState().edit(roomId, item) }]
-      : []),
-    ...(item.isMine
-      ? [{ label: "Delete", icon: <Trash2 size={15} />, danger: true, divider: true, onSelect: () => void redact(roomId, item.id) }]
-      : []),
-  ];
+/** Hover toolbar on desktop: react (WhatsApp's bar) and more actions. Phones use long-press. */
+export function MessageActions({ roomId, item, placement }: { roomId: string; item: MessageItem; placement: "beside" | "top" }) {
+  const [menu, setMenu] = useState<DOMRect | null>(null);
+  const [picker, setPicker] = useState<DOMRect | null>(null);
+  const phone = usePhone();
+  if (item.status !== "sent" || item.redacted || phone) return null;
+  const open = Boolean(menu || picker);
+  const btn = "flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink";
+  // Beside the bubble (W4/Dark) or floating on its top edge (Classic cards are full width).
+  const where =
+    placement === "beside"
+      ? `top-1/2 -translate-y-1/2 ${item.isMine ? "right-full mr-1.5" : "left-full ml-1.5"}`
+      : `-top-4 ${item.isMine ? "left-3" : "right-3"} rounded-full border border-line bg-surface p-0.5 shadow-[0_4px_12px_-6px_rgba(18,26,36,0.25)]`;
   return (
     <div
-      className={`absolute -top-3.5 ${item.isMine ? "left-3" : "right-3"} z-10 flex items-center gap-0.5 rounded-[8px] border border-line bg-surface p-0.5 shadow-[0_4px_12px_-6px_rgba(37,25,52,0.25)] ${
-        anchor ? "opacity-100" : "opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100"
+      className={`absolute ${where} z-10 flex items-center gap-0.5 ${
+        open ? "opacity-100" : "opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100"
       } transition-opacity`}
     >
-      <button
-        type="button"
-        aria-label={hearted ? "Remove heart" : "Heart"}
-        title="Heart"
-        onClick={() => void toggleReaction(roomId, item.id, HEART, hearted?.myEventId ?? null)}
-        className={`flex h-6 w-6 items-center justify-center rounded-[6px] hover:bg-lavender-card ${hearted ? "text-danger" : "text-muted"}`}
-      >
-        <Heart size={14} fill={hearted ? "currentColor" : "none"} />
+      <button type="button" aria-label="React" title="React" className={btn} onClick={(e) => setPicker(e.currentTarget.getBoundingClientRect())}>
+        <SmilePlus size={17} strokeWidth={1.7} />
       </button>
-      <button
-        type="button"
-        aria-label="More actions"
-        onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
-        className="flex h-6 w-6 items-center justify-center rounded-[6px] text-muted hover:bg-lavender-card"
-      >
-        <Ellipsis size={14} />
+      <button type="button" aria-label="More actions" title="More" className={btn} onClick={(e) => setMenu(e.currentTarget.getBoundingClientRect())}>
+        <Ellipsis size={17} />
       </button>
-      {anchor && <Menu anchor={anchor} items={items} onClose={() => setAnchor(null)} width={180} align={item.isMine ? "start" : "end"} />}
+      {picker && (
+        <ReactionPicker
+          roomId={roomId}
+          eventId={item.id}
+          reactions={item.reactions}
+          anchor={picker}
+          onClose={() => setPicker(null)}
+          align={item.isMine ? "end" : "start"}
+        />
+      )}
+      {menu && <Menu anchor={menu} items={messageMenuItems(roomId, item)} onClose={() => setMenu(null)} width={180} align={item.isMine ? "end" : "start"} />}
     </div>
   );
 }

@@ -77,7 +77,7 @@ const benSteps = [
 const avaSteps = [
   ...signUp(ava),
   ...sendRequest(ben),
-  "click:New conversation",
+  "modal:new-conversation", // ⌘N; the W4 theme has no button for it
   "type:Search friends and agents=Ben",
   `dialog-click:${ben.name}`,
   "type:Search friends and agents=Scout",

@@ -70,7 +70,7 @@ const second = [
   "click:Second page",
   "sleep:1500",
   "web-js:return document.title",
-  "click:Options for Second page",
+  "context:Second page",
   "click:Back to pinned page",
   "sleep:1500",
   "web-js:return document.body.innerText.replace(/\\s+/g, ' ')",

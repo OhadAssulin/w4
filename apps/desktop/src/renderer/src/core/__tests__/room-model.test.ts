@@ -14,6 +14,8 @@ describe("previewText", () => {
     expect(previewText(last({ kind: "app", body: "Guitar Studio", senderName: "Scout" }))).toBe("Scout: Guitar Studio");
     expect(previewText(last({ kind: "image" }))).toBe("Maya: Sent a photo");
     expect(previewText(last({ kind: "encrypted" }))).toBe("Maya: Encrypted message");
+    expect(previewText(last({ isMine: true, body: "Dinner on Thursday?" }), [], false)).toBe("Dinner on Thursday?");
+    expect(previewText(null, ["Glory"], false)).toBe("typing…");
   });
   it("shows typing first", () => {
     expect(previewText(last({}), ["Dani"])).toBe("Dani is typing…");

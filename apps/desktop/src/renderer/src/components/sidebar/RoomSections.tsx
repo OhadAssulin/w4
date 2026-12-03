@@ -5,10 +5,14 @@ import { buildSections } from "@/core/room-model";
 import { useRooms } from "@/stores/rooms";
 import { activeRoomId, useUi } from "@/stores/ui";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
+import { useTheme } from "@/core/theme";
+import { usePhone } from "@/hooks/usePhone";
 import type { RoomSummary } from "@/core/types";
 import type { OldWebTab } from "../../../../shared/ipc";
 import { RoomRow } from "./RoomRow";
 import { WebRow } from "./WebRow";
+
+const NO_SITES = { pinned: [] as OldWebTab[], open: [] as OldWebTab[], activeSite: null };
 
 type Entry = { kind: "room"; room: RoomSummary; ts: number } | { kind: "site"; tab: OldWebTab; ts: number };
 
@@ -51,11 +55,17 @@ function SkeletonRows() {
 export function RoomSections() {
   const { rooms, sidebar, loaded } = useRooms(useShallow((s) => ({ rooms: s.rooms, sidebar: s.sidebar, loaded: s.loaded })));
   const workspace = useUi((s) => s.workspace);
+  const { modern } = useTheme();
+  const phone = usePhone();
+  // W4 / Dark on desktop: sites live in the tab strip above the conversation.
+  const withSites = !modern || phone;
+  const label = !modern;
   const active = useUi((s) => activeRoomId(s.view));
   const go = useUi((s) => s.go);
   const [showArchived, setShowArchived] = useState(false);
   const sections = useMemo(() => buildSections(Object.values(rooms), sidebar, workspace), [rooms, sidebar, workspace]);
-  const sites = useSites(workspace);
+  const allSites = useSites(workspace);
+  const sites = withSites ? allSites : NO_SITES;
   // Open websites sit among recent conversations, by when you last used them.
   const recent = useMemo<Entry[]>(
     () =>
@@ -70,30 +80,30 @@ export function RoomSections() {
   const pinnedCount = sections.pinned.length + sites.pinned.length;
   const empty = pinnedCount + recent.length + sections.invites.length === 0;
   return (
-    <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-[13px] pb-3">
+    <div className={`scroll-thin min-h-0 flex-1 overflow-y-auto px-[13px] pb-3 ${label ? "" : "space-y-0.5 pt-1"}`}>
       {sections.invites.length > 0 && (
         <>
-          <SectionLabel>Invites</SectionLabel>
+          {label && <SectionLabel>Invites</SectionLabel>}
           {sections.invites.map((r) => (
             <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} />
           ))}
         </>
       )}
       {pinnedCount > 0 && (
-        <div className="mt-2.5">
-          <SectionLabel icon={<Pin size={12} strokeWidth={1.8} />}>Pinned</SectionLabel>
+        <div className={label ? "mt-2.5" : "mt-2"}>
+          {label && <SectionLabel icon={<Pin size={12} strokeWidth={1.8} />}>Pinned</SectionLabel>}
           {sections.pinned.map((r) => (
             <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} />
           ))}
           {sites.pinned.map((t) => (
             <WebRow key={`site-${t.id}`} tab={t} active={t.id === sites.activeSite} />
           ))}
-          <div className="mx-0 mt-[7px] mb-[11px] h-px bg-line" />
+          <div className={`h-px bg-line ${label ? "mt-[7px] mb-[11px]" : "mx-2 my-2"}`} />
         </div>
       )}
       {recent.length > 0 && (
         <>
-          <SectionLabel>Recent</SectionLabel>
+          {label && <SectionLabel>Recent</SectionLabel>}
           {recent.map((e) =>
             e.kind === "room" ? (
               <RoomRow key={e.room.roomId} room={e.room} active={e.room.roomId === active} onOpen={open} />

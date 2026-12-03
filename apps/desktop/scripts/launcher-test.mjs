@@ -31,7 +31,7 @@ const benSteps = [...signUp(ben), ...acceptRequest(), `room:${GROUP}`, "join-inv
 const avaSteps = [
   ...signUp(ava),
   ...sendRequest(ben),
-  "click:New conversation",
+  "modal:new-conversation", // ⌘N; the W4 theme has no button for it
   "type:Search friends and agents=Ben",
   `dialog-click:${ben.name}`,
   `type:Weekend crew=${GROUP}`,
@@ -41,7 +41,7 @@ const avaSteps = [
   `open-url:${SITE}`,
   "wait:W4 Test Site",
   "sleep:800",
-  "click:Options for W4 Test Site",
+  "context:W4 Test Site", // right-click: a tab (W4 theme) or a sidebar row (Classic)
   "click:Close tab",
   "sleep:500",
   // Empty box: recent conversations and sites.

@@ -1,5 +1,6 @@
 import type { Workspace } from "@w4/events";
-import { BriefcaseBusiness, ShoppingBag, User, Users } from "lucide-react";
+import { BriefcaseBusiness, ShoppingBag, Store, User, Users } from "lucide-react";
+import { useTheme } from "@/core/theme";
 import { Avatar } from "@/components/common/Avatar";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
@@ -10,7 +11,47 @@ const WORKSPACES: { id: Workspace; label: string; icon: React.ReactNode }[] = [
   { id: "community", label: "Community", icon: <Users size={19} strokeWidth={1.6} /> },
 ];
 
+/** W4 / Dark: Agent Store and you. Workspaces switch from ⌘K. */
+function QuietFooter() {
+  const view = useUi((s) => s.view);
+  const { go } = useUi.getState();
+  const userId = useSession((s) => s.userId) ?? "";
+  const name = useSession((s) => s.displayName) || "You";
+  const avatar = useSession((s) => s.avatarUrl);
+  return (
+    <div className="shrink-0 px-[13px]">
+      <div className="h-px bg-line" />
+      <div className="flex h-[64px] items-center gap-2">
+        <button
+          type="button"
+          onClick={() => go({ type: "store" })}
+          className={`flex h-[42px] flex-1 items-center gap-[11px] rounded-[10px] px-[10px] text-left text-[15px] text-ink-2 transition-colors ${
+            view.type === "store" ? "bg-lavender-row" : "hover:bg-hover"
+          }`}
+        >
+          <Store size={19} strokeWidth={1.5} />
+          Agent Store
+        </button>
+        <button
+          type="button"
+          aria-label="Settings"
+          title="Settings"
+          onClick={() => go({ type: "settings" })}
+          className={`mr-1 rounded-full p-[3px] transition-shadow ${view.type === "settings" ? "shadow-[0_0_0_2px_var(--w4-accent)]" : ""}`}
+        >
+          <Avatar userId={userId} name={name} url={avatar} size={30} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function SidebarFooter() {
+  const { modern } = useTheme();
+  return modern ? <QuietFooter /> : <ClassicFooter />;
+}
+
+function ClassicFooter() {
   const view = useUi((s) => s.view);
   const workspace = useUi((s) => s.workspace);
   const { go, set } = useUi.getState();

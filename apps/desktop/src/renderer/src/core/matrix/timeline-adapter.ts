@@ -41,7 +41,7 @@ function reactionsFor(room: Room, ev: MatrixEvent, me: string): Reaction[] {
       count: list.length,
       mine: Boolean(mineEv),
       myEventId: mineEv?.getId() ?? null,
-      senders: list.map((e) => memberName(room, e.getSender() ?? "")),
+      by: list.map((e) => ({ userId: e.getSender() ?? "", name: memberName(room, e.getSender() ?? "") })),
     };
   }).filter((r) => r.count > 0);
 }

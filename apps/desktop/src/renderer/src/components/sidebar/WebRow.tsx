@@ -1,4 +1,6 @@
-import { Earth, Ellipsis, Link, Pin, PinOff, RotateCcw, Share, X } from "lucide-react";
+import { Earth, Ellipsis, Globe, Link, Map as MapIcon, Pin, PinOff, RotateCcw, Share, X } from "lucide-react";
+import { hashTint, tintStyle } from "@/components/common/tints";
+import { useTheme } from "@/core/theme";
 import { memo, useState } from "react";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { bridge } from "@/core/config";
@@ -19,7 +21,38 @@ export function SiteIcon({ tab, size = 20 }: { tab: Pick<OldWebTab, "favicon">; 
   return <Earth size={size} strokeWidth={1.5} className="shrink-0 text-accent-icon" />;
 }
 
-function menuItems(tab: OldWebTab): MenuItem[] {
+function isMaps(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return /(^|\.)maps\./.test(u.host) || /^\/maps(\/|$)/.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
+/** W4 / Dark: a site as a tinted rounded square (its favicon, or a globe or map). */
+export function SiteTile({ tab, size = 40 }: { tab: Pick<OldWebTab, "favicon" | "url">; size?: number }) {
+  const host = siteHost(tab.url);
+  const maps = isMaps(tab.url);
+  const tint = maps ? "olive" : /^(localhost|127\.|10\.|192\.168\.)/.test(host) ? "blue" : hashTint(host);
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex shrink-0 items-center justify-center"
+      style={{ ...tintStyle(tint), width: size, height: size, borderRadius: Math.round(size * 0.28) }}
+    >
+      {tab.favicon ? (
+        <img src={tab.favicon} alt="" width={Math.round(size * 0.5)} height={Math.round(size * 0.5)} className="rounded-[3px]" />
+      ) : maps ? (
+        <MapIcon size={Math.round(size * 0.5)} strokeWidth={1.7} />
+      ) : (
+        <Globe size={Math.round(size * 0.5)} strokeWidth={1.7} />
+      )}
+    </span>
+  );
+}
+
+export function siteMenuItems(tab: OldWebTab): MenuItem[] {
   const ui = useUi.getState();
   const awayFromPin = tab.pinned && tab.pinnedUrl !== null && tab.pinnedUrl !== tab.url;
   return [
@@ -50,6 +83,7 @@ function menuItems(tab: OldWebTab): MenuItem[] {
 /** A website in the sidebar, alongside conversations: favicon, page title and site. */
 export const WebRow = memo(function WebRow({ tab, active }: { tab: OldWebTab; active: boolean }) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const { modern } = useTheme();
   return (
     <div className="group relative" data-site={siteHost(tab.url)}>
       <button
@@ -61,12 +95,12 @@ export const WebRow = memo(function WebRow({ tab, active }: { tab: OldWebTab; ac
           setAnchor(new DOMRect(e.clientX, e.clientY, 0, 0));
         }}
         aria-current={active ? "page" : undefined}
-        className={`relative flex h-[58px] w-full items-center gap-[10px] overflow-hidden rounded-[8px] pr-2.5 pl-[11px] text-left transition-colors ${
-          active ? "bg-lavender-row" : "hover:bg-hover"
-        }`}
+        className={`relative flex w-full items-center overflow-hidden text-left transition-colors ${
+          modern ? "h-[64px] gap-3 rounded-[10px] pr-3 pl-[10px]" : "h-[58px] gap-[10px] rounded-[8px] pr-2.5 pl-[11px]"
+        } ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
       >
-        {active && <span className="absolute inset-y-0 left-0 w-[3px] rounded-l-[8px] bg-accent-bar" />}
-        <SiteIcon tab={tab} />
+        {active && <span className="absolute inset-y-0 left-0 w-[3px] bg-accent-bar" />}
+        {modern ? <SiteTile tab={tab} /> : <SiteIcon tab={tab} />}
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-[15px] leading-[20px] font-semibold ${active ? "text-accent-strong" : "text-ink"}`}>
             {tab.title || siteHost(tab.url)}
@@ -76,6 +110,7 @@ export const WebRow = memo(function WebRow({ tab, active }: { tab: OldWebTab; ac
             {tab.sleeping && tab.pinned ? " · Asleep" : ""}
           </span>
         </span>
+        {modern && tab.pinned && <Pin size={17} strokeWidth={1.6} className="shrink-0 text-muted group-hover:invisible" aria-label="Pinned" />}
       </button>
       <button
         type="button"
@@ -88,7 +123,7 @@ export const WebRow = memo(function WebRow({ tab, active }: { tab: OldWebTab; ac
       >
         <Ellipsis size={16} />
       </button>
-      {anchor && <Menu anchor={anchor} items={menuItems(tab)} onClose={() => setAnchor(null)} align="end" width={230} />}
+      {anchor && <Menu anchor={anchor} items={siteMenuItems(tab)} onClose={() => setAnchor(null)} align="end" width={230} />}
     </div>
   );
 });

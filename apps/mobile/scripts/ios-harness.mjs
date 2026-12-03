@@ -66,7 +66,8 @@ const tour = [
   "shot:8-settings-calls",
   "state",
 ];
-const steps = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], "utf8")) : tour;
+// A steps file can say {SITE} for the test website.
+const steps = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], "utf8").replaceAll("{SITE}", SITE)) : tour;
 
 const sim = execFileSync("bash", ["-c", "xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1"]).toString().trim() || (() => { throw new Error("Boot a simulator first (open -a Simulator)"); })();
 let done;

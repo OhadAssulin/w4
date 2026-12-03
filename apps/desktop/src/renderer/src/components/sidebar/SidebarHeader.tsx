@@ -3,15 +3,27 @@ import { Logo } from "@/components/common/Logo";
 import { IconButton } from "@/components/common/Button";
 import { usePhone } from "@/hooks/usePhone";
 import { useUi } from "@/stores/ui";
+import { useTheme } from "@/core/theme";
 
 export function SidebarHeader() {
   const set = useUi((s) => s.set);
   const phone = usePhone();
+  const { modern } = useTheme();
   return (
-    <div className={`drag shrink-0 px-[13px] ${phone ? "pt-3" : "pt-[34px]"}`}>
-      <div className="flex h-9 items-center justify-between pl-[7px] pr-[7px]">
-        <Logo />
-        {!phone && (
+    <div className={`drag shrink-0 px-[13px] ${phone ? "pt-3" : modern ? "pt-[40px]" : "pt-[34px]"}`}>
+      <div className={`flex items-center justify-between pr-[7px] pl-[7px] ${modern ? "h-11" : "h-9"}`}>
+        <Logo size={modern ? 30 : 28} />
+        {modern && phone && (
+          <button
+            type="button"
+            aria-label="New conversation"
+            onClick={() => set({ modal: { type: "new-conversation" } })}
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-cta text-surface shadow-[0_4px_12px_-6px_rgba(18,26,36,0.5)] active:scale-95"
+          >
+            <Plus size={22} strokeWidth={2} />
+          </button>
+        )}
+        {!phone && !modern && (
           <IconButton label="Collapse sidebar" onClick={() => set({ sidebarCollapsed: true })}>
             <PanelLeftClose size={18} strokeWidth={1.6} />
           </IconButton>
@@ -21,20 +33,21 @@ export function SidebarHeader() {
         type="button"
         // No ⌘ keys on a phone: the field opens the "open anything" box.
         onClick={() => set(phone ? { launcherOpen: true } : { paletteOpen: true })}
-        className="mt-[13px] flex h-[42px] w-full items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left transition-colors hover:border-lavender-card-line"
+        className="mt-[13px] flex h-[44px] w-full items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left transition-colors hover:border-lavender-card-line"
       >
         <Search size={17} strokeWidth={1.7} className="text-ink-2" />
         <span className="flex-1 text-[15px] text-ink-2">Search, ask, open…</span>
         {!phone && <kbd className="font-sans text-[12px] text-muted">⌘K</kbd>}
       </button>
-      <button
+      {!modern && <button
         type="button"
         onClick={() => set({ modal: { type: "new-conversation" } })}
         className="mt-[9px] flex h-10 w-full items-center gap-[11px] rounded-[8px] px-[11px] text-[15px] text-ink-2 transition-colors hover:bg-hover"
       >
         <Plus size={18} strokeWidth={1.6} />
         New conversation
-      </button>
+      </button>}
+      {modern && <div className="h-2" />}
     </div>
   );
 }

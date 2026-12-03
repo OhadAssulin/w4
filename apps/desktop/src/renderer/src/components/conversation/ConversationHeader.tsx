@@ -10,6 +10,8 @@ import { CallButtons } from "@/components/calls/CallButtons";
 import { BackButton } from "@/components/common/BackButton";
 import { usePhone } from "@/hooks/usePhone";
 import { MembersPopover } from "./MembersPopover";
+import { RoomAvatar } from "@/components/common/RoomAvatar";
+import { useTheme } from "@/core/theme";
 
 interface Props {
   room: RoomSummary;
@@ -18,7 +20,35 @@ interface Props {
   onLayout: (l: Layout) => void;
 }
 
-export function ConversationHeader({ room, layout, hasApp, onLayout }: Props) {
+/** W4 / Dark: the conversation's face and name (members on click), calls on the right. */
+function ModernHeader({ room }: { room: RoomSummary }) {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  return (
+    <header className="drag flex h-[72px] shrink-0 items-center gap-3 border-b border-line bg-header pr-6 pl-6 max-[700px]:h-[64px] max-[700px]:gap-2 max-[700px]:pr-3 max-[700px]:pl-3">
+      <BackButton />
+      <button
+        type="button"
+        onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
+        aria-haspopup="dialog"
+        aria-label={`${room.name}: members and details`}
+        className="-ml-1 flex min-w-0 items-center gap-3 rounded-[12px] py-1 pr-2 pl-1 hover:bg-hover"
+      >
+        <RoomAvatar room={room} size={42} />
+        <h1 className="truncate text-[19px] leading-[24px] font-semibold tracking-[-0.01em] text-ink">{room.name}</h1>
+      </button>
+      <span className="flex-1" />
+      <CallButtons room={room} />
+      {anchor && <MembersPopover room={room} anchor={anchor} onClose={() => setAnchor(null)} />}
+    </header>
+  );
+}
+
+export function ConversationHeader(props: Props) {
+  const { modern } = useTheme();
+  return modern ? <ModernHeader room={props.room} /> : <ClassicHeader {...props} />;
+}
+
+function ClassicHeader({ room, layout, hasApp, onLayout }: Props) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const permissionsOpen = useUi((s) => s.permissionsOpen);
   const set = useUi((s) => s.set);

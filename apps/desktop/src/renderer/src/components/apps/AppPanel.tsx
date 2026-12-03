@@ -1,4 +1,4 @@
-import { Bookmark, ChevronDown, MessageCircle, Play } from "lucide-react";
+import { Bookmark, ChevronDown, MessageCircle, Play, X } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "@/components/common/Button";
 import { NamedIcon } from "@/components/common/Icon";
@@ -57,6 +57,9 @@ export function AppPanel({ room, timeline, item, apps, fullscreen }: Props) {
         </IconButton>
         <IconButton label="Comment in chat" className="ml-2.5" onClick={comment}>
           <MessageCircle size={17} strokeWidth={1.6} />
+        </IconButton>
+        <IconButton label="Close app" className="ml-2.5" onClick={() => useUi.getState().setLayout(room.roomId, "chat")}>
+          <X size={18} strokeWidth={1.6} />
         </IconButton>
       </div>
       <AppFrame roomId={room.roomId} item={item} state={timeline.appStates[item.id]} members={room.members} displayMode={fullscreen ? "fullscreen" : "inline"} />
