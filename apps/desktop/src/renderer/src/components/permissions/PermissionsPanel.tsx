@@ -28,17 +28,17 @@ export function TrustNotice({ room }: { room: RoomSummary }) {
   if (firstParty.length > 0) {
     const names = firstParty.map((m) => m.name).join(" and ");
     return (
-      <div className="flex gap-2.5 rounded-[10px] border border-[#eadfc9] bg-warn-soft px-3.5 py-3 text-[13px] leading-[19px] text-[#6d5532]">
+      <div className="flex gap-2.5 rounded-[10px] border border-warn-line bg-warn-soft px-3.5 py-3 text-[13px] leading-[19px] text-warn-ink">
         <Info size={16} className="mt-px shrink-0" />
         <p>
-          {names} {firstParty.length > 1 ? "are" : "is"} run by Web4, so Web4 can read this conversation. Remove{" "}
+          {names} {firstParty.length > 1 ? "are" : "is"} run by W4, so W4 can read this conversation. Remove{" "}
           {firstParty.length > 1 ? "them" : "it"} to make it readable only by people here.
         </p>
       </div>
     );
   }
   return (
-    <div className="flex gap-2.5 rounded-[10px] border border-[#d6e7dc] bg-success-soft px-3.5 py-3 text-[13px] leading-[19px] text-success">
+    <div className="flex gap-2.5 rounded-[10px] border border-success-line bg-success-soft px-3.5 py-3 text-[13px] leading-[19px] text-success">
       <Lock size={15} className="mt-px shrink-0" />
       <p>End-to-end encrypted. Only participants can read it.</p>
     </div>

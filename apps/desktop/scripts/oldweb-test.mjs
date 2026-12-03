@@ -32,7 +32,7 @@ const server = createServer((req, res) => {
   const script = `<script>const n = Number(localStorage.visits || 0) + 1; localStorage.visits = n; document.getElementById("v").textContent = n;</script>`;
   if (req.url === "/page2") return res.writeHead(200, headers).end(page("Second page", "<h1>Second page</h1>"));
   if (req.url === "/other") return res.writeHead(200, headers).end(page("Another site", "<h1>Another site</h1>"));
-  res.writeHead(200, headers).end(page("Web4 Test Site", `<h1>Web4 Test Site</h1><p>Visits: <b id="v">0</b></p><p>Login: ${cookie ?? "new"}</p>${script}`));
+  res.writeHead(200, headers).end(page("W4 Test Site", `<h1>W4 Test Site</h1><p>Visits: <b id="v">0</b></p><p>Login: ${cookie ?? "new"}</p>${script}`));
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const SITE = `http://127.0.0.1:${server.address().port}`;
@@ -41,7 +41,7 @@ const PIN = "Pin this site (stays in the sidebar, keeps you signed in)";
 const first = [
   ...signUp(me),
   `open-url:${SITE}/`,
-  "wait:Web4 Test Site",
+  "wait:W4 Test Site",
   "sleep:1200",
   "shot:1-site-open",
   `click:${PIN}`,

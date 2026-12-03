@@ -15,7 +15,7 @@ function callOrigins(callsUrl: string): string[] {
 }
 
 export function uiCsp(config: Pick<DesktopConfig, "homeserverUrl" | "callsUrl">, dev: boolean): string {
-  // The Web4 API is reached through the main process; the UI talks to Matrix and LiveKit directly.
+  // The W4 API is reached through the main process; the UI talks to Matrix and LiveKit directly.
   const connect = [...new Set(["'self'", config.homeserverUrl, ...callOrigins(config.callsUrl)])];
   if (dev) connect.push("ws://localhost:*", "http://localhost:*");
   return [

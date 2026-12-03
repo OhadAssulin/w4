@@ -31,7 +31,7 @@ function buildContext(p: Props, size: { width: number; height: number }): McpUiH
     locale: navigator.language,
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     platform: "desktop",
-    userAgent: `Web4 Desktop ${bridge.config.appVersion}`,
+    userAgent: `W4 Desktop ${bridge.config.appVersion}`,
     deviceCapabilities: { hover: true, touch: false },
     w4: {
       me,

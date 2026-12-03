@@ -1,4 +1,4 @@
-// Web4 API access for the UI. Requests are made here (main process) so the
+// W4 API access for the UI. Requests are made here (main process) so the
 // UI's strict origin needs no CORS allowance, and the social event stream
 // (Server-Sent Events) is relayed over IPC.
 import type { WebContents } from "electron";

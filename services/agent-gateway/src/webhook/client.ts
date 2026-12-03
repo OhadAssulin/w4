@@ -24,7 +24,7 @@ export interface PostOptions {
 
 export async function postWebhook(url: string, secret: string, payload: WebhookPayload, opts: PostOptions = {}): Promise<WebhookResponse> {
   const body = JSON.stringify(payload);
-  const headers = { "content-type": "application/json", [SIGNATURE_HEADER]: sign(secret, body), "user-agent": "Web4-Agent-Gateway/0.1" };
+  const headers = { "content-type": "application/json", [SIGNATURE_HEADER]: sign(secret, body), "user-agent": "W4-Agent-Gateway/0.1" };
   const doFetch = opts.fetchImpl ?? fetch;
   const attempts = 1 + (opts.retries ?? 1);
   let lastErr: unknown;

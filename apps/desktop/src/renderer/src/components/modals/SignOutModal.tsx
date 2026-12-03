@@ -20,7 +20,7 @@ export function SignOutModal({ onClose }: { onClose: () => void }) {
   };
   return (
     <Modal
-      title="Sign out of Web4?"
+      title="Sign out of W4?"
       subtitle="This removes your conversations and encryption keys from this device."
       onClose={onClose}
       width={460}

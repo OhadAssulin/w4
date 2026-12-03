@@ -15,7 +15,7 @@ function Control({ label, on, danger, onClick, children }: { label: string; on?:
       aria-pressed={on}
       onClick={onClick}
       className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
-        danger ? "bg-danger text-white hover:brightness-95" : on === false ? "bg-white text-[#2b2733] hover:bg-white/90" : "bg-white/12 text-white hover:bg-white/20"
+        danger ? "bg-danger text-white hover:brightness-95" : on === false ? "bg-surface text-stage-2 hover:bg-surface/90" : "bg-surface/12 text-white hover:bg-surface/20"
       }`}
     >
       {children}
@@ -43,7 +43,7 @@ export function CallControls({ hasApp, compact }: { hasApp: boolean; compact?: b
       </Control>
       {!compact && <DeviceMenu kinds={["videoinput"]} label="Choose camera" />}
       {config.platform !== "ios" && <Control label={active.sharing ? "Stop sharing" : "Share screen"} onClick={() => run(() => setScreenShare(!active.sharing), "share your screen")}>
-        <MonitorUp size={19} className={active.sharing ? "text-[#8fd19e]" : ""} />
+        <MonitorUp size={19} className={active.sharing ? "text-call-soft" : ""} />
       </Control>}
       {hasApp && (
         <Control label={panel === "call" ? "Show the app" : "Show the call"} onClick={() => set({ panel: panel === "call" ? "app" : "call" })}>

@@ -82,7 +82,7 @@ export function appMessageContent(card: AppCard, capabilityId?: string): Record<
   const fallback = card.summary ? `${card.title} — ${card.summary}` : card.title;
   return {
     msgtype: W4.APP_MSGTYPE,
-    body: `${fallback} (open in Web4 to use this app)`,
+    body: `${fallback} (open in W4 to use this app)`,
     [W4.APP_MSGTYPE]: card,
     [W4.AGENT_KEY]: true,
     ...(capabilityId ? { "w4.capability": capabilityId } : {}),

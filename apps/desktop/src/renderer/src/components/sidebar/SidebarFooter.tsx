@@ -19,20 +19,20 @@ export function SidebarFooter() {
   const avatar = useSession((s) => s.avatarUrl);
   return (
     <div className="shrink-0 px-[13px]">
-      <div className="h-px bg-[#e0d9e6]" />
+      <div className="h-px bg-line" />
       <div className="pt-[11px] pb-[9px]">
         <button
           type="button"
           onClick={() => go({ type: "store" })}
           className={`flex h-[42px] w-full items-center gap-[11px] rounded-[8px] px-[10px] text-left text-[15px] text-ink-2 transition-colors ${
-            view.type === "store" ? "bg-lavender-row" : "hover:bg-black/[0.035]"
+            view.type === "store" ? "bg-lavender-row" : "hover:bg-hover"
           }`}
         >
           <ShoppingBag size={19} strokeWidth={1.5} />
           Agent Store
         </button>
       </div>
-      <div className="h-px bg-[#e0d9e6]" />
+      <div className="h-px bg-line" />
       <div className="flex h-[58px] items-center">
         <div className="flex flex-1 gap-1" role="radiogroup" aria-label="Workspace">
           {WORKSPACES.map((w) => (
@@ -45,14 +45,14 @@ export function SidebarFooter() {
               title={w.label}
               onClick={() => set({ workspace: w.id })}
               className={`flex h-[42px] w-[42px] items-center justify-center rounded-[8px] border transition-colors ${
-                workspace === w.id ? "border-[#d3c3e3] bg-lavender-row text-ink-2" : "border-transparent text-muted hover:bg-black/[0.04]"
+                workspace === w.id ? "border-lavender-card-line bg-lavender-row text-ink-2" : "border-transparent text-muted hover:bg-hover"
               }`}
             >
               {w.icon}
             </button>
           ))}
         </div>
-        <div className="mx-[14px] h-9 w-px bg-[#e0d9e6]" />
+        <div className="mx-[14px] h-9 w-px bg-line" />
         <button
           type="button"
           aria-label="Settings"

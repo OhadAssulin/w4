@@ -9,7 +9,7 @@ function Dots() {
   return (
     <span className="flex h-[18px] items-center gap-[3px] px-0.5" aria-hidden="true">
       {[0, 1, 2].map((i) => (
-        <span key={i} className="typing-dot h-[6px] w-[6px] rounded-full bg-[#a597b3]" style={{ animationDelay: `${i * 150}ms` }} />
+        <span key={i} className="typing-dot h-[6px] w-[6px] rounded-full bg-faint" style={{ animationDelay: `${i * 150}ms` }} />
       ))}
     </span>
   );

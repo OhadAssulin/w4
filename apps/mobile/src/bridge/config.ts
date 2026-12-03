@@ -1,4 +1,4 @@
-// Which Web4 server this iPhone talks to. One origin serves everything
+// Which W4 server this iPhone talks to. One origin serves everything
 // (infra/caddy): the API at /, Matrix at /_matrix, LiveKit at /livekit/sfu.
 import { Preferences } from "@capacitor/preferences";
 import type { DesktopConfig } from "../../../desktop/src/shared/ipc";

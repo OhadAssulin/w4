@@ -2,14 +2,14 @@
 // (WebContentsView). Tabs show in the sidebar like conversations; pinned ones
 // persist across restarts (saved-tabs.ts) and sleep until opened, like Arc.
 // They use their own persistent session, so websites never share cookies or
-// storage with Web4 itself, and logins survive restarts.
+// storage with W4 itself, and logins survive restarts.
 import { WebContentsView, session, type BrowserWindow, type Session } from "electron";
 import type { OldWebCommand, OldWebState, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
 import { recordTitle, recordVisit } from "./history";
 import { loadTabs, saveTabs, type SavedTab } from "./saved-tabs";
 
-/** Browser shortcuts that should reach Web4 even while a website has focus. */
+/** Browser shortcuts that should reach W4 even while a website has focus. */
 const FORWARDED_KEYS = new Set(["t", "k", "l", "w", "d", "r", "[", "]", "n", ","]);
 
 interface Tab extends SavedTab {

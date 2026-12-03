@@ -4,50 +4,10 @@
 @import "@fontsource-variable/newsreader/opsz.css";
 @import "@fontsource-variable/newsreader/opsz-italic.css";
 
-/* Web4 design tokens (measured from the reference). CSS variables so a dark theme is a variable swap. */
-:root {
-  --w4-bg: #fbfafc;
-  --w4-surface: #ffffff;
-  --w4-header: #fcfbfc;
-  --w4-panel: #f8f6f9;
-  --w4-sidebar: #f1eff3;
-  --w4-warm: #f7f5f2;
-  --w4-ink: #292630;
-  --w4-ink-body: #25222c;
-  --w4-ink-2: #4e4758;
-  --w4-muted: #68616f;
-  --w4-faint: #948d9b;
-  --w4-line: #e5e0e9;
-  --w4-line-soft: #ece8ef;
-  --w4-accent: #6b4e8f;
-  --w4-accent-strong: #513871;
-  --w4-accent-link: #624185;
-  --w4-accent-icon: #77658a;
-  --w4-accent-bar: #71539a;
-  --w4-lavender: #eee7f6;
-  --w4-lavender-line: #e3d8ed;
-  --w4-lavender-row: #e3daee;
-  --w4-lavender-card: #f6f2fa;
-  --w4-lavender-card-line: #cdbade;
-  --w4-lavender-tile: #e9ddf2;
-  --w4-chip-line: #e6daee;
-  --w4-chip-ink: #624a77;
-  --w4-send: #ddd0e6;
-  --w4-seg: #eeebf2;
-  --w4-online: #78a58a;
-  --w4-cta: #e8826f;
-  --w4-cta-hover: #df735f;
-  --w4-dark: #17131f;
-  --w4-danger: #b4463c;
-  --w4-danger-soft: #fbecea;
-  --w4-success: #3f7d5a;
-  --w4-success-soft: #e8f3ec;
-  --w4-warn-soft: #f8efe2;
-  --w4-focus: 0 0 0 3px rgb(107 78 143 / 0.28);
-}
+@import "./themes.css";
 
 @theme inline {
-  --font-sans: "DM Sans Variable", -apple-system, system-ui, "Segoe UI", sans-serif;
+  --font-sans: var(--w4-font);
   --font-serif: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
   --color-bg: var(--w4-bg);
   --color-surface: var(--w4-surface);
@@ -86,6 +46,24 @@
   --color-success: var(--w4-success);
   --color-success-soft: var(--w4-success-soft);
   --color-warn-soft: var(--w4-warn-soft);
+  --color-warn-ink: var(--w4-warn-ink);
+  --color-warn-line: var(--w4-warn-line);
+  --color-danger-line: var(--w4-danger-line);
+  --color-success-line: var(--w4-success-line);
+  --color-accent-soft: var(--w4-accent-soft);
+  --color-hover: var(--w4-hover);
+  --color-scrim: var(--w4-scrim);
+  --color-stage: var(--w4-stage);
+  --color-stage-2: var(--w4-stage-2);
+  --color-stage-3: var(--w4-stage-3);
+  --color-stage-4: var(--w4-stage-4);
+  --color-stage-danger: var(--w4-stage-danger);
+  --color-call: var(--w4-call);
+  --color-call-soft: var(--w4-call-soft);
+  --color-bubble-in: var(--w4-bubble-in);
+  --color-bubble-in-line: var(--w4-bubble-in-line);
+  --color-bubble-out: var(--w4-bubble-out);
+  --color-bubble-out-ink: var(--w4-bubble-out-ink);
 }
 
 html,
@@ -144,14 +122,14 @@ button {
 
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: #d9d3de transparent;
+  scrollbar-color: var(--w4-scrollbar) transparent;
 }
 .scroll-thin::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
-  background: #ddd7e2;
+  background: var(--w4-scrollbar);
   border-radius: 8px;
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -202,12 +180,12 @@ button {
 .prose-msg code {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 0.86em;
-  background: #f3f0f5;
+  background: var(--w4-seg);
   border-radius: 5px;
   padding: 0.1em 0.35em;
 }
 .prose-msg pre {
-  background: #f6f4f8;
+  background: var(--w4-panel);
   border: 1px solid var(--w4-line-soft);
   border-radius: 8px;
   padding: 10px 12px;
@@ -280,7 +258,7 @@ button {
   animation: w4-pop 160ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .skeleton {
-  background: linear-gradient(90deg, #ece8ef 0, #f5f2f7 120px, #ece8ef 240px);
+  background: linear-gradient(90deg, var(--w4-skeleton) 0, var(--w4-skeleton-shine) 120px, var(--w4-skeleton) 240px);
   background-size: 480px 100%;
   animation: w4-shimmer 1.3s linear infinite;
   border-radius: 6px;

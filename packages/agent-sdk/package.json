@@ -1,7 +1,7 @@
 {
   "name": "@w4/agent-sdk",
   "version": "0.1.0",
-  "description": "Build agents for Web4: end-to-end encrypted conversations, interactive apps, approvals.",
+  "description": "Build agents for W4: end-to-end encrypted conversations, interactive apps, approvals.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

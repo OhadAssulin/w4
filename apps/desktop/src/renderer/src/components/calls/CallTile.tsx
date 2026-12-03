@@ -30,7 +30,7 @@ export function CallTile({ p, name, avatarUrl, screen }: { p: CallParticipant; n
   return (
     <div
       data-call-tile={p.userId}
-      className={`relative min-h-0 overflow-hidden rounded-[12px] bg-[#2b2733] transition-shadow ${
+      className={`relative min-h-0 overflow-hidden rounded-[12px] bg-stage-2 transition-shadow ${
         p.speaking && !screen ? "shadow-[0_0_0_3px_#8fd19e]" : "shadow-[0_0_0_1px_rgba(255,255,255,0.06)]"
       }`}
     >
@@ -44,7 +44,7 @@ export function CallTile({ p, name, avatarUrl, screen }: { p: CallParticipant; n
       <div className="absolute bottom-2 left-2 flex max-w-[calc(100%-16px)] items-center gap-1.5 rounded-[7px] bg-black/55 px-2 py-1 text-[12px] font-medium text-white">
         {screen && <MonitorUp size={12} />}
         <span className="truncate">{screen ? `${name}'s screen` : p.isLocal ? `${name} (you)` : name}</span>
-        {!screen && !p.micOn && <MicOff size={12} className="shrink-0 text-[#ffb4a8]" aria-label="Muted" />}
+        {!screen && !p.micOn && <MicOff size={12} className="shrink-0 text-stage-danger" aria-label="Muted" />}
       </div>
     </div>
   );

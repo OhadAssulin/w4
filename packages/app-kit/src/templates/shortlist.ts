@@ -1,5 +1,5 @@
 // "shortlist" template — compare options against a budget and filters
-// (Guitar Studio in the Web4 demo). Multiplayer: shared budget, filters and
+// (Guitar Studio in the W4 demo). Multiplayer: shared budget, filters and
 // compare set; per-person likes under `likes[userId]`.
 import { z } from "zod";
 import { ArtSchema, ChipSchema, ImageSchema, SpecSchema } from "./shared.js";

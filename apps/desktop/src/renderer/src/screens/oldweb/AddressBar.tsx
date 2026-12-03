@@ -12,7 +12,7 @@ function NavButton({ label, disabled, onClick, children }: { label: string; disa
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-[#997fa7] transition-colors hover:bg-lavender-card hover:text-accent disabled:text-[#d3c8db] disabled:hover:bg-transparent"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-accent-icon transition-colors hover:bg-lavender-card hover:text-accent disabled:text-faint disabled:hover:bg-transparent"
     >
       {children}
     </button>
@@ -34,14 +34,14 @@ export const AddressBar = forwardRef<HTMLInputElement>(function AddressBar(_prop
   };
 
   return (
-    <div className="flex h-[58px] shrink-0 items-center gap-1.5 border-b border-[#ddd1e5] bg-surface pr-[26px] pl-[20px] max-[700px]:gap-0.5 max-[700px]:pr-2 max-[700px]:pl-2">
+    <div className="flex h-[58px] shrink-0 items-center gap-1.5 border-b border-lavender-line bg-surface pr-[26px] pl-[20px] max-[700px]:gap-0.5 max-[700px]:pr-2 max-[700px]:pl-2">
       <NavButton label="Back" disabled={!tab?.canGoBack} onClick={() => bridge.oldWeb.command("back")}>
         <ArrowLeft size={17} strokeWidth={1.7} />
       </NavButton>
       <NavButton label="Forward" disabled={!tab?.canGoForward} onClick={() => bridge.oldWeb.command("forward")}>
         <ArrowRight size={17} strokeWidth={1.7} />
       </NavButton>
-      <Earth size={18} strokeWidth={1.5} className="mr-1.5 ml-1 shrink-0 text-[#a28ab0] max-[700px]:hidden" />
+      <Earth size={18} strokeWidth={1.5} className="mr-1.5 ml-1 shrink-0 text-accent-icon max-[700px]:hidden" />
       <form
         className="relative flex min-w-0 flex-1"
         onSubmit={(e) => {
@@ -69,7 +69,7 @@ export const AddressBar = forwardRef<HTMLInputElement>(function AddressBar(_prop
               e.currentTarget.blur();
             }
           }}
-          className="h-[33px] w-full rounded-[6px] border border-[#e9dff0] bg-[#faf7fc] px-3 text-[13px] text-[#90729f] outline-none placeholder:text-faint focus:border-lavender-card-line focus:bg-surface focus:text-ink focus:shadow-[var(--w4-focus)]"
+          className="h-[33px] w-full rounded-[6px] border border-lavender-line bg-lavender-card px-3 text-[13px] text-accent-icon outline-none placeholder:text-faint focus:border-lavender-card-line focus:bg-surface focus:text-ink focus:shadow-[var(--w4-focus)]"
         />
         {tab?.loading && (
           <span className="absolute right-0 bottom-0 left-0 h-[2px] overflow-hidden rounded-b-[6px]" aria-hidden="true">

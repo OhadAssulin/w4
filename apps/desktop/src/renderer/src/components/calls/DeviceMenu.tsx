@@ -37,7 +37,7 @@ export function DeviceMenu({ kinds, label }: { kinds: DeviceKind[]; label: strin
         aria-label={label}
         title={label}
         onClick={(e) => void open(e.currentTarget.getBoundingClientRect())}
-        className="-ml-2 flex h-6 w-6 items-center justify-center self-end rounded-full bg-[#3a3542] text-white/85 hover:bg-[#4a4453]"
+        className="-ml-2 flex h-6 w-6 items-center justify-center self-end rounded-full bg-stage-3 text-white/85 hover:bg-stage-4"
       >
         <ChevronUp size={13} />
       </button>

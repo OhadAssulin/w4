@@ -34,7 +34,7 @@ describe("catalog", () => {
     expect(res.body.map((a) => a.id)).toEqual(["scout", "glory", "quantum-analyst", "cartwise", "counsel", "relay", "tempo"]);
     for (const agent of res.body) {
       const record = AgentRecord.parse(agent);
-      expect(record).toMatchObject({ firstParty: true, ownerId: null, publisher: { name: "Web4", verified: true } });
+      expect(record).toMatchObject({ firstParty: true, ownerId: null, publisher: { name: "W4", verified: true } });
       expect(record.mxid).toBe(`@agent-${record.id}:w4.test`);
       expect(record.starterPrompts.length).toBeGreaterThanOrEqual(3);
       // System prompts are not public.

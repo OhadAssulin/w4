@@ -1,4 +1,4 @@
-// Headless Web4 participants for the harness and E2E checks: real API sign-in
+// Headless W4 participants for the harness and E2E checks: real API sign-in
 // (email code read from Mailpit) + matrix-js-sdk with Rust crypto (in memory).
 import * as sdk from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger.js";
@@ -41,8 +41,8 @@ export async function mailCode(email, since) {
   throw new Error(`no code for ${email}`);
 }
 
-/** Real sign-in: email code via the Web4 API, then Matrix JWT login. */
-export async function signIn(email, deviceName = "Web4 harness peer") {
+/** Real sign-in: email code via the W4 API, then Matrix JWT login. */
+export async function signIn(email, deviceName = "W4 harness peer") {
   let since = Date.now();
   for (let attempt = 0; ; attempt++) {
     try {

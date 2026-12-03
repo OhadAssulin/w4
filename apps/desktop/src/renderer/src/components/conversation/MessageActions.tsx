@@ -37,7 +37,7 @@ export function MessageActions({ roomId, item }: { roomId: string; item: Message
         aria-label={hearted ? "Remove heart" : "Heart"}
         title="Heart"
         onClick={() => void toggleReaction(roomId, item.id, HEART, hearted?.myEventId ?? null)}
-        className={`flex h-6 w-6 items-center justify-center rounded-[6px] hover:bg-lavender-card ${hearted ? "text-[#d0566c]" : "text-muted"}`}
+        className={`flex h-6 w-6 items-center justify-center rounded-[6px] hover:bg-lavender-card ${hearted ? "text-danger" : "text-muted"}`}
       >
         <Heart size={14} fill={hearted ? "currentColor" : "none"} />
       </button>

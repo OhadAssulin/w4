@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "ai.w4.app",
-  appName: "Web4",
+  appName: "W4",
   webDir: "dist",
   ios: {
     // The UI handles safe areas itself (env(safe-area-inset-*)).

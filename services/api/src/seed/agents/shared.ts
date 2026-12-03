@@ -4,10 +4,10 @@ import type { AgentManifest } from "@w4/events";
 
 export type AgentSeed = z.input<typeof AgentManifest>;
 
-export const WEB4 = { name: "Web4", verified: true } as const;
+export const WEB4 = { name: "W4", verified: true } as const;
 export const FREE_SAMPLE = { type: "sample", label: "Free sample" } as const;
 
-/** Appended to every first-party prompt: how Web4 agents treat facts. */
+/** Appended to every first-party prompt: how W4 agents treat facts. */
 export const HONESTY = `
 Honesty
 - Never invent facts, prices, availability, reviews, quotes or sources. If you don't have live data, say so plainly and label any figures as sample or estimated (for example "about $40-60, estimate").

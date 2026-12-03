@@ -26,11 +26,11 @@ import type { AgentStatus, RoomInfo } from "./types.js";
 export type ApprovalHandler = (ctx: ApprovalContext) => unknown | Promise<unknown>;
 
 export interface AgentOptions {
-  /** Token from the Web4 developer portal (or env W4_AGENT_TOKEN). */
+  /** Token from the W4 developer portal (or env W4_AGENT_TOKEN). */
   agentToken?: string;
   /** Alternative to agentToken: any source of Matrix login JWTs (used by the gateway). */
   getLoginToken?: LoginTokenSource;
-  /** Web4 API base URL (env W4_API_URL / API_URL, default http://localhost:8787). */
+  /** W4 API base URL (env W4_API_URL / API_URL, default http://localhost:8787). */
   apiUrl?: string;
   /** Where the session and encryption keys live (env W4_AGENT_STORE, default ./.w4-agent). */
   storageDir?: string;
@@ -98,7 +98,7 @@ export class Agent {
       options.getLoginToken ??
       (token ? agentTokenSource(options.apiUrl ?? process.env.W4_API_URL ?? process.env.API_URL ?? "http://localhost:8787", token) : null);
     if (!source) throw new Error("createAgent needs an agentToken (or W4_AGENT_TOKEN) or a getLoginToken callback");
-    this.sessions = new SessionManager(this.storageDir, source, this.log, options.deviceName ?? `${options.name ?? "Web4"} agent`);
+    this.sessions = new SessionManager(this.storageDir, source, this.log, options.deviceName ?? `${options.name ?? "W4"} agent`);
     this.fileState = new JsonFile(join(this.storageDir, "agent-state.json"), { introduced: {} });
   }
 

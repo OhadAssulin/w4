@@ -1,4 +1,4 @@
-// Web4 agent gateway: runs every hosted and webhook agent as its own
+// W4 agent gateway: runs every hosted and webhook agent as its own
 // end-to-end encrypted Matrix participant.
 import { bridgeMatrixLogs, createLogger } from "@w4/agent-sdk";
 import { loadConfig } from "./config.js";

@@ -9,7 +9,7 @@ import type { TabManager } from "./oldweb/tabs";
 import { searchHistory } from "./oldweb/history";
 import { registerAppDocument, releaseAppDocument } from "./protocols";
 import { isWebUrl } from "./security";
-import { isWeb4Server, saveServer } from "./server-setting";
+import { isW4Server, saveServer } from "./server-setting";
 import { clearSession, loadSession, saveSession, StoredSessionSchema } from "./session-store";
 import { normalizeServerUrl } from "../shared/server-url";
 import type { ServerSetResult } from "../shared/ipc";
@@ -60,8 +60,8 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
     const raw = z.string().max(200).nullable().parse(arg);
     const origin = raw === null ? null : normalizeServerUrl(raw);
     if (raw !== null && !origin) return { ok: false, error: "That doesn't look like a server address." };
-    if (origin && !(await isWeb4Server(origin))) {
-      return { ok: false, error: `Couldn't reach a Web4 server at ${origin}. Check the address and that you're on the same network.` };
+    if (origin && !(await isW4Server(origin))) {
+      return { ok: false, error: `Couldn't reach a W4 server at ${origin}. Check the address and that you're on the same network.` };
     }
     saveServer(origin);
     clearSession();

@@ -69,7 +69,7 @@ export function FriendRow({ friend }: { friend: Friend }) {
         type="button"
         aria-label={`More options for ${p.displayName}`}
         onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
-        className="flex h-8 w-8 items-center justify-center rounded-[7px] text-muted hover:bg-black/[0.05] hover:text-ink"
+        className="flex h-8 w-8 items-center justify-center rounded-[7px] text-muted hover:bg-hover hover:text-ink"
       >
         <Ellipsis size={16} />
       </button>

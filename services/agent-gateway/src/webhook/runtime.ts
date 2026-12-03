@@ -1,4 +1,4 @@
-// Webhook agents: Web4 holds the keys and the Matrix session; the agent's
+// Webhook agents: W4 holds the keys and the Matrix session; the agent's
 // own server only sees JSON turns. Shared-state host tools are answered by
 // the SDK; everything else is forwarded.
 import { isTemplateName } from "@w4/app-kit";

@@ -28,7 +28,7 @@ const HELPER: Record<Tab, string> = {
 
 function StoreHeader() {
   return (
-    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-[#eae5ed] bg-header pr-[30px] pl-[26px]">
+    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-line-soft bg-header pr-[30px] pl-[26px]">
       <ShoppingBag size={20} strokeWidth={1.6} className="shrink-0 text-muted" />
       <h1 className="flex-1 pl-0.5 text-[17px] font-semibold tracking-[-0.01em] text-ink">Agent Store</h1>
       <span title="Agents only see conversations you invite them to" className="flex h-9 w-9 items-center justify-center text-muted">
@@ -50,7 +50,7 @@ function TabBar({ tab, onTab, installedOnly, onInstalled }: { tab: Tab; onTab: (
             aria-selected={tab === t.id}
             onClick={() => onTab(t.id)}
             className={`border-b-2 pb-[11px] text-[14px] transition-colors ${
-              tab === t.id ? "border-[#b399c4] font-medium text-ink-2" : "border-transparent text-muted hover:text-ink"
+              tab === t.id ? "border-lavender-card-line font-medium text-ink-2" : "border-transparent text-muted hover:text-ink"
             }`}
           >
             {t.label}
@@ -63,7 +63,7 @@ function TabBar({ tab, onTab, installedOnly, onInstalled }: { tab: Tab; onTab: (
           aria-pressed={installedOnly}
           onClick={onInstalled}
           className={`-mt-[5px] flex h-9 items-center rounded-[8px] border px-[10px] text-[14px] transition-colors ${
-            installedOnly ? "border-lavender-card-line bg-lavender text-accent-strong" : "border-line bg-surface text-[#62576c] hover:border-lavender-card-line"
+            installedOnly ? "border-lavender-card-line bg-lavender text-accent-strong" : "border-line bg-surface text-ink-2 hover:border-lavender-card-line"
           }`}
         >
           Installed
@@ -140,7 +140,7 @@ export function AgentStore({ view }: { view: Extract<View, { type: "store" }> })
           <h2 className="mt-[9px] text-[26px] leading-[34px] font-semibold tracking-[-0.035em] text-ink">Good company for your ideas.</h2>
           <p className="mt-[5px] text-[15px] text-muted">Invite an agent with a distinct job. Or give your existing agent a new skill.</p>
           <TabBar tab={tab} onTab={setTab} installedOnly={installedOnly} onInstalled={() => setInstalledOnly((v) => !v)} />
-          <p className="mt-[34px] mb-[22px] text-[13px] text-[#9378a4]">{HELPER[tab]}</p>
+          <p className="mt-[34px] mb-[22px] text-[13px] text-accent-icon">{HELPER[tab]}</p>
           {tab === "agents" && <AgentGrid agents={agents} installedOnly={installedOnly} onOpen={(a) => setDetailsId(a.id)} />}
           {tab === "capabilities" && <CapabilityGrid capabilities={capabilities} loaded={loaded} />}
           {tab === "developer" && <DeveloperTab />}

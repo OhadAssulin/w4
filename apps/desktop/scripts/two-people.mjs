@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Two real Web4 apps, two people, an encrypted DM (see lib/duo.mjs).
+// Two real W4 apps, two people, an encrypted DM (see lib/duo.mjs).
 // Ava finds Ben by handle and adds him; Ben accepts, opens the DM and says hi;
 // Ava reads it and replies; Ben reads the reply. Screenshots of both sides.
 //

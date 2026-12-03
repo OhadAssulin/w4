@@ -1,4 +1,4 @@
-# Web4 for iPhone
+# W4 for iPhone
 
 The desktop UI (`apps/desktop/src/renderer`) in a native iOS shell (Capacitor 8).
 Same Matrix end-to-end encryption, agents, MCP Apps, calls, ⌘T box and websites;
@@ -28,7 +28,7 @@ On a real iPhone, pick your Mac's address under **Server** on the welcome screen
 (e.g. `192.168.1.20`), on the same Wi-Fi.
 
 If you regenerate the iOS project (`rm -rf ios && npx cap add ios --packagemanager CocoaPods`),
-run `python3 scripts/customize-ios.py` to re-apply Web4's changes (plugins, view
+run `python3 scripts/customize-ios.py` to re-apply W4's changes (plugins, view
 controller, permissions, `w4://` links, icon). CocoaPods is used instead of Swift
 Package Manager because SPM's binary downloads stall on some networks.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Calls between two real Web4 apps (see lib/duo.mjs), with Chromium's fake
+// Calls between two real W4 apps (see lib/duo.mjs), with Chromium's fake
 // camera and microphone so real encrypted media flows:
 //  1. DM video call: Ava calls, Ben's app rings, he accepts with video; both
 //     must receive the other's encrypted audio and video.

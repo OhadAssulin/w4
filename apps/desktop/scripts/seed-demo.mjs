@@ -1,5 +1,5 @@
-// Seeds a realistic Web4 workspace for the harness user: friends who chat in
-// end-to-end encrypted rooms, and real Web4 agents (via the agent gateway)
+// Seeds a realistic W4 workspace for the harness user: friends who chat in
+// end-to-end encrypted rooms, and real W4 agents (via the agent gateway)
 // asked to help. Usage: node scripts/seed-demo.mjs <me-email>
 import { api, sendText, sleep, startPeer, timeline, waitFor } from "./lib/peers.mjs";
 import { identity } from "./lib/identities.mjs";
@@ -65,7 +65,7 @@ async function awaitAgent(me, roomId, agent, kinds = ["text"], timeout = 240_000
 }
 
 async function main() {
-  const meId = await identity(meEmail, "Web4 CLI (seed)");
+  const meId = await identity(meEmail, "W4 CLI (seed)");
   const me = { id: meId, userId: meId.userId, client: await startPeer(meId) };
   log("me", me.userId);
   const ppl = {};

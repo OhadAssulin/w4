@@ -12,7 +12,7 @@ const CreateApp = z.object({
   icon: z.string().optional().describe("Lucide icon name, e.g. 'guitar', 'calendar', 'list-checks'"),
   template: z.enum(TEMPLATE_NAMES).optional().describe("Ready-made app: shortlist, poll or briefing. Use with `data`."),
   data: z.record(z.string(), z.unknown()).optional().describe("Template data (see w4_app_guide for the shapes)."),
-  html: z.string().optional().describe("Your own app (HTML/CSS/JS). The Web4 app kit and window.w4 are injected."),
+  html: z.string().optional().describe("Your own app (HTML/CSS/JS). The W4 app kit and window.w4 are injected."),
   state: z.record(z.string(), z.unknown()).optional().describe("Initial shared state for a custom HTML app."),
 });
 
@@ -21,7 +21,7 @@ export function registerAppTools(server: McpServer, { agent }: Bridge): void {
     "w4_app_guide",
     {
       title: "How to build apps",
-      description: "The Web4 app authoring guide: templates and their data shapes, CSS components, and the window.w4 API for shared state.",
+      description: "The W4 app authoring guide: templates and their data shapes, CSS components, and the window.w4 API for shared state.",
       inputSchema: z.object({}),
     },
     async () => ({ content: [{ type: "text", text: APP_AUTHORING_GUIDE }] }),

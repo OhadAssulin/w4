@@ -49,7 +49,7 @@ export function AgentControls({ roomId, agent, timeline, direct }: Props) {
         <Avatar userId={agent.userId} name={agent.name} url={agent.avatarUrl} size={30} isAgent />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-ink">{agent.name}</p>
-          <p className="text-[12px] text-muted">{isFirstPartyAgent(agent.userId) ? "Run by Web4" : `By ${record?.publisher.name ?? "an independent developer"}`}</p>
+          <p className="text-[12px] text-muted">{isFirstPartyAgent(agent.userId) ? "Run by W4" : `By ${record?.publisher.name ?? "an independent developer"}`}</p>
         </div>
         {agent.membership === "invite" && <span className="text-[12px] text-faint">Joining…</span>}
       </div>

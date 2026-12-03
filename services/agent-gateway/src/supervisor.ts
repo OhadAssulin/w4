@@ -115,7 +115,7 @@ export class Supervisor {
       tagline: record.tagline,
       starterPrompts: record.starterPrompts,
       logger: log,
-      deviceName: `${record.name} (Web4 gateway)`,
+      deviceName: `${record.name} (W4 gateway)`,
       acceptInvite: ({ inviter }) => record.visibility === "public" || (!!ownerId && inviter === ownerId),
     });
     await agent.login();

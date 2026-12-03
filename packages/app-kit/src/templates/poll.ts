@@ -1,5 +1,5 @@
 // "poll" template — a group plan with options everyone votes on
-// (Weekend planner in the Web4 demo). Multiplayer: per-person votes under
+// (Weekend planner in the W4 demo). Multiplayer: per-person votes under
 // `votes[userId]` (an option id, or `{ optionId: true }` when `multiple`),
 // shared plan fields under `fieldValues`.
 import { z } from "zod";

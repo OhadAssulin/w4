@@ -1,11 +1,11 @@
-// The in-iframe Web4 app runtime: a minimal, spec-compliant MCP Apps View
+// The in-iframe W4 app runtime: a minimal, spec-compliant MCP Apps View
 // client (protocol 2026-01-26) plus the friendly `window.w4` API.
 //
 // Why not bundle @modelcontextprotocol/ext-apps? Its self-contained build
 // (`app-with-deps`) is ~540 KB, and every app travels inside an encrypted
 // Matrix event, so we speak the same JSON-RPC protocol in ~7 KB instead.
-// Hosts use the official `AppBridge`; nothing Web4-specific is required,
-// but a Web4 host adds `hostContext.w4 = { me, participants, roomId,
+// Hosts use the official `AppBridge`; nothing W4-specific is required,
+// but a W4 host adds `hostContext.w4 = { me, participants, roomId,
 // appEventId }` so apps know who is looking at them.
 //
 // Kept as plain ES2020 in a string so it runs in any sandboxed iframe and

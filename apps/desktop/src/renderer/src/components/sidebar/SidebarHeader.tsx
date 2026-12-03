@@ -24,13 +24,13 @@ export function SidebarHeader() {
         className="mt-[13px] flex h-[42px] w-full items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left transition-colors hover:border-lavender-card-line"
       >
         <Search size={17} strokeWidth={1.7} className="text-ink-2" />
-        <span className="flex-1 text-[15px] text-[#514a5b]">Search, ask, open…</span>
+        <span className="flex-1 text-[15px] text-ink-2">Search, ask, open…</span>
         {!phone && <kbd className="font-sans text-[12px] text-muted">⌘K</kbd>}
       </button>
       <button
         type="button"
         onClick={() => set({ modal: { type: "new-conversation" } })}
-        className="mt-[9px] flex h-10 w-full items-center gap-[11px] rounded-[8px] px-[11px] text-[15px] text-ink-2 transition-colors hover:bg-black/[0.035]"
+        className="mt-[9px] flex h-10 w-full items-center gap-[11px] rounded-[8px] px-[11px] text-[15px] text-ink-2 transition-colors hover:bg-hover"
       >
         <Plus size={18} strokeWidth={1.6} />
         New conversation

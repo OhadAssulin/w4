@@ -24,8 +24,8 @@ export function FriendsPreview() {
           </span>
         ))}
       </div>
-      <h2 className="mt-6 text-[23px] font-semibold tracking-[-0.03em] text-[#302c3c]">Better with your people.</h2>
-      <p className="mt-4 text-[14px] leading-[23px] text-[#918695]">
+      <h2 className="mt-6 text-[23px] font-semibold tracking-[-0.03em] text-ink">Better with your people.</h2>
+      <p className="mt-4 text-[14px] leading-[23px] text-muted">
         Plan a trip, pick a guitar, split a dinner — with friends and agents in the same conversation, using the same apps.
       </p>
     </PreviewStage>
@@ -159,7 +159,7 @@ export function StepFriends({ onDone }: { onDone: () => void }) {
         <Button variant="cta" size="lg" className="min-w-[160px]" onClick={onDone}>
           Done
         </Button>
-        <button type="button" onClick={onDone} className="text-[15px] text-[#a68db0] hover:text-accent">
+        <button type="button" onClick={onDone} className="text-[15px] text-accent-soft hover:text-accent">
           Skip for now
         </button>
       </div>

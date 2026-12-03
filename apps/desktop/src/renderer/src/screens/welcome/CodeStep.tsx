@@ -49,10 +49,10 @@ export function CodeStep({ medium, target, onBack }: { medium: Medium; target: s
       <button type="button" onClick={onBack} className="mb-6 inline-flex items-center gap-1.5 text-[14px] text-muted hover:text-ink">
         <ArrowLeft size={15} /> {medium === "email" ? "Use a different email" : "Use a different number"}
       </button>
-      <h1 className="text-[44px] leading-[50px] font-bold tracking-[-0.045em] text-[#302c3c]">
+      <h1 className="text-[44px] leading-[50px] font-bold tracking-[-0.045em] text-ink">
         Check your {medium === "email" ? "inbox" : "messages"}
       </h1>
-      <p className="mt-4 text-[15px] leading-[24px] text-[#8c8796]">
+      <p className="mt-4 text-[15px] leading-[24px] text-muted">
         Enter the 6-digit code we sent to <span className="font-medium text-ink-2">{target}</span>
         {medium === "email" && <> — or just click the magic link in the email.</>}
       </p>

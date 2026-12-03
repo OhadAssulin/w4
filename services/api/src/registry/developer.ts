@@ -36,7 +36,7 @@ async function checkManifest(ctx: AppContext, manifest: AgentManifest): Promise<
   if (/^(https?|mxc):/.test(manifest.avatar) && !/^(https|mxc):\/\/\S+$/.test(manifest.avatar)) {
     throw badRequest("invalid_avatar", "avatar must be an emoji or an https:// or mxc:// URL.");
   }
-  // Only Web4 verifies publishers.
+  // Only W4 verifies publishers.
   return { ...manifest, publisher: { ...manifest.publisher, verified: false } };
 }
 

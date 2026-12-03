@@ -21,18 +21,18 @@ function bootstrapOnce(): Promise<string> {
 }
 
 export function RecoveryPreview() {
-  const points = ["Only your devices hold the keys", "Your recovery key restores them anywhere", "Web4 can't read it or reset it for you"];
+  const points = ["Only your devices hold the keys", "Your recovery key restores them anywhere", "W4 can't read it or reset it for you"];
   return (
     <PreviewStage>
-      <Lock size={24} strokeWidth={1.7} className="text-[#ae92b1]" />
-      <h2 className="mt-6 text-[23px] font-semibold tracking-[-0.03em] text-[#302c3c]">Private by default.</h2>
-      <p className="mt-4 text-[14px] leading-[23px] text-[#918695]">
+      <Lock size={24} strokeWidth={1.7} className="text-accent-soft" />
+      <h2 className="mt-6 text-[23px] font-semibold tracking-[-0.03em] text-ink">Private by default.</h2>
+      <p className="mt-4 text-[14px] leading-[23px] text-muted">
         Every conversation is end-to-end encrypted. Your messages are readable only on devices you trust.
       </p>
       <ul className="mt-4 space-y-3.5">
         {points.map((p) => (
-          <li key={p} className="flex items-center gap-3 text-[12px] text-[#8d8494]">
-            <Check size={14} className="text-[#96889c]" />
+          <li key={p} className="flex items-center gap-3 text-[12px] text-muted">
+            <Check size={14} className="text-muted" />
             {p}
           </li>
         ))}
@@ -89,7 +89,7 @@ export function StepRecovery({ onDone }: { onDone: () => void }) {
 
   return (
     <div>
-      <StepHeading lead="This key unlocks your messages on a new device. Web4 can't recover it for you, so keep it somewhere safe.">
+      <StepHeading lead="This key unlocks your messages on a new device. W4 can't recover it for you, so keep it somewhere safe.">
         Save your <Accent>recovery key.</Accent>
       </StepHeading>
       <div className="mt-8">

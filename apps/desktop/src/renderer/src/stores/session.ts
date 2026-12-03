@@ -10,7 +10,7 @@ interface SessionState {
   phase: Phase;
   userId: string | null;
   deviceId: string | null;
-  /** Profile from the Web4 API (handle, email…). Null when the API is unreachable. */
+  /** Profile from the W4 API (handle, email…). Null when the API is unreachable. */
   me: Me | null;
   displayName: string;
   avatarUrl: string | null;

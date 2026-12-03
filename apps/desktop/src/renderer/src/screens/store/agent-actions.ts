@@ -33,11 +33,11 @@ export function isManaged(agent: AgentRecord, installed: string[], me: string | 
 }
 
 export function trustLine(agent: AgentRecord): string {
-  if (agent.runtime.type === "sdk") return "Runs on the developer's own servers with its own encryption keys. Web4 can't read its conversations.";
+  if (agent.runtime.type === "sdk") return "Runs on the developer's own servers with its own encryption keys. W4 can't read its conversations.";
   if (agent.runtime.type === "webhook")
-    return "Web4 relays conversations it's in to the developer's server, so both Web4 and the developer can read them.";
-  if (agent.runtime.type === "mcp") return "Connects through the Web4 MCP server from the developer's own tools.";
-  return "Run by Web4 — Web4 can read the conversations it's in.";
+    return "W4 relays conversations it's in to the developer's server, so both W4 and the developer can read them.";
+  if (agent.runtime.type === "mcp") return "Connects through the W4 MCP server from the developer's own tools.";
+  return "Run by W4 — W4 can read the conversations it's in.";
 }
 
 /** Opens (or creates) a conversation with the agent, optionally sending a first prompt. */

@@ -5,7 +5,7 @@ import type { AppContext } from "../context.js";
 import { signInIdentity, type VerifiedIdentity } from "./accounts.js";
 
 /**
- * The homeserver URL this client can reach. Behind the Web4 proxy (which serves /_matrix
+ * The homeserver URL this client can reach. Behind the W4 proxy (which serves /_matrix
  * on the same origin) that is the origin the request arrived on; otherwise the configured one.
  */
 export function homeserverFor(ctx: AppContext, req: FastifyRequest): string {

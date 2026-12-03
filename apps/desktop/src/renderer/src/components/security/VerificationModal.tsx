@@ -78,7 +78,7 @@ export function VerificationModal() {
   if (view.step === "waiting") {
     return (
       <Modal title="Verify this device" onClose={cancel} width={440} footer={<Button onClick={cancel}>Cancel</Button>}>
-        <Waiting text={view.self ? "Open Web4 on your other device to continue." : "Waiting for the other person to accept…"} />
+        <Waiting text={view.self ? "Open W4 on your other device to continue." : "Waiting for the other person to accept…"} />
       </Modal>
     );
   }

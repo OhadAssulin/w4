@@ -16,15 +16,15 @@ export const AppCardView = memo(function AppCardView({ roomId, item, showHeader 
       <button
         type="button"
         onClick={launch}
-        className={`group flex w-full gap-[13px] rounded-[10px] border bg-lavender-card px-4 pt-4 pb-[15px] text-left transition-colors hover:border-[#bba5d2] ${
-          open ? "border-[#bba5d2] shadow-[0_0_0_3px_rgba(113,83,154,0.08)]" : "border-lavender-card-line"
+        className={`group flex w-full gap-[13px] rounded-[10px] border bg-lavender-card px-4 pt-4 pb-[15px] text-left transition-colors hover:border-lavender-card-line ${
+          open ? "border-lavender-card-line shadow-[0_0_0_3px_rgba(113,83,154,0.08)]" : "border-lavender-card-line"
         }`}
       >
         <span className="flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-[9px] bg-lavender-tile text-accent-icon">
           <NamedIcon name={card.icon} size={22} />
         </span>
         <span className="min-w-0 flex-1 pt-[3px]">
-          <span className="block truncate text-[17px] leading-[22px] font-semibold text-[#44334f]">{card.title}</span>
+          <span className="block truncate text-[17px] leading-[22px] font-semibold text-ink">{card.title}</span>
           {card.summary && <span className="mt-[3px] block truncate text-[13px] leading-[18px] text-muted">{card.summary}</span>}
           <span className="mt-[13px] inline-flex items-center gap-1.5 text-[15px] font-semibold text-accent-link group-hover:underline">
             Open app <ArrowUpRight size={15} strokeWidth={2} />

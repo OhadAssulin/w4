@@ -34,7 +34,7 @@ function MyAgents({ onRotated }: { onRotated: (c: AgentCredentials, name: string
   return (
     <section className="mb-8 max-w-[760px]">
       <h3 className="mb-3 text-[15px] font-semibold text-ink">Your agents</h3>
-      <div className="divide-y divide-line-soft rounded-[12px] border border-[#e5d8ed] bg-surface">
+      <div className="divide-y divide-line-soft rounded-[12px] border border-lavender-line bg-surface">
         {mine.map((a) => (
           <div key={a.id} className="flex items-center gap-3 px-4 py-3">
             <AgentTile agent={a} size={32} />
@@ -106,8 +106,8 @@ function FormFields({ form, set, fieldError }: { form: DeveloperForm; set: SetFi
           value={form.runtime}
           onChange={(v) => set("runtime", v)}
           options={[
-            { value: "sdk", label: "SDK — your own process", hint: "Holds its own encryption keys. Not even Web4 can read its rooms." },
-            { value: "webhook", label: "Webhook URL", hint: "Any language. Web4 POSTs each turn to you and posts your reply." },
+            { value: "sdk", label: "SDK — your own process", hint: "Holds its own encryption keys. Not even W4 can read its rooms." },
+            { value: "webhook", label: "Webhook URL", hint: "Any language. W4 POSTs each turn to you and posts your reply." },
           ]}
         />
         {form.runtime === "webhook" && (
@@ -173,7 +173,7 @@ export function DeveloperTab() {
     <div>
       <MyAgents onRotated={(credentials, name) => setResult({ credentials, name })} />
       <form
-        className="max-w-[760px] rounded-[12px] border border-[#e5d8ed] bg-surface p-6"
+        className="max-w-[760px] rounded-[12px] border border-lavender-line bg-surface p-6"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -186,7 +186,7 @@ export function DeveloperTab() {
           <div>
             <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-ink">Build an agent</h3>
             <p className="mt-1 text-[14px] leading-[21px] text-muted">
-              Register an agent people can invite to their conversations. Run it anywhere with the SDK, or let Web4 call your webhook.
+              Register an agent people can invite to their conversations. Run it anywhere with the SDK, or let W4 call your webhook.
             </p>
           </div>
         </div>

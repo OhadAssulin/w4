@@ -57,10 +57,10 @@ export function ContactStep({ medium, direct, onBack, onSent }: Props) {
       <button type="button" onClick={onBack} className="mb-6 inline-flex items-center gap-1.5 text-[14px] text-muted hover:text-ink">
         <ArrowLeft size={15} /> Back
       </button>
-      <h1 className="text-[44px] leading-[50px] font-bold tracking-[-0.045em] text-[#302c3c]">
+      <h1 className="text-[44px] leading-[50px] font-bold tracking-[-0.045em] text-ink">
         {email ? "What's your email?" : "What's your number?"}
       </h1>
-      <p className="mt-4 text-[15px] leading-[24px] text-[#8c8796]">
+      <p className="mt-4 text-[15px] leading-[24px] text-muted">
         {email && direct
           ? "Enter your email to sign in. New here? This creates your account."
           : email

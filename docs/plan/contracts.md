@@ -10,7 +10,7 @@ Postgres `5433`, Mailpit UI `8025` / SMTP `1025`. Secrets live in `/.env`
 - **Client core:** matrix-js-sdk with its Rust crypto (matrix-sdk-crypto-wasm),
   wrapped by `apps/desktop/src/renderer/core/`. Same crypto as matrix-rust-sdk.
   A native Rust core can replace it behind that interface later.
-- **Auth:** the Web4 API runs sign-in (Google/Apple OIDC, email codes, phone codes)
+- **Auth:** the W4 API runs sign-in (Google/Apple OIDC, email codes, phone codes)
   and issues short-lived HS256 JWTs (`iss=w4-api`, `aud=w4-synapse`,
   `sub=<localpart>`) for Synapse's `org.matrix.login.jwt`. Synapse
   creates the account on first login. Password login and registration are off.
@@ -104,7 +104,7 @@ First-party agents and capabilities are seeded at startup from `services/api/src
 becomes an app card automatically (standard MCP Apps).
 
 ### App call flow (works for every agent type)
-1. The client renders the app card in a sandboxed iframe (MCP Apps `AppBridge`, Web4 app kit injected).
+1. The client renders the app card in a sandboxed iframe (MCP Apps `AppBridge`, W4 app kit injected).
 2. The app calls `tools/call` (e.g. `w4_state_update`). The client sends `w4.app.call` to the room.
 3. The owning agent handles it and sends `w4.app.result` (the caller resolves its pending call),
    and, if state changed, `w4.app.update` with a new `version` (every client pushes it into

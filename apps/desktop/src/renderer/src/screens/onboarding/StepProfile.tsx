@@ -17,7 +17,7 @@ export function ProfilePreview({ name, handle, photo }: { name: string; handle: 
   const userId = useSession((s) => s.userId) ?? "@you:w4";
   return (
     <PreviewStage>
-      <p className="micro text-[10px] text-[#a097ad]">How you'll appear</p>
+      <p className="micro text-[10px] text-faint">How you'll appear</p>
       <div className="mt-5 flex h-6 items-center gap-2">
         {photo ? (
           <img src={photo} alt="" className="h-6 w-6 rounded-full object-cover" />
@@ -29,7 +29,7 @@ export function ProfilePreview({ name, handle, photo }: { name: string; handle: 
         <span className="text-[13px] text-muted">Now</span>
       </div>
       <div className="mt-[7px] rounded-[10px] border border-lavender-line bg-lavender px-[15px] py-[10px] text-[16px] leading-[25px] text-ink">
-        Hi! Just joined Web4 — say hello 👋
+        Hi! Just joined W4 — say hello 👋
       </div>
       <p className="mt-5 text-[13px] text-muted">
         Friends can find you as <span className="font-medium text-ink-2">@{handle || "handle"}</span>

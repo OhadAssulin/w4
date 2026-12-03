@@ -77,9 +77,9 @@ function RecoveryKeyForm() {
 function VerifyPreview() {
   return (
     <PreviewStage>
-      <Lock size={24} strokeWidth={1.7} className="text-[#ae92b1]" />
-      <h2 className="mt-6 text-[23px] font-semibold tracking-[-0.03em] text-[#302c3c]">Your history stays yours.</h2>
-      <p className="mt-4 text-[14px] leading-[23px] text-[#918695]">
+      <Lock size={24} strokeWidth={1.7} className="text-accent-soft" />
+      <h2 className="mt-6 text-[23px] font-semibold tracking-[-0.03em] text-ink">Your history stays yours.</h2>
+      <p className="mt-4 text-[14px] leading-[23px] text-muted">
         Messages are end-to-end encrypted, so only devices you've confirmed can read them. Confirming takes a few seconds.
       </p>
     </PreviewStage>
@@ -102,7 +102,7 @@ export function VerifyDevice() {
         <OptionCard
           icon={<MonitorSmartphone size={21} strokeWidth={1.6} />}
           title="Verify with another device"
-          body="Open Web4 where you're already signed in and compare a few emoji."
+          body="Open W4 where you're already signed in and compare a few emoji."
           active={mode === "device"}
           onClick={() => {
             setMode("device");
@@ -136,7 +136,7 @@ export function VerifyDevice() {
           useSession.getState().set({ phase: "ready" });
           useUi.getState().toast("Older messages may stay locked until you verify this device in Settings.");
         }}
-        className="mt-6 text-[14px] text-[#a68db0] hover:text-accent"
+        className="mt-6 text-[14px] text-accent-soft hover:text-accent"
       >
         Skip for now
       </button>

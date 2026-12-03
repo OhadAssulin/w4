@@ -28,7 +28,7 @@ function Palette() {
   };
   let lastGroup = "";
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#1d1726]/20 pt-[13vh]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-scrim/20 pt-[13vh]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div role="dialog" aria-label="Search, ask, open" className="animate-pop w-[600px] max-w-[calc(100vw-48px)] overflow-hidden rounded-[14px] border border-line bg-surface shadow-[0_28px_70px_-24px_rgba(37,25,52,0.45)]">
         <div className="flex h-14 items-center gap-3 border-b border-line-soft px-4">
           <Search size={18} className="text-muted" />

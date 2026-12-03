@@ -36,7 +36,7 @@ function relatesTo(rel: Relation | undefined): Record<string, unknown> | undefin
   return undefined;
 }
 
-/** Text (markdown) → m.room.message content with sanitized HTML and Web4 extensions. */
+/** Text (markdown) → m.room.message content with sanitized HTML and W4 extensions. */
 export function textContent(text: string, opts: ReplyOptions = {}, rel?: Relation): Record<string, unknown> {
   const content: Record<string, unknown> = {
     msgtype: opts.notice ? "m.notice" : "m.text",

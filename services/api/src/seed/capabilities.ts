@@ -1,8 +1,8 @@
-// Capabilities Web4 ships (MCP servers the gateway provides as builtin:<name>).
+// Capabilities W4 ships (MCP servers the gateway provides as builtin:<name>).
 import type { z } from "zod";
 import type { CapabilityManifest } from "@w4/events";
 
-const WEB4 = { name: "Web4", verified: true };
+const WEB4 = { name: "W4", verified: true };
 
 export const FIRST_PARTY_CAPABILITIES: z.input<typeof CapabilityManifest>[] = [
   {

@@ -1,4 +1,4 @@
-// Web4 API service entrypoint.
+// W4 API service entrypoint.
 import { buildApp } from "./app.js";
 import { purgeExpiredAuth } from "./auth/codes.js";
 import { loadConfig } from "./config.js";

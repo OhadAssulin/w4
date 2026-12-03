@@ -16,7 +16,7 @@ export type Suggestion = z.infer<typeof Suggestion>;
 export const RoomMeta = z.object({
   /** Lucide icon name for the sidebar ("guitar", "plane", "users"). */
   icon: z.string().optional(),
-  /** "activity" = a goal-focused conversation with an agent (Web4 pinned items). */
+  /** "activity" = a goal-focused conversation with an agent (W4 pinned items). */
   kind: z.enum(["dm", "group", "activity", "agent"]).default("group"),
   topic: z.string().optional(),
 });
@@ -53,7 +53,7 @@ export const Sidebar = z.object({
 });
 export type Sidebar = z.infer<typeof Sidebar>;
 
-/** Message content extensions Web4 adds to m.room.message. */
+/** Message content extensions W4 adds to m.room.message. */
 export const MessageExtensions = z.object({
   "w4.suggestions": z.array(Suggestion).optional(),
   "w4.agent": z.boolean().optional(),

@@ -33,7 +33,7 @@ export function NotificationsTab() {
         </Row>
       </Card>
       <p className="mt-3 text-[13px] leading-[19px] text-muted">
-        Notification previews are decrypted on this device. Web4's servers never see your message text.
+        Notification previews are decrypted on this device. W4's servers never see your message text.
       </p>
     </Section>
   );

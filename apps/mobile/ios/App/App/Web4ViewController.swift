@@ -1,4 +1,4 @@
-// Registers Web4's own native plugins with Capacitor.
+// Registers W4's own native plugins with Capacitor.
 import Capacitor
 import UIKit
 

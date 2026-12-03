@@ -1,4 +1,4 @@
-// Old Web tabs on iPhone: real WKWebViews drawn where the Web4 UI reports
+// Old Web tabs on iPhone: real WKWebViews drawn where the W4 UI reports
 // (like Electron's WebContentsView on desktop). Cookies and storage persist in
 // iOS's default website data store, so logins survive restarts.
 import Capacitor
@@ -122,7 +122,7 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
         }
     }
 
-    // Only web pages; links that open a new window become a new Web4 tab.
+    // Only web pages; links that open a new window become a new W4 tab.
     public func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let scheme = action.request.url?.scheme?.lowercased() ?? ""
         decisionHandler(["http", "https", "about", "blob", "data"].contains(scheme) ? .allow : .cancel)

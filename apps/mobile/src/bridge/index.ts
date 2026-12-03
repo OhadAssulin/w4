@@ -10,7 +10,7 @@ import { loadConfig, saveServer } from "./config";
 import { createOldWeb } from "./oldweb";
 import { clearSession, loadSession, saveSession } from "./session";
 
-async function isWeb4Server(origin: string): Promise<boolean> {
+async function isW4Server(origin: string): Promise<boolean> {
   try {
     const res = await fetch(`${origin}/auth/providers`, { signal: AbortSignal.timeout(6000) });
     return res.ok && Array.isArray(((await res.json()) as { oidc?: unknown }).oidc);
@@ -41,7 +41,7 @@ export async function installBridge(): Promise<void> {
     async setServer(url): Promise<ServerSetResult> {
       const origin = url === null ? null : normalizeServerUrl(url);
       if (url !== null && !origin) return { ok: false, error: "That doesn't look like a server address." };
-      if (origin && !(await isWeb4Server(origin))) return { ok: false, error: `Couldn't reach a Web4 server at ${origin}. Check the address and that you're on the same network.` };
+      if (origin && !(await isW4Server(origin))) return { ok: false, error: `Couldn't reach a W4 server at ${origin}. Check the address and that you're on the same network.` };
       await saveServer(origin);
       await clearSession();
       setTimeout(() => window.location.reload(), 100);

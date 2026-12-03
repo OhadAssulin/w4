@@ -52,7 +52,7 @@ describe("providers", () => {
   });
 });
 
-describe("homeserver URL behind the Web4 proxy", () => {
+describe("homeserver URL behind the W4 proxy", () => {
   it("hands clients the origin they came in on, only when configured", async () => {
     const proxied = await createHarness({ config: { EMAIL_SIGNIN: "direct", TRUST_PROXY: "true", HOMESERVER_SAME_ORIGIN: "true" } });
     try {
@@ -108,7 +108,7 @@ describe("email codes", () => {
 
     const me = await call(h.app, "GET", "/me", { token: user.token });
     expect(me.body).toMatchObject({ userId: user.userId, email: "maya@example.com", onboarded: false, discoverable: true });
-    // The sign-in email looks like Web4 and carries both the code and the magic link.
+    // The sign-in email looks like W4 and carries both the code and the magic link.
     const mail = h.mailbox.last("maya@example.com");
     expect(mail.html).toContain("#f7f5f2");
     expect(mail.html).toContain("http://api.test/auth/magic?code=");

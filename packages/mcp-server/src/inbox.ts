@@ -1,4 +1,4 @@
-// The inbox turns Web4's push events into something an MCP client can pull:
+// The inbox turns W4's push events into something an MCP client can pull:
 // the agent calls `w4_inbox`, which long-polls until something arrives.
 
 export type InboxItem =

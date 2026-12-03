@@ -61,8 +61,8 @@ export function RecoveryKeyModal({ onClose }: { onClose: () => void }) {
       title={replacing ? "Replace your recovery key" : "Set up a recovery key"}
       subtitle={
         replacing
-          ? "Web4 never stores your recovery key, so it can't be shown again. You can create a new one — the old key stops working."
-          : "A recovery key unlocks your encrypted messages on a new device. Web4 can't recover it for you."
+          ? "W4 never stores your recovery key, so it can't be shown again. You can create a new one — the old key stops working."
+          : "A recovery key unlocks your encrypted messages on a new device. W4 can't recover it for you."
       }
       onClose={onClose}
       width={480}

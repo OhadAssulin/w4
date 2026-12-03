@@ -10,7 +10,7 @@ export function registerConversationTools(server: McpServer, { agent, inbox }: B
     {
       title: "Check inbox",
       description:
-        "Wait for new things addressed to you in Web4: messages in direct conversations, @mentions, replies, " +
+        "Wait for new things addressed to you in W4: messages in direct conversations, @mentions, replies, " +
         "requests people make from inside your apps, approval decisions, and new conversations you joined. " +
         "Long-polls up to wait_seconds. Call it in a loop to stay responsive.",
       inputSchema: z.object({ wait_seconds: z.number().int().min(0).max(60).default(30) }),

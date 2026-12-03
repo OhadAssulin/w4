@@ -10,7 +10,7 @@ import { imageSize, uploadEncrypted, uploadPlain } from "./media";
 
 type Content = Record<string, unknown>;
 
-// Custom Web4 event types aren't in the SDK's typed event map.
+// Custom W4 event types aren't in the SDK's typed event map.
 function send(roomId: string, type: string, content: Content): Promise<{ event_id: string }> {
   return (mx().sendEvent as unknown as (r: string, t: string, c: Content) => Promise<{ event_id: string }>)(roomId, type, content);
 }

@@ -54,11 +54,11 @@ export function Composer({ room, timeline, narrow = true }: { room: RoomSummary;
 
   const canSend = s.text.trim().length > 0;
   return (
-    <div className="shrink-0 border-t border-[#eae5ed] px-[22px] pt-3 pb-2.5">
+    <div className="shrink-0 border-t border-line-soft px-[22px] pt-3 pb-2.5">
       <div className={narrow ? "" : "mx-auto max-w-[760px] px-2.5"}>
       {suggestions && !s.text && <SuggestionChips suggestions={suggestions.suggestions} onPick={pickSuggestion} />}
       <div
-        className="relative rounded-[10px] border border-[#e0d5e9] bg-surface transition-shadow focus-within:border-lavender-card-line focus-within:shadow-[0_0_0_3px_rgba(113,83,154,0.08)]"
+        className="relative rounded-[10px] border border-lavender-line bg-surface transition-shadow focus-within:border-lavender-card-line focus-within:shadow-[0_0_0_3px_rgba(113,83,154,0.08)]"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
@@ -71,7 +71,7 @@ export function Composer({ room, timeline, narrow = true }: { room: RoomSummary;
             <span className="min-w-0 flex-1 truncate">
               {s.editing ? "Editing your message" : <>Replying to <span className="font-medium text-ink-2">{s.reply?.senderName}</span>: {s.reply?.body}</>}
             </span>
-            <button type="button" aria-label="Cancel" onClick={() => s.bus.clear()} className="rounded p-0.5 hover:bg-black/5">
+            <button type="button" aria-label="Cancel" onClick={() => s.bus.clear()} className="rounded p-0.5 hover:bg-hover">
               <X size={14} />
             </button>
           </div>
@@ -101,10 +101,10 @@ export function Composer({ room, timeline, narrow = true }: { room: RoomSummary;
           className="scroll-thin block w-full resize-none bg-transparent px-[14px] pt-[13px] text-[16px] leading-[24px] text-ink outline-none placeholder:text-muted"
         />
         <div className="flex items-center gap-1 px-[18px] pt-1 pb-2">
-          <button type="button" aria-label="Attach a file" title="Attach" onClick={() => fileRef.current?.click()} className="flex h-8 w-8 items-center justify-center rounded-[7px] text-muted hover:bg-black/[0.04] hover:text-ink">
+          <button type="button" aria-label="Attach a file" title="Attach" onClick={() => fileRef.current?.click()} className="flex h-8 w-8 items-center justify-center rounded-[7px] text-muted hover:bg-hover hover:text-ink">
             <Paperclip size={18} strokeWidth={1.6} />
           </button>
-          <button type="button" aria-label="Mention someone" title="Mention" onClick={s.startMention} className="ml-1.5 flex h-8 w-8 items-center justify-center rounded-[7px] text-muted hover:bg-black/[0.04] hover:text-ink">
+          <button type="button" aria-label="Mention someone" title="Mention" onClick={s.startMention} className="ml-1.5 flex h-8 w-8 items-center justify-center rounded-[7px] text-muted hover:bg-hover hover:text-ink">
             <AtSign size={18} strokeWidth={1.6} />
           </button>
           {uploading > 0 && <span className="ml-2 text-[12px] text-faint">Encrypting and uploading…</span>}

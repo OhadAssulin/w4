@@ -37,7 +37,7 @@ function DetailsHeader({ agent }: { agent: AgentRecord }) {
           {CATEGORY_LABEL[agent.category]}
         </p>
       </div>
-      <span className="shrink-0 rounded-full bg-lavender px-2.5 py-1 text-[13px] font-semibold text-[#76548b]">{agent.pricing.label}</span>
+      <span className="shrink-0 rounded-full bg-lavender px-2.5 py-1 text-[13px] font-semibold text-accent-icon">{agent.pricing.label}</span>
     </div>
   );
 }

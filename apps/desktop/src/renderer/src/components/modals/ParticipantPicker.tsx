@@ -49,7 +49,7 @@ export function ParticipantPicker({ candidates, selected, onToggle, emptyText }:
           <span key={c.userId} className="flex h-7 items-center gap-1.5 rounded-full bg-lavender pr-1.5 pl-1 text-[13px] text-accent-strong">
             <Avatar userId={c.userId} name={c.name} url={c.avatarUrl} size={20} isAgent={c.isAgent} />
             {c.name}
-            <button type="button" aria-label={`Remove ${c.name}`} onClick={() => onToggle(c)} className="rounded-full p-0.5 hover:bg-black/5">
+            <button type="button" aria-label={`Remove ${c.name}`} onClick={() => onToggle(c)} className="rounded-full p-0.5 hover:bg-hover">
               <X size={12} />
             </button>
           </span>

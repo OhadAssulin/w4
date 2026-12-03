@@ -1,13 +1,13 @@
-# Hosting Web4 for other people
+# Hosting W4 for other people
 
 Run the backend on one machine (today: your Mac) and let other people's
-Web4 apps connect to it. The same setup moves to an AWS or Linux server later.
+W4 apps connect to it. The same setup moves to an AWS or Linux server later.
 
 ## How it fits together
 
 ```
  other computers ──► :8080  Caddy (infra/caddy) ─┬─ /_matrix/*  ──► Synapse   (127.0.0.1:8008)
-                                                 └─ everything ──► Web4 API  (127.0.0.1:8787)
+                                                 └─ everything ──► W4 API  (127.0.0.1:8787)
  this computer ────► localhost:8787 / :8008 directly
 ```
 

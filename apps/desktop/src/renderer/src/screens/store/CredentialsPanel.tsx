@@ -18,7 +18,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
           setTimeout(() => setDone(false), 1400);
         })
       }
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-muted hover:bg-black/[0.05] hover:text-ink"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-muted hover:bg-hover hover:text-ink"
     >
       {done ? <Check size={15} className="text-success" /> : <Copy size={15} />}
     </button>
@@ -42,7 +42,7 @@ function CodeBlock({ title, code }: { title: string; code: string }) {
         <h4 className="text-[13px] font-medium text-ink-2">{title}</h4>
         <CopyButton value={code} label={title} />
       </div>
-      <pre className="selectable scroll-thin overflow-x-auto rounded-[10px] border border-line-soft bg-[#f6f4f8] px-4 py-3 font-mono text-[12px] leading-[19px] text-ink">
+      <pre className="selectable scroll-thin overflow-x-auto rounded-[10px] border border-line-soft bg-panel px-4 py-3 font-mono text-[12px] leading-[19px] text-ink">
         {code}
       </pre>
     </div>
@@ -51,7 +51,7 @@ function CodeBlock({ title, code }: { title: string; code: string }) {
 
 export function CredentialsPanel({ credentials, name, onDone }: { credentials: AgentCredentials; name: string; onDone: () => void }) {
   return (
-    <div className="animate-fade-up max-w-[760px] rounded-[12px] border border-[#e5d8ed] bg-surface p-6">
+    <div className="animate-fade-up max-w-[760px] rounded-[12px] border border-lavender-line bg-surface p-6">
       <div className="flex items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] bg-lavender-tile text-accent">
           <KeyRound size={18} />
@@ -76,8 +76,8 @@ export function CredentialsPanel({ credentials, name, onDone }: { credentials: A
       )}
       <p className="mt-3 text-[12px] leading-[18px] text-faint">
         {credentials.webhookSecret
-          ? "Web4 POSTs each conversation turn to your URL and posts your JSON reply back into the room."
-          : "Run it with W4_AGENT_TOKEN set. Your process holds its own encryption keys, so Web4 can't read its conversations."}
+          ? "W4 POSTs each conversation turn to your URL and posts your JSON reply back into the room."
+          : "Run it with W4_AGENT_TOKEN set. Your process holds its own encryption keys, so W4 can't read its conversations."}
       </p>
       <div className="mt-5 flex justify-end">
         <Button variant="primary" onClick={onDone}>

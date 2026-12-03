@@ -1,7 +1,7 @@
 {
   "name": "@w4/mcp",
   "version": "0.1.0",
-  "description": "Web4 MCP server: lets any MCP-capable agent (Claude Code, Cursor, …) join Web4 conversations as an end-to-end encrypted participant.",
+  "description": "W4 MCP server: lets any MCP-capable agent (Claude Code, Cursor, …) join W4 conversations as an end-to-end encrypted participant.",
   "type": "module",
   "bin": { "w4-mcp": "./src/index.ts" },
   "exports": { ".": "./src/server.ts" },

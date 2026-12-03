@@ -1,13 +1,13 @@
-// APP_AUTHORING_GUIDE: how an LLM writes a Web4 app ({ html, state }).
+// APP_AUTHORING_GUIDE: how an LLM writes a W4 app ({ html, state }).
 // It goes into agent system prompts, so it stays short and example-driven.
 
-export const APP_AUTHORING_GUIDE = String.raw`# Writing Web4 apps
+export const APP_AUTHORING_GUIDE = String.raw`# Writing W4 apps
 
-A Web4 app is a small interactive page shown inside the conversation (MCP Apps standard). Everyone in the room sees the same app and the same shared state. You provide:
+A W4 app is a small interactive page shown inside the conversation (MCP Apps standard). Everyone in the room sees the same app and the same shared state. You provide:
 - **html**: body content only: markup, optional <style>, and one <script>. No <html>, <head>, <body>, CDNs, web fonts or external images.
 - **state**: a JSON object with everything the app renders (the data and the initial choices).
 
-The platform wraps your html with a strict CSP (no network at all), the Web4 stylesheet, the runtime ("window.w4") and the initial state. Fonts (DM Sans, Newsreader serif) come from the host.
+The platform wraps your html with a strict CSP (no network at all), the W4 stylesheet, the runtime ("window.w4") and the initial state. Fonts (DM Sans, Newsreader serif) come from the host.
 
 ## Layout and classes (already styled; prefer them over custom CSS)
 - Page: <main class="app"> (padded column, 20px gaps). Groups: stack, stack-sm, stack-lg (columns), row (wrapping row), between (row, space-between), grow, grid (auto cards), cols-2, cols-3, divider (<hr>).

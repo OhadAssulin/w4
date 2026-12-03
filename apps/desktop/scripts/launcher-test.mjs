@@ -5,7 +5,7 @@
 //   "Lun"  → Tab completes "Lunch Club", Enter opens the group
 //   "Sco"  → Scout (agent), Enter opens the chat with Scout
 //   "loc"  → autocompletes the site from history, Enter opens it
-//   "Web4" → "Switch to tab" for the open site
+//   "W4" → "Switch to tab" for the open site
 //   an address → "Open …" is the top hit
 //   ⌘T pressed inside the website still opens the box
 //
@@ -18,7 +18,7 @@ import { acceptRequest, duoArgs, runDuo, sendRequest, signUp } from "./lib/duo.m
 const args = duoArgs("launcher-test.mjs");
 const { ava, ben, pace } = args;
 const GROUP = `Lunch Club ${args.stamp}`;
-const server = createServer((_req, res) => res.writeHead(200, { "content-type": "text/html" }).end("<title>Web4 Test Site</title><h1>Web4 Test Site</h1>"));
+const server = createServer((_req, res) => res.writeHead(200, { "content-type": "text/html" }).end("<title>W4 Test Site</title><h1>W4 Test Site</h1>"));
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const SITE = `http://localhost:${server.address().port}/`;
 const BOX = "type:Open a person, agent, conversation or website";
@@ -39,9 +39,9 @@ const avaSteps = [
   "sleep:1500",
   // A site in the history, then closed (history only).
   `open-url:${SITE}`,
-  "wait:Web4 Test Site",
+  "wait:W4 Test Site",
   "sleep:800",
-  "click:Options for Web4 Test Site",
+  "click:Options for W4 Test Site",
   "click:Close tab",
   "sleep:500",
   // Empty box: recent conversations and sites.
@@ -53,8 +53,8 @@ const avaSteps = [
   ...open("Lun", { tab: true }),
   ...open("Sco"),
   ...open("loc"),
-  "wait:Web4 Test Site",
-  ...open("Web4"),
+  "wait:W4 Test Site",
+  ...open("W4"),
   // A typed address is the top hit (not opened: Escape).
   "key:t",
   "sleep:300",

@@ -4,7 +4,7 @@ import { BackButton } from "@/components/common/BackButton";
 /** 68px draggable screen header, matching the conversation header. */
 export function ScreenHeader({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
-    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-[#eae5ed] bg-header pr-[30px] pl-[26px] max-[700px]:pr-4 max-[700px]:pl-5">
+    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-line-soft bg-header pr-[30px] pl-[26px] max-[700px]:pr-4 max-[700px]:pl-5">
       <BackButton />
       <span className="shrink-0 text-muted max-[700px]:hidden">{icon}</span>
       <h1 className="min-w-0 flex-1 truncate pl-0.5 text-[17px] font-semibold tracking-[-0.01em] text-ink">{title}</h1>
@@ -47,14 +47,14 @@ export function Row({ label, description, children, icon }: { label: ReactNode; 
 }
 
 export function StatusPill({ tone, children }: { tone: "ok" | "warn" | "muted"; children: ReactNode }) {
-  const cls = tone === "ok" ? "bg-success-soft text-success" : tone === "warn" ? "bg-warn-soft text-[#8a6a3a]" : "bg-line-soft text-muted";
+  const cls = tone === "ok" ? "bg-success-soft text-success" : tone === "warn" ? "bg-warn-soft text-warn-ink" : "bg-line-soft text-muted";
   return <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}>{children}</span>;
 }
 
 export function OfflineNote() {
   return (
-    <p className="mb-6 rounded-[10px] bg-warn-soft px-4 py-3 text-[13px] leading-[19px] text-[#7a5e33]">
-      Can't reach Web4 right now. Some settings will be available again once you're back online.
+    <p className="mb-6 rounded-[10px] bg-warn-soft px-4 py-3 text-[13px] leading-[19px] text-warn-ink">
+      Can't reach W4 right now. Some settings will be available again once you're back online.
     </p>
   );
 }

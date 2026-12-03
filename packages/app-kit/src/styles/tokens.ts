@@ -1,4 +1,4 @@
-// Design tokens for Web4 apps, measured from the Web4 demo (see docs/plan/design-system.md).
+// Design tokens for W4 apps, measured from the W4 demo (see docs/plan/design-system.md).
 // Calm, warm, editorial: warm off-white, hairline borders, muted purple accent,
 // lavender for selection. Every colour is light-dark(light, dark): the host
 // theme (data-theme, set by the runtime) wins, otherwise the OS preference.

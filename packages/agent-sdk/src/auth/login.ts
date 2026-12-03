@@ -103,7 +103,7 @@ export class SessionManager {
     storageDir: string,
     private readonly source: LoginTokenSource,
     private readonly log: Logger,
-    private readonly deviceName = "Web4 agent",
+    private readonly deviceName = "W4 agent",
   ) {
     mkdirSync(storageDir, { recursive: true });
     this.file = join(storageDir, "session.json");

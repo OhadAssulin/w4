@@ -29,7 +29,7 @@ export function ConversationHeader({ room, layout, hasApp, onLayout }: Props) {
   const invited = room.members.length - joined.length;
   const line = participantLine(names) + (invited > 0 && names.length < 3 ? ` · ${invited} invited` : "");
   return (
-    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-[#eae5ed] bg-header pr-[30px] pl-[26px] max-[700px]:gap-2 max-[700px]:pr-3 max-[700px]:pl-4">
+    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-line-soft bg-header pr-[30px] pl-[26px] max-[700px]:gap-2 max-[700px]:pr-3 max-[700px]:pl-4">
       <BackButton />
       <NamedIcon name={room.icon} size={20} className="shrink-0 text-muted max-[700px]:hidden" />
       <div className="min-w-0 flex-1 pl-0.5">
@@ -37,7 +37,7 @@ export function ConversationHeader({ room, layout, hasApp, onLayout }: Props) {
         <button
           type="button"
           onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
-          className="-ml-1 mt-px flex items-center gap-1.5 rounded-[5px] px-1 text-[13px] leading-[18px] text-muted hover:bg-black/[0.04] hover:text-ink"
+          className="-ml-1 mt-px flex items-center gap-1.5 rounded-[5px] px-1 text-[13px] leading-[18px] text-muted hover:bg-hover hover:text-ink"
           aria-haspopup="dialog"
         >
           <span className={`h-1.5 w-1.5 rounded-full ${joined.length > 0 ? "bg-online" : "bg-faint"}`} />

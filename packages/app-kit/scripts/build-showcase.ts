@@ -1,5 +1,5 @@
 // Renders every showcase template from its example data into showcase/<name>.html,
-// with the fonts a Web4 host provides (DM Sans + Newsreader as data: URLs) and a
+// with the fonts a W4 host provides (DM Sans + Newsreader as data: URLs) and a
 // few fake participants. Screenshot them with scripts/screenshot.mjs (Electron).
 //   npx tsx packages/app-kit/scripts/build-showcase.ts
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";

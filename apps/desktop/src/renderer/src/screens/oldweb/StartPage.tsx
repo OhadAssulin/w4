@@ -8,14 +8,14 @@ const SUGGESTIONS = ["wikipedia.org", "news.ycombinator.com", "github.com", "dev
 export function StartPage() {
   const [value, setValue] = useState("");
   return (
-    <div className="animate-fade-up flex h-full flex-col items-center justify-center bg-[#fbfaf7] px-8 pb-[10vh]">
-      <p className="micro text-[10px] tracking-[0.24em] text-[#a097ad]">Old Web</p>
+    <div className="animate-fade-up flex h-full flex-col items-center justify-center bg-warm px-8 pb-[10vh]">
+      <p className="micro text-[10px] tracking-[0.24em] text-faint">Old Web</p>
       <h2 className="mt-4 font-serif text-[54px] leading-[60px] font-normal tracking-[-0.02em] text-ink">Where to?</h2>
       <p className="mt-3 max-w-[440px] text-center text-[14px] leading-[22px] text-muted">
         Real websites, right next to your conversations. Share anything you find with a tap.
       </p>
       <form
-        className="mt-8 flex w-full max-w-[560px] items-center gap-2 rounded-[12px] border border-[#e9dff0] bg-surface p-1.5 pl-4 shadow-[0_12px_30px_-22px_rgba(80,55,110,0.45)] focus-within:border-lavender-card-line"
+        className="mt-8 flex w-full max-w-[560px] items-center gap-2 rounded-[12px] border border-lavender-line bg-surface p-1.5 pl-4 shadow-[0_12px_30px_-22px_rgba(80,55,110,0.45)] focus-within:border-lavender-card-line"
         onSubmit={(e) => {
           e.preventDefault();
           go(value);

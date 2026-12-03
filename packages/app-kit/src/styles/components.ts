@@ -1,4 +1,4 @@
-// Web4 app component classes. Short, predictable names so LLM-written apps
+// W4 app component classes. Short, predictable names so LLM-written apps
 // can use them without reading this file: card, chip is-on, btn btn-primary…
 // State modifiers are always `is-*` (is-on, is-soft, is-warm, is-up, is-down).
 // Shared declarations are grouped first to keep the sheet small (every app

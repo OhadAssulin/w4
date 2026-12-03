@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// End-to-end check of the Web4 MCP server against the real local stack.
+// End-to-end check of the W4 MCP server against the real local stack.
 //
 //   1. a person signs in through the API (email code read from Mailpit)
 //   2. they register an "mcp" agent in the developer portal → agentToken
@@ -89,7 +89,7 @@ async function main() {
   const mcp = new Client({ name: "e2e", version: "1.0.0" });
   await mcp.connect(transport);
   const { tools } = await mcp.listTools();
-  check("MCP server lists Web4 tools", tools.length >= 10, tools.map((t) => t.name).join(", "));
+  check("MCP server lists W4 tools", tools.length >= 10, tools.map((t) => t.name).join(", "));
   const call = async (name, args = {}) => {
     const r = await mcp.callTool({ name, arguments: args });
     const text = r.content?.[0]?.text ?? "";

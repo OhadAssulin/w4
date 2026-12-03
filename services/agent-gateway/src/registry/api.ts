@@ -1,4 +1,4 @@
-// The Web4 API's internal endpoints (Bearer GATEWAY_SHARED_SECRET).
+// The W4 API's internal endpoints (Bearer GATEWAY_SHARED_SECRET).
 import { z } from "zod";
 import { AgentLoginResult, InternalAgent, InternalCapability, type CapabilityManifest } from "@w4/events";
 import type { Logger } from "@w4/agent-sdk";

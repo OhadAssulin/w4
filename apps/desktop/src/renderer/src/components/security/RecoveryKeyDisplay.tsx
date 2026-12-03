@@ -10,12 +10,12 @@ interface Props {
 
 function download(key: string): void {
   const text = [
-    "Web4 recovery key",
+    "W4 recovery key",
     "",
     key,
     "",
     "This key unlocks your end-to-end encrypted messages on a new device.",
-    "Keep it somewhere safe and private. Web4 can't recover it for you.",
+    "Keep it somewhere safe and private. W4 can't recover it for you.",
     `Saved ${new Date().toLocaleString()}`,
   ].join("\n");
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));

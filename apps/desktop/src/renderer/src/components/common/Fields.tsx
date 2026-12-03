@@ -40,11 +40,11 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
-        checked ? "bg-accent" : "bg-[#d9d3de]"
+        checked ? "bg-accent" : "bg-seg"
       }`}
     >
       <span
-        className={`absolute h-[18px] w-[18px] rounded-full bg-white shadow-sm transition-transform ${checked ? "translate-x-[18px]" : "translate-x-[2px]"}`}
+        className={`absolute h-[18px] w-[18px] rounded-full bg-surface shadow-sm transition-transform ${checked ? "translate-x-[18px]" : "translate-x-[2px]"}`}
       />
     </button>
   );

@@ -64,7 +64,7 @@ function MicLevel({ deviceId }: { deviceId: string | undefined }) {
   }, [deviceId]);
   return (
     <div className="mt-2 h-1.5 w-[280px] max-w-full max-[700px]:w-full overflow-hidden rounded-full bg-line-soft" aria-label="Microphone level" data-level={level.toFixed(2)}>
-      <div className="h-full rounded-full bg-[#2f9e5b] transition-[width] duration-75" style={{ width: `${Math.round(level * 100)}%` }} />
+      <div className="h-full rounded-full bg-call transition-[width] duration-75" style={{ width: `${Math.round(level * 100)}%` }} />
     </div>
   );
 }
@@ -87,7 +87,7 @@ function CameraPreview({ deviceId }: { deviceId: string | undefined }) {
       stream?.getTracks().forEach((t) => t.stop());
     };
   }, [deviceId]);
-  return <video ref={ref} autoPlay playsInline muted aria-label="Camera preview" className="mt-3 aspect-video w-[280px] max-w-full max-[700px]:w-full -scale-x-100 rounded-[10px] bg-[#2b2733] object-cover" />;
+  return <video ref={ref} autoPlay playsInline muted aria-label="Camera preview" className="mt-3 aspect-video w-[280px] max-w-full max-[700px]:w-full -scale-x-100 rounded-[10px] bg-stage-2 object-cover" />;
 }
 
 /** A short chime through the chosen speaker. */
@@ -122,7 +122,7 @@ export function CallsTab() {
   const camera = chosenDevice("videoinput", cameras);
   const speaker = chosenDevice("audiooutput", speakers);
   return (
-    <Section title="Calls" description="Which microphone, camera and speaker Web4 uses. Saved on this device; changes apply right away, even during a call.">
+    <Section title="Calls" description="Which microphone, camera and speaker W4 uses. Saved on this device; changes apply right away, even during a call.">
       <Card>
         <Row label="Microphone" description={inCall ? "In a call: the level meter is paused." : "Speak to check the level."}>
           <div>

@@ -75,7 +75,7 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen }: Props) {
         }}
         aria-current={active ? "page" : undefined}
         className={`relative flex h-[58px] w-full items-center gap-[10px] overflow-hidden rounded-[8px] pr-2.5 pl-[11px] text-left transition-colors ${
-          active ? "bg-lavender-row" : "hover:bg-black/[0.035]"
+          active ? "bg-lavender-row" : "hover:bg-hover"
         }`}
       >
         {active && <span className="absolute inset-y-0 left-0 w-[3px] rounded-l-[8px] bg-accent-bar" />}
@@ -103,7 +103,7 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen }: Props) {
         aria-label={`Options for ${room.name}`}
         title="Options"
         onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
-        className={`absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted hover:bg-black/[0.06] hover:text-ink ${
+        className={`absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-ink ${
           anchor ? "flex" : "invisible group-hover:visible"
         }`}
       >

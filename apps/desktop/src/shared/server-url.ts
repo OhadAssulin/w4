@@ -1,7 +1,7 @@
-// Turns what someone types for "Server" into a Web4 server origin.
+// Turns what someone types for "Server" into a W4 server origin.
 // The server is one origin (infra/caddy): the API at /, Matrix at /_matrix.
 
-/** Port the Web4 entry point listens on when hosted without a domain. */
+/** Port the W4 entry point listens on when hosted without a domain. */
 export const DEFAULT_SERVER_PORT = 8080;
 
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;

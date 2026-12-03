@@ -79,7 +79,7 @@ export interface AppDocument {
 
 export interface ApiRequest {
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-  /** Path on the Web4 API, e.g. "/me". */
+  /** Path on the W4 API, e.g. "/me". */
   path: string;
   body?: unknown;
   token?: string | null;
@@ -139,7 +139,7 @@ export interface W4Bridge {
     save(session: StoredSession): Promise<void>;
     clear(): Promise<void>;
   };
-  /** Web4 API calls go through the main process (no CORS, token never in a URL bar). */
+  /** W4 API calls go through the main process (no CORS, token never in a URL bar). */
   api: {
     request(req: ApiRequest): Promise<ApiResponse>;
     /** Opens the social Server-Sent Events stream; events arrive via onEvent. */
@@ -147,7 +147,7 @@ export interface W4Bridge {
     closeEvents(): void;
     onEvent(cb: (json: string) => void): () => void;
   };
-  /** Switch Web4 server (null = this computer). Signs out and restarts the app. */
+  /** Switch W4 server (null = this computer). Signs out and restarts the app. */
   setServer(url: string | null): Promise<ServerSetResult>;
   onDeepLink(cb: (link: DeepLink) => void): () => void;
   /** Runs `cb` (e.g. finish sending messages) before the app quits. */
@@ -179,7 +179,7 @@ export interface W4Bridge {
     onUpdate(cb: (state: OldWebState) => void): () => void;
     /** Sites you've visited that match what's typed (for ⌘T autocomplete). */
     searchHistory(query: string): Promise<HistoryHit[]>;
-    /** A Web4 shortcut (⌘T, ⌘K, ⌘L…) pressed while a website had focus. */
+    /** A W4 shortcut (⌘T, ⌘K, ⌘L…) pressed while a website had focus. */
     onShortcut(cb: (shortcut: { key: string; shift: boolean }) => void): () => void;
   };
 }

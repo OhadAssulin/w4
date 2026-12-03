@@ -30,13 +30,13 @@ export function AppPanel({ room, timeline, item, apps, fullscreen }: Props) {
   };
   return (
     <section className="flex h-full min-w-0 flex-1 flex-col bg-panel" aria-label={`${card.title} app`}>
-      <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-[#eae5ed] pr-[26px] pl-[23px]">
+      <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line-soft pr-[26px] pl-[23px]">
         <NamedIcon name={card.icon} size={16} className="text-muted" />
         <button
           type="button"
           disabled={apps.length < 2}
           onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
-          className="flex min-w-0 items-center gap-1 rounded-[6px] text-[15px] font-medium text-[#4b4256] enabled:hover:text-ink"
+          className="flex min-w-0 items-center gap-1 rounded-[6px] text-[15px] font-medium text-ink enabled:hover:text-ink"
         >
           <span className="truncate">{card.title}</span>
           {apps.length > 1 && <ChevronDown size={14} className="text-muted" />}

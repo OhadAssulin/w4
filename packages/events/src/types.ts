@@ -1,4 +1,4 @@
-// Matrix event type identifiers used by Web4. All are sent inside
+// Matrix event type identifiers used by W4. All are sent inside
 // end-to-end encrypted rooms, so the homeserver only ever sees ciphertext.
 export const W4 = {
   /** msgtype on m.room.message: an interactive app card. */

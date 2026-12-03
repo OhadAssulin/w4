@@ -1,7 +1,7 @@
 export function AgentBadge({ small = false }: { small?: boolean }) {
   return (
     <span
-      className={`inline-flex items-center rounded-[5px] bg-[#ebe3f1] font-normal text-muted ${
+      className={`inline-flex items-center rounded-[5px] bg-lavender-tile font-normal text-muted ${
         small ? "px-1.5 py-px text-[10px]" : "px-1.5 py-[1px] text-[13px] leading-[18px]"
       }`}
     >

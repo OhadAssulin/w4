@@ -18,7 +18,7 @@ export function createMainWindow(): BrowserWindow {
     minHeight: 640,
     show: false,
     paintWhenInitiallyHidden: true,
-    title: "Web4",
+    title: "W4",
     backgroundColor: "#fbfafc",
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 20, y: 18 },

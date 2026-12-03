@@ -18,7 +18,7 @@ export const SpendRow = memo(function SpendRow({ item }: { item: SpendItem }) {
         {s.merchant ? ` · ${s.merchant}` : ""}
       </span>
       {s.status === "simulated" && (
-        <span className="shrink-0 rounded-full bg-warn-soft px-2 py-0.5 text-[11px] text-[#8a6a3a]" title="No money moved. Real payments arrive soon.">
+        <span className="shrink-0 rounded-full bg-warn-soft px-2 py-0.5 text-[11px] text-warn-ink" title="No money moved. Real payments arrive soon.">
           Simulated — payments arrive soon
         </span>
       )}

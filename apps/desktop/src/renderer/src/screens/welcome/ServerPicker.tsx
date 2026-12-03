@@ -5,7 +5,7 @@ import { TextField } from "@/components/common/Fields";
 import { bridge, config } from "@/core/config";
 import { normalizeServerUrl, serverLabel } from "../../../../shared/server-url";
 
-/** "Server: this Mac · Change" — point the app at someone else's Web4 server. */
+/** "Server: this Mac · Change" — point the app at someone else's W4 server. */
 export function ServerPicker() {
   const current = config.serverUrl;
   const [editing, setEditing] = useState(false);
@@ -29,7 +29,7 @@ export function ServerPicker() {
 
   if (!editing) {
     return (
-      <p className="mt-4 flex items-center gap-1.5 text-[12px] text-[#a09aa8]">
+      <p className="mt-4 flex items-center gap-1.5 text-[12px] text-faint">
         <Server size={12} />
         Server: <span className="text-ink-2">{current ? serverLabel(current) : config.platform === "ios" ? serverLabel(config.apiUrl) : "this computer"}</span>
         <button type="button" onClick={() => setEditing(true)} className="ml-1 font-medium text-accent-link hover:underline">
@@ -42,13 +42,13 @@ export function ServerPicker() {
   const preview = normalizeServerUrl(value);
   return (
     <form
-      className="mt-5 max-w-[372px] rounded-[10px] border border-line bg-[#fbfafc] p-4"
+      className="mt-5 max-w-[372px] rounded-[10px] border border-line bg-bg p-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (preview) void apply(preview);
       }}
     >
-      <p className="text-[13px] font-medium text-ink">Connect to a Web4 server</p>
+      <p className="text-[13px] font-medium text-ink">Connect to a W4 server</p>
       <p className="mt-1 text-[12px] leading-[18px] text-muted">
         Ask the person hosting it for the address, like 192.168.1.20 or w4.example.com. You'll sign in again there.
       </p>

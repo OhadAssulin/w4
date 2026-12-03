@@ -33,7 +33,7 @@ export function ScoutPreview() {
         Hi! I'm Scout. Tell me what you're deciding — I'll compare the options and make us a little app to explore them together.
       </div>
       <p className="mt-5 text-[13px] leading-[20px] text-muted">
-        Scout is run by Web4, so Web4 can read your conversation with Scout. Conversations without our agents stay end-to-end private.
+        Scout is run by W4, so W4 can read your conversation with Scout. Conversations without our agents stay end-to-end private.
       </p>
     </PreviewStage>
   );

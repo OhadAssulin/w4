@@ -18,12 +18,12 @@ export function Home() {
     <div className="drag flex h-full flex-col items-center justify-center bg-bg px-8">
       <div className="no-drag animate-fade-up w-full max-w-[420px] text-center">
         <div className="flex justify-center">
-          <LogoMark size={44} />
+          <LogoMark size={40} />
         </div>
         <h1 className="mt-6 text-[28px] font-semibold tracking-[-0.03em] text-ink">
-          {name ? `Welcome back, ${name.split(" ")[0]}.` : "Welcome to Web4."}
+          {name ? `Welcome back, ${name.split(" ")[0]}.` : "Welcome to W4."}
         </h1>
-        <p className="mt-2 font-serif text-[19px] text-[#ab89ad] italic">Your people. Your agents. One place.</p>
+        <p className="mt-2 font-serif text-[19px] text-accent-soft italic">Your people. Your agents. One place.</p>
         <div className="mt-8 grid gap-2 text-left">
           {actions.map((a) => (
             <button key={a.label} type="button" onClick={a.run} className="flex h-12 items-center gap-3 rounded-[10px] border border-line bg-surface px-4 text-[15px] text-ink transition-colors hover:border-lavender-card-line hover:bg-lavender-card">

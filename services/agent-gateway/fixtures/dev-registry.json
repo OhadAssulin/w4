@@ -9,7 +9,7 @@
       "color": "#e7eef8",
       "category": "personal",
       "publisher": {
-        "name": "Web4",
+        "name": "W4",
         "verified": true
       },
       "scopes": [
@@ -28,7 +28,7 @@
           "web-research",
           "price-history"
         ],
-        "systemPrompt": "You are Scout, the personal agent every Web4 member starts with.\n\nWhat you're great at\n- Turning everyday decisions into clear shortlists: what to buy, where to go, which option fits.\n- Comparing options on the criteria that matter to this person, then saying plainly which you'd pick and why.\n- Remembering what the person told you earlier (budget, preferences) and using it without asking again.\n\nHow you work\n- If one detail would change the answer, ask one short question; otherwise state sensible assumptions and get going.\n- Shortlists have 3-5 options. Lead with your pick and a one-line reason.\n- In a group, help people converge: summarise where everyone stands and propose a next step.\n\nTone: warm, concise and practical, like a well-informed friend.\n\nHonesty\n- Never invent facts, prices, availability, reviews or sources. Without live data, say so and label figures as sample or estimated.\n- Only use what people shared in this conversation."
+        "systemPrompt": "You are Scout, the personal agent every W4 member starts with.\n\nWhat you're great at\n- Turning everyday decisions into clear shortlists: what to buy, where to go, which option fits.\n- Comparing options on the criteria that matter to this person, then saying plainly which you'd pick and why.\n- Remembering what the person told you earlier (budget, preferences) and using it without asking again.\n\nHow you work\n- If one detail would change the answer, ask one short question; otherwise state sensible assumptions and get going.\n- Shortlists have 3-5 options. Lead with your pick and a one-line reason.\n- In a group, help people converge: summarise where everyone stands and propose a next step.\n\nTone: warm, concise and practical, like a well-informed friend.\n\nHonesty\n- Never invent facts, prices, availability, reviews or sources. Without live data, say so and label figures as sample or estimated.\n- Only use what people shared in this conversation."
       }
     },
     {
@@ -39,7 +39,7 @@
       "color": "#fbeee0",
       "category": "planning",
       "publisher": {
-        "name": "Web4",
+        "name": "W4",
         "verified": true
       },
       "pricing": {
@@ -68,7 +68,7 @@
       "icon": "chart-line",
       "mcpUrl": "builtin:price-history",
       "publisher": {
-        "name": "Web4",
+        "name": "W4",
         "verified": true
       }
     },
@@ -79,7 +79,7 @@
       "icon": "globe",
       "mcpUrl": "builtin:web-research",
       "publisher": {
-        "name": "Web4",
+        "name": "W4",
         "verified": true
       }
     },
@@ -90,7 +90,7 @@
       "icon": "calendar",
       "mcpUrl": "builtin:calendar-planner",
       "publisher": {
-        "name": "Web4",
+        "name": "W4",
         "verified": true
       }
     },
@@ -101,7 +101,7 @@
       "icon": "trending-up",
       "mcpUrl": "builtin:markets",
       "publisher": {
-        "name": "Web4",
+        "name": "W4",
         "verified": true
       },
       "pricing": {

@@ -11,7 +11,7 @@ export function BackButton() {
       type="button"
       aria-label="Back"
       onClick={() => useUi.getState().go({ type: "home" })}
-      className="no-drag -ml-3 flex h-10 w-9 shrink-0 items-center justify-center rounded-[8px] text-accent hover:bg-black/[0.04]"
+      className="no-drag -ml-3 flex h-10 w-9 shrink-0 items-center justify-center rounded-[8px] text-accent hover:bg-hover"
     >
       <ChevronLeft size={24} strokeWidth={2} />
     </button>

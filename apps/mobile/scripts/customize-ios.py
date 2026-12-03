@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Applies Web4's changes to the Capacitor iOS project (safe to re-run).
+"""Applies W4's changes to the Capacitor iOS project (safe to re-run).
 
   python3 scripts/customize-ios.py     (from apps/mobile, after `npx cap add ios`)
 
@@ -43,10 +43,10 @@ def info_plist() -> None:
     p = APP / "Info.plist"
     info = plistlib.loads(p.read_bytes())
     info.update({
-        "CFBundleDisplayName": "Web4",
-        "NSCameraUsageDescription": "Web4 uses your camera for video calls.",
-        "NSMicrophoneUsageDescription": "Web4 uses your microphone for calls.",
-        "NSLocalNetworkUsageDescription": "Web4 connects to a Web4 server on your local network.",
+        "CFBundleDisplayName": "W4",
+        "NSCameraUsageDescription": "W4 uses your camera for video calls.",
+        "NSMicrophoneUsageDescription": "W4 uses your microphone for calls.",
+        "NSLocalNetworkUsageDescription": "W4 connects to a W4 server on your local network.",
         "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True, "NSAllowsArbitraryLoadsInWebContent": True},
         "CFBundleURLTypes": [{"CFBundleURLName": "ai.w4.app", "CFBundleURLSchemes": ["w4"]}],
     })

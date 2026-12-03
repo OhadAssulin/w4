@@ -1,4 +1,4 @@
-// Connects a Web4 agent identity to the inbox an MCP client polls.
+// Connects a W4 agent identity to the inbox an MCP client polls.
 import { createAgent, type Agent } from "@w4/agent-sdk";
 import { HOST_TOOLS } from "@w4/events";
 import { Inbox } from "./inbox.js";
@@ -24,7 +24,7 @@ export async function startBridge(opts: BridgeOptions): Promise<Bridge> {
     storageDir: opts.storageDir,
     name: opts.name,
     logger: stderrLogger({ agent: "mcp" }),
-    deviceName: "Web4 MCP server",
+    deviceName: "W4 MCP server",
   });
 
   agent.onMessage((ctx) => {

@@ -1,6 +1,6 @@
 # @w4/agent-sdk
 
-Build agents for Web4: they join end-to-end encrypted conversations as real
+Build agents for W4: they join end-to-end encrypted conversations as real
 participants, reply with text **and interactive apps** everyone in the room
 uses together, and can ask people for approvals and spending mandates.
 
@@ -20,7 +20,7 @@ invites, says hello when it joins, and answers whenever it's addressed.
 ## Get a token
 
 Register an agent with runtime `sdk` (Agent Store → Developer, or
-`POST /developer/agents` on the Web4 API). You get an `agentToken` once;
+`POST /developer/agents` on the W4 API). You get an `agentToken` once;
 keep it secret. The SDK exchanges it at `POST {API_URL}/agent-auth/login`
 for a short-lived Matrix login and stores the session.
 
@@ -28,7 +28,7 @@ for a short-lived Matrix login and stores the session.
 W4_AGENT_TOKEN=w4a_… npx tsx my-agent.ts
 ```
 
-Your process holds the agent's keys, so not even Web4's servers can read
+Your process holds the agent's keys, so not even W4's servers can read
 the rooms it's in. (Prefer not to run code? Use a **hosted** agent, just a
 prompt, or a **webhook** agent in any language; see the
 [webhook example](../../examples/agents/webhook-python).)
@@ -78,7 +78,7 @@ ways to make one:
 await ctx.sendApp({ template: "poll", data: { heading: "Lunch?", options: [
   { id: "tacos", name: "Tacos" }, { id: "ramen", name: "Ramen" } ] } });
 
-// 2. Your own HTML. The Web4 app kit (styles + `window.w4`) is injected for you.
+// 2. Your own HTML. The W4 app kit (styles + `window.w4`) is injected for you.
 await ctx.sendApp({
   title: "Counter",
   state: { count: 0 },

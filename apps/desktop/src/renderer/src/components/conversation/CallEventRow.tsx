@@ -38,14 +38,14 @@ export function CallEventRow({ roomId, item }: { roomId: string; item: CallItem 
     <div className="my-3 flex justify-center" data-call-event={item.outcome}>
       <div
         className={`flex items-center gap-2.5 rounded-full border py-1.5 pr-1.5 pl-3 text-[13px] ${
-          tone === "bad" ? "border-[#f1cfc8] bg-[#fdf3f1] text-[#a2432f]" : tone === "live" ? "border-[#bfe3cb] bg-[#eef8f1] text-[#23683f]" : "border-line bg-surface text-ink-2"
+          tone === "bad" ? "border-danger-line bg-danger-soft text-danger" : tone === "live" ? "border-success-line bg-success-soft text-success" : "border-line bg-surface text-ink-2"
         }`}
       >
         <Icon size={15} />
         <span className="font-medium">{text}</span>
         <span className="text-faint">{messageTime(item.ts)}</span>
         {live && !mine && room && (
-          <button type="button" onClick={() => joinCall(room, false)} className="rounded-full bg-[#2f9e5b] px-3 py-1 text-[12px] font-semibold text-white hover:brightness-105">
+          <button type="button" onClick={() => joinCall(room, false)} className="rounded-full bg-call px-3 py-1 text-[12px] font-semibold text-white hover:brightness-105">
             Join
           </button>
         )}

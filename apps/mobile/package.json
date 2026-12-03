@@ -2,7 +2,7 @@
   "name": "@w4/mobile",
   "version": "0.1.0",
   "private": true,
-  "description": "Web4 for iPhone: the desktop UI in a native iOS shell (Capacitor)",
+  "description": "W4 for iPhone: the desktop UI in a native iOS shell (Capacitor)",
   "type": "module",
   "scripts": {
     "dev": "vite",

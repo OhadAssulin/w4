@@ -38,7 +38,7 @@ function StatusLine({ room }: { room: RoomSummary }) {
   const status = active?.status === "connecting" ? "Connecting…" : active?.status === "reconnecting" ? "Reconnecting…" : duration;
   return (
     <div className="flex items-center gap-2 text-[13px] text-white/75">
-      <span className="h-2 w-2 rounded-full bg-[#8fd19e]" />
+      <span className="h-2 w-2 rounded-full bg-call-soft" />
       <span className="font-medium text-white">{room.name}</span>
       <span>· {status}</span>
       <span className="ml-auto flex items-center gap-1" title={encrypted ? "Audio and video are end-to-end encrypted" : "Setting up encryption…"}>
@@ -59,7 +59,7 @@ export function CallStage({ room, hasApp }: { room: RoomSummary; hasApp: boolean
   const others = room.members.filter((m) => m.membership === "join" && !m.isAgent).length;
   const cols = participants.length <= 1 ? 1 : participants.length <= 4 ? 2 : 3;
   return (
-    <section aria-label="Call" className="flex min-w-0 flex-1 flex-col gap-4 bg-[#1f1c25] p-5">
+    <section aria-label="Call" className="flex min-w-0 flex-1 flex-col gap-4 bg-stage p-5">
       <StatusLine room={room} />
       {screens.map((p) => (
         <div key={`s-${p.identity}`} className="flex min-h-0 flex-[2]">
@@ -88,10 +88,10 @@ export function CallStrip({ room }: { room: RoomSummary }) {
   const participants = useCalls((s) => s.participants);
   const names = useNames(room);
   return (
-    <div aria-label="Call" className="flex shrink-0 items-center gap-3 bg-[#1f1c25] px-4 py-2.5">
+    <div aria-label="Call" className="flex shrink-0 items-center gap-3 bg-stage px-4 py-2.5">
       <div className="flex -space-x-1.5">
         {participants.map((p) => (
-          <span key={p.identity} className={`rounded-full ring-2 ${p.speaking ? "ring-[#8fd19e]" : "ring-[#1f1c25]"}`}>
+          <span key={p.identity} className={`rounded-full ring-2 ${p.speaking ? "ring-call-soft" : "ring-stage"}`}>
             <Avatar userId={p.userId} name={names(p).name} url={names(p).avatarUrl} size={28} />
           </span>
         ))}

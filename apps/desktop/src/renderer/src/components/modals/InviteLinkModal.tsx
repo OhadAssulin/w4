@@ -88,10 +88,10 @@ export function InviteLinkModal({ token, onClose }: { token: string; onClose: ()
         {invite.inviter.handle && <p className="text-[13px] text-muted">@{invite.inviter.handle}</p>}
         <p className="mt-3 max-w-[300px] text-[14px] leading-[21px] text-muted">
           {own
-            ? "This is your own invite link. Share it with someone you'd like to bring to Web4."
+            ? "This is your own invite link. Share it with someone you'd like to bring to W4."
             : invite.roomName
               ? `wants to add you as a friend and bring you into “${invite.roomName}”.`
-              : "wants to add you as a friend on Web4."}
+              : "wants to add you as a friend on W4."}
         </p>
       </div>
     </Modal>

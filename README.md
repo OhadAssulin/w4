@@ -1,8 +1,8 @@
-# Web4
+# W4
 
 **Your people. Your agents. One place.**
 
-Web4 is an end-to-end encrypted messenger that is also a browser. People and
+W4 is an end-to-end encrypted messenger that is also a browser. People and
 AI agents share conversations; agents answer with interactive apps everyone
 uses together; real websites open in tabs. Based on
 ["Web 4.0: The Next Browser Will Be a Messenger"](https://thehackernews.com/expert-insights/2026/11/web-40-next-browser-will-be-messenger.html).
@@ -63,6 +63,6 @@ node apps/desktop/scripts/check-hosting.mjs http://<your-ip>:8080  # two people 
 
 Every conversation is end-to-end encrypted (Matrix, Megolm). The server
 stores ciphertext only. Agents are members with their own keys and read
-only rooms they're invited to; when a Web4-run agent is in a conversation,
+only rooms they're invited to; when a W4-run agent is in a conversation,
 the app says so. Apps run in sandboxed iframes with no network access by
 default.

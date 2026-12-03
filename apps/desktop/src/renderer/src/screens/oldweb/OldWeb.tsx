@@ -14,7 +14,7 @@ import { useViewBounds } from "./useViewBounds";
 function OldWebHeader() {
   const tab = useOldWeb((s) => (s.draft ? undefined : activeTab(s)));
   return (
-    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-[#eae5ed] bg-header pr-[30px] pl-[26px] max-[700px]:gap-2 max-[700px]:pr-3 max-[700px]:pl-4">
+    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-line-soft bg-header pr-[30px] pl-[26px] max-[700px]:gap-2 max-[700px]:pr-3 max-[700px]:pl-4">
       <BackButton />
       {tab ? <SiteIcon tab={tab} /> : <Earth size={20} strokeWidth={1.5} className="shrink-0 text-muted" />}
       <div className="min-w-0 flex-1 pl-0.5">
@@ -26,7 +26,7 @@ function OldWebHeader() {
           disabled={!tab}
           title={tab ? "Share this page to a conversation" : "Only you can see what you browse"}
           onClick={() => tab && useUi.getState().set({ modal: { type: "share-url", url: tab.url, title: tab.title } })}
-          className="-ml-1 mt-px flex items-center gap-1.5 rounded-[5px] px-1 text-[13px] leading-[18px] text-muted enabled:hover:bg-black/[0.04] enabled:hover:text-ink"
+          className="-ml-1 mt-px flex items-center gap-1.5 rounded-[5px] px-1 text-[13px] leading-[18px] text-muted enabled:hover:bg-hover enabled:hover:text-ink"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-online" />
           {tab ? `${siteHost(tab.url)} · Just you` : "Just you"}
@@ -83,7 +83,7 @@ export function OldWeb() {
       <AddressBar ref={address} />
       <div ref={content} className="relative min-h-0 flex-1 bg-surface">
         {!showPage && <StartPage />}
-        {showPage && overlay && <div className="absolute inset-0 bg-[#f6f5f2]" aria-hidden="true" />}
+        {showPage && overlay && <div className="absolute inset-0 bg-warm" aria-hidden="true" />}
       </div>
     </div>
   );

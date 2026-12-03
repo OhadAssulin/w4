@@ -91,7 +91,7 @@ export function ProfileTab() {
   return (
     <>
       {!me && <OfflineNote />}
-      <Section title="Profile" description="How friends and agents see you across Web4.">
+      <Section title="Profile" description="How friends and agents see you across W4.">
         <Card>
           <AvatarPicker />
         </Card>

@@ -33,7 +33,7 @@ export function AttachmentView({ a }: { a: AttachmentData }) {
         <span className="block text-[12px] text-muted">{formatSize(a.size) || a.mimetype}</span>
       </span>
       {src && (
-        <a href={src} download={a.name} aria-label={`Download ${a.name}`} className="rounded-[7px] p-2 text-muted hover:bg-black/[0.05] hover:text-ink">
+        <a href={src} download={a.name} aria-label={`Download ${a.name}`} className="rounded-[7px] p-2 text-muted hover:bg-hover hover:text-ink">
           <Download size={17} />
         </a>
       )}

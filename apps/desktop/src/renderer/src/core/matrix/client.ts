@@ -29,7 +29,7 @@ export function session(): StoredSession | null {
 
 function deviceName(): string {
   const os = { darwin: "macOS", win32: "Windows", linux: "Linux", ios: "iPhone" }[config.platform] ?? config.platform;
-  return `Web4 Desktop (${os})`;
+  return `W4 Desktop (${os})`;
 }
 
 const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));

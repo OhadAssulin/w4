@@ -1,4 +1,4 @@
-// Shared-state merge semantics for Web4 apps (agent side).
+// Shared-state merge semantics for W4 apps (agent side).
 //
 // Patches follow JSON Merge Patch (RFC 7386): objects merge recursively,
 // `null` deletes a key, arrays and scalars replace. On top of that, an

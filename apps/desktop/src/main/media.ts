@@ -1,4 +1,4 @@
-// Camera, microphone and screen sharing for calls. Only the Web4 UI itself may
+// Camera, microphone and screen sharing for calls. Only the W4 UI itself may
 // use them: MCP App frames (w4app://) share this session and are always refused,
 // and Old Web tabs live in their own session (oldweb/tabs.ts).
 import { app, desktopCapturer, session } from "electron";

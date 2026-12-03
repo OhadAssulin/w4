@@ -20,5 +20,5 @@ export function notifyIfNeeded(room: Room, preview: LastEvent, ev: MatrixEvent):
   // Skip history that arrived late (older than two minutes).
   if (Date.now() - ev.getTs() > 120_000) return;
   const body = previewText({ ...preview, isMine: false });
-  bridge.notify({ title: room.name || "Web4", body, roomId: room.roomId });
+  bridge.notify({ title: room.name || "W4", body, roomId: room.roomId });
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env -S npx tsx
-// Web4 MCP server (stdio). Lets an MCP-capable agent join Web4 conversations.
+// W4 MCP server (stdio). Lets an MCP-capable agent join W4 conversations.
 //   W4_AGENT_TOKEN=w4at_…  w4-mcp
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -20,7 +20,7 @@ const storageDir = process.env.W4_AGENT_STORE ?? join(homedir(), ".w4", "mcp-age
 const bridge = await startBridge({ agentToken, apiUrl: process.env.W4_API_URL, storageDir });
 const server = createServer(bridge);
 await server.connect(new StdioServerTransport());
-process.stderr.write(`Web4 MCP server ready as ${bridge.agent.userId}\n`);
+process.stderr.write(`W4 MCP server ready as ${bridge.agent.userId}\n`);
 
 const shutdown = async () => {
   await bridge.agent.stop().catch(() => undefined);

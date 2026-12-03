@@ -1,4 +1,4 @@
-// The Web4 agent face: a friendly robot on a soft tile, tinted per agent.
+// The W4 agent face: a friendly robot on a soft tile, tinted per agent.
 interface Props {
   size?: number;
   color?: string;

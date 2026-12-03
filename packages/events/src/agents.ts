@@ -1,13 +1,13 @@
 // Agent and capability manifests: the Agent Store's data model.
 //
 // One schema, four ways to build an agent (pick the easiest that fits):
-//  1. hosted  — no code: a system prompt + model + MCP servers. Web4 runs it.
-//  2. webhook — any language: Web4 POSTs conversation turns to your URL,
-//               you answer with messages and apps (JSON). Web4 holds the keys.
+//  1. hosted  — no code: a system prompt + model + MCP servers. W4 runs it.
+//  2. webhook — any language: W4 POSTs conversation turns to your URL,
+//               you answer with messages and apps (JSON). W4 holds the keys.
 //  3. sdk     — full control: run @w4/agent-sdk anywhere. Your process holds
-//               its own encryption keys, so not even Web4 can read its rooms.
+//               its own encryption keys, so not even W4 can read its rooms.
 //  4. mcp     — your agent is an MCP client (Claude Code, Cursor, …) and
-//               joins conversations through the Web4 MCP server.
+//               joins conversations through the W4 MCP server.
 import { z } from "zod";
 
 export const AgentScope = z.enum([
@@ -90,7 +90,7 @@ export const CapabilityManifest = z.object({
   name: z.string(),
   tagline: z.string(),
   icon: z.string().default("puzzle"),
-  /** Streamable HTTP MCP endpoint. "builtin:<name>" for capabilities Web4 ships. */
+  /** Streamable HTTP MCP endpoint. "builtin:<name>" for capabilities W4 ships. */
   mcpUrl: z.string(),
   /** Optional headers the gateway sends (e.g. an API key the publisher issued). */
   headers: z.record(z.string(), z.string()).default({}),

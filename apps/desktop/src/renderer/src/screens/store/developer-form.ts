@@ -63,7 +63,7 @@ export function buildManifest(form: DeveloperForm, publisherName: string): Build
     return { ok: false, field: "id", message: "Use 2–39 lowercase letters, numbers or dashes, starting with a letter or number." };
   if (!form.tagline.trim()) return { ok: false, field: "tagline", message: "Add a one-line description for the store card." };
   if (form.runtime === "webhook" && !/^https?:\/\/[^\s]+$/i.test(form.webhookUrl.trim()))
-    return { ok: false, field: "webhookUrl", message: "Enter the full URL Web4 should call, like https://example.com/w4." };
+    return { ok: false, field: "webhookUrl", message: "Enter the full URL W4 should call, like https://example.com/w4." };
   if (!/^#[0-9a-f]{6}$/i.test(form.color)) return { ok: false, field: "color", message: "Pick a color like #ece7f3." };
   const candidate = {
     id: form.id,

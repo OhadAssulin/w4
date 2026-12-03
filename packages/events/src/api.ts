@@ -1,4 +1,4 @@
-// HTTP contract of the Web4 API service (services/api).
+// HTTP contract of the W4 API service (services/api).
 // Clients authenticate with their Matrix access token:
 //   Authorization: Bearer <matrix access token>
 // The API verifies it against the homeserver (/whoami).
@@ -41,7 +41,7 @@ export type LoginResult = z.infer<typeof LoginResult>;
 // ---------- Profiles ----------
 
 /** Shown for accounts that haven't set a name yet. */
-export const DEFAULT_DISPLAY_NAME = "Web4 member";
+export const DEFAULT_DISPLAY_NAME = "W4 member";
 
 /** GET /handles/check?handle=… — the same rules PATCH /me enforces. */
 export const HandleCheck = z.object({

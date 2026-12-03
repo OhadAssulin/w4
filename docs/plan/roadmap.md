@@ -9,7 +9,7 @@ Adjust them to the actual team.
 ```
 chatush/
 ├── apps/
-│   ├── desktop/          # Electron main + React renderer (Web4 UI)
+│   ├── desktop/          # Electron main + React renderer (W4 UI)
 │   └── mobile/           # React Native (phase 5)
 ├── packages/
 │   ├── core-rs/          # Rust: matrix-rust-sdk wrapper, napi-rs + UniFFI bindings
@@ -36,14 +36,14 @@ ESLint (max 500 lines per file), Vitest, Playwright for Electron end-to-end test
 - `infra/docker-compose.yml`: Synapse, MAS, Postgres, Redis, Sygnal.
 - Rust core spike: log in, Sliding Sync, send/receive in an **encrypted**
   room from Electron. Measure cold start and room-list latency.
-- Design tokens extracted from Web4; Storybook with the first components.
+- Design tokens extracted from W4; Storybook with the first components.
 - **Exit criteria:** two desktop instances chatting with E2EE through the local stack.
 
 ## Phase 1: Real messenger (6 weeks)
 
 - Sign-up: Google, Apple, email magic link, phone (Phone Auth service).
 - Onboarding: profile, recovery key, device verification (QR).
-- Web4 shell: sidebar, conversation view, composer, reactions, files, mentions.
+- W4 shell: sidebar, conversation view, composer, reactions, files, mentions.
 - Social: contact discovery, friend requests, invite links, groups, block/report.
 - Push notifications (desktop native; Sygnal ready for mobile).
 - **Exit criteria:** 20 internal users use it daily instead of WhatsApp for one group.
@@ -87,7 +87,7 @@ ESLint (max 500 lines per file), Vitest, Playwright for Electron end-to-end test
 
 - Ledger + Stripe: real agent purchases inside mandates, receipts, refunds.
 - Agent marketplace payouts for third-party agents.
-- Federation, so other Matrix servers can talk to Web4 users.
+- Federation, so other Matrix servers can talk to W4 users.
 
 ## Key risks
 

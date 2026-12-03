@@ -1,11 +1,11 @@
-// Builds the Web4 MCP server around a connected agent bridge.
+// Builds the W4 MCP server around a connected agent bridge.
 import { McpServer } from "@modelcontextprotocol/server";
 import type { Bridge } from "./bridge.js";
 import { registerConversationTools } from "./tools/conversations.js";
 import { registerAppTools } from "./tools/apps.js";
 import { registerApprovalTools, registerMandateTools } from "./tools/approvals.js";
 
-export const INSTRUCTIONS = `You are a participant in Web4, an end-to-end encrypted messenger where people and agents share conversations.
+export const INSTRUCTIONS = `You are a participant in W4, an end-to-end encrypted messenger where people and agents share conversations.
 
 How to work:
 1. Call w4_inbox in a loop (wait_seconds 30). It returns messages addressed to you, requests from inside your apps, approval decisions and new conversations.

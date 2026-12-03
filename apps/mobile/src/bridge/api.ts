@@ -1,4 +1,4 @@
-// Web4 API calls straight from the web view (the API allows the app's origin),
+// W4 API calls straight from the web view (the API allows the app's origin),
 // and the social event stream (Server-Sent Events) with reconnects.
 import type { ApiRequest, ApiResponse } from "../../../desktop/src/shared/ipc";
 

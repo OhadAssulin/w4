@@ -1,4 +1,4 @@
-// Which Web4 server this app talks to, chosen on the welcome screen.
+// Which W4 server this app talks to, chosen on the welcome screen.
 // Stored in userData/server.json; W4_API_URL / W4_HOMESERVER_URL still win (dev, tests).
 import { app } from "electron";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -23,8 +23,8 @@ export function saveServer(origin: string | null): void {
   else writeFileSync(file(), JSON.stringify({ url: origin }, null, 2));
 }
 
-/** True when the origin answers like a Web4 server (API through the entry point). */
-export async function isWeb4Server(origin: string): Promise<boolean> {
+/** True when the origin answers like a W4 server (API through the entry point). */
+export async function isW4Server(origin: string): Promise<boolean> {
   try {
     const res = await fetch(`${origin}/auth/providers`, { signal: AbortSignal.timeout(6000) });
     if (!res.ok) return false;

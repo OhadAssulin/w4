@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Call history and device choice between two real Web4 apps (see lib/duo.mjs):
+// Call history and device choice between two real W4 apps (see lib/duo.mjs):
 //  1. Missed call: Ava video-calls Ben, he doesn't answer, she hangs up.
 //     Ben's timeline: "Missed video call"; Ava's: "No answer".
 //  2. Call back: Ben clicks "Call back"; Ava's app rings, she answers, media

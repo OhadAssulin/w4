@@ -48,7 +48,7 @@ export class AppHost {
     const d = this.deps;
     const bridge = new AppBridge(
       null,
-      { name: "Web4", version: config.appVersion },
+      { name: "W4", version: config.appVersion },
       { openLinks: {}, serverTools: {}, logging: {}, message: { text: {} } },
       { hostContext: d.context() },
     );

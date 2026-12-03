@@ -1,7 +1,8 @@
-import { Bell, Code, LogOut, Phone, Settings as SettingsIcon, ShieldCheck, User, UserCog } from "lucide-react";
+import { Bell, Code, LogOut, Palette, Phone, Settings as SettingsIcon, ShieldCheck, User, UserCog } from "lucide-react";
 import type { ReactNode } from "react";
 import { useUi, type SettingsTab } from "@/stores/ui";
 import { AccountTab } from "./AccountTab";
+import { AppearanceTab } from "./AppearanceTab";
 import { CallsTab } from "./CallsTab";
 import { DeveloperTab } from "./DeveloperTab";
 import { NotificationsTab } from "./NotificationsTab";
@@ -13,6 +14,7 @@ const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
   { id: "profile", label: "Profile", icon: <User size={17} strokeWidth={1.6} /> },
   { id: "account", label: "Account", icon: <UserCog size={17} strokeWidth={1.6} /> },
   { id: "security", label: "Security", icon: <ShieldCheck size={17} strokeWidth={1.6} /> },
+  { id: "appearance", label: "Appearance", icon: <Palette size={17} strokeWidth={1.6} /> },
   { id: "notifications", label: "Notifications", icon: <Bell size={17} strokeWidth={1.6} /> },
   { id: "calls", label: "Calls", icon: <Phone size={17} strokeWidth={1.6} /> },
   { id: "developer", label: "Developer", icon: <Code size={17} strokeWidth={1.6} /> },
@@ -28,6 +30,8 @@ function Body({ tab }: { tab: SettingsTab }) {
       return <NotificationsTab />;
     case "calls":
       return <CallsTab />;
+    case "appearance":
+      return <AppearanceTab />;
     case "developer":
       return <DeveloperTab />;
     default:
@@ -42,7 +46,7 @@ export function Settings({ tab = "profile" }: { tab?: SettingsTab }) {
     <div className="flex h-full min-w-0 flex-1 flex-col bg-bg">
       <ScreenHeader icon={<SettingsIcon size={20} strokeWidth={1.6} />} title="Settings" />
       <div className="flex min-h-0 flex-1 max-[700px]:flex-col">
-        <nav className="flex w-[220px] shrink-0 flex-col gap-0.5 border-r border-[#eae5ed] px-3 py-5 max-[700px]:w-full max-[700px]:flex-row max-[700px]:overflow-x-auto max-[700px]:border-r-0 max-[700px]:border-b max-[700px]:py-2" aria-label="Settings sections">
+        <nav className="flex w-[220px] shrink-0 flex-col gap-0.5 border-r border-line-soft px-3 py-5 max-[700px]:w-full max-[700px]:flex-row max-[700px]:overflow-x-auto max-[700px]:border-r-0 max-[700px]:border-b max-[700px]:py-2" aria-label="Settings sections">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -50,7 +54,7 @@ export function Settings({ tab = "profile" }: { tab?: SettingsTab }) {
               aria-current={tab === t.id ? "page" : undefined}
               onClick={() => go({ type: "settings", tab: t.id })}
               className={`flex h-10 shrink-0 items-center gap-2.5 rounded-[8px] px-3 text-left text-[14px] transition-colors ${
-                tab === t.id ? "bg-lavender-row font-medium text-accent-strong" : "text-ink-2 hover:bg-black/[0.035]"
+                tab === t.id ? "bg-lavender-row font-medium text-accent-strong" : "text-ink-2 hover:bg-hover"
               }`}
             >
               <span className={tab === t.id ? "text-accent" : "text-muted"}>{t.icon}</span>

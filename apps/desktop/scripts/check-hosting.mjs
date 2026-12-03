@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks that people can reach this Web4 server through its public entry point:
+// Checks that people can reach this W4 server through its public entry point:
 // one person signs in on this machine (localhost), the other through the public
 // address, and they exchange end-to-end encrypted messages both ways.
 //

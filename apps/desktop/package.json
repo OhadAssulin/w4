@@ -2,7 +2,7 @@
   "name": "@w4/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Web4 \u2014 people, agents and apps in one conversation",
+  "description": "W4 \u2014 people, agents and apps in one conversation",
   "main": "out/main/index.js",
   "type": "module",
   "scripts": {
@@ -50,7 +50,7 @@
   },
   "build": {
     "appId": "ai.w4.desktop",
-    "productName": "Web4",
+    "productName": "W4",
     "directories": {
       "buildResources": "build"
     },
@@ -58,9 +58,9 @@
       "icon": "build/icon.icns",
       "category": "public.app-category.social-networking",
       "extendInfo": {
-        "NSCameraUsageDescription": "Web4 uses your camera for video calls.",
-        "NSMicrophoneUsageDescription": "Web4 uses your microphone for calls.",
-        "NSScreenCaptureUsageDescription": "Web4 shares your screen when you choose to in a call."
+        "NSCameraUsageDescription": "W4 uses your camera for video calls.",
+        "NSMicrophoneUsageDescription": "W4 uses your microphone for calls.",
+        "NSScreenCaptureUsageDescription": "W4 shares your screen when you choose to in a call."
       }
     }
   }

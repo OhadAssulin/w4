@@ -53,13 +53,13 @@ export function SignInOptions({ onPick }: { onPick: (m: Medium, emailDirect: boo
           <button
             type="button"
             onClick={() => onPick("phone", false)}
-            className="inline-flex items-center gap-1.5 px-1 text-[15px] text-[#a68db0] hover:text-accent"
+            className="inline-flex items-center gap-1.5 px-1 text-[15px] text-accent-soft hover:text-accent"
           >
             <Smartphone size={15} /> Continue with phone
           </button>
         )}
       </div>
-      {offline && <p className="text-[12px] text-faint">Can't reach Web4 right now — you can still try signing in.</p>}
+      {offline && <p className="text-[12px] text-faint">Can't reach W4 right now — you can still try signing in.</p>}
     </div>
   );
 }

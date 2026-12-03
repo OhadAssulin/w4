@@ -1,11 +1,11 @@
-# Features: Web4 screens → real implementation
+# Features: W4 screens → real implementation
 
-Each row is a Web4 element, what it becomes in the product, and which phase ships it.
+Each row is a W4 element, what it becomes in the product, and which phase ships it.
 Phases are defined in [roadmap.md](roadmap.md).
 
 ## Shell
 
-| Web4 element | Real feature | How | Phase |
+| W4 element | Real feature | How | Phase |
 |---|---|---|---|
 | Sidebar: Pinned / Recent conversations | Conversation list | Matrix rooms via Sliding Sync; pins in account data | 1 |
 | Last-message preview, timestamps | Room previews | Rust core, decrypted locally | 1 |
@@ -18,7 +18,7 @@ Phases are defined in [roadmap.md](roadmap.md).
 
 ## Conversation
 
-| Web4 element | Real feature | How | Phase |
+| W4 element | Real feature | How | Phase |
 |---|---|---|---|
 | Messages from people and agents | Encrypted timeline | Matrix `m.room.message` | 1 |
 | "Agent" badge | Agent identity | Agents are Matrix users flagged in their profile + Registry | 2 |
@@ -34,7 +34,7 @@ Phases are defined in [roadmap.md](roadmap.md).
 
 ## Apps (MCP Apps)
 
-| Web4 element | Real feature | How | Phase |
+| W4 element | Real feature | How | Phase |
 |---|---|---|---|
 | App card ("Guitar Studio · Open app") | App message | `w4.app` event referencing an MCP UI resource (`ui://…`) | 2 |
 | Right panel app (filters, picks, compare) | Rendered app | Sandboxed iframe + MCP Apps JSON-RPC bridge | 2 |
@@ -45,7 +45,7 @@ Phases are defined in [roadmap.md](roadmap.md).
 
 ## Agents
 
-| Web4 element | Real feature | How | Phase |
+| W4 element | Real feature | How | Phase |
 |---|---|---|---|
 | Scout (personal agent, its own DM) | Default personal agent | First-party agent created at sign-up | 2 |
 | Glory, Quantum Analyst, Cartwise, Counsel, Relay, Tempo | First-party agent catalog | Agent definitions in Agent Gateway | 2 / 3 |
@@ -54,7 +54,7 @@ Phases are defined in [roadmap.md](roadmap.md).
 
 ## Mandates & money (UI in v1, payments in v2)
 
-| Web4 element | Real feature | How | Phase |
+| W4 element | Real feature | How | Phase |
 |---|---|---|---|
 | "Spend up to $20 a month… don't start subscriptions" | Mandate | `w4.mandate` room state: limit, period, rules | 3 |
 | "$12.80 remaining · $7.20 of $20" | Budget meter | Computed from `w4.spend` events | 3 |
@@ -68,7 +68,7 @@ Phases are defined in [roadmap.md](roadmap.md).
 |---|---|---|
 | Find friends by phone / email | Hashed contact lookup in Social service | 1 |
 | Friend requests, accept / block | Social service + DM room on accept | 1 |
-| Invite link for people not on Web4 | Signed invite links → onboarding | 1 |
+| Invite link for people not on W4 | Signed invite links → onboarding | 1 |
 | Groups ("Weekend crew") | Group rooms with roles (admin/member) | 1 |
 | Report / block / spam control | Matrix reporting + rate limits + phone verification | 1 |
 | Voice / video calls | LiveKit via MatrixRTC | 4 |

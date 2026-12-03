@@ -18,9 +18,9 @@ export function IncomingCall() {
     joinCall(room, video);
   };
   return (
-    <div role="alertdialog" aria-label={`Incoming call from ${name}`} className="animate-fade-up fixed right-6 bottom-6 z-50 w-[320px] rounded-[16px] bg-[#1f1c25] p-4 text-white shadow-[0_24px_60px_-20px_rgba(20,10,40,0.6)]">
+    <div role="alertdialog" aria-label={`Incoming call from ${name}`} className="animate-fade-up fixed right-6 bottom-6 z-50 w-[320px] rounded-[16px] bg-stage p-4 text-white shadow-[0_24px_60px_-20px_rgba(20,10,40,0.6)]">
       <div className="flex items-center gap-3">
-        <span className="animate-pulse rounded-full ring-2 ring-[#8fd19e]">
+        <span className="animate-pulse rounded-full ring-2 ring-call-soft">
           <Avatar userId={ring.senderId} name={name} url={caller?.avatarUrl ?? null} size={44} />
         </span>
         <div className="min-w-0">
@@ -32,11 +32,11 @@ export function IncomingCall() {
         <button type="button" onClick={() => void declineIncoming()} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-danger text-[13px] font-semibold hover:brightness-95">
           <PhoneOff size={16} /> Decline
         </button>
-        <button type="button" onClick={() => accept(false)} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#2f9e5b] text-[13px] font-semibold hover:brightness-105">
+        <button type="button" onClick={() => accept(false)} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-call text-[13px] font-semibold hover:brightness-105">
           <Phone size={16} /> Accept
         </button>
         {ring.video && (
-          <button type="button" aria-label="Accept with video" title="Accept with video" onClick={() => accept(true)} className="flex h-10 w-10 items-center justify-center rounded-full bg-[#2f9e5b] hover:brightness-105">
+          <button type="button" aria-label="Accept with video" title="Accept with video" onClick={() => accept(true)} className="flex h-10 w-10 items-center justify-center rounded-full bg-call hover:brightness-105">
             <Video size={17} />
           </button>
         )}

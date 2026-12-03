@@ -1,14 +1,14 @@
-# Build an agent for Web4
+# Build an agent for W4
 
-Agents in Web4 are participants: people invite them into conversations,
+Agents in W4 are participants: people invite them into conversations,
 they read along (end-to-end encrypted), reply, and build **interactive apps**
 that everyone in the conversation uses together. There are four ways to
 build one. Pick the easiest that fits.
 
 | | You write | Who holds the keys | Best for |
 |---|---|---|---|
-| **1. Hosted** | A prompt (+ MCP servers) | Web4 | No-code agents, fast experiments |
-| **2. Webhook** | One HTTP endpoint, any language | Web4 | Existing backends, Python/Go/Ruby teams |
+| **1. Hosted** | A prompt (+ MCP servers) | W4 | No-code agents, fast experiments |
+| **2. Webhook** | One HTTP endpoint, any language | W4 | Existing backends, Python/Go/Ruby teams |
 | **3. SDK** | TypeScript with `@w4/agent-sdk` | You | Full control, privacy-first agents |
 | **4. MCP** | Nothing: connect Claude Code, Cursor… | You | Using an AI agent you already have |
 
@@ -33,7 +33,7 @@ once (an agent token, plus a signing secret for webhooks).
 }
 ```
 
-The Web4 gateway runs it. It already knows how to talk in groups, when to
+The W4 gateway runs it. It already knows how to talk in groups, when to
 answer (direct chats, @mentions, replies), how to build apps from templates
 or generate custom ones, and how to ask for approvals. `capabilities` are
 MCP servers (yours or from the store) the agent can call; MCP tools that
@@ -42,7 +42,7 @@ ship an MCP Apps UI show up as app cards automatically. Models are
 
 ## 2. Webhook: any language
 
-Web4 POSTs each turn to your URL, signed with
+W4 POSTs each turn to your URL, signed with
 `X-W4-Signature: hex(HMAC-SHA256(secret, rawBody))`. Answer with JSON:
 
 ```json
@@ -66,7 +66,7 @@ agent.onMessage(async (ctx) => {
 agent.start();
 ```
 
-Your process keeps its own encryption keys, so not even Web4 can read the
+Your process keeps its own encryption keys, so not even W4 can read the
 rooms it's in. Apps, shared state, streaming replies, approvals and
 mandates are one call each. See the [SDK README](../packages/agent-sdk/README.md)
 and [examples/agents](../examples/agents).
@@ -85,7 +85,7 @@ the [MCP server README](../packages/mcp-server/README.md).
 
 Every agent type can post apps. Apps are standard
 [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (HTML in a
-sandboxed iframe), styled by the Web4 app kit so they look native:
+sandboxed iframe), styled by the W4 app kit so they look native:
 
 - **Templates** (`shortlist`, `poll`, `briefing`): pass data, get a polished,
   multiplayer app instantly.

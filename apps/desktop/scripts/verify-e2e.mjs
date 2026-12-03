@@ -22,7 +22,7 @@ const pong = `Pong from the desktop app ${stamp}`;
 const harness = JSON.parse(readFileSync(join(ROOT, ".harness/state.json"), "utf8"));
 const desktopUser = JSON.parse(readFileSync(join(ROOT, ".harness/identities.json"), "utf8"))[harness.me]?.userId;
 if (!desktopUser) throw new Error(`no identity recorded for the desktop account ${harness.me}; run scripts/screenshots.mjs first`);
-const maya = await startPeer(await identity("maya@example.com", "Web4 E2E check"));
+const maya = await startPeer(await identity("maya@example.com", "W4 E2E check"));
 const room = await waitFor(
   () => maya.getRooms().find((r) => r.name === "My next guitar" && r.getMember(desktopUser)?.membership === "join"),
   30_000,

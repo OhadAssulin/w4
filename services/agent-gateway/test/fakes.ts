@@ -66,7 +66,7 @@ export const scoutRecord = (over: Partial<InternalAgent> = {}): InternalAgent =>
   avatar: "🧭",
   color: "#e7eef8",
   category: "personal",
-  publisher: { name: "Web4", verified: true },
+  publisher: { name: "W4", verified: true },
   runtime: { type: "hosted", systemPrompt: "You are Scout.", capabilities: ["price-history", "web-research"], generativeApps: true },
   scopes: ["read_conversation", "post_messages", "post_apps"],
   defaultMode: "mention",

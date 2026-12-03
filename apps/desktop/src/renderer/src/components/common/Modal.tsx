@@ -34,7 +34,7 @@ export function Modal({ title, subtitle, onClose, children, width = 520, footer,
   }, [onClose]);
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-center bg-[#1d1726]/25 backdrop-blur-[2px] ${top ? "items-start pt-[12vh]" : "items-center"}`}
+      className={`fixed inset-0 z-50 flex justify-center bg-scrim/25 backdrop-blur-[2px] ${top ? "items-start pt-[12vh]" : "items-center"}`}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div

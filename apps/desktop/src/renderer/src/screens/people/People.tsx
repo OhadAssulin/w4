@@ -132,7 +132,7 @@ export function People() {
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         <div className="animate-fade-up mx-auto max-w-[720px] px-10 py-9">
           {error && (
-            <p className="mb-6 flex items-center gap-3 rounded-[10px] bg-warn-soft px-4 py-3 text-[13px] text-[#7a5e33]">
+            <p className="mb-6 flex items-center gap-3 rounded-[10px] bg-warn-soft px-4 py-3 text-[13px] text-warn-ink">
               Couldn't load your people. {error}
               <Button size="sm" variant="ghost" icon={<RefreshCw size={13} />} onClick={() => void loadSocial()}>
                 Retry
@@ -161,7 +161,7 @@ export function People() {
           <div className="mt-9">
             <AddPeople />
           </div>
-          <Section title="Invite with a link" description="Anyone with the link can join Web4 and become your friend. Links expire after 14 days.">
+          <Section title="Invite with a link" description="Anyone with the link can join W4 and become your friend. Links expire after 14 days.">
             <InviteLinkBox />
           </Section>
           {blocked.length > 0 && (

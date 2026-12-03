@@ -4,7 +4,7 @@
 
 ```
  ┌─────────────────────── Desktop (Electron) ───────────────────────┐
- │  React UI (Web4 design)                                          │
+ │  React UI (W4 design)                                          │
  │   ├─ Sidebar / timeline / composer / Agent Store / settings      │
  │   ├─ App panel: sandboxed iframe per MCP App (JSON-RPC bridge)   │
  │   └─ Old Web: WebContentsView tabs                               │
@@ -53,7 +53,7 @@
     registered in MAS as another upstream provider.
 - New user flow: sign in → choose name and avatar → create recovery key
   (shown once, offered to save in the OS keychain) → Scout DM created →
-  optional contact sync → land in the Web4 shell.
+  optional contact sync → land in the W4 shell.
 - Multiple devices: Matrix cross-signing. A new device is verified by
   scanning a QR code from an existing one, or by entering the recovery key.
 
@@ -79,7 +79,7 @@ Matrix has rooms and users but no "friends", so we add a small service.
   technical basis for "explicit, conversation-scoped access".
 - **Trust disclosure:** when a first-party agent is in a room, our Agent
   Gateway can decrypt that room. The shield panel shows this
-  ("Scout can read this conversation · run by Web4"). Rooms without our
+  ("Scout can read this conversation · run by W4"). Rooms without our
   agents stay unreadable to us.
 - Agent loop: room event → context builder (recent timeline, app state,
   mandate) → LLM with tools → messages, app events, approval requests.
@@ -96,7 +96,7 @@ Two ways to connect:
    creates a Matrix identity for it and handles the room side, passing
    messages through as MCP tool calls. Simplest for developers.
 2. **Agent SDK** (`@w4/agent-sdk`): runs anywhere, holds its own
-   encryption keys and talks Matrix directly. Web4's servers can't read
+   encryption keys and talks Matrix directly. W4's servers can't read
    those rooms at all. Best for privacy.
 
 ## MCP Apps in conversations

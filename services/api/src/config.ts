@@ -65,7 +65,7 @@ const Env = z.object({
   LIVEKIT_API_SECRET: optional,
 
   SMTP_URL: optional,
-  MAIL_FROM: z.string().default("Web4 <hello@w4.local>"),
+  MAIL_FROM: z.string().default("W4 <hello@w4.local>"),
   /**
    * "direct": email sign-in without a code (pre-1.0 convenience, anyone can sign in as any email).
    * "code": email a 6-digit code + magic link. Defaults to "direct" in development only.

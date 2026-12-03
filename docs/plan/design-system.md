@@ -1,8 +1,8 @@
-# Design system (from the Web4 demo)
+# Design system (from the W4 demo)
 
 Measured from the live demo's computed styles and screenshots
 (captured 2026-12-01). In Phase 0, extract the full token set from the
-Web4 source into `packages/ui/tokens.ts`. The values below are the starting point.
+W4 source into `packages/ui/tokens.ts`. The values below are the starting point.
 
 ## Typography
 

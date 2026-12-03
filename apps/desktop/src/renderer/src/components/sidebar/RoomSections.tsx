@@ -88,7 +88,7 @@ export function RoomSections() {
           {sites.pinned.map((t) => (
             <WebRow key={`site-${t.id}`} tab={t} active={t.id === sites.activeSite} />
           ))}
-          <div className="mx-0 mt-[7px] mb-[11px] h-px bg-[#e0d9e6]" />
+          <div className="mx-0 mt-[7px] mb-[11px] h-px bg-line" />
         </div>
       )}
       {recent.length > 0 && (

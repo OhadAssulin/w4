@@ -23,5 +23,5 @@ export function installMenu(dev: boolean): void {
     },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
-  app.setAboutPanelOptions?.({ applicationName: "Web4", applicationVersion: app.getVersion() });
+  app.setAboutPanelOptions?.({ applicationName: "W4", applicationVersion: app.getVersion() });
 }

@@ -7,7 +7,7 @@ import { Button } from "@/components/common/Button";
 
 function CapabilityCard({ cap, onGive }: { cap: CapabilityManifest; onGive: (c: CapabilityManifest) => void }) {
   return (
-    <article className="flex min-h-[230px] flex-col rounded-[12px] border border-[#e5d8ed] bg-surface p-5">
+    <article className="flex min-h-[230px] flex-col rounded-[12px] border border-lavender-line bg-surface p-5">
       <div className="flex items-start justify-between">
         <span className="flex h-9 w-9 items-center justify-center rounded-[9px] bg-lavender-tile text-accent-icon">
           <NamedIcon name={cap.icon} size={18} />
@@ -15,17 +15,17 @@ function CapabilityCard({ cap, onGive }: { cap: CapabilityManifest; onGive: (c: 
         <span className="inline-flex items-center rounded-[4px] border border-chip-line px-1.5 py-px text-[10px] text-accent-icon">Capability</span>
       </div>
       <h3 className="mt-5 truncate text-[20px] leading-[26px] font-semibold tracking-[-0.03em] text-ink">{cap.name}</h3>
-      <p className="mt-2.5 line-clamp-3 text-[14px] leading-[21px] text-[#75627f]">{cap.tagline}</p>
-      <p className="mt-auto flex items-center gap-1 pt-3 text-[13px] text-[#75627f]">
+      <p className="mt-2.5 line-clamp-3 text-[14px] leading-[21px] text-muted">{cap.tagline}</p>
+      <p className="mt-auto flex items-center gap-1 pt-3 text-[13px] text-muted">
         {cap.publisher.name}
         {cap.publisher.verified && <BadgeCheck size={13} className="text-accent" aria-label="Verified" />}
       </p>
-      <div className="mt-3.5 flex items-center justify-between border-t border-[#eee4f5] pt-[15px]">
-        <span className="text-[14px] font-semibold text-[#76548b]">{cap.pricing.label}</span>
+      <div className="mt-3.5 flex items-center justify-between border-t border-lavender-line pt-[15px]">
+        <span className="text-[14px] font-semibold text-accent-icon">{cap.pricing.label}</span>
         <button
           type="button"
           onClick={() => onGive(cap)}
-          className="flex h-9 items-center rounded-[8px] border border-[#d9d1e1] bg-surface px-[13px] text-[14px] text-[#6e587f] transition-colors hover:border-lavender-card-line hover:bg-lavender-card"
+          className="flex h-9 items-center rounded-[8px] border border-lavender-line bg-surface px-[13px] text-[14px] text-ink-2 transition-colors hover:border-lavender-card-line hover:bg-lavender-card"
         >
           Give to an agent
         </button>

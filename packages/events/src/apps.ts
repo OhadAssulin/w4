@@ -93,7 +93,7 @@ export const AppUpdate = z.object({
 export type AppUpdate = z.infer<typeof AppUpdate>;
 
 /**
- * Host tools every Web4 app can call through MCP `tools/call`,
+ * Host tools every W4 app can call through MCP `tools/call`,
  * handled by the owning agent. Generated apps rely on these for
  * multiplayer state without writing any server code.
  */

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalizeServerUrl, serverLabel } from "./server-url";
 
 describe("normalizeServerUrl", () => {
-  it("defaults LAN addresses to http on the Web4 port", () => {
+  it("defaults LAN addresses to http on the W4 port", () => {
     expect(normalizeServerUrl("192.168.1.20")).toBe("http://192.168.1.20:8080");
     expect(normalizeServerUrl(" 192.168.1.20:9000/ ")).toBe("http://192.168.1.20:9000");
     expect(normalizeServerUrl("my-mac.local")).toBe("http://my-mac.local:8080");

@@ -1,5 +1,5 @@
 // "briefing" template — an editorial dashboard / digest with a budget meter
-// (Weekly briefing in the Web4 demo). Multiplayer: shared preference chips
+// (Weekly briefing in the W4 demo). Multiplayer: shared preference chips
 // under `prefsOn`; actions ask the agent.
 import { z } from "zod";
 import { ChipSchema } from "./shared.js";

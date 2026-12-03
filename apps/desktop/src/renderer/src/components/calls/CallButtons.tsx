@@ -25,7 +25,7 @@ export function CallButtons({ room }: { room: RoomSummary }) {
       <button
         type="button"
         onClick={() => joinCall(room, false)}
-        className="flex h-9 items-center gap-1.5 rounded-full bg-[#2f9e5b] px-3.5 text-[13px] font-semibold text-white hover:brightness-105"
+        className="flex h-9 items-center gap-1.5 rounded-full bg-call px-3.5 text-[13px] font-semibold text-white hover:brightness-105"
       >
         <Phone size={15} /> Join call · {inCall.length}
       </button>

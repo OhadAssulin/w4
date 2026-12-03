@@ -1,4 +1,4 @@
-// Runs two real Web4 apps at once, each a different person, driven by the
+// Runs two real W4 apps at once, each a different person, driven by the
 // screenshot harness (see src/renderer/src/harness/steps.ts).
 //   Ben  connects through the public server address (like a friend's computer).
 //   Ava  connects to this computer (localhost).

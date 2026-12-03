@@ -1,7 +1,7 @@
-# Web4's single public entry point.
+# W4's single public entry point.
 #   /_matrix/*, /_synapse/client/*  -> Synapse
 #   /livekit/sfu/*                  -> LiveKit signalling (calls; media bypasses Caddy)
-#   everything else                 -> the Web4 API
+#   everything else                 -> the W4 API
 #
 # W4_SITE   ":8080" serves plain HTTP on every interface (LAN / Tailscale).
 #           A domain such as "w4.example.com" gets automatic HTTPS instead.

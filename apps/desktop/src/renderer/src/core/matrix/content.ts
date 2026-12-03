@@ -1,4 +1,4 @@
-// Parsing Web4 event contents with the shared zod schemas.
+// Parsing W4 event contents with the shared zod schemas.
 import {
   AgentCapabilities,
   AgentMode,

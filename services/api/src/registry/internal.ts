@@ -11,7 +11,7 @@ import { AGENT_TOKEN, hashAgentToken, openWebhookSecret } from "./credentials.js
 import { agentById, agentMxid, agentsByRuntime, allCapabilities, toAgentRecord, toCapability, type AgentRow } from "./repo.js";
 
 const RUNTIMES = ["hosted", "webhook", "sdk", "mcp"] as const;
-/** Runtimes whose Matrix session the gateway (or Web4's MCP server) runs. */
+/** Runtimes whose Matrix session the gateway (or W4's MCP server) runs. */
 const GATEWAY_RUNTIMES = new Set(["hosted", "webhook", "mcp"]);
 /** Runtimes that log in with their own agent token. */
 const SELF_RUNTIMES = new Set(["sdk", "mcp"]);
@@ -73,7 +73,7 @@ export function registerInternalRoutes(app: FastifyInstance, ctx: AppContext): v
     const row = rows[0] ? await agentById(ctx.sql, rows[0].agent_id) : null;
     if (!row) throw unauthorized("Invalid agent token.");
     if (!SELF_RUNTIMES.has(row.runtime_type)) {
-      throw forbidden("runtime_not_allowed", "This agent is run by the Web4 gateway. Switch its runtime to sdk or mcp to connect it yourself.");
+      throw forbidden("runtime_not_allowed", "This agent is run by the W4 gateway. Switch its runtime to sdk or mcp to connect it yourself.");
     }
     return login(row);
   });

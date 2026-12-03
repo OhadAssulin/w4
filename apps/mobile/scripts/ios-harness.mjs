@@ -20,7 +20,7 @@ const BUNDLE = "ai.w4.app";
 mkdirSync(OUT, { recursive: true });
 
 // A tiny website for the Old Web steps.
-const site = createServer((_q, r) => r.writeHead(200, { "content-type": "text/html" }).end("<title>Web4 Test Site</title><meta name=viewport content='width=device-width'><body style='font:18px system-ui;padding:24px'><h1>Web4 Test Site</h1><p>Opened inside Web4 on iPhone.</p>"));
+const site = createServer((_q, r) => r.writeHead(200, { "content-type": "text/html" }).end("<title>W4 Test Site</title><meta name=viewport content='width=device-width'><body style='font:18px system-ui;padding:24px'><h1>W4 Test Site</h1><p>Opened inside W4 on iPhone.</p>"));
 await new Promise((r) => site.listen(0, "127.0.0.1", r));
 const SITE = `http://localhost:${site.address().port}/`;
 
@@ -55,7 +55,7 @@ const tour = [
   "shot:5-open-box",
   "key:Escape",
   `open-url:${SITE}`,
-  "wait:Web4 Test Site",
+  "wait:W4 Test Site",
   "sleep:2500",
   "shot:6-website",
   "go:home",

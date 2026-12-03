@@ -23,7 +23,7 @@ export function BudgetMeter({ mandate, spends, compact }: { mandate: Mandate; sp
             <span className="text-[11px] text-muted">remaining</span>
           </p>
         </div>
-        <div className="h-[3px] min-w-[60px] flex-1 rounded-full bg-[#dcd2e6]" role="meter" aria-valuemin={0} aria-valuemax={b.limit} aria-valuenow={b.used} aria-label="Budget used">
+        <div className="h-[3px] min-w-[60px] flex-1 rounded-full bg-lavender-tile" role="meter" aria-valuemin={0} aria-valuemax={b.limit} aria-valuenow={b.used} aria-label="Budget used">
           <div className="h-full rounded-full bg-accent-bar transition-[width] duration-500" style={{ width: `${Math.round(b.fraction * 100)}%` }} />
         </div>
         <p className="shrink-0 text-[13px] text-muted">

@@ -1,4 +1,4 @@
-# Web4 Synapse config (generated from template by scripts/setup-dev.mjs).
+# W4 Synapse config (generated from template by scripts/setup-dev.mjs).
 server_name: "{{SERVER_NAME}}"
 pid_file: /data/homeserver.pid
 public_baseurl: "{{PUBLIC_BASEURL}}"
@@ -32,7 +32,7 @@ macaroon_secret_key: "{{MACAROON_SECRET}}"
 form_secret: "{{FORM_SECRET}}"
 registration_shared_secret: "{{REGISTRATION_SECRET}}"
 
-# Accounts are created only through the Web4 API (Google/Apple/email/phone),
+# Accounts are created only through the W4 API (Google/Apple/email/phone),
 # which hands the client a signed JWT to log in with.
 enable_registration: false
 password_config:

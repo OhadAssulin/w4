@@ -85,7 +85,7 @@ function LauncherBox() {
 
   const top = items[0];
   const typed = q;
-  // Complete with the site/name, or the page title when that's what matched ("Web4" → "Web4 Test Site").
+  // Complete with the site/name, or the page title when that's what matched ("W4" → "W4 Test Site").
   const completion = [top?.complete, top?.label].find((c) => c && c.toLowerCase().startsWith(typed.toLowerCase()));
   const suffix = !noComplete && typed && index === 0 && completion ? completion.slice(typed.length) : "";
 
@@ -102,7 +102,7 @@ function LauncherBox() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#1d1726]/25 pt-[14vh] max-[700px]:pt-[calc(env(safe-area-inset-top)+12px)]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-scrim/25 pt-[14vh] max-[700px]:pt-[calc(env(safe-area-inset-top)+12px)]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div role="dialog" aria-label="Open" className="animate-pop w-[640px] max-w-[calc(100vw-48px)] overflow-hidden rounded-[16px] border border-line bg-surface shadow-[0_30px_80px_-24px_rgba(37,25,52,0.5)]">
         <div className="relative flex h-[60px] items-center gap-3 border-b border-line-soft px-5">
           <Search size={19} className="shrink-0 text-muted" />

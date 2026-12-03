@@ -34,7 +34,7 @@ const env = {
   API_URL: "http://localhost:8787",
   GATEWAY_URL: "http://localhost:8788",
   SMTP_URL: "smtp://localhost:1025",
-  MAIL_FROM: "Web4 <hello@w4.local>",
+  MAIL_FROM: "W4 <hello@w4.local>",
   SMS_DRIVER: "console",
   LIVEKIT_API_KEY: `w4${randomBytes(6).toString("hex")}`,
   LIVEKIT_API_SECRET: secret(),

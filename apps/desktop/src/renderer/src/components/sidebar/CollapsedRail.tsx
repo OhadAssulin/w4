@@ -18,7 +18,7 @@ export function CollapsedRail() {
     return [...s.pinned, ...s.recent].slice(0, 12);
   }, [rooms, sidebar, workspace]);
   return (
-    <aside className="drag flex h-full w-[64px] shrink-0 flex-col items-center gap-1 border-r border-[#e3dfe8] bg-sidebar pt-[44px] pb-3">
+    <aside className="drag flex h-full w-[64px] shrink-0 flex-col items-center gap-1 border-r border-line bg-sidebar pt-[44px] pb-3">
       <IconButton label="Expand sidebar" onClick={() => set({ sidebarCollapsed: false })}>
         <PanelLeftOpen size={18} />
       </IconButton>
@@ -28,7 +28,7 @@ export function CollapsedRail() {
       <IconButton label="New conversation" onClick={() => set({ modal: { type: "new-conversation" } })}>
         <Plus size={18} />
       </IconButton>
-      <div className="my-2 h-px w-8 bg-[#e0d9e6]" />
+      <div className="my-2 h-px w-8 bg-line" />
       <div className="scroll-thin flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto">
         {list.map((r) => (
           <IconButton key={r.roomId} label={r.name} active={r.roomId === active} onClick={() => go({ type: "room", roomId: r.roomId })} className="relative h-10 w-10">

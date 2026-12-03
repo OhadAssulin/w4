@@ -20,7 +20,7 @@ export function appHtml(appEventId: string, card: AppCard): Promise<string> {
   let p = htmlCache.get(appEventId);
   if (!p) {
     p = loadHtml(card).then((html) =>
-      // Fragments are Web4-authored: give them the app kit (styles + runtime).
+      // Fragments are W4-authored: give them the app kit (styles + runtime).
       isFullDocument(html) ? html : buildAppDocument({ title: card.title, html, csp: card.csp }),
     );
     p.catch(() => htmlCache.delete(appEventId));

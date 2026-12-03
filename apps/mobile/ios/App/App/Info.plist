@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Web4</string>
+	<string>W4</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -41,11 +41,11 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Web4 uses your camera for video calls.</string>
+	<string>W4 uses your camera for video calls.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Web4 connects to a Web4 server on your local network.</string>
+	<string>W4 connects to a W4 server on your local network.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Web4 uses your microphone for calls.</string>
+	<string>W4 uses your microphone for calls.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

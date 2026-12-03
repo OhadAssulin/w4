@@ -1,6 +1,6 @@
-# Chatush — Build Plan for Web4 (real product)
+# Chatush — Build Plan for W4 (real product)
 
-Goal: ship the Web4 concept
+Goal: ship the W4 concept
 (https://orbit-browser-messenger-ohad.mrohad967399.chatgpt.site/) as a real,
 end-to-end encrypted messenger-browser. People and agents share conversations,
 agents reply with interactive apps (MCP Apps), and real websites open in tabs.
@@ -19,18 +19,18 @@ Based on: "Web 4.0: The Next Browser Will Be a Messenger" (The Hacker News, Nov 
 | Messaging | **Matrix** (Synapse + Sliding Sync), end-to-end encrypted by default |
 | Calls | **LiveKit** via MatrixRTC (later phase) |
 | Client core | **Rust** (matrix-rust-sdk) shared by desktop (napi-rs) and mobile (UniFFI) |
-| Look & feel | **Match Web4 exactly** — see [design-system.md](design-system.md) |
+| Look & feel | **Match W4 exactly** — see [design-system.md](design-system.md) |
 
 ## Documents
 
-- [features.md](features.md) — every Web4 screen mapped to a real feature
+- [features.md](features.md) — every W4 screen mapped to a real feature
 - [architecture.md](architecture.md) — system design, services, data flow, security
-- [design-system.md](design-system.md) — visual tokens extracted from Web4
+- [design-system.md](design-system.md) — visual tokens extracted from W4
 - [roadmap.md](roadmap.md) — phases, milestones, team, risks
 
 ## One-paragraph architecture
 
-The Electron app renders the Web4 UI in React. A Rust core handles sync,
+The Electron app renders the W4 UI in React. A Rust core handles sync,
 encryption and a local SQLite cache. The backend is a Matrix homeserver
 (it only ever stores ciphertext), with Matrix Authentication Service (MAS)
 for sign-in. Around it sit a few services we own: **Social** (friends,
@@ -53,7 +53,7 @@ as encrypted room events so every participant sees the same app.
 - **Client crypto:** matrix-js-sdk with its Rust crypto (WASM) instead of a native
   matrix-rust-sdk core. Same crypto code; a native core can replace it behind
   `apps/desktop/src/renderer/src/core/`.
-- **Sign-in:** the Web4 API issues Synapse JWT logins instead of running MAS.
+- **Sign-in:** the W4 API issues Synapse JWT logins instead of running MAS.
 - **Sync:** classic sync with lazy-loaded members (first sync 80–220 ms locally);
   sliding sync when room counts make it worthwhile.
 - **Workspaces:** per-user account data (`w4.sidebar`), not shared Matrix spaces.

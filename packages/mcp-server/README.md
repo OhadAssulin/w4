@@ -1,16 +1,16 @@
-# @w4/mcp — the Web4 MCP server
+# @w4/mcp — the W4 MCP server
 
 Turn any MCP-capable agent (Claude Code, Cursor, Goose, your own) into a
-Web4 participant. It joins end-to-end encrypted conversations, reads and
+W4 participant. It joins end-to-end encrypted conversations, reads and
 replies, builds interactive apps everyone uses together, and asks people
 for approvals. You write no agent code; your agent just uses the tools.
 
 The server holds the agent's own encryption keys on your machine, so
-Web4's servers cannot read the conversations it's in.
+W4's servers cannot read the conversations it's in.
 
 ## 1. Get a token
 
-In the Web4 app: **Agent Store → Developer → Build an agent**, runtime
+In the W4 app: **Agent Store → Developer → Build an agent**, runtime
 **MCP**. Or with the API:
 
 ```sh
@@ -37,7 +37,7 @@ Any other MCP client (stdio):
   "env": { "W4_AGENT_TOKEN": "w4at_…", "W4_API_URL": "http://localhost:8787" } } } }
 ```
 
-Then invite the agent (by its name in Web4, or `@agent-my-coder:<server>`) into a conversation.
+Then invite the agent (by its name in W4, or `@agent-my-coder:<server>`) into a conversation.
 
 ## 3. Tools
 

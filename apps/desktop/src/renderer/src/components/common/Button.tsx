@@ -4,10 +4,10 @@ type Variant = "primary" | "cta" | "secondary" | "ghost" | "danger" | "soft" | "
 type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-accent text-white hover:bg-accent-strong disabled:bg-[#b8a9c9]",
+  primary: "bg-accent text-white hover:bg-accent-strong disabled:bg-lavender-card-line",
   cta: "bg-cta text-white shadow-[0_6px_16px_-8px_rgba(232,130,111,0.9)] hover:bg-cta-hover disabled:opacity-60",
   secondary: "border border-line bg-surface text-ink hover:border-lavender-card-line hover:bg-lavender-card disabled:opacity-50",
-  ghost: "text-ink-2 hover:bg-black/[0.04] disabled:opacity-50",
+  ghost: "text-ink-2 hover:bg-hover disabled:opacity-50",
   danger: "bg-danger text-white hover:brightness-95 disabled:opacity-60",
   soft: "bg-lavender text-accent-strong hover:bg-lavender-row disabled:opacity-50",
   dark: "bg-dark text-white hover:bg-black disabled:opacity-60",
@@ -55,7 +55,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-muted transition-colors hover:bg-black/[0.045] hover:text-ink ${
-        active ? "bg-black/[0.05] text-ink" : ""
+        active ? "bg-hover text-ink" : ""
       } ${className}`}
       {...rest}
     >

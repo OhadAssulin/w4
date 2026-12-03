@@ -38,7 +38,7 @@ async function jwtLogin(localpart, deviceName) {
 }
 
 /** Signs in `email` with a new device, reusing the account if we've seen it. */
-export async function identity(email, deviceName = "Web4 harness peer") {
+export async function identity(email, deviceName = "W4 harness peer") {
   const state = load();
   const known = state[email];
   if (known) return jwtLogin(known.localpart, deviceName);
