@@ -1,33 +1,19 @@
 import type { Suggestion } from "@w4/events";
-import { ArrowUp, AtSign, Paperclip } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { sendAttachment, sendText } from "@/core/matrix/messages";
+import { ArrowUp, AtSign, Mic, Paperclip } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { sendText } from "@/core/matrix/messages";
 import { useTheme } from "@/core/theme";
 import { latestSuggestions } from "@/core/timeline-model";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
-import { useUi } from "@/stores/ui";
 import { useComposerBus } from "./composer-bus";
 import { ComposerField } from "./ComposerField";
+import { StagedTray } from "./composer/StagedTray";
+import { useStagedMedia } from "./composer/useStagedMedia";
+import { useVoiceMessage } from "./composer/useVoiceMessage";
+import { VoiceBar } from "./composer/VoiceBar";
 import { SuggestionChips } from "./SuggestionChips";
 import { TypingLine } from "./TypingLine";
 import { useComposerState } from "./useComposerState";
-
-function useUploads(roomId: string) {
-  const [uploading, setUploading] = useState(0);
-  const upload = async (files: FileList | File[]) => {
-    for (const file of Array.from(files)) {
-      setUploading((n) => n + 1);
-      try {
-        await sendAttachment(roomId, file);
-      } catch {
-        useUi.getState().toast(`Couldn't send ${file.name}`, "error");
-      } finally {
-        setUploading((n) => n - 1);
-      }
-    }
-  };
-  return { uploading, upload };
-}
 
 /** ⌘K "Attach a file" reaches the hidden file input through the composer bus. */
 function useAttachRequests(roomId: string, fileRef: React.RefObject<HTMLInputElement | null>) {
@@ -37,12 +23,12 @@ function useAttachRequests(roomId: string, fileRef: React.RefObject<HTMLInputEle
   }, [attach, roomId, fileRef]);
 }
 
-export function Composer({ room, timeline, narrow = true }: { room: RoomSummary; timeline: RoomTimeline; narrow?: boolean }) {
+/** Everything the composer can send: text, staged files, a voice message. */
+function useComposer(room: RoomSummary) {
   const s = useComposerState(room);
-  const { modern } = useTheme();
+  const staged = useStagedMedia(room.roomId);
+  const voice = useVoiceMessage(room.roomId);
   const fileRef = useRef<HTMLInputElement>(null);
-  const { uploading, upload } = useUploads(room.roomId);
-  const suggestions = latestSuggestions(timeline.items);
   useAttachRequests(room.roomId, fileRef);
 
   useLayoutEffect(() => {
@@ -50,7 +36,122 @@ export function Composer({ room, timeline, narrow = true }: { room: RoomSummary;
     if (!el) return;
     el.style.height = "0px";
     el.style.height = `${Math.min(220, Math.max(48, el.scrollHeight))}px`;
-  }, [s.text, s.inputRef]);
+  }, [s.text, s.inputRef, voice.state.kind]);
+
+  const hasFiles = staged.items.length > 0;
+  const canSend = (s.text.trim().length > 0 || hasFiles) && !staged.sending;
+  const submit = () => {
+    if (staged.sending) return;
+    if (!hasFiles) return void s.send();
+    const { caption, replyTo } = s.takeCaption();
+    void staged.sendAll(caption, replyTo);
+  };
+  const recordingBar =
+    voice.state.kind === "idle" ? undefined : (
+      <VoiceBar state={voice.state} recorder={voice.recorder} onCancel={voice.cancel} onStop={() => void voice.review()} onSend={() => void voice.send(s.takeCaption().replyTo)} />
+    );
+  const field = {
+    room,
+    s,
+    onFiles: staged.add,
+    onSubmit: submit,
+    tray: <StagedTray items={staged.items} onRemove={staged.remove} busy={staged.sending} />,
+    replace: recordingBar,
+    captioning: hasFiles,
+  };
+  const fileInput = (
+    <input
+      ref={fileRef}
+      type="file"
+      multiple
+      hidden
+      onChange={(e) => {
+        if (e.target.files?.length) staged.add(e.target.files);
+        e.target.value = "";
+      }}
+    />
+  );
+  return { s, field, fileInput, fileRef, canSend, submit, showMic: !canSend && !hasFiles && voice.supported && !s.editing, startVoice: () => void voice.start() };
+}
+
+type ComposerModel = ReturnType<typeof useComposer>;
+
+function AttachButton({ c, className }: { c: ComposerModel; className: string }) {
+  return (
+    <button type="button" aria-label="Attach photos, videos or files" title="Attach" onClick={() => c.fileRef.current?.click()} className={className}>
+      <Paperclip size={18} strokeWidth={1.6} />
+    </button>
+  );
+}
+
+/** Send when there's something to send, otherwise record a voice message. */
+function SendOrMic({ c, className, on, off, size }: { c: ComposerModel; className: string; on: string; off: string; size: number }) {
+  if (c.showMic) {
+    return (
+      <button type="button" aria-label="Record a voice message" title="Voice message" onClick={c.startVoice} className={`${className} ${off} hover:bg-hover hover:text-ink`}>
+        <Mic size={size} strokeWidth={1.8} />
+      </button>
+    );
+  }
+  return (
+    <button type="button" aria-label="Send" disabled={!c.canSend} onClick={c.submit} className={`${className} ${c.canSend ? on : off}`}>
+      <ArrowUp size={size} strokeWidth={1.9} />
+    </button>
+  );
+}
+
+function QuietComposer({ c, width }: { c: ComposerModel; width: string }) {
+  return (
+    <div className="shrink-0 px-5 pt-2 pb-4 max-[700px]:px-3 max-[700px]:pb-2">
+      <div className={width}>
+        <ComposerField
+          {...c.field}
+          inline
+          className="relative rounded-[14px] border border-line bg-surface transition-shadow focus-within:border-accent/45 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--w4-accent)_10%,transparent)]"
+          textareaClass="py-3 pl-1"
+          leading={<AttachButton c={c} className="m-[6px] mr-0 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-hover hover:text-ink" />}
+        >
+          <SendOrMic c={c} size={19} className="m-[6px] flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors" on="bg-accent text-surface hover:bg-accent-strong" off="text-muted" />
+          {c.fileInput}
+        </ComposerField>
+      </div>
+    </div>
+  );
+}
+
+function ClassicComposer({ c, width, suggestions }: { c: ComposerModel; width: string; suggestions: ReactNode }) {
+  const tool = "flex h-8 w-8 items-center justify-center rounded-[7px] text-muted hover:bg-hover hover:text-ink";
+  return (
+    <div className="shrink-0 border-t border-line-soft px-[22px] pt-3 pb-2.5">
+      <div className={width}>
+        {suggestions}
+        <ComposerField
+          {...c.field}
+          className="relative rounded-[10px] border border-lavender-line bg-surface transition-shadow focus-within:border-lavender-card-line focus-within:shadow-[0_0_0_3px_rgba(113,83,154,0.08)]"
+          textareaClass="px-[14px] pt-[13px]"
+        >
+          <div className="flex items-center gap-1 px-[18px] pt-1 pb-2">
+            <AttachButton c={c} className={tool} />
+            <button type="button" aria-label="Mention someone" title="Mention" onClick={c.s.startMention} className={`ml-1.5 ${tool}`}>
+              <AtSign size={18} strokeWidth={1.6} />
+            </button>
+            <span className="flex-1" />
+            <SendOrMic c={c} size={17} className="flex h-[34px] w-[34px] items-center justify-center rounded-[8px] transition-colors" on="bg-accent text-white hover:bg-accent-strong" off="bg-send text-white" />
+          </div>
+          {c.fileInput}
+        </ComposerField>
+        <TypingLine />
+      </div>
+    </div>
+  );
+}
+
+export function Composer({ room, timeline, narrow = true }: { room: RoomSummary; timeline: RoomTimeline; narrow?: boolean }) {
+  const c = useComposer(room);
+  const { modern } = useTheme();
+  const suggestions = latestSuggestions(timeline.items);
+  const width = narrow ? "" : `mx-auto ${modern ? "max-w-[1040px] px-2" : "max-w-[760px] px-2.5"}`;
+  if (modern) return <QuietComposer c={c} width={width} />;
 
   const pickSuggestion = (sug: Suggestion) => {
     const mention = sug.mention ? room.members.find((m) => m.userId === sug.mention) : undefined;
@@ -58,77 +159,6 @@ export function Composer({ room, timeline, narrow = true }: { room: RoomSummary;
     const text = mention && !prompt.includes(`@${mention.name}`) ? `@${mention.name} ${prompt}` : prompt;
     void sendText(room.roomId, text, mention ? [{ userId: mention.userId, name: mention.name, isAgent: mention.isAgent }] : []);
   };
-
-  const canSend = s.text.trim().length > 0;
-  const fileInput = <input ref={fileRef} type="file" multiple hidden onChange={(e) => e.target.files && void upload(e.target.files)} />;
-  const uploadingNote = uploading > 0 && <span className="text-[12px] text-faint">Encrypting and uploading…</span>;
-  const width = narrow ? "" : `mx-auto ${modern ? "max-w-[1040px] px-2" : "max-w-[760px] px-2.5"}`;
-
-  if (modern) {
-    return (
-      <div className="shrink-0 px-5 pt-2 pb-4 max-[700px]:px-3 max-[700px]:pb-2">
-        <div className={width}>
-          <ComposerField
-            room={room}
-            s={s}
-            upload={upload}
-            inline
-            className="relative rounded-[14px] border border-line bg-surface transition-shadow focus-within:border-accent/45 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--w4-accent)_10%,transparent)]"
-            textareaClass="py-3 pl-[18px]"
-          >
-            <button
-              type="button"
-              aria-label="Send"
-              disabled={!canSend}
-              onClick={() => void s.send()}
-              className={`m-[6px] flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
-                canSend ? "bg-accent text-surface hover:bg-accent-strong" : "text-muted"
-              }`}
-            >
-              <ArrowUp size={19} strokeWidth={1.9} />
-            </button>
-            {fileInput}
-          </ComposerField>
-          {uploadingNote && <p className="mt-1.5 pl-2">{uploadingNote}</p>}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="shrink-0 border-t border-line-soft px-[22px] pt-3 pb-2.5">
-      <div className={width}>
-        {suggestions && !s.text && <SuggestionChips suggestions={suggestions.suggestions} onPick={pickSuggestion} />}
-        <ComposerField
-          room={room}
-          s={s}
-          upload={upload}
-          className="relative rounded-[10px] border border-lavender-line bg-surface transition-shadow focus-within:border-lavender-card-line focus-within:shadow-[0_0_0_3px_rgba(113,83,154,0.08)]"
-          textareaClass="px-[14px] pt-[13px]"
-        >
-          <div className="flex items-center gap-1 px-[18px] pt-1 pb-2">
-            <button type="button" aria-label="Attach a file" title="Attach" onClick={() => fileRef.current?.click()} className="flex h-8 w-8 items-center justify-center rounded-[7px] text-muted hover:bg-hover hover:text-ink">
-              <Paperclip size={18} strokeWidth={1.6} />
-            </button>
-            <button type="button" aria-label="Mention someone" title="Mention" onClick={s.startMention} className="ml-1.5 flex h-8 w-8 items-center justify-center rounded-[7px] text-muted hover:bg-hover hover:text-ink">
-              <AtSign size={18} strokeWidth={1.6} />
-            </button>
-            {uploadingNote && <span className="ml-2">{uploadingNote}</span>}
-            <span className="flex-1" />
-            <button
-              type="button"
-              aria-label="Send"
-              disabled={!canSend}
-              onClick={() => void s.send()}
-              className={`flex h-[34px] w-[34px] items-center justify-center rounded-[8px] text-white transition-colors ${canSend ? "bg-accent hover:bg-accent-strong" : "bg-send"}`}
-            >
-              <ArrowUp size={17} strokeWidth={2} />
-            </button>
-          </div>
-          {fileInput}
-        </ComposerField>
-        <TypingLine />
-      </div>
-    </div>
-  );
+  const chips = suggestions && !c.s.text ? <SuggestionChips suggestions={suggestions.suggestions} onPick={pickSuggestion} /> : null;
+  return <ClassicComposer c={c} width={width} suggestions={chips} />;
 }

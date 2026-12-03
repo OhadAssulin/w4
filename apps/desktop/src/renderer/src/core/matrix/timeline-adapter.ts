@@ -6,7 +6,8 @@ import { sanitize } from "../markdown";
 import { mentionsUser } from "../mentions";
 import { isAgent } from "../identity";
 import { reduceAppStates } from "../timeline-model";
-import type { AppState, ApprovalItem, Attachment, CallItem, Reaction, RoomTimeline, SendStatus, TimelineItem } from "../types";
+import type { AppState, ApprovalItem, CallItem, Reaction, RoomTimeline, SendStatus, TimelineItem } from "../types";
+import { attachmentOf } from "./attachment-content";
 import {
   parseAgentCapabilities,
   parseAgentMode,
@@ -44,22 +45,6 @@ function reactionsFor(room: Room, ev: MatrixEvent, me: string): Reaction[] {
       by: list.map((e) => ({ userId: e.getSender() ?? "", name: memberName(room, e.getSender() ?? "") })),
     };
   }).filter((r) => r.count > 0);
-}
-
-function attachmentOf(content: Record<string, unknown>): Attachment | null {
-  const msgtype = content.msgtype;
-  if (msgtype !== "m.image" && msgtype !== "m.file" && msgtype !== "m.video" && msgtype !== "m.audio") return null;
-  const info = (content.info ?? {}) as Record<string, unknown>;
-  return {
-    kind: msgtype === "m.image" ? "image" : "file",
-    name: String(content.filename ?? content.body ?? "file"),
-    mimetype: String(info.mimetype ?? "application/octet-stream"),
-    size: typeof info.size === "number" ? info.size : null,
-    url: typeof content.url === "string" ? content.url : null,
-    file: (content.file as Record<string, unknown> | undefined) ?? null,
-    width: typeof info.w === "number" ? info.w : null,
-    height: typeof info.h === "number" ? info.h : null,
-  };
 }
 
 function base(room: Room, ev: MatrixEvent, me: string) {

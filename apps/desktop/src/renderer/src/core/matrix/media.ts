@@ -55,25 +55,28 @@ export async function fetchMxcText(mxc: string): Promise<string> {
   return new TextDecoder().decode(buf);
 }
 
-export async function uploadPlain(file: Blob, name: string): Promise<string> {
-  const res = await mx().uploadContent(file, { name, type: file.type || "application/octet-stream", includeFilename: true });
+/** Upload progress, 0–1. */
+export type OnProgress = (fraction: number) => void;
+const progress = (onProgress?: OnProgress) =>
+  onProgress ? { progressHandler: ({ loaded, total }: { loaded: number; total: number }) => total > 0 && onProgress(loaded / total) } : {};
+
+export async function uploadPlain(file: Blob, name: string, onProgress?: OnProgress): Promise<string> {
+  const res = await mx().uploadContent(file, { name, type: file.type || "application/octet-stream", includeFilename: true, ...progress(onProgress) });
   return res.content_uri;
 }
 
-export async function uploadEncrypted(file: Blob): Promise<EncryptedFile> {
+export async function uploadEncrypted(file: Blob, onProgress?: OnProgress): Promise<EncryptedFile> {
   const { data, info } = await encryptAttachment(await file.arrayBuffer());
-  const res = await mx().uploadContent(new Blob([data]), { type: "application/octet-stream", includeFilename: false });
+  const res = await mx().uploadContent(new Blob([data]), { type: "application/octet-stream", includeFilename: false, ...progress(onProgress) });
   return { ...info, url: res.content_uri };
 }
 
-export async function imageSize(file: Blob): Promise<{ w: number; h: number } | null> {
-  if (!file.type.startsWith("image/")) return null;
-  try {
-    const bmp = await createImageBitmap(file);
-    const size = { w: bmp.width, h: bmp.height };
-    bmp.close();
-    return size;
-  } catch {
-    return null;
-  }
+/** The homeserver's upload limit in bytes, if it says (cached). */
+let uploadLimit: Promise<number | null> | null = null;
+export function maxUploadSize(): Promise<number | null> {
+  uploadLimit ??= mx()
+    .getMediaConfig()
+    .then((c) => (typeof c["m.upload.size"] === "number" ? c["m.upload.size"] : null))
+    .catch(() => null);
+  return uploadLimit;
 }

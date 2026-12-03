@@ -12,7 +12,11 @@ describe("previewText", () => {
   });
   it("describes apps, photos, files and encrypted events", () => {
     expect(previewText(last({ kind: "app", body: "Guitar Studio", senderName: "Scout" }))).toBe("Scout: Guitar Studio");
-    expect(previewText(last({ kind: "image" }))).toBe("Maya: Sent a photo");
+    expect(previewText(last({ kind: "image", body: "" }))).toBe("Maya: 📷 Photo");
+    expect(previewText(last({ kind: "image", body: "Sunset from the roof" }))).toBe("Maya: 📷 Sunset from the roof");
+    expect(previewText(last({ kind: "video", body: "" }))).toBe("Maya: 🎬 Video");
+    expect(previewText(last({ kind: "voice", body: "0:07", isMine: true }))).toBe("You · 🎤 Voice message (0:07)");
+    expect(previewText(last({ kind: "file", body: "Lease.pdf" }), [], false)).toBe("📎 Lease.pdf");
     expect(previewText(last({ kind: "encrypted" }))).toBe("Maya: Encrypted message");
     expect(previewText(last({ isMine: true, body: "Dinner on Thursday?" }), [], false)).toBe("Dinner on Thursday?");
     expect(previewText(null, ["Glory"], false)).toBe("typing…");

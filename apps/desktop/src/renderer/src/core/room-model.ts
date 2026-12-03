@@ -29,9 +29,15 @@ function describe(last: LastEvent): string {
     case "spend":
       return truncate(last.body, 120);
     case "image":
-      return "Sent a photo";
+      return last.body ? `📷 ${truncate(last.body, 110)}` : "📷 Photo";
+    case "video":
+      return last.body ? `🎬 ${truncate(last.body, 110)}` : "🎬 Video";
+    case "voice":
+      return `🎤 Voice message${last.body ? ` (${last.body})` : ""}`;
+    case "audio":
+      return `🎵 ${truncate(last.body || "Audio", 110)}`;
     case "file":
-      return `Sent ${last.body || "a file"}`;
+      return `📎 ${truncate(last.body || "File", 110)}`;
     case "encrypted":
       return "Encrypted message";
     case "call":

@@ -3,6 +3,8 @@ import { W4 } from "@w4/events";
 import { EventType, type MatrixEvent, type Room, type RoomMember } from "matrix-js-sdk";
 import { fallbackName, isAgent } from "../identity";
 import type { LastEvent, MemberSummary, PreviewKind, RoomSnapshot } from "../types";
+import { formatDuration } from "../media/waveform";
+import { attachmentOf } from "./attachment-content";
 import { HIDDEN_TYPES, parseAppMessage, parseApprovalRequest, parseRoomMeta, parseSpend, stripReplyFallback } from "./content";
 
 export function memberName(room: Room, userId: string): string {
@@ -44,11 +46,11 @@ export function previewOf(ev: MatrixEvent, room: Room, me: string): LastEvent | 
     if (msgtype === W4.APP_MSGTYPE) {
       kind = "app";
       body = parseAppMessage(content)?.["w4.app"].title ?? String(content.body ?? "");
-    } else if (msgtype === "m.image") {
-      kind = "image";
-    } else if (msgtype === "m.file" || msgtype === "m.video" || msgtype === "m.audio") {
-      kind = "file";
-      body = String(content.body ?? "");
+    } else if (msgtype === "m.image" || msgtype === "m.file" || msgtype === "m.video" || msgtype === "m.audio") {
+      const a = attachmentOf(content);
+      kind = a?.kind ?? "file";
+      // Photos and videos show their caption; voice its length; files and audio their name.
+      body = !a ? "" : a.kind === "voice" ? formatDuration(a.duration) : a.kind === "image" || a.kind === "video" ? (a.caption ?? "") : a.name;
     } else {
       body = stripReplyFallback(String(content.body ?? ""));
     }

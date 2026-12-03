@@ -73,22 +73,34 @@ export function useComposerState(room: RoomSummary) {
     [query, roomId, setDraft, text],
   );
 
-  const send = useCallback(async () => {
-    const value = text.trim();
-    if (!value) return;
+  /** Empties the field after sending: text, draft, typing, picked mentions, reply/edit banner. */
+  const clearField = useCallback(() => {
     setText("");
     setDraft(roomId, "");
     setTyping(roomId, false);
-    const mentions = picked.current;
     picked.current = [];
     bus.clear();
+  }, [bus, roomId, setDraft]);
+
+  const send = useCallback(async () => {
+    const value = text.trim();
+    if (!value) return;
+    const mentions = picked.current;
+    clearField();
     try {
       if (editing) await editText(roomId, editing.id, value);
       else await sendText(roomId, value, mentions, reply?.id);
     } catch {
       useUi.getState().toast("Message not sent. Check your connection.", "error");
     }
-  }, [bus, editing, reply, roomId, setDraft, text]);
+  }, [clearField, editing, reply, roomId, text]);
+
+  /** Takes what's typed as a caption for files being sent, clearing the field and the reply banner. */
+  const takeCaption = useCallback((): { caption: string; replyTo?: string } => {
+    const taken = { caption: text.trim(), replyTo: reply?.id };
+    clearField();
+    return taken;
+  }, [clearField, reply, text]);
 
   /** Returns true when the key was handled by the mention menu. */
   const mentionKey = (e: React.KeyboardEvent): boolean => {
@@ -104,18 +116,19 @@ export function useComposerState(room: RoomSummary) {
     return true;
   };
 
-  const startMention = () => {
-    const el = inputRef.current;
-    const caret = el?.selectionStart ?? text.length;
-    const before = text.slice(0, caret);
-    const prefix = before && !/\s$/.test(before) ? " @" : "@";
-    const value = before + prefix + text.slice(caret);
-    change(value, caret + prefix.length);
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(caret + prefix.length, caret + prefix.length);
-    });
-  };
+  const startMention = () => insertAt(inputRef.current, text, change);
 
-  return { text, change, send, inputRef, matches, index, setIndex, pick, mentionKey, startMention, editing, reply, bus };
+  return { text, change, send, takeCaption, inputRef, matches, index, setIndex, pick, mentionKey, startMention, editing, reply, bus };
+}
+
+/** The "@" button: puts an @ at the caret (with a space before it if needed) and opens the menu. */
+function insertAt(el: HTMLTextAreaElement | null, text: string, change: (value: string, caret: number) => void): void {
+  const caret = el?.selectionStart ?? text.length;
+  const before = text.slice(0, caret);
+  const prefix = before && !/\s$/.test(before) ? " @" : "@";
+  change(before + prefix + text.slice(caret), caret + prefix.length);
+  requestAnimationFrame(() => {
+    el?.focus();
+    el?.setSelectionRange(caret + prefix.length, caret + prefix.length);
+  });
 }

@@ -5,7 +5,7 @@ import { discardFailed, retry } from "@/core/matrix/messages";
 import { useTheme } from "@/core/theme";
 import type { MessageItem, UndecryptableItem } from "@/core/types";
 import { usePhone } from "@/hooks/usePhone";
-import { AttachmentView } from "./Attachment";
+import { AttachmentView, isVisual } from "./attachments/AttachmentView";
 import { useBubbleContext } from "./bubble-context";
 import { ItemHeader } from "./ItemHeader";
 import { onContentClick } from "./links";
@@ -18,7 +18,7 @@ import { SenderName } from "./SenderName";
 function Body({ item }: { item: MessageItem }) {
   const phone = usePhone();
   if (item.redacted) return <p className="text-[15px] text-faint italic">This message was deleted</p>;
-  if (item.attachment) return <AttachmentView a={item.attachment} />;
+  if (item.attachment) return <AttachmentView a={item.attachment} sender={item.senderName} />;
   const html = item.html ?? (item.isAgent ? renderMarkdown(item.body) : null);
   // On a phone, press-and-hold opens the reactions sheet (Copy is in it), so no text selection.
   return (
@@ -76,7 +76,7 @@ function BubbleMessage({ roomId, item, showHeader }: { roomId: string; item: Mes
           <MessageActions roomId={roomId} item={item} placement="beside" />
           <div
             title={time}
-            className={`rounded-[18px] px-[15px] py-[9px] ${
+            className={`rounded-[18px] ${isVisual(item.attachment) && !item.redacted ? "p-[4px]" : "px-[15px] py-[9px]"} ${
               own ? "bg-bubble-out text-bubble-out-ink" : "border border-bubble-in-line bg-bubble-in text-ink"
             } ${item.mentionsMe ? "ring-2 ring-accent/35" : ""}`}
           >
@@ -102,7 +102,7 @@ function CardMessage({ roomId, item, showHeader }: { roomId: string; item: Messa
       <div {...bind} data-event={item.id} className={`group/msg relative ${item.status === "sending" ? "opacity-70" : ""}`}>
         <MessageActions roomId={roomId} item={item} placement="top" />
         <div
-          className={`rounded-[10px] border px-[15px] py-[10px] text-ink ${own ? "border-lavender-line bg-lavender" : "border-line bg-surface"} ${
+          className={`rounded-[10px] border ${isVisual(item.attachment) && !item.redacted ? "inline-block p-[5px]" : "px-[15px] py-[10px]"} text-ink ${own ? "border-lavender-line bg-lavender" : "border-line bg-surface"} ${
             item.mentionsMe ? "ring-2 ring-lavender-card-line/70" : ""
           }`}
         >

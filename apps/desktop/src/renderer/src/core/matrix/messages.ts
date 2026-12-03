@@ -1,4 +1,4 @@
-// Sending: text (markdown + mentions), reactions, attachments, typing, app calls, approvals.
+// Sending: text (markdown + mentions), reactions, typing, app calls, approvals. Media: send-media.ts.
 import type { Reaction } from "../types";
 import { W4, type ApprovalResponse, type AppCall, type ToolResult } from "@w4/events";
 import type { MatrixEvent } from "matrix-js-sdk";
@@ -7,7 +7,6 @@ import { newCallId } from "../app-calls";
 import { looksLikeMarkdown, renderMarkdown } from "../markdown";
 import { resolveMentions, type MentionCandidate } from "../mentions";
 import { mx } from "./client";
-import { imageSize, uploadEncrypted, uploadPlain } from "./media";
 
 type Content = Record<string, unknown>;
 
@@ -71,19 +70,6 @@ export function discardFailed(roomId: string, eventKey: string): void {
   const room = mx().getRoom(roomId);
   const ev = room?.getLiveTimeline().getEvents().find((e: MatrixEvent) => (e.getTxnId() ?? e.getId()) === eventKey);
   if (ev) mx().cancelPendingEvent(ev);
-}
-
-export async function sendAttachment(roomId: string, file: File): Promise<void> {
-  const client = mx();
-  const encrypted = client.getRoom(roomId)?.hasEncryptionStateEvent() ?? true;
-  const isImage = file.type.startsWith("image/");
-  const info: Content = { mimetype: file.type || "application/octet-stream", size: file.size };
-  const size = await imageSize(file);
-  if (size) Object.assign(info, size);
-  const content: Content = { msgtype: isImage ? "m.image" : "m.file", body: file.name, filename: file.name, info };
-  if (encrypted) content.file = await uploadEncrypted(file);
-  else content.url = await uploadPlain(file, file.name);
-  await send(roomId, "m.room.message", content);
 }
 
 let typingTimer: ReturnType<typeof setTimeout> | undefined;

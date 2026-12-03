@@ -14,6 +14,7 @@ import { useTimeline } from "@/stores/timeline";
 import { openSite } from "@/screens/oldweb/oldweb-store";
 import { useUi, type Layout } from "@/stores/ui";
 import { click, pasteCode, press, select, type, waitText, waitUntil } from "./dom";
+import { mediaStep } from "./media-steps";
 import { uiStep } from "./ui-steps";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -239,6 +240,6 @@ export async function runStep(step: string): Promise<string> {
         rooms: Object.values(useRooms.getState().rooms).map((r) => r.name),
       });
     default:
-      return (await inspectStep(verb, arg)) ?? (await uiStep(verb, arg)) ?? `unknown step ${step}`;
+      return (await inspectStep(verb, arg)) ?? (await uiStep(verb, arg)) ?? (await mediaStep(verb)) ?? `unknown step ${step}`;
   }
 }

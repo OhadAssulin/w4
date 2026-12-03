@@ -45,7 +45,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>W4 connects to a W4 server on your local network.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>W4 uses your microphone for calls.</string>
+	<string>W4 uses your microphone for calls and voice messages.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

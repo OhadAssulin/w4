@@ -13,7 +13,19 @@ export interface MemberSummary {
   powerLevel: number;
 }
 
-export type PreviewKind = "text" | "app" | "approval" | "spend" | "image" | "file" | "encrypted" | "membership" | "call";
+export type PreviewKind =
+  | "text"
+  | "app"
+  | "approval"
+  | "spend"
+  | "image"
+  | "video"
+  | "audio"
+  | "voice"
+  | "file"
+  | "encrypted"
+  | "membership"
+  | "call";
 
 export interface LastEvent {
   senderId: string;
@@ -65,17 +77,29 @@ export interface Reaction {
   by: { userId: string; name: string }[];
 }
 
-export interface Attachment {
-  kind: "image" | "file";
-  name: string;
-  mimetype: string;
-  size: number | null;
-  /** mxc:// URL (unencrypted) */
+export type AttachmentKind = "image" | "video" | "audio" | "voice" | "file";
+
+/** A stored blob: mxc:// URL (unencrypted rooms) or EncryptedFile JSON (encrypted rooms). */
+export interface MediaRef {
   url: string | null;
-  /** EncryptedFile JSON for encrypted rooms */
   file: Record<string, unknown> | null;
+  mimetype: string;
+}
+
+export interface Attachment extends MediaRef {
+  kind: AttachmentKind;
+  name: string;
+  /** What the sender wrote with it (MSC2530: a body that isn't the file name). */
+  caption: string | null;
+  size: number | null;
   width: number | null;
   height: number | null;
+  /** Playback length in ms (video, audio, voice). */
+  duration: number | null;
+  /** Voice messages: loudness over time, 0–1. */
+  waveform: number[] | null;
+  /** A poster frame (videos) or preview. */
+  thumbnail: (MediaRef & { width: number | null; height: number | null }) | null;
 }
 
 export type SendStatus = "sent" | "sending" | "failed";
