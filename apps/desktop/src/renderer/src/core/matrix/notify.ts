@@ -1,24 +1,76 @@
-// Native notifications for messages that arrive while you're elsewhere.
+// Native notifications for messages that arrive while you're elsewhere,
+// following the Settings → Notifications choices and muted conversations.
 import type { MatrixEvent, Room } from "matrix-js-sdk";
+import type { NotifyPayload } from "../../../../shared/ipc";
+import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 import { bridge } from "../config";
-import { notificationsEnabled } from "../preferences";
-import { previewText } from "../room-model";
+import { mentionsUser } from "../mentions";
+import { notificationText, shouldNotify, type NotifyContext } from "../notify-policy";
+import { notifyPrefs } from "../preferences";
 import type { LastEvent } from "../types";
+import { mx } from "./client";
+import { sendText } from "./messages";
 
 const recent = new Set<string>();
+/** What was sent to the OS lately (the harness checks this). */
+export const sentNotifications: NotifyPayload[] = [];
+
+function show(payload: NotifyPayload): void {
+  sentNotifications.push(payload);
+  if (sentNotifications.length > 50) sentNotifications.shift();
+  bridge.notify(payload);
+}
 
 export function notifyIfNeeded(room: Room, preview: LastEvent, ev: MatrixEvent): void {
-  if (preview.isMine || !notificationsEnabled()) return;
   const id = ev.getId() ?? "";
   if (recent.has(id)) return;
+  const ui = useUi.getState();
+  const summary = useRooms.getState().rooms[room.roomId];
+  const ctx: NotifyContext = {
+    kind: summary?.kind ?? "group",
+    roomName: room.name || summary?.name || "W4",
+    preview,
+    mentionsMe: mentionsUser(ev.getContent(), mx().getSafeUserId()),
+    muted: summary?.muted ?? false,
+    viewing: ui.view.type === "room" && ui.view.roomId === room.roomId,
+    focused: ui.focused,
+    ageMs: Date.now() - ev.getTs(),
+    now: Date.now(),
+  };
+  const prefs = notifyPrefs();
+  if (!shouldNotify(prefs, ctx)) return;
   recent.add(id);
   if (recent.size > 500) recent.clear();
-  const ui = useUi.getState();
-  const viewing = ui.view.type === "room" && ui.view.roomId === room.roomId;
-  if (viewing && ui.focused) return;
-  // Skip history that arrived late (older than two minutes).
-  if (Date.now() - ev.getTs() > 120_000) return;
-  const body = previewText({ ...preview, isMine: false });
-  bridge.notify({ title: room.name || "W4", body, roomId: room.roomId });
+  const text = notificationText(prefs, ctx);
+  show({ ...text, roomId: room.roomId, silent: !prefs.sound, replyable: prefs.preview !== "none" && preview.kind !== "call" });
+}
+
+/** What Settings → "Send a test notification" shows. */
+export function testNotification(): void {
+  const prefs = notifyPrefs();
+  show({
+    title: "W4",
+    body: prefs.preview === "full" ? "Notifications are on. This is what a new message looks like." : "New message",
+    roomId: "",
+    silent: !prefs.sound,
+  });
+}
+
+/** Replies typed into a notification go to its conversation; opening a conversation clears its notifications. */
+export function wireNotifications(): () => void {
+  const offReply = bridge.onNotificationReply(({ roomId, text }) => {
+    if (!roomId) return;
+    void sendText(roomId, text).catch(() => useUi.getState().toast("Reply not sent. Check your connection.", "error"));
+  });
+  let open: string | null = null;
+  const offView = useUi.subscribe((s) => {
+    const roomId = s.view.type === "room" ? s.view.roomId : null;
+    if (roomId && roomId !== open) bridge.clearNotifications(roomId);
+    open = roomId;
+  });
+  return () => {
+    offReply();
+    offView();
+  };
 }

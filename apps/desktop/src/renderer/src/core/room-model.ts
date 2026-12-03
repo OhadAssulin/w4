@@ -71,6 +71,7 @@ export function summarize(s: RoomSnapshot, sidebar: Sidebar, isAgent: (userId: s
     pinned: sidebar.pinned.includes(s.roomId),
     workspace: sidebar.workspaces[s.roomId] ?? "personal",
     archived: sidebar.archived.includes(s.roomId),
+    muted: (sidebar.muted ?? []).includes(s.roomId),
     isAgentRoom: kind === "agent",
   };
 }
@@ -120,6 +121,11 @@ export function moveToWorkspace(sidebar: Sidebar, roomId: string, workspace: Wor
   if (workspace === "personal") delete workspaces[roomId];
   else workspaces[roomId] = workspace;
   return { ...sidebar, workspaces };
+}
+
+export function setMuted(sidebar: Sidebar, roomId: string, muted: boolean): Sidebar {
+  const rest = (sidebar.muted ?? []).filter((id) => id !== roomId);
+  return { ...sidebar, muted: muted ? [...rest, roomId] : rest };
 }
 
 export function setArchived(sidebar: Sidebar, roomId: string, archived: boolean): Sidebar {

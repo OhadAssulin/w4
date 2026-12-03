@@ -4,7 +4,7 @@ import { z } from "zod";
 import { IPC } from "../shared/ipc";
 import { apiRequest, ApiRequestSchema, SocialStream } from "./api-proxy";
 import { desktopConfig, isRendererUrl } from "./config";
-import { setBadge, showNotification } from "./notifications";
+import { clearNotifications, setBadge, showNotification } from "./notifications";
 import type { TabManager } from "./oldweb/tabs";
 import { searchHistory } from "./oldweb/history";
 import { registerAppDocument, releaseAppDocument } from "./protocols";
@@ -20,7 +20,14 @@ const AppDocumentSchema = z.object({
   connectDomains: z.array(Domain).max(32),
   resourceDomains: z.array(Domain).max(32),
 });
-const NotifySchema = z.object({ title: z.string().max(200), body: z.string().max(1000), roomId: z.string().max(255) });
+const NotifySchema = z.object({
+  title: z.string().max(200),
+  subtitle: z.string().max(200).optional(),
+  body: z.string().max(1000),
+  roomId: z.string().max(255),
+  silent: z.boolean().optional(),
+  replyable: z.boolean().optional(),
+});
 const RectSchema = z
   .object({ x: z.number().finite(), y: z.number().finite(), width: z.number().min(0), height: z.number().min(0) })
   .nullable();
@@ -78,6 +85,7 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
   handle(IPC.appRegister, (_e, arg) => registerAppDocument(AppDocumentSchema.parse(arg)));
   on(IPC.appRelease, (arg) => releaseAppDocument(Input.parse(arg)));
   on(IPC.notify, (arg) => showNotification(win, NotifySchema.parse(arg)));
+  on(IPC.notificationsClear, (arg) => clearNotifications(z.string().max(255).parse(arg)));
   on(IPC.badge, (arg) => setBadge(z.number().int().parse(arg)));
   on(IPC.oldWebOpen, (arg) => {
     const { url, workspace } = z.object({ url: Input, workspace: Workspace }).parse(arg);

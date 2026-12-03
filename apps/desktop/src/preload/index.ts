@@ -44,6 +44,8 @@ const bridge: W4Bridge = {
   openExternal: (url) => ipcRenderer.invoke(IPC.openExternal, url),
   notify: (payload) => ipcRenderer.send(IPC.notify, payload),
   onNotificationClick: (cb) => subscribe(IPC.notificationClick, cb),
+  onNotificationReply: (cb) => subscribe(IPC.notificationReply, cb),
+  clearNotifications: (roomId) => ipcRenderer.send(IPC.notificationsClear, roomId),
   setBadge: (count) => ipcRenderer.send(IPC.badge, count),
   onFocusChange: (cb) => subscribe(IPC.focus, cb),
   apps: {

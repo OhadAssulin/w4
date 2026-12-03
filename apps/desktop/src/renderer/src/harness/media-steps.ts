@@ -1,6 +1,14 @@
 // Harness steps for photos, videos, files and voice messages.
 //   sample-media           makes a photo, a 2 s video and a PDF and puts them in the composer's file input
 //   media-counts           how many photos / videos / files / voice messages the open conversation shows
+//   notified:<n>           waits until W4 has sent at least n notifications, returns the last one
+//   notify-prefs:<json>    changes Settings → Notifications (e.g. {"agents":false})
+//   notify-reset           forgets the notifications sent so far
+//   quiet:<ms>             waits, then says how many notifications were sent
+import { sentNotifications } from "@/core/matrix/notify";
+import { usePreferences, type NotifyPrefs } from "@/core/preferences";
+import { waitUntil } from "./dom";
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function paint(g: CanvasRenderingContext2D, t: number): void {
@@ -44,8 +52,22 @@ async function sampleFiles(): Promise<File[]> {
   return [photo, video, pdf];
 }
 
-export async function mediaStep(verb: string): Promise<string | null> {
+export async function mediaStep(verb: string, arg = ""): Promise<string | null> {
   switch (verb) {
+    case "notified": {
+      const n = Number(arg) || 1;
+      const ok = await waitUntil(() => sentNotifications.length >= n, 90_000);
+      return ok ? `ok ${sentNotifications.length}: ${JSON.stringify(sentNotifications.at(-1))}` : `only ${sentNotifications.length} notifications`;
+    }
+    case "notify-reset":
+      sentNotifications.length = 0;
+      return "ok";
+    case "quiet":
+      await sleep(Number(arg) || 5000);
+      return `sent ${sentNotifications.length}`;
+    case "notify-prefs":
+      usePreferences.getState().setNotify(JSON.parse(arg) as Partial<NotifyPrefs>);
+      return "ok";
     case "sample-media": {
       const input = document.querySelector<HTMLInputElement>("input[type=file]");
       if (!input) return "no file input";

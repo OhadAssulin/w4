@@ -65,6 +65,8 @@ export async function installBridge(): Promise<void> {
     // Lock-screen notifications need APNs (a later step); in-app toasts still show.
     notify: () => undefined,
     onNotificationClick: () => () => undefined,
+    onNotificationReply: () => () => undefined,
+    clearNotifications: () => undefined,
     setBadge: () => undefined,
     onFocusChange(cb) {
       const sub = App.addListener("appStateChange", ({ isActive }) => cb(isActive));

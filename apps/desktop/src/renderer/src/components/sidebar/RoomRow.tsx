@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Briefcase, Check, Ellipsis, LogOut, Pin, PinOff, User, Users } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, BellOff, Briefcase, Check, Ellipsis, LogOut, Pin, PinOff, User, Users } from "lucide-react";
 import { memo, useState } from "react";
 import type { Workspace } from "@w4/events";
 import { NamedIcon } from "@/components/common/Icon";
@@ -38,6 +38,11 @@ function menuItems(room: RoomSummary): MenuItem[] {
       })),
     { label: "Mark as read", icon: <Check size={15} />, divider: true, onSelect: () => run(markRead(room.roomId)) },
     {
+      label: room.muted ? "Unmute notifications" : "Mute notifications",
+      icon: room.muted ? <Bell size={15} /> : <BellOff size={15} />,
+      onSelect: () => run(sidebarActions.mute(room.roomId, !room.muted), room.muted ? "Notifications on" : "Muted"),
+    },
+    {
       label: room.archived ? "Unarchive" : "Archive",
       icon: room.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />,
       onSelect: () => run(sidebarActions.archive(room.roomId, !room.archived), room.archived ? undefined : "Archived"),
@@ -68,6 +73,7 @@ function RowEnd({ room, active, unread, modern }: { room: RoomSummary; active: b
   const showTime = room.lastEvent && (modern ? !room.pinned || unread : active || unread);
   return (
     <span className="flex shrink-0 flex-col items-end gap-1 self-center group-hover:invisible">
+      {room.muted && <BellOff size={14} strokeWidth={1.7} className="text-faint" aria-label="Muted" />}
       {modern && room.pinned && !unread && <Pin size={17} strokeWidth={1.6} className="text-muted" aria-label="Pinned" />}
       {showTime && <span className={`text-[13px] ${unread && modern ? "font-medium text-accent" : "text-muted"}`}>{listTime(room.lastTs)}</span>}
       {unread && (

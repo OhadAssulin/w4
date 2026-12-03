@@ -13,7 +13,7 @@ interface RoomsState {
   reset: () => void;
 }
 
-const EMPTY: Sidebar = { pinned: [], workspaces: {}, archived: [] };
+const EMPTY: Sidebar = { pinned: [], workspaces: {}, archived: [], muted: [] };
 
 export const useRooms = create<RoomsState>((set) => ({
   rooms: {},

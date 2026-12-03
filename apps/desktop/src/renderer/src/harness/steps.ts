@@ -240,6 +240,6 @@ export async function runStep(step: string): Promise<string> {
         rooms: Object.values(useRooms.getState().rooms).map((r) => r.name),
       });
     default:
-      return (await inspectStep(verb, arg)) ?? (await uiStep(verb, arg)) ?? (await mediaStep(verb)) ?? `unknown step ${step}`;
+      return (await inspectStep(verb, arg)) ?? (await uiStep(verb, arg)) ?? (await mediaStep(verb, arg)) ?? `unknown step ${step}`;
   }
 }

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import type { DeepLink } from "../../../shared/ipc";
 import { api, errorMessage } from "@/core/api";
 import { bridge } from "@/core/config";
+import { wireNotifications } from "@/core/matrix/notify";
 import { signIn } from "@/core/session";
 import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
@@ -45,5 +46,6 @@ async function handle(link: DeepLink): Promise<void> {
 
 export function useDeepLinks(): void {
   useEffect(() => bridge.onDeepLink((link) => void handle(link)), []);
-  useEffect(() => bridge.onNotificationClick((roomId) => useUi.getState().go({ type: "room", roomId })), []);
+  useEffect(() => bridge.onNotificationClick((roomId) => roomId && useUi.getState().go({ type: "room", roomId })), []);
+  useEffect(() => wireNotifications(), []);
 }

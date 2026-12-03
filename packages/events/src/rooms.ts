@@ -50,6 +50,8 @@ export const Sidebar = z.object({
   workspaces: z.record(z.string(), z.enum(WORKSPACES)).default({}),
   /** Rooms the user archived from Recent. */
   archived: z.array(z.string()).default([]),
+  /** Rooms whose new messages don't notify (on every device). */
+  muted: z.array(z.string()).default([]),
 });
 export type Sidebar = z.infer<typeof Sidebar>;
 

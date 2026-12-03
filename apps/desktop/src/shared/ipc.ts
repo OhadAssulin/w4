@@ -93,8 +93,19 @@ export interface ApiResponse {
 
 export interface NotifyPayload {
   title: string;
+  /** Second line on macOS, e.g. the group a message is from. */
+  subtitle?: string;
   body: string;
   roomId: string;
+  /** No sound. */
+  silent?: boolean;
+  /** Offer an inline reply (macOS). */
+  replyable?: boolean;
+}
+
+export interface NotificationReply {
+  roomId: string;
+  text: string;
 }
 
 export const IPC = {
@@ -108,6 +119,8 @@ export const IPC = {
   openExternal: "shell:open-external",
   notify: "notify",
   notificationClick: "notify:click",
+  notificationReply: "notify:reply",
+  notificationsClear: "notify:clear",
   badge: "badge",
   focus: "window:focus",
   appRegister: "apps:register",
@@ -155,6 +168,10 @@ export interface W4Bridge {
   openExternal(url: string): Promise<void>;
   notify(payload: NotifyPayload): void;
   onNotificationClick(cb: (roomId: string) => void): () => void;
+  /** Text typed into a notification's reply field. */
+  onNotificationReply(cb: (reply: NotificationReply) => void): () => void;
+  /** Takes a conversation's notifications off the screen (e.g. once it's opened). */
+  clearNotifications(roomId: string): void;
   setBadge(count: number): void;
   onFocusChange(cb: (focused: boolean) => void): () => void;
   apps: {

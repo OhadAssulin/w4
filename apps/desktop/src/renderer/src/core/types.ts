@@ -65,6 +65,8 @@ export interface RoomSummary extends RoomSnapshot {
   pinned: boolean;
   workspace: Workspace;
   archived: boolean;
+  /** New messages here don't notify. */
+  muted: boolean;
   isAgentRoom: boolean;
 }
 
