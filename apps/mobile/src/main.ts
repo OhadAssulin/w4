@@ -16,7 +16,7 @@ window.addEventListener("unhandledrejection", (e) => showStartupError(e.reason))
 try {
   await installBridge();
   await import("@/main");
-  void runHarness();
+  void runHarness().catch((err: unknown) => console.warn("[w4] harness:", err));
 } catch (err) {
   showStartupError(err);
 }
