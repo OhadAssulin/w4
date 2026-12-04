@@ -46,6 +46,8 @@ interface UiState {
   layoutByRoom: Record<string, Layout>;
   /** App instance (app card event id) open in each room's panel. */
   openApp: Record<string, string | null>;
+  /** The thread (root event id) open beside each room's conversation. */
+  openThread: Record<string, string | null>;
   paletteOpen: boolean;
   /** The ⌘T box: open a person, agent, conversation or website. */
   launcherOpen: boolean;
@@ -54,12 +56,15 @@ interface UiState {
   workspace: Workspace;
   modal: Modal | null;
   perspective: Perspective | null;
+  /** Full screen: a website fills the window, W4's sidebar and header hide. */
+  immersive: boolean;
   toasts: Toast[];
   focused: boolean;
   go: (view: View) => void;
   setLayout: (roomId: string, layout: Layout) => void;
   openAppIn: (roomId: string, appEventId: string | null, layout?: Layout) => void;
-  set: (patch: Partial<Pick<UiState, "paletteOpen" | "launcherOpen" | "permissionsOpen" | "sidebarCollapsed" | "workspace" | "modal" | "focused" | "perspective">>) => void;
+  showThread: (roomId: string, rootId: string | null) => void;
+  set: (patch: Partial<Pick<UiState, "paletteOpen" | "launcherOpen" | "permissionsOpen" | "sidebarCollapsed" | "workspace" | "modal" | "focused" | "perspective" | "immersive">>) => void;
   toast: (text: string, tone?: Toast["tone"]) => void;
   dismissToast: (id: number) => void;
 }
@@ -70,6 +75,7 @@ export const useUi = create<UiState>((set, get) => ({
   view: { type: "home" },
   layoutByRoom: {},
   openApp: {},
+  openThread: {},
   paletteOpen: false,
   launcherOpen: false,
   permissionsOpen: false,
@@ -77,6 +83,7 @@ export const useUi = create<UiState>((set, get) => ({
   workspace: "personal",
   modal: null,
   perspective: null,
+  immersive: false,
   toasts: [],
   focused: true,
   go: (view) => set({ view, paletteOpen: false, launcherOpen: false }),
@@ -89,6 +96,7 @@ export const useUi = create<UiState>((set, get) => ({
         [roomId]: appEventId ? (layout ?? (s.layoutByRoom[roomId] === "app" ? "app" : "split")) : "chat",
       },
     })),
+  showThread: (roomId, rootId) => set((s) => ({ openThread: { ...s.openThread, [roomId]: rootId }, permissionsOpen: rootId ? false : s.permissionsOpen })),
   set: (patch) => set(patch),
   toast: (text, tone = "info") => {
     const id = toastId++;

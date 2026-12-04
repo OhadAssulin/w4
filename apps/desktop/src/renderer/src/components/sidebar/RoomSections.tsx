@@ -6,13 +6,10 @@ import { useRooms } from "@/stores/rooms";
 import { activeRoomId, useUi } from "@/stores/ui";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useTheme } from "@/core/theme";
-import { usePhone } from "@/hooks/usePhone";
 import type { RoomSummary } from "@/core/types";
 import type { OldWebTab } from "../../../../shared/ipc";
 import { RoomRow } from "./RoomRow";
 import { WebRow } from "./WebRow";
-
-const NO_SITES = { pinned: [] as OldWebTab[], open: [] as OldWebTab[], activeSite: null };
 
 type Entry = { kind: "room"; room: RoomSummary; ts: number } | { kind: "site"; tab: OldWebTab; ts: number };
 
@@ -56,16 +53,13 @@ export function RoomSections() {
   const { rooms, sidebar, loaded } = useRooms(useShallow((s) => ({ rooms: s.rooms, sidebar: s.sidebar, loaded: s.loaded })));
   const workspace = useUi((s) => s.workspace);
   const { modern } = useTheme();
-  const phone = usePhone();
-  // W4 / Dark on desktop: sites live in the tab strip above the conversation.
-  const withSites = !modern || phone;
+  // Websites live in the sidebar like conversations, in every theme: pinned with pins, open tabs among Recent.
   const label = !modern;
   const active = useUi((s) => activeRoomId(s.view));
   const go = useUi((s) => s.go);
   const [showArchived, setShowArchived] = useState(false);
   const sections = useMemo(() => buildSections(Object.values(rooms), sidebar, workspace), [rooms, sidebar, workspace]);
-  const allSites = useSites(workspace);
-  const sites = withSites ? allSites : NO_SITES;
+  const sites = useSites(workspace);
   // Open websites sit among recent conversations, by when you last used them.
   const recent = useMemo<Entry[]>(
     () =>

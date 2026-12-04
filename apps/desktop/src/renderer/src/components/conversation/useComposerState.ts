@@ -6,10 +6,12 @@ import { editText, sendText, setTyping } from "@/core/matrix/messages";
 import type { RoomSummary } from "@/core/types";
 import { useTimeline } from "@/stores/timeline";
 import { useUi } from "@/stores/ui";
-import { useComposerBus } from "./composer-bus";
+import { composerScope, useComposerBus } from "./composer-bus";
 
-export function useComposerState(room: RoomSummary) {
-  const roomId = room.roomId;
+/** `thread`: compose in a thread (its root and latest message) instead of the conversation. */
+export function useComposerState(room: RoomSummary, thread?: { root: string; latest: string }) {
+  // Drafts, replies and edits are per composer: the conversation's, or this thread's.
+  const roomId = composerScope(room.roomId, thread?.root);
   const draft = useTimeline((s) => s.drafts[roomId] ?? "");
   const setDraft = useTimeline((s) => s.setDraft);
   const [text, setText] = useState(draft);
@@ -55,9 +57,9 @@ export function useComposerState(room: RoomSummary) {
       if (!editing) setDraft(roomId, value);
       setQuery(activeMention(value, caret));
       setIndex(0);
-      setTyping(roomId, value.length > 0);
+      setTyping(room.roomId, value.length > 0);
     },
-    [editing, roomId, setDraft],
+    [editing, roomId, room.roomId, setDraft],
   );
 
   const pick = useCallback(
@@ -77,10 +79,10 @@ export function useComposerState(room: RoomSummary) {
   const clearField = useCallback(() => {
     setText("");
     setDraft(roomId, "");
-    setTyping(roomId, false);
+    setTyping(room.roomId, false);
     picked.current = [];
     bus.clear();
-  }, [bus, roomId, setDraft]);
+  }, [bus, roomId, room.roomId, setDraft]);
 
   const send = useCallback(async () => {
     const value = text.trim();
@@ -88,12 +90,12 @@ export function useComposerState(room: RoomSummary) {
     const mentions = picked.current;
     clearField();
     try {
-      if (editing) await editText(roomId, editing.id, value);
-      else await sendText(roomId, value, mentions, reply?.id);
+      if (editing) await editText(room.roomId, editing.id, value);
+      else await sendText(room.roomId, value, mentions, reply?.id, thread);
     } catch {
       useUi.getState().toast("Message not sent. Check your connection.", "error");
     }
-  }, [clearField, editing, reply, roomId, text]);
+  }, [clearField, editing, reply, room.roomId, text, thread]);
 
   /** Takes what's typed as a caption for files being sent, clearing the field and the reply banner. */
   const takeCaption = useCallback((): { caption: string; replyTo?: string } => {

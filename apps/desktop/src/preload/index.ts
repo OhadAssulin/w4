@@ -48,6 +48,10 @@ const bridge: W4Bridge = {
   clearNotifications: (roomId) => ipcRenderer.send(IPC.notificationsClear, roomId),
   setBadge: (count) => ipcRenderer.send(IPC.badge, count),
   onFocusChange: (cb) => subscribe(IPC.focus, cb),
+  window: {
+    setFullScreen: (on) => ipcRenderer.send(IPC.windowFullScreen, on),
+    onFullScreenChange: (cb) => subscribe(IPC.windowFullScreenChanged, cb),
+  },
   apps: {
     register: (doc) => ipcRenderer.invoke(IPC.appRegister, doc),
     release: (url) => ipcRenderer.send(IPC.appRelease, url),

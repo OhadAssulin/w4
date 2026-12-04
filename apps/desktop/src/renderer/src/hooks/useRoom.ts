@@ -18,6 +18,7 @@ const EMPTY: RoomTimeline = {
   spends: [],
   agentModes: {},
   agentCapabilities: {},
+  threads: {},
   loaded: false,
 };
 

@@ -16,6 +16,9 @@ interface ComposerBus {
   requestAttach: (roomId: string) => void;
 }
 
+/** Which composer an action is for: the conversation's, or a thread's (its own drafts, replies, edits). */
+export const composerScope = (roomId: string, threadRoot?: string | null) => (threadRoot ? `${roomId}#thread:${threadRoot}` : roomId);
+
 export const useComposerBus = create<ComposerBus>((set) => ({
   reply: null,
   editing: null,

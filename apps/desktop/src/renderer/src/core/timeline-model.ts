@@ -82,3 +82,29 @@ export function budgetFor(mandate: Mandate, spends: Spend[], now = Date.now()): 
 export function activeMandates(mandates: Mandate[]): Mandate[] {
   return mandates.filter((m) => m.status === "active" || m.status === "proposed" || m.status === "paused");
 }
+
+/**
+ * Pure: thread replies leave the main timeline and are grouped by root; each
+ * root gets a summary (count, last reply, who replied).
+ */
+export function splitThreads(all: TimelineItem[]): { items: TimelineItem[]; threads: Record<string, TimelineItem[]> } {
+  const threads: Record<string, TimelineItem[]> = {};
+  const items: TimelineItem[] = [];
+  for (const item of all) {
+    if (item.threadRoot) (threads[item.threadRoot] ??= []).push(item);
+    else items.push(item);
+  }
+  for (const item of items) {
+    const replies = threads[item.id];
+    if (!replies?.length) continue;
+    const seen = new Set<string>();
+    const participants: NonNullable<TimelineItem["thread"]>["participants"] = [];
+    for (const r of [...replies].reverse()) {
+      if (seen.has(r.senderId) || participants.length >= 4) continue;
+      seen.add(r.senderId);
+      participants.push({ userId: r.senderId, name: r.senderName, avatarUrl: r.senderAvatar, isAgent: r.isAgent });
+    }
+    item.thread = { count: replies.length, lastTs: replies.at(-1)?.ts ?? item.ts, participants };
+  }
+  return { items, threads };
+}

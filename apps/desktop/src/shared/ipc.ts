@@ -123,6 +123,8 @@ export const IPC = {
   notificationsClear: "notify:clear",
   badge: "badge",
   focus: "window:focus",
+  windowFullScreen: "window:fullscreen",
+  windowFullScreenChanged: "window:fullscreen-changed",
   appRegister: "apps:register",
   appRelease: "apps:release",
   oldWebOpen: "oldweb:open",
@@ -174,6 +176,11 @@ export interface W4Bridge {
   clearNotifications(roomId: string): void;
   setBadge(count: number): void;
   onFocusChange(cb: (focused: boolean) => void): () => void;
+  /** The window's (macOS) full screen. */
+  window: {
+    setFullScreen(on: boolean): void;
+    onFullScreenChange(cb: (on: boolean) => void): () => void;
+  };
   apps: {
     /** Serves the document from an isolated w4app:// origin with its own CSP. Returns the URL. */
     register(doc: AppDocument): Promise<string>;

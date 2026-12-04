@@ -5,7 +5,7 @@ import { callResults, type CallDecline, type CallPresence } from "../call-histor
 import { sanitize } from "../markdown";
 import { mentionsUser } from "../mentions";
 import { isAgent } from "../identity";
-import { reduceAppStates } from "../timeline-model";
+import { reduceAppStates, splitThreads } from "../timeline-model";
 import type { AppState, ApprovalItem, CallItem, Reaction, RoomTimeline, SendStatus, TimelineItem } from "../types";
 import { attachmentOf } from "./attachment-content";
 import {
@@ -47,10 +47,23 @@ function reactionsFor(room: Room, ev: MatrixEvent, me: string): Reaction[] {
   }).filter((r) => r.count > 0);
 }
 
+/** The relation, whether or not the event is encrypted (relations travel in the clear). */
+function relationOf(ev: MatrixEvent): { rel_type?: string; event_id?: string; is_falling_back?: boolean; "m.in_reply_to"?: { event_id?: string } } | undefined {
+  return (ev.getWireContent()["m.relates_to"] ?? ev.getContent()["m.relates_to"]) as never;
+}
+
+/** Thread root of an event in a thread (m.thread), else undefined. */
+export function threadRootOf(ev: MatrixEvent): string | undefined {
+  const rel = relationOf(ev);
+  return rel?.rel_type === "m.thread" && rel.event_id ? rel.event_id : undefined;
+}
+
 function base(room: Room, ev: MatrixEvent, me: string) {
   const sender = ev.getSender() ?? "";
   const member = room.getMember(sender);
+  const threadRoot = threadRootOf(ev);
   return {
+    ...(threadRoot ? { threadRoot } : {}),
     id: ev.getId() ?? ev.getTxnId() ?? "",
     key: ev.getTxnId() ?? ev.getId() ?? "",
     senderId: sender,
@@ -66,9 +79,9 @@ function base(room: Room, ev: MatrixEvent, me: string) {
 function messageItem(room: Room, ev: MatrixEvent, me: string): TimelineItem {
   const content = ev.getContent();
   const b = base(room, ev, me);
-  const replyId = (ev.getWireContent()["m.relates_to"] as { "m.in_reply_to"?: { event_id?: string } } | undefined)?.[
-    "m.in_reply_to"
-  ]?.event_id;
+  const rel = relationOf(ev);
+  // In a thread, the reply link is only a fallback for clients without threads: no quote.
+  const replyId = rel?.rel_type === "m.thread" && rel.is_falling_back ? undefined : rel?.["m.in_reply_to"]?.event_id;
   const replied = replyId ? room.findEventById(replyId) : undefined;
   const html =
     content.format === "org.matrix.custom.html" && typeof content.formatted_body === "string"
@@ -217,11 +230,12 @@ export function buildTimeline(room: Room, me: string, paginating: boolean): Room
   for (const ev of events) {
     if (ev.getType() === W4.MANDATE) lastMandateEvent.set(ev.getStateKey() ?? "", ev.getId() ?? "");
   }
-  const items: TimelineItem[] = [];
+  const all: TimelineItem[] = [];
   for (const ev of events) {
     const item = convert(room, ev, me, acc, lastMandateEvent);
-    if (item) items.push(item);
+    if (item) all.push(item);
   }
+  const { items, threads } = splitThreads(all);
   for (const item of items) {
     if (item.kind === "approval") item.response = acc.responses.get(item.request.requestId) ?? null;
   }
@@ -240,6 +254,7 @@ export function buildTimeline(room: Room, me: string, paginating: boolean): Room
     spends: acc.spends,
     // Keys may be the agent mxid (written by the agent) or agentStateKey() (written by people).
     agentModes: Object.fromEntries(roomStateList(room, W4.AGENT_MODE, parseAgentMode).map(([k, v]) => [agentFromStateKey(k), v.mode])),
+    threads,
     agentCapabilities: Object.fromEntries(
       roomStateList(room, W4.AGENT_CAPABILITIES, parseAgentCapabilities).map(([k, v]) => [agentFromStateKey(k), v.capabilities]),
     ),

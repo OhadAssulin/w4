@@ -14,7 +14,8 @@ import { DaySeparator, MandateRow, SpendRow, SystemLine } from "./LedgerRows";
 import { MessageRow, UndecryptableRow } from "./MessageRow";
 import { TypingBubble } from "./TypingBubble";
 
-function Row({ row, roomId, timeline }: { row: TimelineRow; roomId: string; timeline: RoomTimeline }) {
+/** One timeline row (also used by the thread panel). */
+export function Row({ row, roomId, timeline }: { row: TimelineRow; roomId: string; timeline: RoomTimeline }) {
   if (row.type === "day") return <DaySeparator label={row.label} />;
   const { item, showHeader } = row;
   switch (item.kind) {

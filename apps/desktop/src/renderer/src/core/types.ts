@@ -122,6 +122,17 @@ interface ItemBase {
   isMine: boolean;
   ts: number;
   status: SendStatus;
+  /** In a thread: its root message's event id. */
+  threadRoot?: string;
+  /** A thread hangs off this message (Slack-style replies). */
+  thread?: ThreadSummary;
+}
+
+export interface ThreadSummary {
+  count: number;
+  lastTs: number;
+  /** Who replied, most recent first (max 4). */
+  participants: { userId: string; name: string; avatarUrl: string | null; isAgent: boolean }[];
 }
 
 export interface MessageItem extends ItemBase {
@@ -207,5 +218,7 @@ export interface RoomTimeline {
   agentModes: Record<string, "mention" | "active" | "direct">;
   /** Capability ids per agent mxid (w4.agent.capabilities state). */
   agentCapabilities: Record<string, string[]>;
+  /** Thread replies by root event id, oldest first. They stay out of `items`. */
+  threads: Record<string, TimelineItem[]>;
   loaded: boolean;
 }

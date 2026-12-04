@@ -72,6 +72,11 @@ export async function installBridge(): Promise<void> {
       const sub = App.addListener("appStateChange", ({ isActive }) => cb(isActive));
       return () => void sub.then((s) => s.remove());
     },
+    // A phone app already has the whole screen.
+    window: {
+      setFullScreen: () => undefined,
+      onFullScreenChange: () => () => undefined,
+    },
     apps: { register: async (doc) => registerAppDocument(doc), release: releaseAppDocument },
     oldWeb,
   };

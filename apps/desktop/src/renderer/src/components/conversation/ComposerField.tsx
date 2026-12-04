@@ -32,11 +32,13 @@ interface Props {
   children?: ReactNode;
   /** Laid out beside the text (the quiet composer's send arrow) instead of below it. */
   inline?: boolean;
+  /** Instead of "Message …" (e.g. "Reply in thread…"). */
+  placeholder?: string;
 }
 
 const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
 
-export function ComposerField({ room, s, onFiles, onSubmit, className, textareaClass, tray, leading, replace, captioning, children, inline }: Props) {
+export function ComposerField({ room, s, onFiles, onSubmit, className, textareaClass, tray, leading, replace, captioning, children, inline, placeholder: hint }: Props) {
   const [dragging, setDragging] = useState(false);
   return (
     <div
@@ -78,8 +80,8 @@ export function ComposerField({ room, s, onFiles, onSubmit, className, textareaC
               ref={s.inputRef}
               value={s.text}
               rows={1}
-              aria-label={placeholder(room)}
-              placeholder={captioning ? "Add a caption…" : placeholder(room)}
+              aria-label={hint ?? placeholder(room)}
+              placeholder={captioning ? "Add a caption…" : (hint ?? placeholder(room))}
               onChange={(e) => s.change(e.target.value, e.target.selectionStart)}
               onPaste={(e) => {
                 const files = Array.from(e.clipboardData.files);

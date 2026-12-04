@@ -22,7 +22,7 @@ import { appMessageContent, initialResult, needsUpload, prepareApp } from "../ap
 import { nextSnapshot } from "../apps/store.js";
 import { fetchHistory } from "../matrix/history.js";
 import { isTransientError, sleep, withRetry } from "../util/async.js";
-import { editContent, textContent, type Relation } from "./content.js";
+import { editContent, relatesTo, textContent, type Relation } from "./content.js";
 import { StreamingReply, type StreamingOptions } from "./streaming.js";
 import { listMandates, proposeMandate, recordSpend, requestApproval } from "../mandates/actions.js";
 
@@ -129,7 +129,9 @@ export class RoomHandle {
     const participants = await this.participants();
     const prepared = prepareApp(input, this.core.userId, participants);
     const card = await this.deliverable(prepared.card);
-    const eventId = await this.sendEvent("m.room.message", appMessageContent(card, prepared.capabilityId));
+    // In a thread, the app goes in the thread too.
+    const thread = this.relation?.threadRoot ? relatesTo({ threadRoot: this.relation.threadRoot }) : undefined;
+    const eventId = await this.sendEvent("m.room.message", { ...appMessageContent(card, prepared.capabilityId), ...(thread ? { "m.relates_to": thread } : {}) });
     const sc = card.initialResult?.structuredContent;
     const state = (sc?.state as Record<string, unknown> | undefined) ?? {};
     this.core.apps.save({

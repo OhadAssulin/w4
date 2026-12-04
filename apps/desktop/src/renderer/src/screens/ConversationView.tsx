@@ -3,6 +3,7 @@ import { AppPanel } from "@/components/apps/AppPanel";
 import { CallStage, CallStrip } from "@/components/calls/CallStage";
 import { Composer } from "@/components/conversation/Composer";
 import { DelegationNotice } from "@/components/conversation/DelegationNotice";
+import { ThreadPanel } from "@/components/conversation/thread/ThreadPanel";
 import { ConversationHeader } from "@/components/conversation/ConversationHeader";
 import { InviteView } from "@/components/conversation/InviteView";
 import { Timeline } from "@/components/conversation/Timeline";
@@ -73,6 +74,7 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
   const layoutPref = useUi((s) => s.layoutByRoom[roomId] ?? "chat");
   const openId = useUi((s) => s.openApp[roomId] ?? null);
   const permissionsOpen = useUi((s) => s.permissionsOpen);
+  const threadId = useUi((s) => s.openThread[roomId] ?? null);
   const apps = useMemo(() => timeline.items.filter((i): i is AppItem => i.kind === "app"), [timeline.items]);
   useAutoOpenApps(roomId, apps, timeline.loaded);
   const current = apps.find((a) => a.id === openId) ?? null;
@@ -133,6 +135,7 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
             )}
           </div>
         )}
+        {threadId && <ThreadPanel room={room} timeline={timeline} rootId={threadId} />}
         {permissionsOpen && !perspective && <PermissionsPanel room={room} timeline={timeline} />}
       </div>
     </div>

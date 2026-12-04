@@ -113,6 +113,12 @@ export class TabManager {
     });
     // The page has keyboard focus here, so ⌘T / ⌘K / ⌘L… would never reach the UI.
     wc.on("before-input-event", (event, input) => {
+      // Esc leaves full screen even while the page has focus.
+      if (input.type === "keyDown" && input.key === "Escape" && !input.meta && !input.control && this.win.isFullScreen()) {
+        event.preventDefault();
+        this.win.setFullScreen(false);
+        return;
+      }
       if (input.type !== "keyDown" || !(input.meta || input.control) || input.alt) return;
       const k = input.key.toLowerCase();
       if (!FORWARDED_KEYS.has(k)) return;

@@ -22,7 +22,7 @@ export interface Relation {
   inReplyTo?: string;
 }
 
-function relatesTo(rel: Relation | undefined): Record<string, unknown> | undefined {
+export function relatesTo(rel: Relation | undefined): Record<string, unknown> | undefined {
   if (!rel) return undefined;
   if (rel.threadRoot) {
     return {

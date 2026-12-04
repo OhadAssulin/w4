@@ -40,6 +40,8 @@ export function createMainWindow(): BrowserWindow {
   });
   win.on("focus", () => win.webContents.send("window:focus", true));
   win.on("blur", () => win.webContents.send("window:focus", false));
+  win.on("enter-full-screen", () => win.webContents.send("window:fullscreen-changed", true));
+  win.on("leave-full-screen", () => win.webContents.send("window:fullscreen-changed", false));
   void win.loadURL(rendererUrl());
   return win;
 }

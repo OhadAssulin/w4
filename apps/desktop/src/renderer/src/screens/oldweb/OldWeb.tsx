@@ -1,9 +1,10 @@
-import { ChevronDown, Earth, Pin, ShieldCheck } from "lucide-react";
+import { ChevronDown, Earth, Maximize2, Minimize2, Pin, ShieldCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { BackButton } from "@/components/common/BackButton";
 import { IconButton } from "@/components/common/Button";
 import { siteHost, SiteIcon } from "@/components/sidebar/WebRow";
 import { bridge } from "@/core/config";
+import { enterFullScreen, exitFullScreen } from "@/core/fullscreen";
 import { useUi } from "@/stores/ui";
 import { AddressBar } from "./AddressBar";
 import { activeTab, useOldWeb } from "./oldweb-store";
@@ -43,6 +44,11 @@ function OldWebHeader() {
           <Pin size={19} strokeWidth={1.6} className={tab.pinned ? "fill-current" : ""} />
         </IconButton>
       )}
+      {tab && (
+        <IconButton label="Full screen (Esc to leave)" onClick={enterFullScreen} className="no-drag h-9 w-9">
+          <Maximize2 size={18} strokeWidth={1.7} />
+        </IconButton>
+      )}
       <span title="Websites run in a separate, private session. They can't see your conversations." className="flex h-9 w-9 items-center justify-center text-muted">
         <ShieldCheck size={21} strokeWidth={1.6} />
       </span>
@@ -70,6 +76,20 @@ function useOldWebShortcuts(address: React.RefObject<HTMLInputElement | null>): 
   }, [address]);
 }
 
+/** In full screen the page has the window; this slim bar keeps the way out (Esc works too). */
+function FullScreenBar() {
+  const tab = useOldWeb((s) => (s.draft ? undefined : activeTab(s)));
+  return (
+    <div className="drag flex h-[30px] shrink-0 items-center gap-2 border-b border-line-soft bg-header px-3 text-[12px] text-muted">
+      {tab && <SiteIcon tab={tab} size={14} />}
+      <span className="min-w-0 flex-1 truncate">{tab ? tab.title || siteHost(tab.url) : ""}</span>
+      <button type="button" onClick={exitFullScreen} className="no-drag flex h-6 items-center gap-1.5 rounded-[6px] px-2 text-ink-2 hover:bg-hover">
+        <Minimize2 size={13} /> Exit full screen <kbd className="text-faint">Esc</kbd>
+      </button>
+    </div>
+  );
+}
+
 export function OldWeb() {
   const content = useRef<HTMLDivElement>(null);
   const address = useRef<HTMLInputElement>(null);
@@ -77,10 +97,17 @@ export function OldWeb() {
   const overlay = useUi((s) => s.paletteOpen || s.launcherOpen || s.modal !== null);
   useViewBounds(content, showPage && !overlay);
   useOldWebShortcuts(address);
+  const immersive = useUi((s) => s.immersive);
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-header">
-      <OldWebHeader />
-      <AddressBar ref={address} />
+      {immersive ? (
+        <FullScreenBar />
+      ) : (
+        <>
+          <OldWebHeader />
+          <AddressBar ref={address} />
+        </>
+      )}
       <div ref={content} className="relative min-h-0 flex-1 bg-surface">
         {!showPage && <StartPage />}
         {showPage && overlay && <div className="absolute inset-0 bg-warm" aria-hidden="true" />}

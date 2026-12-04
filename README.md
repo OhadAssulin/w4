@@ -64,6 +64,10 @@ pnpm --filter @w4/api smoke          # API end-to-end
 node scripts/e2e-agent.mjs           # agent + app over E2EE with a real LLM
 node packages/mcp-server/test/e2e.mjs  # MCP agent end-to-end
 node apps/desktop/scripts/check-hosting.mjs http://<your-ip>:8080  # two people via the public address
+node scripts/e2e-agent-policy.mjs                 # agent contact permissions, enforced by Synapse
+node apps/desktop/scripts/my-agents-test.mjs      # My agents, outreach, "W4 as an agent" (crew running)
+node apps/desktop/scripts/personalize-test.mjs    # your names and pictures, cropping, agent reactions
+node apps/desktop/scripts/threads-sites-test.mjs  # threads, websites in the sidebar, full screen
 ```
 
 ## Privacy model

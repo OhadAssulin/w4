@@ -28,10 +28,17 @@ export function buildTextContent(text: string, mentions: MentionCandidate[]): Co
   return content;
 }
 
-export async function sendText(roomId: string, text: string, mentions: MentionCandidate[] = [], replyTo?: string): Promise<void> {
+/** `thread`: the root to reply in, and the latest message there (the fallback reply for clients without threads). */
+export async function sendText(roomId: string, text: string, mentions: MentionCandidate[] = [], replyTo?: string, thread?: { root: string; latest: string }): Promise<void> {
   const content = buildTextContent(text.trim(), mentions);
-  if (replyTo) content["m.relates_to"] = { "m.in_reply_to": { event_id: replyTo } };
+  if (thread) content["m.relates_to"] = threadRelation(thread.root, replyTo ?? thread.latest, !replyTo);
+  else if (replyTo) content["m.relates_to"] = { "m.in_reply_to": { event_id: replyTo } };
   await send(roomId, "m.room.message", content);
+}
+
+/** m.thread relation (with the reply fallback the spec asks for). */
+export function threadRelation(root: string, inReplyTo: string, fallingBack: boolean): Record<string, unknown> {
+  return { rel_type: "m.thread", event_id: root, is_falling_back: fallingBack, "m.in_reply_to": { event_id: inReplyTo } };
 }
 
 /**
