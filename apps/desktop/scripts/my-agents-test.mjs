@@ -9,6 +9,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SIGNIN_STEPS } from "./harness-steps.mjs";
+import { electronEnv } from "./electron-env.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const HARNESS = join(ROOT, ".harness");
@@ -43,7 +44,7 @@ function app(steps, name) {
   writeFileSync(script, JSON.stringify(steps.map((s) => s.replaceAll("{ME}", me).replaceAll("{HANDLE}", `agents_${stamp.slice(-5)}`))));
   return new Promise((resolve) => {
     let failed = false;
-    const child = spawn(ELECTRON, ["."], { cwd: ROOT, env: { ...process.env, W4_SCREENSHOT: OUT, W4_USER_DATA: USER_DATA, W4_HARNESS_SCRIPT: script }, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(ELECTRON, ["."], { cwd: ROOT, env: { ...electronEnv(), W4_SCREENSHOT: OUT, W4_USER_DATA: USER_DATA, W4_HARNESS_SCRIPT: script }, stdio: ["ignore", "pipe", "pipe"] });
     const onData = (d) => {
       for (const line of d.toString().split("\n")) {
         if (/\[harness\]|\[renderer:error\]/.test(line)) console.log(line.slice(0, 300));

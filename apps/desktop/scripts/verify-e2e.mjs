@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { identity } from "./lib/identities.mjs";
 import { sendText, startPeer, timeline, waitFor } from "./lib/peers.mjs";
+import { electronEnv } from "./electron-env.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const stamp = Date.now().toString(36);
@@ -38,7 +39,7 @@ const t0 = Date.now();
 await new Promise((resolve, reject) => {
   const child = spawn(join(ROOT, "node_modules/.bin/electron"), ["."], {
     cwd: ROOT,
-    env: { ...process.env, W4_SCREENSHOT: join(ROOT, ".harness/screenshots"), W4_USER_DATA: join(ROOT, ".harness/userdata-main"), W4_HARNESS_SCRIPT: script },
+    env: { ...electronEnv(), W4_SCREENSHOT: join(ROOT, ".harness/screenshots"), W4_USER_DATA: join(ROOT, ".harness/userdata-main"), W4_HARNESS_SCRIPT: script },
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.stdout.on("data", (d) => d.toString().split("\n").filter((l) => l.includes("[harness]")).forEach((l) => console.log(l)));

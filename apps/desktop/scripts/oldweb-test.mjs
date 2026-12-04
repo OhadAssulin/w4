@@ -14,6 +14,7 @@ import { createServer } from "node:http";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { signUp } from "./lib/duo.mjs";
+import { electronEnv } from "./electron-env.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const OUT = join(ROOT, ".harness/oldweb");
@@ -81,7 +82,7 @@ const second = [
 function run(name, steps, userData) {
   const script = join(OUT, `${name}.json`);
   writeFileSync(script, JSON.stringify(steps));
-  const env = { ...process.env, W4_SCREENSHOT: OUT, W4_USER_DATA: userData, W4_HARNESS_SCRIPT: script };
+  const env = { ...electronEnv(), W4_SCREENSHOT: OUT, W4_USER_DATA: userData, W4_HARNESS_SCRIPT: script };
   delete env.W4_API_URL;
   delete env.W4_HOMESERVER_URL;
   return new Promise((resolve) => {

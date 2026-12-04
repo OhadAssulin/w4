@@ -21,24 +21,30 @@ function file(): string {
 
 let memory: StoredSession | null = null;
 
-export function loadSession(): StoredSession | null {
+export async function loadSession(): Promise<StoredSession | null> {
   if (memory) return memory;
   const path = file();
-  if (!existsSync(path) || !safeStorage.isEncryptionAvailable()) return null;
+  if (!existsSync(path) || !(await safeStorage.isAsyncEncryptionAvailable())) return null;
   try {
-    const json = safeStorage.decryptString(readFileSync(path));
-    memory = StoredSessionSchema.parse(JSON.parse(json));
+    const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(readFileSync(path));
+    memory = StoredSessionSchema.parse(JSON.parse(result));
+    // The keychain key changed (rotated, or a stronger one): store it under the new one.
+    if (shouldReEncrypt) await write(memory);
     return memory;
   } catch {
     return null;
   }
 }
 
-export function saveSession(session: StoredSession): void {
+async function write(session: StoredSession): Promise<void> {
+  writeFileSync(file(), await safeStorage.encryptStringAsync(JSON.stringify(session)), { mode: 0o600 });
+}
+
+export async function saveSession(session: StoredSession): Promise<void> {
   memory = session;
   // Without OS encryption we keep the session in memory only (sign in again next launch).
-  if (!safeStorage.isEncryptionAvailable()) return;
-  writeFileSync(file(), safeStorage.encryptString(JSON.stringify(session)), { mode: 0o600 });
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) return;
+  await write(session);
 }
 
 export function clearSession(): void {

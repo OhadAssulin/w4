@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { emailSignIn, NEW_DEVICE_STEPS, SIGNIN_STEPS, SHELL_STEPS } from "./harness-steps.mjs";
 import { rememberIdentity } from "./lib/identities.mjs";
+import { electronEnv } from "./electron-env.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const HARNESS = join(ROOT, ".harness");
@@ -38,7 +39,7 @@ if (fresh) {
 
 function run(cmd, argv, env = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, argv, { cwd: ROOT, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(cmd, argv, { cwd: ROOT, env: { ...electronEnv(), ...env }, stdio: ["ignore", "pipe", "pipe"] });
     const onData = (d) => {
       for (const line of d.toString().split("\n")) {
         if (/\[harness\]|\[seed\]|\[renderer:error\]|\[w4\]|Error|error:/.test(line)) console.log(line);

@@ -6,9 +6,9 @@
   "main": "out/main/index.js",
   "type": "module",
   "scripts": {
-    "dev": "electron-vite dev",
+    "dev": "node scripts/electron-env.mjs electron-vite dev",
     "build": "electron-vite build",
-    "preview": "electron-vite preview",
+    "preview": "node scripts/electron-env.mjs electron-vite preview",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "screenshots": "node scripts/screenshots.mjs",
