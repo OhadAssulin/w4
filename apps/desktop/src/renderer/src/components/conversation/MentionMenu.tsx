@@ -26,8 +26,9 @@ export function MentionMenu({ candidates, index, onPick, onHover }: Props) {
           onMouseEnter={() => onHover(i)}
           className={`flex w-full items-center gap-2.5 rounded-[7px] px-2.5 py-1.5 text-left ${i === index ? "bg-lavender-card" : ""}`}
         >
-          <Avatar userId={c.userId} name={c.name} size={22} isAgent={c.isAgent} />
-          <span className="text-[14px] text-ink">{c.name}</span>
+          <Avatar userId={c.userId} name={c.label ?? c.name} size={22} isAgent={c.isAgent} />
+          <span className="text-[14px] text-ink">{c.label ?? c.name}</span>
+          {c.label && <span className="text-[12px] text-muted">{c.name}</span>}
           {c.isAgent && <AgentBadge small />}
           <span className="ml-auto truncate text-[12px] text-faint">{c.userId.split(":")[0]}</span>
         </button>

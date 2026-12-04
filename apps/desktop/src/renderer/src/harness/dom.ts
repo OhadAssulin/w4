@@ -28,7 +28,8 @@ export function findClickable(text: string, root: ParentNode = document): HTMLEl
 
 /** Clicks by visible text; `scope` (a CSS selector) limits the search, e.g. to the open dialog. */
 export async function click(text: string, scope?: string): Promise<string> {
-  const root = () => (scope ? document.querySelector(scope) : document);
+  // The last match is the topmost (e.g. a dialog opened over another one).
+  const root = () => (scope ? ([...document.querySelectorAll(scope)].at(-1) ?? null) : document);
   const find = () => {
     const r = root();
     return r ? findClickable(text, r) : null;

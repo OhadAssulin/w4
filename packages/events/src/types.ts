@@ -29,6 +29,8 @@ export const W4 = {
   AGENT_MODE: "w4.agent.mode",
   /** State event (state_key = ""): an agent started this room on someone's behalf. */
   DELEGATION: "w4.delegation",
+  /** Account data: names and pictures you gave people and agents (private to you). */
+  CONTACTS: "w4.contacts",
   /** Account data: per-user sidebar organisation (pins, workspaces). */
   SIDEBAR: "w4.sidebar",
   /**

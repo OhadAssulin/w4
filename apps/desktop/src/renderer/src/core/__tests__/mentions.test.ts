@@ -32,3 +32,13 @@ describe("mentions", () => {
     expect(mentionsUser({ body: "hi" }, "@me:w4.local")).toBe(false);
   });
 });
+
+describe("renamed people", () => {
+  it("are found by either name and mentioned by their real one", async () => {
+    const { filterCandidates, insertMention } = await import("../mentions");
+    const maya = { userId: "@maya:w4", name: "Maya Cohen", label: "Sis", isAgent: false };
+    expect(filterCandidates([maya], "sis")).toEqual([maya]);
+    expect(filterCandidates([maya], "may")).toEqual([maya]);
+    expect(insertMention("hi @si", { start: 3, query: "si" }, maya).text).toBe("hi @Maya Cohen ");
+  });
+});

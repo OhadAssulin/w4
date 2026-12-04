@@ -38,6 +38,8 @@ async function checkManifest(ctx: AppContext, manifest: AgentManifest): Promise<
   }
   const shot = manifest.screenshots.find((s) => !imageUrlOk(s.url, ctx.config.isProduction));
   if (shot) throw badRequest("invalid_screenshot", "Screenshots must be https:// or mxc:// image URLs.");
+  const picture = manifest.pictures.find((p) => !imageUrlOk(p.url, ctx.config.isProduction));
+  if (picture) throw badRequest("invalid_picture", "Profile pictures must be https:// or mxc:// image URLs.");
   const fields = configFieldsProblem(manifest.config);
   if (fields) throw badRequest("invalid_config", fields);
   // Only W4 verifies publishers. Paid prices get the canonical label, so a listing can't misstate its price.

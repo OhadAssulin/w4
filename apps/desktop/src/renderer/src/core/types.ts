@@ -6,7 +6,10 @@ export type RoomKind = RoomMeta["kind"];
 
 export interface MemberSummary {
   userId: string;
+  /** What you call them (your name for them, else theirs). */
   name: string;
+  /** Their own name, when you renamed them. */
+  realName?: string;
   avatarUrl: string | null;
   isAgent: boolean;
   membership: "join" | "invite" | "leave" | "ban" | "knock";

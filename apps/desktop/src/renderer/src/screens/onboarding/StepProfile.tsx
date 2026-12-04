@@ -12,6 +12,7 @@ import { handleHint, useHandleAvailability } from "@/hooks/useHandleAvailability
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { Accent, PreviewStage, StepHeading } from "./OnboardingFrame";
+import { ImageCropper } from "@/components/common/ImageCropper";
 
 export function ProfilePreview({ name, handle, photo }: { name: string; handle: string; photo: string | null }) {
   const userId = useSession((s) => s.userId) ?? "@you:w4";
@@ -44,6 +45,44 @@ export interface ProfileDraft {
   photo: string | null;
 }
 
+/** Your photo: choose one, crop it to the circle it's shown in. */
+function PhotoChooser({ photo, onPhoto }: { photo: string | null; onPhoto: (blob: Blob) => void }) {
+  const [raw, setRaw] = useState<File | null>(null);
+  return (
+    <div className="mt-8 flex items-center gap-4">
+      <label className="group relative flex h-[72px] w-[72px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-lavender-card-line bg-lavender-card text-accent-icon transition-colors hover:bg-lavender">
+        {photo ? <img src={photo} alt="Your photo" className="h-full w-full object-cover" /> : <Camera size={22} strokeWidth={1.6} />}
+        <input
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          aria-label="Choose a profile photo"
+          onChange={(e) => {
+            setRaw(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {raw && (
+        <ImageCropper
+          file={raw}
+          shape="circle"
+          title="Your profile photo"
+          onCancel={() => setRaw(null)}
+          onCrop={(blob) => {
+            onPhoto(blob);
+            setRaw(null);
+          }}
+        />
+      )}
+      <div className="text-[14px] leading-[20px] text-muted">
+        <span className="block font-medium text-ink-2">{photo ? "Looking good" : "Add a photo"}</span>
+        {photo ? "Click to choose a different one." : "Optional — a face helps friends find you."}
+      </div>
+    </div>
+  );
+}
+
 export function StepProfile({ onDone, onPreview }: { onDone: () => void; onPreview: (d: ProfileDraft) => void }) {
   const session = useSession();
   // New email accounts have no name yet (the API shows a placeholder): suggest one from the address.
@@ -51,7 +90,7 @@ export function StepProfile({ onDone, onPreview }: { onDone: () => void; onPrevi
   const [name, setName] = useState(saved && saved !== DEFAULT_DISPLAY_NAME ? saved : nameFromEmail(session.me?.email));
   const [handle, setHandle] = useState(session.me?.handle ?? "");
   const [handleTouched, setHandleTouched] = useState(Boolean(session.me?.handle));
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<Blob | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const photo = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
@@ -110,16 +149,7 @@ export function StepProfile({ onDone, onPreview }: { onDone: () => void; onPrevi
       <StepHeading lead="This is how friends and agents will see you. You can change it anytime.">
         What should people <Accent>call you?</Accent>
       </StepHeading>
-      <div className="mt-8 flex items-center gap-4">
-        <label className="group relative flex h-[72px] w-[72px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-lavender-card-line bg-lavender-card text-accent-icon transition-colors hover:bg-lavender">
-          {photo ? <img src={photo} alt="Your photo" className="h-full w-full object-cover" /> : <Camera size={22} strokeWidth={1.6} />}
-          <input type="file" accept="image/*" className="sr-only" aria-label="Choose a profile photo" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
-        <div className="text-[14px] leading-[20px] text-muted">
-          <span className="block font-medium text-ink-2">{photo ? "Looking good" : "Add a photo"}</span>
-          {photo ? "Click to choose a different one." : "Optional — a face helps friends find you."}
-        </div>
-      </div>
+      <PhotoChooser photo={photo} onPhoto={setFile} />
       <TextField className="mt-6" label="Name" autoFocus placeholder="Maya Roth" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
       <TextField
         className="mt-4"

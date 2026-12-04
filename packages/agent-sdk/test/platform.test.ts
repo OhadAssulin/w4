@@ -95,3 +95,14 @@ describe("reachOut", () => {
     expect(sent).toHaveLength(1);
   });
 });
+
+describe("reactions", () => {
+  it("annotate the message with one emoji", async () => {
+    const { RoomHandle } = await import("../src/index.js");
+    const sent: { type: string; content: unknown }[] = [];
+    const core = { log, sent: { add: () => undefined }, client: { sendEvent: async (_r: string, type: string, content: unknown) => (sent.push({ type, content }), "$r") } } as unknown as AgentCore;
+    await new RoomHandle(core, "!room").react("$msg", " 🍣 ");
+    expect(sent).toEqual([{ type: "m.reaction", content: { "m.relates_to": { rel_type: "m.annotation", event_id: "$msg", key: "🍣" } } }]);
+    await expect(new RoomHandle(core, "!room").react("$msg", "")).rejects.toThrow(/one emoji/);
+  });
+});

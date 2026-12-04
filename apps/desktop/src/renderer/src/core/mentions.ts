@@ -4,7 +4,10 @@ import { escapeHtml } from "./markdown";
 
 export interface MentionCandidate {
   userId: string;
+  /** Their real name: what goes in the message everyone reads. */
   name: string;
+  /** What you call them, when you renamed them (shown in the menu, never sent). */
+  label?: string;
   isAgent: boolean;
 }
 
@@ -35,7 +38,11 @@ export function filterCandidates(all: MentionCandidate[], query: string, limit =
 
 function score(c: MentionCandidate, q: string): number {
   if (!q) return 1;
-  const name = c.name.toLowerCase();
+  // Typing either the name you gave them or their own finds them.
+  return Math.max(nameScore(c.name.toLowerCase(), c, q), c.label ? nameScore(c.label.toLowerCase(), c, q) : 0);
+}
+
+function nameScore(name: string, c: MentionCandidate, q: string): number {
   const local = c.userId.slice(1).split(":")[0]?.toLowerCase() ?? "";
   if (name.startsWith(q)) return 3;
   if (name.split(/\s+/).some((w) => w.startsWith(q)) || local.startsWith(q)) return 2;

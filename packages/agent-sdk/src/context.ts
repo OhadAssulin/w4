@@ -35,6 +35,11 @@ export class MessageContext extends RoomHandle {
     return this.core.platform.installation(this.sender.userId);
   }
 
+  /** React to the message you're answering with an emoji. */
+  reactToMessage(emoji: string): Promise<string> {
+    return this.react(this.event.eventId, emoji);
+  }
+
   /** Reply quoting the triggering message. */
   quoteReply(text: string, opts: Parameters<RoomHandle["reply"]>[1] = {}): Promise<string> {
     return this.reply(text, { ...opts, quote: true });

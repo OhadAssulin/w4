@@ -50,6 +50,36 @@ async function reactions(text: string): Promise<string> {
   return `reactions:${JSON.stringify(item.reactions.map((r) => ({ key: r.key, count: r.count, mine: r.mine, by: r.by.map((b) => b.name) })))}`;
 }
 
+/** Puts a generated photo (800×600: sky, sun, a hill) into a file input, as if chosen in the file dialog. */
+async function pickImage(selector: string): Promise<string> {
+  const inputs = [...document.querySelectorAll<HTMLInputElement>(selector || "input[type=file]")];
+  const input = inputs.at(-1);
+  if (!input) return `not found: ${selector}`;
+  const canvas = Object.assign(document.createElement("canvas"), { width: 800, height: 600 });
+  const g = canvas.getContext("2d");
+  if (!g) return "no canvas";
+  const sky = g.createLinearGradient(0, 0, 0, 600);
+  sky.addColorStop(0, "#7cc4f5");
+  sky.addColorStop(1, "#f7d9a6");
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 800, 600);
+  g.fillStyle = "#f6b33c";
+  g.beginPath();
+  g.arc(560, 210, 90, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#4f9a5b";
+  g.beginPath();
+  g.ellipse(300, 640, 520, 260, 0, 0, Math.PI * 2);
+  g.fill();
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
+  if (!blob) return "no image";
+  const dt = new DataTransfer();
+  dt.items.add(new File([blob], "harness-photo.png", { type: "image/png" }));
+  input.files = dt.files;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  return "ok";
+}
+
 async function openReactors(text: string): Promise<string> {
   const item = messageWith(text);
   const el = item && bubble(item.id);
@@ -133,6 +163,8 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
       return reactions(arg);
     case "reactors":
       return openReactors(arg);
+    case "pick-image":
+      return pickImage(arg);
     case "press":
       return longPress(arg);
     default:

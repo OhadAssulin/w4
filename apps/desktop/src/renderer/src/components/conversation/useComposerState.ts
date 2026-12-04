@@ -44,7 +44,7 @@ export function useComposerState(room: RoomSummary) {
   }, [bus.insert, roomId]);
 
   const candidates = useMemo<MentionCandidate[]>(
-    () => room.members.filter((m) => m.membership === "join" || m.membership === "invite").map((m) => ({ userId: m.userId, name: m.name, isAgent: m.isAgent })),
+    () => room.members.filter((m) => m.membership === "join" || m.membership === "invite").map((m) => ({ userId: m.userId, name: m.realName ?? m.name, ...(m.realName ? { label: m.name } : {}), isAgent: m.isAgent })),
     [room.members],
   );
   const matches = useMemo(() => (query ? filterCandidates(candidates, query.query) : []), [candidates, query]);

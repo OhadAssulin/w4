@@ -11,13 +11,15 @@ import { handleHint, useHandleAvailability } from "@/hooks/useHandleAvailability
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { Card, OfflineNote, Section } from "./parts";
+import { ImageCropper } from "@/components/common/ImageCropper";
 
 function AvatarPicker() {
   const userId = useSession((s) => s.userId) ?? "";
   const name = useSession((s) => s.displayName);
   const avatar = useSession((s) => s.avatarUrl);
   const [busy, setBusy] = useState(false);
-  const pick = async (file: File | undefined) => {
+  const [raw, setRaw] = useState<File | null>(null);
+  const pick = async (file: Blob | undefined) => {
     if (!file) return;
     setBusy(true);
     try {
@@ -41,8 +43,29 @@ function AvatarPicker() {
       </div>
       <label className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[7px] border border-line bg-surface px-3 text-[13px] font-medium text-ink hover:bg-lavender-card ${busy ? "opacity-60" : ""}`}>
         <Camera size={14} /> {busy ? "Uploading…" : "Change"}
-        <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => void pick(e.target.files?.[0])} />
+        <input
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          disabled={busy}
+          onChange={(e) => {
+            setRaw(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+        />
       </label>
+      {raw && (
+        <ImageCropper
+          file={raw}
+          shape="circle"
+          title="Your profile photo"
+          onCancel={() => setRaw(null)}
+          onCrop={async (blob) => {
+            setRaw(null);
+            await pick(blob);
+          }}
+        />
+      )}
     </div>
   );
 }

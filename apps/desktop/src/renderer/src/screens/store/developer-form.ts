@@ -1,5 +1,5 @@
 // Developer tab: form state → AgentManifest (validated with the shared schema).
-import { AgentManifest, configFieldsProblem, type AgentRecord, type AgentScope, type ConfigField, type ConfigFieldType, type PricingType, type Screenshot } from "@w4/events";
+import { AgentManifest, configFieldsProblem, type AgentPicture, type AgentRecord, type AgentScope, type ConfigField, type ConfigFieldType, type PricingType, type Screenshot } from "@w4/events";
 
 export const CATEGORIES = ["personal", "work", "community", "shopping", "research", "planning", "developer"] as const;
 export const ALL_SCOPES: AgentScope[] = ["read_conversation", "post_messages", "post_apps", "request_approvals", "spend"];
@@ -31,6 +31,8 @@ export interface DeveloperForm {
   config: FieldDraft[];
   /** Uploaded (mxc://) pictures of conversations and apps it makes. */
   screenshots: Screenshot[];
+  /** Profile pictures it offers (the first is its default face). */
+  pictures: AgentPicture[];
   /** Editing an agent you already registered (its id). */
   editing: string | null;
 }
@@ -84,6 +86,7 @@ export const EMPTY_FORM: DeveloperForm = {
   starterPrompts: "",
   config: [],
   screenshots: [],
+  pictures: [],
   editing: null,
 };
 
@@ -190,6 +193,7 @@ export function formFromAgent(a: AgentRecord): DeveloperForm {
     starterPrompts: a.starterPrompts.join("\n"),
     config: a.config.map((f) => ({ ...newField(), label: f.label, key: f.key, keyTouched: true, type: f.type, required: f.required, help: f.help, placeholder: f.placeholder, options: f.options.join("\n") })),
     screenshots: a.screenshots,
+    pictures: a.pictures,
     editing: a.id,
   };
 }
@@ -223,6 +227,7 @@ export function buildManifest(form: DeveloperForm, publisherName: string): Build
     pricing: pricing.pricing,
     starterPrompts: parsePrompts(form.starterPrompts),
     screenshots: form.screenshots,
+    pictures: form.pictures,
     config: fields.fields,
     visibility: form.visibility,
   };

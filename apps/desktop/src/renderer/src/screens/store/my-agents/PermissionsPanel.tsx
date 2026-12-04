@@ -13,6 +13,7 @@ import { useUi } from "@/stores/ui";
 import { AgentTile } from "../AgentTile";
 import { Panel, RadioRow } from "./Panel";
 import { PickList, type PickItem } from "./PickList";
+import { displayName } from "@/core/contacts";
 
 function usePickItems(agent: AgentRecord) {
   const friends = useSocial((s) => s.friends);
@@ -22,7 +23,7 @@ function usePickItems(agent: AgentRecord) {
   return useMemo(() => {
     const people: PickItem[] = friends.map((f) => ({
       id: f.profile.userId,
-      label: f.profile.displayName,
+      label: displayName(f.profile.userId, f.profile.displayName),
       sub: f.profile.handle ? `@${f.profile.handle}` : undefined,
       icon: <Avatar userId={f.profile.userId} name={f.profile.displayName} url={f.profile.avatarUrl} size={24} />,
     }));

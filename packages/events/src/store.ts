@@ -97,6 +97,18 @@ export type Screenshot = z.infer<typeof Screenshot>;
 
 export const MAX_SCREENSHOTS = 8;
 
+// ---------- Profile pictures ----------
+
+/** A profile picture the agent offers. The first is its default face; people can pick another. */
+export const AgentPicture = z.object({
+  /** https:// or mxc:// square image URL. */
+  url: z.string().min(1).max(500),
+  label: z.string().max(40).default(""),
+});
+export type AgentPicture = z.infer<typeof AgentPicture>;
+
+export const MAX_PICTURES = 6;
+
 // ---------- Settings the developer asks for ----------
 
 export const CONFIG_FIELD_TYPES = ["text", "long_text", "number", "boolean", "select", "url", "secret"] as const;

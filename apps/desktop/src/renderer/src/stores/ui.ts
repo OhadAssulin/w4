@@ -20,6 +20,8 @@ export type Modal =
   | { type: "invite"; roomId: string; tab?: "people" | "agents" }
   | { type: "add-agent-to-room"; agentMxid: string }
   | { type: "checkout"; agentId: string; next: AccessNext; prompt?: string }
+  /** Your name and picture for a person or an agent. */
+  | { type: "personalize"; userId: string }
   | { type: "share-url"; url: string; title?: string }
   | { type: "invite-link"; token: string }
   | { type: "sign-out" }

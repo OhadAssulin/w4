@@ -1,4 +1,4 @@
-import { Bot, UserPlus } from "lucide-react";
+import { Bot, Pencil, UserPlus } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
@@ -25,6 +25,10 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
     onClose();
     useUi.getState().set({ modal: { type: "invite", roomId: room.roomId, tab } });
   };
+  const personalize = (userId: string) => {
+    onClose();
+    useUi.getState().set({ modal: { type: "personalize", userId } });
+  };
   const people = room.members.filter((m) => !m.isAgent);
   const agents = room.members.filter((m) => m.isAgent);
   return createPortal(
@@ -38,10 +42,10 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
       <p className="px-2 pt-1 pb-2 text-[12px] font-medium text-muted">{room.members.length + 1} in this conversation</p>
       <Row userId={me.id} name={`${me.name || "You"} (you)`} avatar={me.avatar} />
       {people.map((m) => (
-        <Row key={m.userId} userId={m.userId} name={m.name} avatar={m.avatarUrl} note={m.membership === "invite" ? "Invited" : undefined} />
+        <Row key={m.userId} userId={m.userId} name={m.name} realName={m.realName} avatar={m.avatarUrl} note={m.membership === "invite" ? "Invited" : undefined} onEdit={() => personalize(m.userId)} />
       ))}
       {agents.map((m) => (
-        <Row key={m.userId} userId={m.userId} name={m.name} avatar={m.avatarUrl} agent note={m.membership === "invite" ? "Joining…" : undefined} />
+        <Row key={m.userId} userId={m.userId} name={m.name} realName={m.realName} avatar={m.avatarUrl} agent note={m.membership === "invite" ? "Joining…" : undefined} onEdit={() => personalize(m.userId)} />
       ))}
       <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-line-soft pt-2">
         <button type="button" onClick={() => invite("people")} className="flex h-9 items-center justify-center gap-2 rounded-[8px] text-[13px] font-medium text-accent-link hover:bg-lavender-card">
@@ -56,13 +60,22 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
   );
 }
 
-function Row({ userId, name, avatar, agent, note }: { userId: string; name: string; avatar: string | null; agent?: boolean; note?: string }) {
+function Row(props: { userId: string; name: string; realName?: string; avatar: string | null; agent?: boolean; note?: string; onEdit?: () => void }) {
+  const { userId, name, realName, avatar, agent, note, onEdit } = props;
   return (
-    <div className="flex h-10 items-center gap-2.5 rounded-[8px] px-2">
+    <div className="group flex h-10 items-center gap-2.5 rounded-[8px] px-2 hover:bg-hover">
       <Avatar userId={userId} name={name} url={avatar} size={26} isAgent={agent} />
-      <span className="min-w-0 flex-1 truncate text-[14px] text-ink">{name}</span>
+      <span className="min-w-0 flex-1 truncate text-[14px] text-ink">
+        {name}
+        {realName && <span className="ml-1.5 text-[12px] text-muted">{realName}</span>}
+      </span>
       {agent && <AgentBadge small />}
       {note && <span className="text-[12px] text-faint">{note}</span>}
+      {onEdit && (
+        <button type="button" onClick={onEdit} aria-label={`Name and picture for ${name}`} title="Your name and picture for them" className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted opacity-0 group-hover:opacity-100 hover:bg-surface hover:text-ink focus:opacity-100">
+          <Pencil size={13} />
+        </button>
+      )}
     </div>
   );
 }

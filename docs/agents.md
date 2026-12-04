@@ -94,6 +94,10 @@ your agent:
 ```jsonc
 {
   "pricing": { "type": "subscription", "amount": 800, "currency": "USD", "period": "month", "trialDays": 7 },
+  "pictures": [
+    { "url": "mxc://w4.local/Face1…", "label": "Portrait" },
+    { "url": "mxc://w4.local/Face2…", "label": "Another look" }
+  ],
   "screenshots": [
     { "url": "mxc://w4.local/AbC…", "caption": "A shortlist people filter and vote on", "kind": "app" },
     { "url": "https://cdn.example.com/chat.png", "caption": "Planning with friends", "kind": "conversation" }
@@ -115,6 +119,11 @@ your agent:
   version: the plan, trial and renewal dates are recorded, no money moves.
   You use your own agent for free. A paid agent can't be invited into a
   conversation by someone who hasn't added it: the homeserver refuses.
+- **Pictures** (up to 6): profile pictures your agent ships. The first is its
+  face in the store and in conversations (instead of the `avatar` emoji);
+  people can pick another, keep the emoji, or upload their own (cropped to the
+  tile). What people pick, and any name they give your agent, stays on their
+  side: you're always addressed by your real name.
 - **Screenshots** (up to 8): what conversations with it look like and the
   apps it builds. Upload in the Developer tab, or give `mxc://`/`https://` URLs.
 - **Settings** (`config`, up to 20 fields): `text`, `long_text`, `number`

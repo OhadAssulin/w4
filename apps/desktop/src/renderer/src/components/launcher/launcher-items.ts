@@ -11,6 +11,7 @@ import { useSocial } from "@/stores/social";
 import { useUi } from "@/stores/ui";
 import type { HistoryHit, OldWebTab } from "../../../../shared/ipc";
 import { askGoToAgent, goToAgent } from "@/core/go-to-agent";
+import { displayName } from "@/core/contacts";
 
 export type LauncherKind = "tab" | "site" | "room" | "person" | "agent" | "url" | "search" | "ask";
 
@@ -76,12 +77,15 @@ export function launcherItems(query: string, tabs: OldWebTab[], history: History
   for (const r of rooms) if (!r.dmUserId) found.push(roomItem(r, fuzzyScore(r.name, q) + 2));
   for (const f of useSocial.getState().friends) {
     const p = f.profile;
-    const score = Math.max(fuzzyScore(p.displayName, q), p.handle ? fuzzyScore(p.handle, q) - 2 : 0) + (dmWith.has(p.userId) ? 3 : 0);
-    found.push({ id: `person:${p.userId}`, kind: "person", group: "People", label: p.displayName, sub: p.handle ? `@${p.handle}` : undefined, complete: p.displayName, score, userId: p.userId, avatarUrl: p.avatarUrl, run: () => openDm(p.userId) });
+    const name = displayName(p.userId, p.displayName);
+    // Find people by the name you gave them or by their own.
+    const score = Math.max(fuzzyScore(name, q), fuzzyScore(p.displayName, q), p.handle ? fuzzyScore(p.handle, q) - 2 : 0) + (dmWith.has(p.userId) ? 3 : 0);
+    found.push({ id: `person:${p.userId}`, kind: "person", group: "People", label: name, sub: p.handle ? `@${p.handle}` : undefined, complete: name, score, userId: p.userId, avatarUrl: p.avatarUrl, run: () => openDm(p.userId) });
   }
   for (const a of useAgents.getState().catalog) {
-    const score = Math.max(fuzzyScore(a.name, q), q.length >= 3 && a.tagline.toLowerCase().includes(q.toLowerCase()) ? 30 : 0);
-    found.push({ id: `agent:${a.id}`, kind: "agent", group: "Agents", label: a.name, sub: a.tagline, complete: a.name, score, userId: a.mxid, run: () => openDm(a.mxid) });
+    const name = displayName(a.mxid, a.name);
+    const score = Math.max(fuzzyScore(name, q), fuzzyScore(a.name, q), q.length >= 3 && a.tagline.toLowerCase().includes(q.toLowerCase()) ? 30 : 0);
+    found.push({ id: `agent:${a.id}`, kind: "agent", group: "Agents", label: name, sub: a.tagline, complete: name, score, userId: a.mxid, run: () => openDm(a.mxid) });
   }
   const matches = found.filter((i) => i.score > 20).sort((a, b) => b.score - a.score);
   const perGroup = new Map<string, number>();

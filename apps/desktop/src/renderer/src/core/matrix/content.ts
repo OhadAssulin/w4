@@ -6,6 +6,7 @@ import {
   AppResult,
   AppUpdate,
   ApprovalRequest,
+  Contacts,
   ApprovalResponse,
   Delegation,
   Mandate,
@@ -33,6 +34,7 @@ export const parseRoomMeta = (c: unknown) => parse(RoomMeta, c);
 export const parseDelegation = (c: unknown) => parse(Delegation, c);
 export const parseAgentMode = (c: unknown) => parse(AgentMode, c);
 export const parseAgentCapabilities = (c: unknown) => parse(AgentCapabilities, c);
+export const parseContacts = (c: unknown) => parse(Contacts, c ?? {}) ?? {};
 export const parseSidebar = (c: unknown) => parse(Sidebar, c ?? {}) ?? { pinned: [], workspaces: {}, archived: [], muted: [] };
 
 export function parseSuggestions(content: Record<string, unknown>): Suggestion[] {

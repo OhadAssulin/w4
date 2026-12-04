@@ -1,5 +1,5 @@
 import type { Friend, Profile } from "@w4/events";
-import { Ban, Ellipsis, MessageCircle, UserMinus } from "lucide-react";
+import { Ban, Ellipsis, MessageCircle, Pencil, UserMinus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/common/Avatar";
 import { Button } from "@/components/common/Button";
@@ -9,13 +9,20 @@ import { ensureDm } from "@/core/matrix/rooms-admin";
 import { loadSocial } from "@/core/social";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
+import { useContacts } from "@/stores/contacts";
+import { nickname } from "@/core/contacts";
 
 export function PersonRow({ profile, note, children }: { profile: Profile; note?: ReactNode; children?: ReactNode }) {
+  useContacts((s) => s.overrides[profile.userId]);
+  const mine = nickname(profile.userId);
   return (
     <div className="flex min-h-[64px] items-center gap-3 border-b border-line-soft px-4 py-2.5 last:border-b-0">
-      <Avatar userId={profile.userId} name={profile.displayName} url={profile.avatarUrl} size={36} />
+      <Avatar userId={profile.userId} name={mine ?? profile.displayName} url={profile.avatarUrl} size={36} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-medium text-ink">{profile.displayName}</p>
+        <p className="truncate text-[15px] font-medium text-ink">
+          {mine ?? profile.displayName}
+          {mine && mine !== profile.displayName && <span className="ml-1.5 text-[13px] font-normal text-muted">({profile.displayName})</span>}
+        </p>
         <p className="truncate text-[13px] text-muted">
           {[profile.handle ? `@${profile.handle}` : null, note ?? (profile.bio || null)].filter(Boolean).map((part, i) => (
             <span key={i}>
@@ -79,6 +86,11 @@ export function FriendRow({ friend }: { friend: Friend }) {
           align="end"
           onClose={() => setAnchor(null)}
           items={[
+            {
+              label: "Name and picture…",
+              icon: <Pencil size={15} />,
+              onSelect: () => useUi.getState().set({ modal: { type: "personalize", userId: p.userId } }),
+            },
             {
               label: "Remove friend",
               icon: <UserMinus size={15} />,

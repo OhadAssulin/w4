@@ -2,6 +2,7 @@ import type { AgentRecord } from "@w4/events";
 import { ArrowRight, Check, Images } from "lucide-react";
 import { memo } from "react";
 import { TagOutline } from "@/components/common/Badge";
+import { useContacts } from "@/stores/contacts";
 import { AgentTile } from "./AgentTile";
 import { CATEGORY_LABEL } from "./agent-actions";
 import { PriceTag } from "./PriceTag";
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export const AgentCard = memo(function AgentCard({ agent, managed, onOpen }: Props) {
+  const mine = useContacts((s) => s.overrides[agent.mxid]?.name);
   return (
     <article className="flex min-h-[289px] flex-col rounded-[12px] border border-lavender-line bg-surface px-[20px] pt-[20px] pb-[19px]">
       <div className="flex items-start justify-between">
@@ -25,7 +27,10 @@ export const AgentCard = memo(function AgentCard({ agent, managed, onOpen }: Pro
           <TagOutline>Agent</TagOutline>
         )}
       </div>
-      <h3 className="mt-[21px] truncate text-[20px] leading-[26px] font-semibold tracking-[-0.03em] text-ink">{agent.name}</h3>
+      <h3 className="mt-[21px] truncate text-[20px] leading-[26px] font-semibold tracking-[-0.03em] text-ink">
+        {agent.name}
+        {mine && <span className="ml-1.5 text-[13px] font-normal tracking-normal text-muted">· {mine}</span>}
+      </h3>
       <p className="mt-[11px] line-clamp-3 text-[14px] leading-[21px] text-muted">{agent.tagline}</p>
       <p className="mt-auto flex items-center gap-2 pt-3 text-[13px] text-muted">
         {CATEGORY_LABEL[agent.category]}

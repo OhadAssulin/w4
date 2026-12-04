@@ -11,6 +11,7 @@ import { AgentTile } from "./AgentTile";
 import { CredentialsPanel } from "./CredentialsPanel";
 import { ConfigFieldsEditor } from "./developer/ConfigFieldsEditor";
 import { ListingFields } from "./developer/ListingFields";
+import { PicturesEditor } from "./developer/PicturesEditor";
 import { PricingFields } from "./developer/PricingFields";
 import { ScreenshotsEditor } from "./developer/ScreenshotsEditor";
 import { buildManifest, EMPTY_FORM, formFromAgent, slugify, type DeveloperForm } from "./developer-form";
@@ -141,6 +142,9 @@ export function DeveloperTab() {
           </div>
         </div>
         <ListingFields form={form} set={set} fieldError={fieldError} />
+        <Section title="Profile pictures" hint="How your agent looks in the store and in conversations. People can pick another of your pictures, or their own.">
+          <PicturesEditor value={form.pictures} onChange={(v) => set("pictures", v)} />
+        </Section>
         <Section title="Price" hint="Free, a free sample, or paid. People confirm the exact price before they add a paid agent.">
           <PricingFields form={form} set={set} error={fieldError("price")} />
         </Section>

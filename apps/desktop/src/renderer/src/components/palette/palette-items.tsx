@@ -12,6 +12,7 @@ import { useUi } from "@/stores/ui";
 import { useSavedApps } from "@/components/apps/saved-apps";
 import { askGoToAgent, goToAgent } from "@/core/go-to-agent";
 import { hiddenCommands } from "./hidden-commands";
+import { displayName } from "@/core/contacts";
 
 export interface PaletteItem {
   id: string;
@@ -67,10 +68,10 @@ export function paletteItems(q: string): PaletteItem[] {
     run: () => ui().go({ type: "room", roomId: r.roomId }),
   }));
   if (!q) return [...roomItems, ...actions(q)];
-  const friends = rank(useSocial.getState().friends, q, (f) => `${f.profile.displayName} ${f.profile.handle ?? ""}`, 4).map<PaletteItem>((f) => ({
+  const friends = rank(useSocial.getState().friends, q, (f) => `${displayName(f.profile.userId, f.profile.displayName)} ${f.profile.displayName} ${f.profile.handle ?? ""}`, 4).map<PaletteItem>((f) => ({
     id: `person:${f.profile.userId}`,
     group: "People",
-    label: f.profile.displayName,
+    label: displayName(f.profile.userId, f.profile.displayName),
     hint: f.profile.handle ? `@${f.profile.handle}` : undefined,
     icon: <Avatar userId={f.profile.userId} name={f.profile.displayName} url={f.profile.avatarUrl} size={18} />,
     run: () => openDm(f.profile.userId),

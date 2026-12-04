@@ -5,6 +5,8 @@ import { AgentBadge } from "@/components/common/Badge";
 import { rank } from "@/core/fuzzy";
 import { useAgents } from "@/stores/agents";
 import { useSocial } from "@/stores/social";
+import { useContacts } from "@/stores/contacts";
+import { displayName } from "@/core/contacts";
 
 export interface Candidate {
   userId: string;
@@ -17,18 +19,19 @@ export interface Candidate {
 export function useCandidates(exclude: string[] = [], filter: "all" | "people" | "agents" = "all"): Candidate[] {
   const friends = useSocial((s) => s.friends);
   const catalog = useAgents((s) => s.catalog);
+  const contacts = useContacts((s) => s.overrides);
   return useMemo(() => {
     const people = friends.map<Candidate>((f) => ({
       userId: f.profile.userId,
-      name: f.profile.displayName,
+      name: displayName(f.profile.userId, f.profile.displayName),
       sub: f.profile.handle ? `@${f.profile.handle}` : f.profile.bio,
       avatarUrl: f.profile.avatarUrl,
       isAgent: false,
     }));
-    const agents = catalog.map<Candidate>((a) => ({ userId: a.mxid, name: a.name, sub: a.tagline, avatarUrl: null, isAgent: true }));
+    const agents = catalog.map<Candidate>((a) => ({ userId: a.mxid, name: displayName(a.mxid, a.name), sub: a.tagline, avatarUrl: null, isAgent: true }));
     const all = filter === "people" ? people : filter === "agents" ? agents : [...people, ...agents];
     return all.filter((c) => !exclude.includes(c.userId));
-  }, [friends, catalog, exclude, filter]);
+  }, [contacts, friends, catalog, exclude, filter]);
 }
 
 interface Props {

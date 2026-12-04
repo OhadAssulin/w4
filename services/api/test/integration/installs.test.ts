@@ -93,14 +93,16 @@ describe("listing extras", () => {
       { url: "mxc://w4.test/abc", caption: "A shortlist", kind: "app" },
       { url: "https://cdn.example.com/chat.png", caption: "Planning with friends" },
     ];
-    await publish("noa", { screenshots: shots, config: CONFIG });
+    await publish("noa", { screenshots: shots, config: CONFIG, pictures: [{ url: "mxc://w4.test/face1", label: "Portrait" }, { url: "mxc://w4.test/face2" }] });
     const noa = await call(h.app, "GET", "/agents/noa");
+    expect(noa.body.pictures).toEqual([{ url: "mxc://w4.test/face1", label: "Portrait" }, { url: "mxc://w4.test/face2", label: "" }]);
     expect(noa.body.screenshots).toEqual([shots[0], { ...shots[1], kind: "conversation" }]);
     expect((noa.body.config as unknown[]).length).toBe(3);
 
     const bad = (body: Record<string, unknown>) =>
       call(h.app, "POST", "/developer/agents", { token: dev.token, body: { id: "bad", name: "Bad", tagline: "x", publisher: { name: "D" }, runtime: { type: "sdk" }, ...body } });
     expect((await bad({ screenshots: [{ url: "javascript:alert(1)" }] })).body.error?.code).toBe("invalid_screenshot");
+    expect((await bad({ pictures: [{ url: "data:image/png;base64,AAAA" }] })).body.error?.code).toBe("invalid_picture");
     expect((await bad({ config: [{ key: "a", label: "A" }, { key: "a", label: "B" }] })).body.error?.code).toBe("invalid_config");
     expect((await bad({ config: [{ key: "Bad Key", label: "A" }] })).status).toBe(400);
   });

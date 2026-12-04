@@ -55,6 +55,18 @@ export const Sidebar = z.object({
 });
 export type Sidebar = z.infer<typeof Sidebar>;
 
+/** What you call someone and the picture you chose for them. Only you see it. */
+export const ContactOverride = z.object({
+  name: z.string().trim().min(1).max(60).optional(),
+  /** mxc:// or https:// image, or "emoji" (an agent's emoji tile instead of its picture). */
+  avatar: z.string().max(500).optional(),
+});
+export type ContactOverride = z.infer<typeof ContactOverride>;
+
+/** w4.contacts account data: user id → your name and picture for them. */
+export const Contacts = z.record(z.string(), ContactOverride);
+export type Contacts = z.infer<typeof Contacts>;
+
 /** Message content extensions W4 adds to m.room.message. */
 export const MessageExtensions = z.object({
   "w4.suggestions": z.array(Suggestion).optional(),

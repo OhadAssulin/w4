@@ -66,6 +66,7 @@ the agent (re)starts are skipped.
 | `ctx.sendApp(...)` / `ctx.updateApp(...)` / `ctx.getAppState(...)` / `ctx.openApps()` | apps, below |
 | `ctx.requestApproval(...)` / `ctx.proposeMandate(...)` / `ctx.mandates()` / `ctx.recordSpend(...)` | money, below |
 
+| `ctx.reactToMessage("🍣")` / `ctx.react(eventId, "👍")` | an emoji reaction (m.reaction), like a person tapping one |
 | `await ctx.installation()` | the sender's install of your agent: `{ status, plan, settings, permissions }`, or `null` if they haven't added it |
 
 The same methods exist outside handlers: `agent.room(roomId).reply(...)`.

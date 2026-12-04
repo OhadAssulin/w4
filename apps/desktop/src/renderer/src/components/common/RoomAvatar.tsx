@@ -1,6 +1,9 @@
 // A conversation's face in the modern themes: a tinted circle with an icon for
 // agents and groups, the person's avatar for a one-to-one chat.
+import { pictureOverride } from "@/core/contacts";
+import { agentLook } from "@/core/faces";
 import { agentRecord, isAgent } from "@/core/identity";
+import { useContacts } from "@/stores/contacts";
 import type { RoomSummary } from "@/core/types";
 import { AgentAvatar } from "./AgentAvatar";
 import { Avatar } from "./Avatar";
@@ -31,11 +34,13 @@ export function TintedIcon({ icon, tint, size, square }: { icon: string; tint: T
 }
 
 export function RoomAvatar({ room, size = 40 }: { room: RoomSummary; size?: number }) {
+  useContacts((s) => s.overrides);
   const agent = room.kind === "agent" ? (room.dmUserId ?? room.members.find((m) => isAgent(m.userId))?.userId) : undefined;
   if (agent) {
     // Every agent is drawn from its own Agent Store listing: its emoji on its colour (or its picture).
     const rec = agentRecord(agent);
-    if (rec?.avatar && /^(https:|mxc:)/.test(rec.avatar)) return <Avatar userId={agent} name={rec.name} isAgent size={size} />;
+    if (agentLook(agent).kind === "image") return <Avatar userId={agent} name={rec?.name ?? ""} isAgent size={size} />;
+    if (pictureOverride(agent) === "emoji" && rec) return <AgentAvatar size={size} color={rec.color} emoji={rec.avatar} />;
     const icon = EMOJI_ICONS[rec?.avatar ?? ""];
     if (icon || !rec?.avatar) return <TintedIcon icon={icon ?? "bot"} tint={hashTint(rec?.id ?? agent)} size={size} />;
     return <AgentAvatar size={size} color={rec.color} emoji={rec.avatar} />;

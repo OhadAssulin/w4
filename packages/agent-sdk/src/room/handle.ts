@@ -64,6 +64,13 @@ export class RoomHandle {
     return id;
   }
 
+  /** React to a message with an emoji (an m.reaction annotation, like a person tapping one). */
+  async react(eventId: string, key: string): Promise<string> {
+    const emoji = key.trim();
+    if (!emoji || emoji.length > 16) throw new Error("react needs one emoji");
+    return this.sendEvent("m.reaction", { "m.relates_to": { rel_type: "m.annotation", event_id: eventId, key: emoji } });
+  }
+
   /** Post a message (markdown ok). Returns the event id. */
   reply(text: string, opts: ReplyOptions = {}): Promise<string> {
     const rel: Relation | undefined = this.relation

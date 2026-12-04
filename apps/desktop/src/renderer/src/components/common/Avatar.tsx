@@ -1,5 +1,6 @@
-import { agentRecord } from "@/core/identity";
+import { agentLook, personPicture } from "@/core/faces";
 import { initials } from "@/core/format";
+import { useContacts } from "@/stores/contacts";
 import { useMediaUrl } from "@/hooks/useMedia";
 import { AgentAvatar } from "./AgentAvatar";
 import { hashTint, tintStyle } from "./tints";
@@ -15,12 +16,14 @@ interface Props {
 }
 
 export function Avatar({ userId, name, url, size = 24, isAgent, className = "" }: Props) {
-  const src = useMediaUrl(url, size * 2 > 96 ? 256 : 96);
-  if (isAgent) {
-    const rec = agentRecord(userId);
-    const avatar = rec?.avatar;
-    if (avatar && /^(https?:|mxc:)/.test(avatar)) return <PersonImage src={src} size={size} name={name} className={className} />;
-    return <AgentAvatar size={size} color={rec?.color} emoji={avatar} />;
+  // Re-render when you rename someone or pick their picture.
+  useContacts((s) => s.overrides[userId]);
+  const look = isAgent ? agentLook(userId) : null;
+  const picture = look ? (look.kind === "image" ? look.url : null) : personPicture(userId, url);
+  const src = useMediaUrl(picture, size * 2 > 96 ? 256 : 96);
+  if (look) {
+    if (look.kind === "image") return <PersonImage src={src} size={size} name={name} className={className} />;
+    return <AgentAvatar size={size} color={look.color} emoji={look.emoji} />;
   }
   if (src) return <PersonImage src={src} size={size} name={name} className={className} />;
   const tint = tintStyle(hashTint(userId));

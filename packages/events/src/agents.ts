@@ -9,7 +9,7 @@
 //  4. mcp     — your agent is an MCP client (Claude Code, Cursor, …) and
 //               joins conversations through the W4 MCP server.
 import { z } from "zod";
-import { ConfigField, FREE_PRICING, MAX_CONFIG_FIELDS, MAX_SCREENSHOTS, Pricing, Screenshot } from "./store.js";
+import { AgentPicture, ConfigField, FREE_PRICING, MAX_CONFIG_FIELDS, MAX_PICTURES, MAX_SCREENSHOTS, Pricing, Screenshot } from "./store.js";
 
 export const AgentScope = z.enum([
   "read_conversation", // decrypt and read rooms it's invited to
@@ -63,6 +63,8 @@ export const AgentManifest = z.object({
   pricing: Pricing.default(FREE_PRICING),
   /** Shown as suggestion chips when the agent joins. */
   starterPrompts: z.array(z.string()).default([]),
+  /** Profile pictures it offers; the first is its default face (else `avatar`). */
+  pictures: z.array(AgentPicture).max(MAX_PICTURES).default([]),
   /** Pictures of conversations it has and apps it builds, for the store. */
   screenshots: z.array(Screenshot).max(MAX_SCREENSHOTS).default([]),
   /** Settings people fill in when they add it. The agent reads them via GET /agent-api/installs. */

@@ -6,6 +6,7 @@ import { Modal } from "@/components/common/Modal";
 import { errorMessage } from "@/core/api";
 import { useGoToAgent } from "@/core/go-to-agent";
 import { useAgents } from "@/stores/agents";
+import { useContacts } from "@/stores/contacts";
 import { useSession } from "@/stores/session";
 import { useUi, type AccessNext } from "@/stores/ui";
 import { AgentTile } from "./AgentTile";
@@ -13,6 +14,7 @@ import { CATEGORY_LABEL, isPersonalAgent, SCOPE_LABEL, trustLine } from "./agent
 import { withAccess } from "./access";
 import { PriceTag } from "./PriceTag";
 import { addLabel, planLine } from "./pricing";
+import { PicturePicker } from "./PicturePicker";
 import { Screenshots } from "./Screenshots";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -25,11 +27,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function DetailsHeader({ agent }: { agent: AgentRecord }) {
+  const mine = useContacts((s) => s.overrides[agent.mxid]?.name);
   return (
     <div className="flex items-start gap-4">
       <AgentTile agent={agent} size={56} />
       <div className="min-w-0 flex-1 pt-0.5">
-        <h2 className="truncate text-[22px] leading-[28px] font-semibold tracking-[-0.03em] text-ink">{agent.name}</h2>
+        <h2 className="truncate text-[22px] leading-[28px] font-semibold tracking-[-0.03em] text-ink">
+          {agent.name}
+          {mine && <span className="ml-2 text-[14px] font-normal tracking-normal text-muted">you call it {mine}</span>}
+        </h2>
         <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted">
           by {agent.publisher.name}
           {agent.publisher.verified && (
@@ -78,6 +84,28 @@ function YourPlan({ agent }: { agent: AgentRecord }) {
   );
 }
 
+function TryAsking({ agent, busy, onAsk }: { agent: AgentRecord; busy: boolean; onAsk: (prompt: string) => void }) {
+  if (!agent.starterPrompts.length) return null;
+  return (
+    <Section title="Try asking">
+      <div className="flex flex-wrap gap-1.5">
+        {agent.starterPrompts.map((p) => (
+          <button
+            key={p}
+            type="button"
+            disabled={busy}
+            onClick={() => onAsk(p)}
+            className="flex h-8 items-center gap-1.5 rounded-[6px] border border-chip-line bg-surface px-[9px] text-[13px] text-chip-ink transition-colors hover:border-lavender-card-line hover:bg-lavender-card disabled:opacity-60"
+          >
+            {p}
+            <ArrowUpRight size={13} strokeWidth={1.8} />
+          </button>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: () => void }) {
   const install = useAgents((s) => s.installs[agent.id]);
   const me = useSession((s) => s.userId);
@@ -119,6 +147,9 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
             <Star size={13} /> Make {agent.name} my go-to agent
           </button>
         )}
+        <Section title="How it looks to you">
+          <PicturePicker agent={agent} />
+        </Section>
         {agent.screenshots.length > 0 && (
           <Section title="What it makes">
             <Screenshots shots={agent.screenshots} />
@@ -153,24 +184,7 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
             </ul>
           </Section>
         )}
-        {agent.starterPrompts.length > 0 && (
-          <Section title="Try asking">
-            <div className="flex flex-wrap gap-1.5">
-              {agent.starterPrompts.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  disabled={a.busy !== null}
-                  onClick={() => void a.run(p, "start", p)}
-                  className="flex h-8 items-center gap-1.5 rounded-[6px] border border-chip-line bg-surface px-[9px] text-[13px] text-chip-ink transition-colors hover:border-lavender-card-line hover:bg-lavender-card disabled:opacity-60"
-                >
-                  {p}
-                  <ArrowUpRight size={13} strokeWidth={1.8} />
-                </button>
-              ))}
-            </div>
-          </Section>
-        )}
+        <TryAsking agent={agent} busy={a.busy !== null} onAsk={(p) => void a.run(p, "start", p)} />
         {agent.ownerId === me && <p className="mt-5 text-[12px] text-faint">You built this agent. Manage its listing and credentials in the Developer tab.</p>}
       </div>
     </Modal>

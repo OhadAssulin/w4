@@ -72,6 +72,7 @@ export const scoutRecord = (over: Partial<InternalAgent> = {}): InternalAgent =>
   defaultMode: "mention",
   pricing: FREE_PRICING,
   starterPrompts: [],
+  pictures: [],
   screenshots: [],
   config: [],
   visibility: "public",

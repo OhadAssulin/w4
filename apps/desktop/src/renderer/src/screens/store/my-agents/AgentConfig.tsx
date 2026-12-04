@@ -1,14 +1,18 @@
 import type { AgentRecord } from "@w4/events";
-import { ArrowLeft, BadgeCheck, Eye, MessageCirclePlus } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Eye, MessageCirclePlus, Palette } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { errorMessage } from "@/core/api";
 import { openPerspective } from "@/screens/perspective/actions";
+import { displayName } from "@/core/contacts";
 import { useAgents } from "@/stores/agents";
+import { useContacts } from "@/stores/contacts";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { AgentTile } from "../AgentTile";
 import { CATEGORY_LABEL, isPersonalAgent, startWithAgent } from "../agent-actions";
+import { PicturePicker } from "../PicturePicker";
 import { PriceTag } from "../PriceTag";
+import { Panel } from "./Panel";
 import { planLine } from "../pricing";
 import { ConversationsPanel } from "./ConversationsPanel";
 import { PermissionsPanel } from "./PermissionsPanel";
@@ -16,6 +20,7 @@ import { PlanPanel } from "./PlanPanel";
 import { SettingsPanel } from "./SettingsPanel";
 
 function Header({ agent }: { agent: AgentRecord }) {
+  useContacts((s) => s.overrides[agent.mxid]);
   const install = useAgents((s) => s.installs[agent.id]);
   const me = useSession((s) => s.userId);
   const start = () => startWithAgent(agent).catch((err) => useUi.getState().toast(errorMessage(err), "error"));
@@ -24,7 +29,7 @@ function Header({ agent }: { agent: AgentRecord }) {
       <AgentTile agent={agent} size={56} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2.5">
-          <h2 className="truncate text-[22px] font-semibold tracking-[-0.03em] text-ink">{agent.name}</h2>
+          <h2 className="truncate text-[22px] font-semibold tracking-[-0.03em] text-ink">{displayName(agent.mxid, agent.name)}</h2>
           <PriceTag agent={agent} size="sm" />
         </div>
         <p className="mt-0.5 flex items-center gap-1 text-[13px] text-muted">
@@ -51,6 +56,11 @@ export function AgentConfig({ agent, onBack }: { agent: AgentRecord; onBack: () 
         <ArrowLeft size={14} /> My agents
       </button>
       <Header agent={agent} />
+      <div className="mt-4">
+        <Panel title="How it looks to you" icon={<Palette size={16} />} hint={`Pick one of ${agent.name}'s pictures or your own, and give it a name only you see.`}>
+          <PicturePicker agent={agent} />
+        </Panel>
+      </div>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] items-start gap-4 max-[1180px]:grid-cols-1">
         <div className="space-y-4">
           <PermissionsPanel agent={agent} />

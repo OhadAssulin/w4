@@ -1,24 +1,34 @@
 // Room (matrix-js-sdk) → RoomSnapshot (plain data for the room list).
 import { W4 } from "@w4/events";
 import { EventType, type MatrixEvent, type Room, type RoomMember } from "matrix-js-sdk";
+import { displayName, nickname } from "../contacts";
+import { personPicture } from "../faces";
 import { fallbackName, isAgent } from "../identity";
 import type { LastEvent, MemberSummary, PreviewKind, RoomSnapshot } from "../types";
 import { formatDuration } from "../media/waveform";
 import { attachmentOf } from "./attachment-content";
 import { HIDDEN_TYPES, parseAppMessage, parseApprovalRequest, parseDelegation, parseRoomMeta, parseSpend, stripReplyFallback } from "./content";
 
-export function memberName(room: Room, userId: string): string {
+/** Their own display name (what everyone else sees). */
+export function realMemberName(room: Room, userId: string): string {
   const m = room.getMember(userId);
   const name = m?.rawDisplayName;
   return name && name !== userId ? name : fallbackName(userId);
 }
 
+/** The name you see: yours for them (W4 contacts), else theirs. */
+export function memberName(room: Room, userId: string): string {
+  return displayName(userId, realMemberName(room, userId));
+}
+
 export function summarizeMember(m: RoomMember): MemberSummary {
-  const name = m.rawDisplayName && m.rawDisplayName !== m.userId ? m.rawDisplayName : fallbackName(m.userId);
+  const real = m.rawDisplayName && m.rawDisplayName !== m.userId ? m.rawDisplayName : fallbackName(m.userId);
+  const mine = nickname(m.userId);
   return {
     userId: m.userId,
-    name,
-    avatarUrl: m.getMxcAvatarUrl() ?? null,
+    name: mine ?? real,
+    ...(mine && mine !== real ? { realName: real } : {}),
+    avatarUrl: personPicture(m.userId, m.getMxcAvatarUrl()),
     isAgent: isAgent(m.userId),
     membership: (m.membership ?? "leave") as MemberSummary["membership"],
     powerLevel: m.powerLevel,
@@ -86,6 +96,16 @@ function unreadCount(room: Room, events: MatrixEvent[], me: string): number {
   return count;
 }
 
+/** One-to-one chats without a name of their own are called what you call the other person. */
+function roomName(room: Room, dmUserId: string | null): string {
+  const explicit = room.currentState.getStateEvents("m.room.name", "")?.getContent()?.name;
+  if (dmUserId && !explicit) {
+    const mine = nickname(dmUserId);
+    if (mine) return mine;
+  }
+  return room.name || "Conversation";
+}
+
 /** w4.delegation, trusted only when the agent it names created the room. */
 function delegationOf(room: Room) {
   const ev = room.currentState.getStateEvents(W4.DELEGATION, "");
@@ -115,7 +135,7 @@ export function snapshotRoom(room: Room, me: string, dmUserId: string | null): R
   const createEvent = room.currentState.getStateEvents("m.room.create", "");
   return {
     roomId: room.roomId,
-    name: room.name || "Conversation",
+    name: roomName(room, dmUserId),
     meta: parseRoomMeta(room.currentState.getStateEvents(W4.ROOM, "")?.getContent() ?? null),
     delegation: delegationOf(room),
     membership,
