@@ -1,0 +1,99 @@
+// Haring and Final Art!, end to end in the real app:
+//  1. Haring is in the Agent Store; a conversation with him starts from there
+//  2. he reacts first with an emoji; "show me the dashboard" posts Final Art's own suggested UI (its MCP App)
+//  3. a button inside that view works: opening a feed item renders the item view
+//  4. a plain question gets real numbers from Final Art's tools
+//   pnpm --filter @w4/desktop build && node scripts/haring-test.mjs
+// Requires Synapse, the API, the crew (with FINAL_ART_API_KEY in .env) and Final Art on :4400.
+import { spawn } from "node:child_process";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { SIGNIN_STEPS } from "./harness-steps.mjs";
+
+const ROOT = join(import.meta.dirname, "..");
+const HARNESS = join(ROOT, ".harness");
+const OUT = process.env.W4_SCREENSHOT_DIR ?? join(HARNESS, "screenshots-haring");
+const USER_DATA = join(HARNESS, "userdata-haring");
+const ELECTRON = join(ROOT, "node_modules/.bin/electron");
+const stamp = Date.now().toString(36);
+const me = `haring.${stamp}@example.com`;
+
+const onboarding = SIGNIN_STEPS.filter((s) => !s.startsWith("shot:")).map((s) => (s.startsWith("{EMAIL_SIGNIN") ? "click:Continue" : s));
+const steps = [
+  ...onboarding,
+  "go:agent=haring",
+  "wait:Your guide to Final Art",
+  "sleep:1500",
+  "shot:01-haring-details",
+  "dialog-click:Start a conversation",
+  "wait:I'm Haring",
+  "sleep:1500",
+  "permissions",
+  "click:Follows along",
+  "sleep:1000",
+  "escape",
+  // 2. The suggested UI.
+  "type:Message everyone…=Show me the Final Art dashboard.",
+  "key:Enter",
+  "sent",
+  // His first response is an emoji on the message, before the answer arrives.
+  "wait-el:[aria-label$='See who reacted']",
+  "reactions:Final Art dashboard",
+  "shot:02a-reacted-first",
+  "wait:Open app",
+  "gone-el:[data-typing]",
+  "sleep:5000",
+  "shot:02-dashboard",
+  "app-js:return document.querySelector('.fa-root')?.dataset.view ?? 'no view'",
+  // 3. Buttons inside Final Art's own view: dashboard → the feed → one item.
+  "app-js:const b = document.querySelector('button[data-tool=\"show_feed\"]'); if (b) b.click(); return b ? 'clicked show_feed' : 'no feed button'",
+  "sleep:6000",
+  "app-js:return document.querySelector('.fa-root')?.dataset.view ?? 'no view'",
+  "shot:03-feed-view",
+  "app-js:const b = document.querySelector('[data-tool=\"show_item\"]'); if (b) b.click(); return b ? 'clicked show_item' : 'no item button'",
+  "sleep:6000",
+  "app-js:return document.querySelector('.fa-root')?.dataset.view ?? 'no view'",
+  "shot:04-item-view",
+  // 4. A plain question, answered from Final Art's tools.
+  "layout:chat",
+  "type:Message everyone…=How many items are still pending classification, and how many papers have a GitHub repo? Two numbers, one line.",
+  "key:Enter",
+  "sent",
+  "sleep:4000",
+  "gone-el:[data-typing]",
+  "sleep:3000",
+  "shot:05-numbers",
+  "state",
+];
+
+mkdirSync(HARNESS, { recursive: true });
+rmSync(USER_DATA, { recursive: true, force: true });
+const script = join(HARNESS, "haring.json");
+writeFileSync(script, JSON.stringify(steps.map((s) => s.replaceAll("{ME}", me).replaceAll("{HANDLE}", `haring_${stamp.slice(-5)}`))));
+
+let failed = false;
+const views = [];
+await new Promise((resolve) => {
+  const child = spawn(ELECTRON, ["."], { cwd: ROOT, env: { ...process.env, W4_SCREENSHOT: OUT, W4_USER_DATA: USER_DATA, W4_HARNESS_SCRIPT: script }, stdio: ["ignore", "pipe", "pipe"] });
+  const onData = (d) => {
+    for (const line of d.toString().split("\n")) {
+      if (/\[harness\]|\[renderer:error\]/.test(line)) console.log(line.slice(0, 300));
+      // Judge each step by its result (after "→"), not by the words in the step itself.
+      const result = line.includes("[harness]") ? (line.split(" → ")[1] ?? "") : "";
+      if (/not found|timeout|no input|failed|no app frame|no view|no item button|no feed button/i.test(result)) failed = true;
+      const view = line.match(/\[harness\] app-js:return document.*→ "(\w+)"/)?.[1];
+      if (view) views.push(view);
+    }
+  };
+  child.stdout.on("data", onData);
+  child.stderr.on("data", onData);
+  child.on("exit", (code) => {
+    if (code !== 0) failed = true;
+    resolve();
+  });
+});
+console.log(`[haring] views seen in the app: ${views.join(" → ") || "(none)"}`);
+if (views.join(",") !== "dashboard,feed,item") failed = true;
+console.log(`[haring] screenshots in ${OUT}`);
+console.log(failed ? "[haring] FAILED" : "[haring] PASS");
+process.exit(failed ? 1 : 0);

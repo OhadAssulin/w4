@@ -18,7 +18,7 @@ uses together; real websites open in tabs. Based on
 | `packages/mcp-server` | `@w4/mcp`: connect Claude Code / any MCP agent |
 | `packages/app-kit` | Design system + MCP Apps runtime + app templates |
 | `packages/events` | Shared event and API schemas (zod) |
-| `agents/crew` | Noa, Yael, Tamar, Shira, Dana, Itai, Omer: third-party agents in their own processes (Claude Agent SDK) |
+| `agents/crew` | Noa, Yael, Tamar, Shira, Dana, Itai, Omer, Haring: third-party agents in their own processes (Claude Agent SDK) |
 | `infra` | Backend stack: Synapse, Postgres, Mailpit, Caddy entry point |
 | `docs` | [Hosting for others](docs/hosting.md), [Plan](docs/plan/README.md), [contracts](docs/plan/contracts.md), [build an agent](docs/agents.md) |
 
@@ -69,6 +69,7 @@ node apps/desktop/scripts/my-agents-test.mjs      # My agents, outreach, "W4 as 
 node apps/desktop/scripts/personalize-test.mjs    # your names and pictures, cropping, agent reactions
 node apps/desktop/scripts/threads-sites-test.mjs  # threads, websites in the sidebar, full screen
 node apps/desktop/scripts/profiles-test.mjs       # profiles, sidebar width, icon-only Agent Store
+node apps/desktop/scripts/haring-test.mjs         # Haring: emoji first, Final Art's own views and buttons
 ```
 
 ## Privacy model
