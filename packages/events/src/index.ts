@@ -3,6 +3,8 @@ export * from "./apps.js";
 export * from "./mandates.js";
 export * from "./rooms.js";
 export * from "./agents.js";
+export * from "./store.js";
+export * from "./installs.js";
 export * from "./api.js";
 export * from "./contacts.js";
 export * from "./internal.js";

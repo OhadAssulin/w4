@@ -27,8 +27,12 @@ services:
       postgres: { condition: service_healthy }
     environment:
       SYNAPSE_CONFIG_PATH: /data/homeserver.yaml
+      # W4's invite policy module (asks the API before agent invites).
+      PYTHONPATH: /modules
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - ./data/synapse:/data
+      - ./synapse/modules:/modules:ro
     ports: ["127.0.0.1:8008:8008"]
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8008/health"]

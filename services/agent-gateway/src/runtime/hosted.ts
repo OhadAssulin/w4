@@ -39,7 +39,10 @@ export class HostedRuntime {
     });
   }
 
+  private agent: Agent | null = null;
+
   attach(agent: Agent): void {
+    this.agent = agent;
     agent.onMessage((ctx) => this.onMessage(ctx));
     agent.onAppCall((ctx) => this.onAppCall(ctx));
     agent.onApproval(async (ctx) => {
@@ -115,7 +118,11 @@ export class HostedRuntime {
       streams: new Map(),
       stats: { replies: 0, apps: 0, updates: 0, spends: 0 },
     };
+    const senderId = trigger.kind === "approval" ? null : trigger.senderId;
+    const installation = senderId && this.agent ? await this.agent.installation(senderId).catch(() => null) : null;
     const prompt = renderTurnContext({
+      installation,
+      fields: this.record.config,
       agentName: this.record.name,
       agentId: this.record.id,
       room,

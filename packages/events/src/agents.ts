@@ -9,6 +9,7 @@
 //  4. mcp     — your agent is an MCP client (Claude Code, Cursor, …) and
 //               joins conversations through the W4 MCP server.
 import { z } from "zod";
+import { ConfigField, FREE_PRICING, MAX_CONFIG_FIELDS, MAX_SCREENSHOTS, Pricing, Screenshot } from "./store.js";
 
 export const AgentScope = z.enum([
   "read_conversation", // decrypt and read rooms it's invited to
@@ -18,12 +19,6 @@ export const AgentScope = z.enum([
   "spend", // record spends under an approved mandate
 ]);
 export type AgentScope = z.infer<typeof AgentScope>;
-
-export const Pricing = z.object({
-  type: z.enum(["free", "sample", "subscription", "usage"]).default("free"),
-  /** Display label, e.g. "$4/month" or "Free sample". */
-  label: z.string().default("Free"),
-});
 
 export const HostedRuntime = z.object({
   type: z.literal("hosted"),
@@ -65,9 +60,13 @@ export const AgentManifest = z.object({
   runtime: AgentRuntime,
   scopes: z.array(AgentScope).default(["read_conversation", "post_messages", "post_apps"]),
   defaultMode: z.enum(["mention", "active"]).default("mention"),
-  pricing: Pricing.default({ type: "free", label: "Free" }),
+  pricing: Pricing.default(FREE_PRICING),
   /** Shown as suggestion chips when the agent joins. */
   starterPrompts: z.array(z.string()).default([]),
+  /** Pictures of conversations it has and apps it builds, for the store. */
+  screenshots: z.array(Screenshot).max(MAX_SCREENSHOTS).default([]),
+  /** Settings people fill in when they add it. The agent reads them via GET /agent-api/installs. */
+  config: z.array(ConfigField).max(MAX_CONFIG_FIELDS).default([]),
   /** Anyone may invite it (public) or only its owner (private). */
   visibility: z.enum(["public", "private"]).default("public"),
 });
@@ -95,7 +94,7 @@ export const CapabilityManifest = z.object({
   /** Optional headers the gateway sends (e.g. an API key the publisher issued). */
   headers: z.record(z.string(), z.string()).default({}),
   publisher: z.object({ name: z.string(), verified: z.boolean().default(false) }),
-  pricing: Pricing.default({ type: "free", label: "Free" }),
+  pricing: Pricing.default(FREE_PRICING),
   /** Agents this capability is suggested for. */
   suggestedFor: z.array(z.string()).default([]),
 });

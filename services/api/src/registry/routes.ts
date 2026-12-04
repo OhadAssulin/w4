@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AgentManifest, type AgentRecord, type CapabilityManifest } from "@w4/events";
 import type { AppContext } from "../context.js";
 import { userOf } from "../http/auth.js";
-import { forbidden, notFound } from "../http/errors.js";
+import { notFound } from "../http/errors.js";
 import { parse } from "../http/validate.js";
 import { UserId } from "../social/ids.js";
 import {
@@ -62,24 +62,5 @@ export function registerRegistryRoutes(app: FastifyInstance, ctx: AppContext): v
   app.get("/me/agents", { config: { auth: "user" } }, async (req): Promise<AgentRecord[]> => {
     const me = userOf(req).accountId;
     return (await agentsForAccount(ctx.sql, me)).map((row) => record(row, me));
-  });
-
-  app.post("/me/agents/:id/install", { config: { auth: "user" } }, async (req): Promise<AgentRecord> => {
-    const me = userOf(req).accountId;
-    const { id } = parse(IdParam, req.params);
-    const row = await agentById(ctx.sql, id);
-    if (!row) throw notFound("Agent not found.");
-    if (row.visibility === "private" && row.owner_id !== me) {
-      throw forbidden("private_agent", "Only this agent's owner can add it.");
-    }
-    await ctx.sql`insert into agent_installs (account_id, agent_id) values (${me}, ${id}) on conflict do nothing`;
-    return record((await agentById(ctx.sql, id)) ?? row, me);
-  });
-
-  app.delete("/me/agents/:id/install", { config: { auth: "user" } }, async (req) => {
-    const me = userOf(req).accountId;
-    const { id } = parse(IdParam, req.params);
-    await ctx.sql`delete from agent_installs where account_id = ${me} and agent_id = ${id}`;
-    return { ok: true };
   });
 }

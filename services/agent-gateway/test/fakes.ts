@@ -1,7 +1,7 @@
 // Test doubles: an in-memory room that records what the agent does.
 import { TEMPLATES } from "@w4/app-kit";
 import { prepareApp, type AppInput, type AppStateSnapshot, type HistoryEntry, type RoomHandle, type RoomInfo } from "@w4/agent-sdk";
-import type { InternalAgent } from "@w4/events";
+import { FREE_PRICING, type InternalAgent } from "@w4/events";
 
 export interface Recorded {
   replies: { text: string; suggestions?: unknown[] }[];
@@ -70,8 +70,10 @@ export const scoutRecord = (over: Partial<InternalAgent> = {}): InternalAgent =>
   runtime: { type: "hosted", systemPrompt: "You are Scout.", capabilities: ["price-history", "web-research"], generativeApps: true },
   scopes: ["read_conversation", "post_messages", "post_apps"],
   defaultMode: "mention",
-  pricing: { type: "free", label: "Free" },
+  pricing: FREE_PRICING,
   starterPrompts: [],
+  screenshots: [],
+  config: [],
   visibility: "public",
   ownerId: null,
   firstParty: true,

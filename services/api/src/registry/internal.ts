@@ -2,12 +2,13 @@
 // agent-token login used by @w4/agent-sdk.
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { agentLocalpart, type AgentLoginResult, type InternalAgent, type InternalCapability } from "@w4/events";
+import { agentLocalpart, InvitePolicyRequest, type AgentLoginResult, type InvitePolicyDecision, type InternalAgent, type InternalCapability } from "@w4/events";
 import type { AppContext } from "../context.js";
 import { forbidden, notFound, unauthorized } from "../http/errors.js";
 import { limit } from "../http/rate-limit.js";
 import { parse } from "../http/validate.js";
 import { AGENT_TOKEN, hashAgentToken, openWebhookSecret } from "./credentials.js";
+import { invitePolicy } from "./policy.js";
 import { agentById, agentMxid, agentsByRuntime, allCapabilities, toAgentRecord, toCapability, type AgentRow } from "./repo.js";
 
 const RUNTIMES = ["hosted", "webhook", "sdk", "mcp"] as const;
@@ -63,6 +64,14 @@ export function registerInternalRoutes(app: FastifyInstance, ctx: AppContext): v
       throw forbidden("runtime_not_allowed", "SDK agents hold their own keys; the gateway can't log in as them.");
     }
     return login(row);
+  });
+
+  // The homeserver's policy module asks before any invite that involves an agent.
+  app.post("/internal/policy/invite", { config: { ...internal, rateLimit: false } }, async (req): Promise<InvitePolicyDecision> => {
+    const body = parse(InvitePolicyRequest, req.body);
+    const decision = await invitePolicy(ctx.sql, { ...body, serverName });
+    if (!decision.allow) req.log.info({ inviter: body.inviter, invitee: body.invitee, reason: decision.reason }, "invite refused");
+    return decision;
   });
 
   app.post("/agent-auth/login", { config: limit(30, "1 minute") }, async (req): Promise<AgentLoginResult> => {

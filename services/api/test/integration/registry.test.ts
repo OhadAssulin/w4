@@ -33,7 +33,7 @@ async function publishSome() {
   const agent = (id: string, name: string, extra: Record<string, unknown> = {}) =>
     call(h.app, "POST", "/developer/agents", { token: dev.token, body: { ...sdkAgent(id), name, ...extra } });
   await agent("noa", "Noa", { tagline: "Compares options for you", category: "personal" });
-  await agent("dana", "Dana", { tagline: "Contract reviews in plain language", category: "work", pricing: { type: "subscription", label: "$8/month" } });
+  await agent("dana", "Dana", { tagline: "Contract reviews in plain language", category: "work", pricing: { type: "subscription", amount: 800, period: "month", label: "whatever" } });
   await agent("itai", "Itai", { tagline: "Tracks decisions and owners", category: "work" });
 }
 
@@ -48,7 +48,8 @@ describe("catalog", () => {
       expect(record).toMatchObject({ firstParty: false, ownerId: dev.userId, publisher: { verified: false } });
       expect(record.mxid).toBe(`@agent-${record.id}:w4.test`);
     }
-    expect(res.body.find((a) => a.id === "dana")?.pricing).toEqual({ type: "subscription", label: "$8/month" });
+    // Paid listings get the canonical label for their price.
+    expect(res.body.find((a) => a.id === "dana")?.pricing).toMatchObject({ type: "subscription", amount: 800, period: "month", label: "$8/month" });
   });
 
   it("filters by category and text", async () => {
@@ -84,7 +85,8 @@ describe("installs", () => {
     await publishSome();
     expect((await call(h.app, "GET", "/me/agents", { token: other.token })).body).toEqual([]);
     const installed = await call(h.app, "POST", "/me/agents/noa/install", { token: other.token });
-    expect(installed.body.installs).toBe(2);
+    expect((installed.body.agent as { installs: number }).installs).toBe(2);
+    expect(installed.body.install).toMatchObject({ agentId: "noa", status: "active", plan: null });
     expect((await call(h.app, "GET", "/me/agents", { token: other.token })).body.map((a) => a.id)).toEqual(["noa"]);
     await call(h.app, "DELETE", "/me/agents/noa/install", { token: other.token });
     expect((await call(h.app, "GET", "/me/agents", { token: other.token })).body).toEqual([]);

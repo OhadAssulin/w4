@@ -18,4 +18,6 @@ export { roomInfoFromState } from "./matrix/rooms.js";
 export { buildHistory } from "./matrix/history.js";
 export { createLogger, bridgeMatrixLogs, type Logger, type LogFields, type LogLevelName } from "./log.js";
 export { agentTokenSource, AuthError, type LoginToken, type LoginTokenSource, type Session } from "./auth/login.js";
+export { PlatformApi, PlatformError } from "./platform/api.js";
+export { reachOut, type ReachOutInput, type ReachOutResult } from "./platform/reach-out.js";
 export type * from "./types.js";

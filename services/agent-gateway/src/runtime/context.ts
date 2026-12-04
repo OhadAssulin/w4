@@ -1,7 +1,7 @@
 // The per-turn context: who's here, what was said, open apps and their
 // state, mandates, capabilities, and what triggered this turn. Rendered as
 // one user message (the system prompt stays stable and cached).
-import { formatMoney } from "@w4/events";
+import { formatMoney, type AgentInstallation, type ConfigField } from "@w4/events";
 import type { AppStateSnapshot, HistoryEntry, MandateView, RoomInfo } from "@w4/agent-sdk";
 
 export type Trigger =
@@ -18,6 +18,9 @@ export interface TurnContextInput {
   mandates: MandateView[] | null;
   capabilities: { id: string; name: string; tagline: string }[];
   trigger: Trigger;
+  /** The sender's install (the settings they chose for this agent), when they added it. */
+  installation?: AgentInstallation | null;
+  fields?: ConfigField[];
   now?: Date;
 }
 
@@ -85,6 +88,14 @@ function renderTrigger(t: Trigger): string {
   }
 }
 
+/** What the sender set up for this agent. Secrets stay out of the prompt. */
+function renderSettings(i: AgentInstallation, fields: ConfigField[]): string {
+  const lines = fields
+    .filter((f) => f.type !== "secret" && i.settings[f.key] !== undefined && i.settings[f.key] !== "")
+    .map((f) => `- ${f.label}: ${clip(String(i.settings[f.key]), 300)}`);
+  return [`${i.displayName} added you. Settings they chose for you:`, ...(lines.length ? lines : ["(none set)"])].join("\n");
+}
+
 /** Pure: the user message for one turn. */
 export function renderTurnContext(input: TurnContextInput): string {
   const now = input.now ?? new Date();
@@ -102,6 +113,7 @@ export function renderTurnContext(input: TurnContextInput): string {
   if (input.capabilities.length) {
     sections.push(`<capabilities>\n${input.capabilities.map((c) => `- ${c.id}: ${c.name} — ${c.tagline}`).join("\n")}\n</capabilities>`);
   }
+  if (input.installation) sections.push(`<sender_settings>\n${renderSettings(input.installation, input.fields ?? [])}\n</sender_settings>`);
   sections.push(`</room>`, `<trigger>\n${renderTrigger(input.trigger)}\n</trigger>`);
   return sections.join("\n");
 }

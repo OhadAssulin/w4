@@ -17,6 +17,8 @@ import { registerEventStream } from "./social/events.js";
 import { registerRegistryRoutes } from "./registry/routes.js";
 import { registerDeveloperRoutes } from "./registry/developer.js";
 import { registerInternalRoutes } from "./registry/internal.js";
+import { registerInstallRoutes } from "./registry/installs.js";
+import { registerAgentApiRoutes } from "./registry/agent-api.js";
 import { registerCallRoutes } from "./calls/routes.js";
 
 export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
@@ -87,6 +89,8 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   registerRegistryRoutes(app, ctx);
   registerDeveloperRoutes(app, ctx);
   registerInternalRoutes(app, ctx);
+  registerInstallRoutes(app, ctx);
+  registerAgentApiRoutes(app, ctx);
   registerCallRoutes(app, ctx);
 
   return app;

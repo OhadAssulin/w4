@@ -44,6 +44,8 @@ const env = {
   ...readEnv(envPath),
 };
 env.DATABASE_URL ||= `postgres://w4:${env.POSTGRES_PASSWORD}@localhost:5433/w4`;
+// Where Synapse's invite policy module reaches the API (from inside Docker).
+env.W4_POLICY_API_URL ||= "http://host.docker.internal:8787";
 
 writeFileSync(envPath, Object.entries(env).map(([k, v]) => `${k}=${v}`).join("\n") + "\n");
 writeFileSync(join(root, "infra/.env"), `POSTGRES_PASSWORD=${env.POSTGRES_PASSWORD}\n`);

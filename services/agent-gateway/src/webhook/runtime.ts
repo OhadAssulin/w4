@@ -22,7 +22,7 @@ export function buildPayload(
   room: RoomInfo,
   event: EventInfo,
   history: HistoryEntry[],
-  extra: Pick<WebhookPayload, "appCall" | "appState" | "approval"> = {},
+  extra: Pick<WebhookPayload, "appCall" | "appState" | "approval" | "installation"> = {},
 ): WebhookPayload {
   return {
     type,
@@ -51,7 +51,10 @@ export class WebhookRuntime {
     return { id: this.record.id, mxid: this.record.mxid };
   }
 
+  private agent: Agent | null = null;
+
   attach(agent: Agent): void {
+    this.agent = agent;
     agent.onMessage((ctx) =>
       ctx.withTyping(() =>
         this.call(ctx, "message", { sender: ctx.sender.userId, senderName: ctx.sender.displayName, body: ctx.text, eventId: ctx.event.eventId, ts: ctx.event.ts }),
@@ -100,7 +103,12 @@ export class WebhookRuntime {
     targetApp?: string,
   ): Promise<WebhookResponse | null> {
     const [room, history] = await Promise.all([handle.info(), handle.history(20)]);
-    const payload = buildPayload(type, this.agentRef, room, event, history, { ...extra, appState: await this.appState(handle) });
+    const installation = event.sender && this.agent ? await this.agent.installation(event.sender).catch(() => undefined) : undefined;
+    const payload = buildPayload(type, this.agentRef, room, event, history, {
+      ...extra,
+      appState: await this.appState(handle),
+      ...(installation !== undefined ? { installation } : {}),
+    });
     let res: WebhookResponse;
     try {
       res = await postWebhook(this.url, this.record.webhookSecret!, payload, { log: this.log, ...this.postOpts });

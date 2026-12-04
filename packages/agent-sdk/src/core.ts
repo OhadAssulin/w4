@@ -7,6 +7,7 @@ import type { ApprovalBroker } from "./mandates/approvals.js";
 import type { MandateLedger } from "./mandates/ledger.js";
 import type { RecentSet } from "./util/async.js";
 import type { ActivityBroadcaster } from "./room/activity.js";
+import type { PlatformApi } from "./platform/api.js";
 
 export interface AgentCore {
   client: MatrixClient;
@@ -22,4 +23,6 @@ export interface AgentCore {
   historyLimit: number;
   /** Live "what I'm doing" updates per room. */
   activity: ActivityBroadcaster;
+  /** The W4 API as this agent: installs, settings, outreach. */
+  platform: PlatformApi;
 }

@@ -1,5 +1,5 @@
 // Context objects handed to agent handlers.
-import type { AppCall, ToolResult } from "@w4/events";
+import type { AgentInstallation, AppCall, ToolResult } from "@w4/events";
 import type { AgentCore } from "./core.js";
 import { RoomHandle } from "./room/handle.js";
 import type { Relation } from "./room/content.js";
@@ -28,6 +28,11 @@ export class MessageContext extends RoomHandle {
     relation: Relation,
   ) {
     super(core, room.id, relation);
+  }
+
+  /** The sender's install of this agent (their plan and the settings they chose), or null if they haven't added it. */
+  installation(): Promise<AgentInstallation | null> {
+    return this.core.platform.installation(this.sender.userId);
   }
 
   /** Reply quoting the triggering message. */

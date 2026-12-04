@@ -1,7 +1,7 @@
 // Developer endpoints: register, update, delete agents and capabilities.
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { AgentManifest, CapabilityManifest, type AgentCredentials, type AgentRecord } from "@w4/events";
+import { AgentManifest, CapabilityManifest, configFieldsProblem, isPaid, priceLabel, type AgentCredentials, type AgentRecord } from "@w4/events";
 import type { AppContext } from "../context.js";
 import type { Queryable } from "../db/connection.js";
 import { userOf } from "../http/auth.js";
@@ -36,8 +36,26 @@ async function checkManifest(ctx: AppContext, manifest: AgentManifest): Promise<
   if (/^(https?|mxc):/.test(manifest.avatar) && !/^(https|mxc):\/\/\S+$/.test(manifest.avatar)) {
     throw badRequest("invalid_avatar", "avatar must be an emoji or an https:// or mxc:// URL.");
   }
-  // Only W4 verifies publishers.
-  return { ...manifest, publisher: { ...manifest.publisher, verified: false } };
+  const shot = manifest.screenshots.find((s) => !imageUrlOk(s.url, ctx.config.isProduction));
+  if (shot) throw badRequest("invalid_screenshot", "Screenshots must be https:// or mxc:// image URLs.");
+  const fields = configFieldsProblem(manifest.config);
+  if (fields) throw badRequest("invalid_config", fields);
+  // Only W4 verifies publishers. Paid prices get the canonical label, so a listing can't misstate its price.
+  return { ...manifest, pricing: checkPricing(manifest.pricing), publisher: { ...manifest.publisher, verified: false } };
+}
+
+const imageUrlOk = (url: string, isProduction: boolean) =>
+  /^mxc:\/\/[^/\s]+\/[^/\s]+$/.test(url) || (url.startsWith("https://") ? !endpointProblem(url, isProduction) : !isProduction && /^http:\/\/\S+$/.test(url));
+
+function checkPricing(p: AgentManifest["pricing"]): AgentManifest["pricing"] {
+  const priced = p.type === "one_time" || p.type === "subscription" || p.type === "usage";
+  if (priced && !p.amount) throw badRequest("invalid_pricing", `A ${p.type.replace("_", "-")} price needs an amount above zero.`);
+  if (p.type === "usage" && !p.unit) throw badRequest("invalid_pricing", "Usage pricing needs a unit, like \"task\" or \"report\".");
+  if (!isPaid(p)) return { ...p, amount: undefined, period: undefined, unit: undefined, trialDays: 0 };
+  const period = p.type === "subscription" ? (p.period ?? "month") : undefined;
+  const trialDays = p.type === "subscription" ? p.trialDays : 0;
+  const clean = { ...p, period, trialDays, unit: p.type === "usage" ? p.unit : undefined };
+  return { ...clean, label: priceLabel(clean) };
 }
 
 async function ownedAgent(sql: Queryable, accountId: string, id: string): Promise<AgentRow> {

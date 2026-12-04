@@ -1,6 +1,7 @@
 // The webhook agent protocol (docs/plan/contracts.md → Webhook protocol).
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import type { AgentInstallation } from "@w4/events";
 
 export const SIGNATURE_HEADER = "X-W4-Signature";
 
@@ -31,6 +32,8 @@ export interface WebhookPayload {
   appState?: Record<string, { version: number; state: Record<string, unknown> }>;
   /** Additive: present for "approval" events. */
   approval?: { requestId: string; status: string; note?: string };
+  /** Additive: the sender's install of this agent (plan, the settings they chose, permissions); null if they haven't added it. */
+  installation?: AgentInstallation | null;
 }
 
 const SuggestionOut = z.union([z.string(), z.object({ label: z.string(), prompt: z.string().optional(), mention: z.string().optional() })]);

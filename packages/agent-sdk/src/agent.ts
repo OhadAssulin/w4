@@ -22,6 +22,9 @@ import { handleMessage, type MessageHandler, type MessageHandlerEntry } from "./
 import { handleAppCall, type AppCallHandler, type StateChangeHandler } from "./dispatch/app-calls.js";
 import { handleInvite, ensureProfile, type InviteDecision, type JoinHandler } from "./dispatch/invites.js";
 import type { AgentStatus, RoomInfo } from "./types.js";
+import type { AgentInstallation } from "@w4/events";
+import { PlatformApi } from "./platform/api.js";
+import { reachOut, type ReachOutInput, type ReachOutResult } from "./platform/reach-out.js";
 
 export type ApprovalHandler = (ctx: ApprovalContext) => unknown | Promise<unknown>;
 
@@ -78,6 +81,8 @@ export class Agent {
   private freshSince = Date.now();
   private fileState: JsonFile<AgentFileState>;
   private readonly storageDir: string;
+  /** The W4 API, as this agent (installs, settings, outreach). */
+  readonly platform: PlatformApi;
   private st: AgentStatus = {
     userId: null,
     deviceId: null,
@@ -94,9 +99,9 @@ export class Agent {
     this.log = options.logger ?? createLogger({ agent: options.name ?? "agent" });
     bridgeMatrixLogs(this.log.child({ module: "matrix" }));
     const token = options.agentToken ?? process.env.W4_AGENT_TOKEN;
-    const source =
-      options.getLoginToken ??
-      (token ? agentTokenSource(options.apiUrl ?? process.env.W4_API_URL ?? process.env.API_URL ?? "http://localhost:8787", token) : null);
+    const apiUrl = options.apiUrl ?? process.env.W4_API_URL ?? process.env.API_URL ?? "http://localhost:8787";
+    const source = options.getLoginToken ?? (token ? agentTokenSource(apiUrl, token) : null);
+    this.platform = new PlatformApi(apiUrl, () => this.session?.accessToken ?? null, this.log.child({ module: "platform" }));
     if (!source) throw new Error("createAgent needs an agentToken (or W4_AGENT_TOKEN) or a getLoginToken callback");
     this.sessions = new SessionManager(this.storageDir, source, this.log, options.deviceName ?? `${options.name ?? "W4"} agent`);
     this.fileState = new JsonFile(join(this.storageDir, "agent-state.json"), { introduced: {} });
@@ -137,6 +142,7 @@ export class Agent {
       sent: new RecentSet(2000),
       historyLimit: this.options.historyLimit ?? 40,
       activity: undefined as unknown as ActivityBroadcaster,
+      platform: this.platform,
     };
     core.activity = new ActivityBroadcaster(core);
     this.core = core;
@@ -180,6 +186,27 @@ export class Agent {
   /** Act in a room outside a handler (e.g. on a schedule). */
   room(roomId: string): RoomHandle {
     return new RoomHandle(this.requireCore(), roomId);
+  }
+
+  // ---- people who added the agent ----------------------------------------
+
+  /** Everyone who added this agent: their plan, the settings they chose and whom you may contact for them. */
+  installations(): Promise<AgentInstallation[]> {
+    return this.platform.installations();
+  }
+
+  /** One person's install (null if they haven't added you). Cached for 30 s; pass `{ fresh: true }` to skip the cache. */
+  installation(userId: string, opts: { fresh?: boolean } = {}): Promise<AgentInstallation | null> {
+    return this.platform.installation(userId, opts);
+  }
+
+  /**
+   * Start a conversation with people or other agents (or post in groups) on
+   * someone's behalf, within the permissions they gave you. Targets they
+   * haven't allowed come back in `denied`, with a reason you can relay.
+   */
+  reachOut(input: ReachOutInput): Promise<ReachOutResult> {
+    return reachOut(this.requireCore(), this.platform, input);
   }
 
   status(): AgentStatus {

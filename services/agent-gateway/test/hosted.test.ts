@@ -1,3 +1,4 @@
+import { FREE_PRICING } from "@w4/events";
 import { describe, expect, it } from "vitest";
 import { createLogger } from "@w4/agent-sdk";
 import { ProviderRegistry } from "../src/llm/index.js";
@@ -14,8 +15,8 @@ const source: RegistrySource = {
   agents: async () => [],
   login: async () => ({ matrixLoginToken: "x", homeserverUrl: "http://hs", mxid: "@x:y" }),
   capabilities: async () => [
-    { id: "price-history", name: "Price history", tagline: "Price trends", icon: "chart-line", mcpUrl: "builtin:price-history", headers: {}, publisher: { name: "W4", verified: true }, pricing: { type: "free", label: "Free" }, suggestedFor: [] },
-    { id: "web-research", name: "Web research", tagline: "Searches the web", icon: "globe", mcpUrl: "builtin:web-research", headers: {}, publisher: { name: "W4", verified: true }, pricing: { type: "free", label: "Free" }, suggestedFor: [] },
+    { id: "price-history", name: "Price history", tagline: "Price trends", icon: "chart-line", mcpUrl: "builtin:price-history", headers: {}, publisher: { name: "W4", verified: true }, pricing: FREE_PRICING, suggestedFor: [] },
+    { id: "web-research", name: "Web research", tagline: "Searches the web", icon: "globe", mcpUrl: "builtin:web-research", headers: {}, publisher: { name: "W4", verified: true }, pricing: FREE_PRICING, suggestedFor: [] },
   ],
 };
 

@@ -9,6 +9,7 @@ import { createSmtpMailer, type Mailer } from "./auth/mailer.js";
 import { createSmsChannel, type SmsChannel } from "./auth/sms.js";
 import { configuredProviders, type OidcProvider, type OidcProviderId } from "./auth/oidc-providers.js";
 import { EventBus } from "./social/events.js";
+import { simulatedBilling, type BillingProvider } from "./registry/billing.js";
 
 export interface AppContext {
   config: Config;
@@ -24,6 +25,8 @@ export interface AppContext {
   secrets: SecretBox;
   /** HMAC key for sign-in codes. */
   codeKey: Buffer;
+  /** Charges for paid agents (simulated until payments ship). */
+  billing: BillingProvider;
 }
 
 export type ContextOverrides = Partial<Omit<AppContext, "config" | "sql" | "sessions">>;
@@ -47,5 +50,6 @@ export function createContext(
     bus: overrides.bus ?? new EventBus(),
     secrets: overrides.secrets ?? new SecretBox(deriveKey(config.sessionSecret, "webhook-secret/v1")),
     codeKey: overrides.codeKey ?? deriveKey(config.sessionSecret, "auth-code/v1"),
+    billing: overrides.billing ?? simulatedBilling(),
   };
 }
