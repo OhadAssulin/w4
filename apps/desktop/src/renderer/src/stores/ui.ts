@@ -80,6 +80,8 @@ interface UiState {
   closeAppTab: (roomId: string, appEventId: string) => void;
   /** Moves an app from the side panel into the conversation. */
   moveAppInline: (roomId: string, appEventId: string) => void;
+  /** Placements from your other devices (core/continuity). */
+  replaceAppPlaces: (places: Record<string, AppPlace>) => void;
   showThread: (roomId: string, rootId: string | null) => void;
   set: (patch: Partial<Pick<UiState, "paletteOpen" | "launcherOpen" | "permissionsOpen" | "sidebarCollapsed" | "workspace" | "modal" | "focused" | "perspective" | "immersive">>) => void;
   toast: (text: string, tone?: Toast["tone"]) => void;
@@ -129,6 +131,7 @@ export const useUi = create<UiState>((set, get) => ({
         ...(!next.active && { layoutByRoom: { ...s.layoutByRoom, [roomId]: "chat" as Layout } }),
       };
     }),
+  replaceAppPlaces: (places) => set({ appPlaces: savePlaces(places) }),
   moveAppInline: (roomId, appEventId) => {
     set((s) => ({ appPlaces: savePlaces(withPlace(s.appPlaces, appEventId, "inline")) }));
     get().closeAppTab(roomId, appEventId);

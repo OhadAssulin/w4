@@ -33,6 +33,8 @@ import { onIncomingVerification } from "./incoming-verification";
 import { notifyIfNeeded } from "./notify";
 import { previewOf, snapshotRoom } from "./room-adapter";
 import { buildTimeline } from "./timeline-adapter";
+import { onContinuityAccountData, startContinuity } from "../continuity";
+import { restoreHistoryFromBackup } from "./crypto";
 
 const dirtyList = new Set<string>();
 const dirtyTimeline = new Set<string>();
@@ -166,6 +168,8 @@ async function onLiveEvent(c: MatrixClient, ev: MatrixEvent, room: Room): Promis
   if (preview && prepared) notifyIfNeeded(room, preview, ev);
 }
 
+let stopContinuity: (() => void) | null = null;
+
 export function attachEngine(c: MatrixClient): void {
   client = c;
   prepared = false;
@@ -217,10 +221,17 @@ export function attachEngine(c: MatrixClient): void {
   c.on(ClientEvent.AccountData, (ev) => {
     if (ev.getType() === W4.SIDEBAR) useRooms.getState().setSidebar(parseSidebar(ev.getContent()));
     if (ev.getType() === W4.CONTACTS) setContacts(ev.getContent());
+    onContinuityAccountData(ev.getType(), ev.getContent());
     if (ev.getType() === "m.direct") readDirectMap(c);
     markAll();
   });
   c.on(CryptoEvent.VerificationRequestReceived, onIncomingVerification);
+  // Another of my devices shared the key backup's key with this one: unlock the history.
+  c.on(CryptoEvent.KeyBackupDecryptionKeyCached, () =>
+    void restoreHistoryFromBackup((n) => useUi.getState().toast(`Older messages unlocked (${n} keys)`, "success")),
+  );
+  stopContinuity?.();
+  stopContinuity = startContinuity(c);
   watchCalls(c);
   unsubscribeSocial?.();
   unsubscribeSocial = watchFriendInvites(c);
@@ -235,6 +246,8 @@ export function attachEngine(c: MatrixClient): void {
 }
 
 export function detachEngine(): void {
+  stopContinuity?.();
+  stopContinuity = null;
   unsubscribeUi?.();
   unsubscribeUi = null;
   unsubscribeSocial?.();

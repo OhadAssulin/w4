@@ -20,6 +20,7 @@ import { PerspectiveShell } from "./perspective/PerspectiveShell";
 import { buildSections } from "@/core/room-model";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
+import { HandoffBanner } from "@/components/continuity/HandoffBanner";
 
 /** On launch, pick up where you left off: open the most recent conversation. */
 function useOpenLastRoom(phone: boolean) {
@@ -72,7 +73,7 @@ export function Shell() {
   useOpenLastRoom(phone);
   useFullScreenSync();
   useProfileGuard();
-  if (perspective && !phone) {
+  if (perspective) {
     return (
       <>
         <PerspectiveShell perspective={perspective} />
@@ -96,6 +97,7 @@ export function Shell() {
         <ModalHost />
         <IncomingCall />
         <ActiveCallPill />
+        <HandoffBanner />
       </div>
     );
   }
@@ -112,6 +114,7 @@ export function Shell() {
       <ModalHost />
       <IncomingCall />
       <ActiveCallPill />
+      <HandoffBanner />
     </div>
   );
 }

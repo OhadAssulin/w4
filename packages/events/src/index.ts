@@ -7,4 +7,5 @@ export * from "./store.js";
 export * from "./installs.js";
 export * from "./api.js";
 export * from "./contacts.js";
+export * from "./continuity.js";
 export * from "./internal.js";

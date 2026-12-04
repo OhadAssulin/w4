@@ -94,6 +94,10 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
     const { url, workspace } = z.object({ url: Input, workspace: Workspace }).parse(arg);
     tabs.create(url, workspace);
   });
+  on(IPC.oldWebAddPinned, (arg) => {
+    const { url, title, workspace } = z.object({ url: Input, title: z.string().max(200), workspace: Workspace }).parse(arg);
+    tabs.addPinned(url, title, workspace);
+  });
   on(IPC.oldWebActivate, (arg) => tabs.activate(TabId.parse(arg)));
   on(IPC.oldWebClose, (arg) => tabs.close(TabId.parse(arg)));
   on(IPC.oldWebPin, (arg) => {

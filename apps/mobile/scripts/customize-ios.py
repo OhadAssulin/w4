@@ -3,7 +3,7 @@
 
   python3 scripts/customize-ios.py     (from apps/mobile, after `npx cap add ios`)
 
-- native/*.swift (the WebTabs plugin, the view controller that registers it)
+- native/*.swift (the WebTabs and Notify plugins, the view controller that registers them)
 - Main.storyboard and SceneDelegate use Web4ViewController
 - Info.plist: name, camera/mic/local-network texts, local http, w4:// links
 - the app icon (apps/desktop/build/icon-ios.png)
@@ -45,7 +45,7 @@ def info_plist() -> None:
     info.update({
         "CFBundleDisplayName": "W4",
         "NSCameraUsageDescription": "W4 uses your camera for video calls.",
-        "NSMicrophoneUsageDescription": "W4 uses your microphone for calls.",
+        "NSMicrophoneUsageDescription": "W4 uses your microphone for calls and voice messages.",
         "NSLocalNetworkUsageDescription": "W4 connects to a W4 server on your local network.",
         "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True, "NSAllowsArbitraryLoadsInWebContent": True},
         "CFBundleURLTypes": [{"CFBundleURLName": "ai.w4.app", "CFBundleURLSchemes": ["w4"]}],

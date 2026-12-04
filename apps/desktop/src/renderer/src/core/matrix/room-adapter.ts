@@ -50,7 +50,7 @@ export function previewOf(ev: MatrixEvent, room: Room, me: string): LastEvent | 
   const content = ev.getContent();
   let kind: PreviewKind = "text";
   let body = "";
-  if (type === "m.room.encrypted") {
+  if (type === "m.room.encrypted" || ev.isDecryptionFailure()) {
     kind = "encrypted";
   } else if (type === "m.room.message") {
     const msgtype = content.msgtype as string | undefined;

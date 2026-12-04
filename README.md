@@ -73,6 +73,8 @@ node apps/desktop/scripts/haring-test.mjs         # Haring: emoji first, Final A
 node apps/desktop/scripts/app-tabs-test.mjs       # apps inline or as side-panel tabs, your picture for an agent
 node apps/desktop/scripts/haring-session-test.mjs # one session per conversation: Haring remembers, shows each view
 node apps/desktop/scripts/convert-ui-test.mjs     # "Convert to inline UI": Haring turns his text into a UI in its place
+node apps/mobile/scripts/parity-tour.mjs           # iPhone: the desktop's newer features on the phone (Simulator)
+node apps/mobile/scripts/continuity-test.mjs      # Mac ⇄ iPhone: sync, "Continue from your Mac/iPhone" with your draft
 ```
 
 ## Privacy model

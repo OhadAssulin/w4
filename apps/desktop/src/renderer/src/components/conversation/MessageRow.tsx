@@ -16,6 +16,7 @@ import { ConvertingLine } from "./convert-ui";
 import { ReactionPill } from "./reactions/ReactionPill";
 import { SenderName } from "./SenderName";
 import { ThreadChip } from "./thread/ThreadChip";
+import { useSession } from "@/stores/session";
 
 function Body({ item }: { item: MessageItem }) {
   const phone = usePhone();
@@ -133,7 +134,17 @@ export function UndecryptableRow({ item, showHeader }: { item: UndecryptableItem
   const note = (
     <div className={`flex items-center gap-2 border border-dashed border-line bg-surface/60 px-[15px] py-[10px] text-[14px] text-muted ${modern ? "rounded-[18px]" : "rounded-[10px]"}`}>
       <Lock size={14} className="shrink-0" />
-      Waiting for this message's key. It will appear once one of your devices shares it.
+      {item.historical ? (
+        <span>
+          Sent before this device signed in.{" "}
+          {/* Verify this device (another device, or the recovery key): its key backup then unlocks the history. */}
+          <button type="button" className="font-medium text-accent underline-offset-2 hover:underline" onClick={() => useSession.getState().set({ phase: "verify-device" })}>
+            Unlock older messages
+          </button>
+        </span>
+      ) : (
+        "Waiting for this message's key. It will appear once one of your devices shares it."
+      )}
     </div>
   );
   if (modern) return <div className={`flex ${item.isMine ? "justify-end pl-[14%]" : "pr-[14%]"} ${showHeader ? "mt-3" : "mt-1"}`}>{note}</div>;

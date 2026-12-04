@@ -10,12 +10,15 @@ function showStartupError(err: unknown): void {
   if (root) root.innerHTML = `<pre style="padding:60px 20px;white-space:pre-wrap;font:13px ui-monospace,monospace;color:#a2432f">W4 couldn't start\n\n${message.replace(/</g, "&lt;")}</pre>`;
 }
 
-window.addEventListener("error", (e) => showStartupError(e.error ?? e.message));
-window.addEventListener("unhandledrejection", (e) => showStartupError(e.reason));
+// Only while starting: once the UI is up, a stray error is logged, not shown instead of the whole app.
+let started = false;
+window.addEventListener("error", (e) => (started ? console.error("[w4]", e.error ?? e.message) : showStartupError(e.error ?? e.message)));
+window.addEventListener("unhandledrejection", (e) => (started ? console.error("[w4] unhandled:", e.reason) : showStartupError(e.reason)));
 
 try {
   await installBridge();
   await import("@/main");
+  started = true;
   void runHarness().catch((err: unknown) => console.warn("[w4] harness:", err));
 } catch (err) {
   showStartupError(err);

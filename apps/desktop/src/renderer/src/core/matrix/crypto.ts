@@ -105,3 +105,24 @@ export async function recoverWithKey(input: string): Promise<{ restored: number 
   const result = await crypto.restoreKeyBackup().catch(() => null);
   return { restored: result?.imported ?? 0 };
 }
+
+let restoring: Promise<void> | null = null;
+
+/**
+ * The key backup's key just reached this device (another of my devices shared it
+ * after verifying this one, or the recovery key unlocked it): fetch the room keys,
+ * so messages from before this device signed in decrypt. The SDK leaves this to
+ * the app ("let clients handle it").
+ */
+export function restoreHistoryFromBackup(onRestored?: (count: number) => void): Promise<void> {
+  restoring ??= (async () => {
+    const crypto = mx().getCrypto();
+    if (!crypto || !(await crypto.getSessionBackupPrivateKey().catch(() => null))) return;
+    await crypto.checkKeyBackupAndEnable().catch(() => null);
+    const result = await crypto.restoreKeyBackup().catch(() => null);
+    if (result?.imported) onRestored?.(result.imported);
+  })().finally(() => {
+    restoring = null;
+  });
+  return restoring;
+}

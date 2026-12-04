@@ -73,6 +73,15 @@ export class TabManager {
     return id;
   }
 
+  /** A site pinned on another of your devices: added here pinned and asleep (it loads when you open it). */
+  addPinned(url: string, title: string, workspace = "personal"): void {
+    const target = normalizeUrl(url);
+    if ([...this.tabs.values()].some((t) => t.pinned && t.workspace === workspace && (t.pinnedUrl ?? t.url) === target)) return;
+    const id = this.nextId++;
+    this.tabs.set(id, { id, url: target, title: title || hostOf(target), favicon: null, pinned: true, pinnedUrl: target, workspace, lastActiveAt: Date.now(), view: null, loading: false });
+    this.changed();
+  }
+
   private wake(tab: Tab): void {
     if (tab.view) return;
     const view = new WebContentsView({

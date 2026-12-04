@@ -37,6 +37,12 @@ export const W4 = {
   CONTACTS: "w4.contacts",
   /** Account data: per-user sidebar organisation (pins, workspaces). */
   SIDEBAR: "w4.sidebar",
+  /** Account data: where you put apps (inline / side panel) and the apps you saved. */
+  APPS: "w4.apps",
+  /** Account data: your pinned websites. */
+  SITES: "w4.sites",
+  /** To-device, encrypted to your own verified devices: the conversation you're in and its draft. */
+  HANDOFF: "w4.handoff",
   /**
    * To-device event: what an agent is doing right now ("Searching the web").
    * Content is a room event encrypted with the room's Megolm session (so only

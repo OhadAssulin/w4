@@ -9,7 +9,8 @@ import { normalizeUrl, searchVisits, type Visit } from "./web-history";
 
 type Update = { id: number; url?: string; title?: string; loading?: boolean; canGoBack?: boolean; canGoForward?: boolean; favicon?: string };
 interface WebTabsPlugin {
-  open(o: { id: number; url: string }): Promise<void>;
+  /** `profile`: whose website logins it uses. */
+  open(o: { id: number; url: string; profile: string }): Promise<void>;
   close(o: { id: number }): Promise<void>;
   show(o: { id: number; x: number; y: number; width: number; height: number }): Promise<void>;
   hide(): Promise<void>;
@@ -73,7 +74,7 @@ class Tabs {
     if (tab.awake) return;
     tab.awake = true;
     tab.loading = true;
-    void WebTabs.open({ id: tab.id, url: tab.url });
+    void WebTabs.open({ id: tab.id, url: tab.url, profile: tab.workspace });
   }
 
   create(url: string, workspace: string): void {
@@ -129,6 +130,13 @@ export async function createOldWeb(): Promise<W4Bridge["oldWeb"]> {
     open: (url, workspace) => s.create(url, workspace),
     activate: (id) => s.activate(id),
     close: (id) => s.close(id),
+    addPinned(url, title, workspace) {
+      const target = normalizeUrl(url);
+      if ([...s.tabs.values()].some((t) => t.pinned && t.workspace === workspace && (t.pinnedUrl ?? t.url) === target)) return;
+      const id = s.nextId++;
+      s.tabs.set(id, { id, url: target, title: title || new URL(target).host, favicon: null, loading: false, canGoBack: false, canGoForward: false, pinned: true, pinnedUrl: target, workspace, lastActiveAt: Date.now(), awake: false });
+      s.changed();
+    },
     setPinned(id, pinned) {
       const tab = s.tabs.get(id);
       if (!tab) return;
@@ -136,10 +144,16 @@ export async function createOldWeb(): Promise<W4Bridge["oldWeb"]> {
       tab.pinnedUrl = pinned ? tab.url : null;
       s.changed();
     },
+    // Like the desktop: it reopens with that profile's logins, not these.
     moveTo(id, workspace) {
       const tab = s.tabs.get(id);
-      if (!tab) return;
+      if (!tab || tab.workspace === workspace) return;
+      const awake = tab.awake;
+      if (awake) void WebTabs.close({ id });
+      tab.awake = false;
       tab.workspace = workspace;
+      if (awake && s.activeId === id) s.activate(id);
+      else s.layout();
       s.changed();
     },
     resetToPinned(id) {

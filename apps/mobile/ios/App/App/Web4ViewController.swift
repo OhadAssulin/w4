@@ -6,5 +6,6 @@ class Web4ViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(WebTabsPlugin())
+        bridge?.registerPluginInstance(NotifyPlugin())
     }
 }

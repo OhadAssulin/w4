@@ -5,6 +5,7 @@ import { Bookmark, MessageCircle, PanelRightClose, Play, X } from "lucide-react"
 import { IconButton } from "@/components/common/Button";
 import { useComposerBus } from "@/components/conversation/composer-bus";
 import { revealInTimeline } from "@/components/conversation/reveal";
+import { usePhone } from "@/hooks/usePhone";
 import type { AppItem, MessageItem, RoomSummary, RoomTimeline } from "@/core/types";
 import { useUi } from "@/stores/ui";
 import { AppFrame } from "./AppFrame";
@@ -26,6 +27,7 @@ export function AppPanel({ room, timeline, item, tabs, apps, fullscreen }: Props
   const saved = useSavedApps((s) => s.apps.some((a) => a.appEventId === item.id));
   const toggleSaved = useSavedApps((s) => s.toggle);
   const toast = useUi((s) => s.toast);
+  const phone = usePhone();
   const card = item.card;
   const comment = () => {
     const asMessage = { ...item, kind: "message", body: card.title, html: null } as unknown as MessageItem;
@@ -38,14 +40,17 @@ export function AppPanel({ room, timeline, item, tabs, apps, fullscreen }: Props
   };
   return (
     <section className="flex h-full min-w-0 flex-1 flex-col bg-panel" aria-label={`${card.title} app`}>
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft pr-[26px] pl-[14px]">
+      <div className={`flex h-12 shrink-0 items-center gap-2 border-b border-line-soft pl-[14px] ${phone ? "pr-3" : "pr-[26px]"}`}>
         <AppTabs roomId={room.roomId} tabs={tabs} active={item} apps={apps} />
         <IconButton label="Show in the conversation" onClick={showInline}>
           <PanelRightClose size={17} strokeWidth={1.6} />
         </IconButton>
-        <IconButton label="Run again" className="ml-1.5" onClick={() => window.dispatchEvent(new CustomEvent("w4:reload-app", { detail: item.id }))}>
-          <Play size={17} strokeWidth={1.6} />
-        </IconButton>
+        {/* A phone needs the room for tabs. */}
+        {!phone && (
+          <IconButton label="Run again" className="ml-1.5" onClick={() => window.dispatchEvent(new CustomEvent("w4:reload-app", { detail: item.id }))}>
+            <Play size={17} strokeWidth={1.6} />
+          </IconButton>
+        )}
         <IconButton
           label={saved ? "Remove from library" : "Save to library"}
           className="ml-1.5"

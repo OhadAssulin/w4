@@ -10,6 +10,8 @@ interface OldWebState {
   activeId: number | null;
   /** The user pressed "+": show the start page instead of the active tab. */
   draft: boolean;
+  /** The first state arrived from the main process (or the iPhone bridge). */
+  loaded: boolean;
   setDraft: (draft: boolean) => void;
 }
 
@@ -17,6 +19,7 @@ export const useOldWeb = create<OldWebState>((set) => ({
   tabs: [],
   activeId: null,
   draft: false,
+  loaded: false,
   setDraft: (draft) => set({ draft }),
 }));
 
@@ -62,7 +65,7 @@ function subscribe(): void {
     const prev = useOldWeb.getState();
     // A new or different tab became active: leave the start page.
     const switched = next.activeId !== prev.activeId || next.tabs.length > prev.tabs.length;
-    useOldWeb.setState({ tabs: next.tabs, activeId: next.activeId, draft: switched ? false : prev.draft });
+    useOldWeb.setState({ tabs: next.tabs, activeId: next.activeId, draft: switched ? false : prev.draft, loaded: true });
   });
 }
 

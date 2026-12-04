@@ -38,6 +38,11 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
     }
   }, [editing]);
 
+  // The draft changed elsewhere (typed on your other device, handed off): show it here too.
+  useEffect(() => {
+    if (!editing) setText((t) => (t === draft ? t : draft));
+  }, [draft, editing]);
+
   useEffect(() => {
     if (bus.insert?.roomId === roomId) {
       setText((t) => (t ? `${t} ${bus.insert?.text}` : (bus.insert?.text ?? "")));

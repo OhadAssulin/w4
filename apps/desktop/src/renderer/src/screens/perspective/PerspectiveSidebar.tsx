@@ -10,13 +10,13 @@ import { AgentTile } from "../store/AgentTile";
 import { closePerspective, openPerspectiveRoom } from "./actions";
 
 /** The agent's conversations, as its own W4 would list them. */
-export function PerspectiveSidebar({ agent, roomId }: { agent: AgentRecord; roomId: string | null }) {
+export function PerspectiveSidebar({ agent, roomId, phone = false }: { agent: AgentRecord; roomId: string | null; phone?: boolean }) {
   const rooms = useRooms((s) => s.rooms);
   const meId = useSession((s) => s.userId);
   const meName = useSession((s) => s.displayName) || "You";
   const list = useMemo(() => agentRooms(Object.values(rooms), agent.mxid), [rooms, agent.mxid]);
   return (
-    <aside className="flex h-full w-[288px] shrink-0 flex-col border-r border-line bg-sidebar" aria-label={`${agent.name}'s conversations`}>
+    <aside className={`flex min-h-0 flex-col bg-sidebar ${phone ? "flex-1" : "h-full w-[288px] shrink-0 border-r border-line"}`} aria-label={`${agent.name}'s conversations`}>
       <div className="flex items-center gap-3 px-4 pt-4 pb-3">
         <AgentTile agent={agent} size={40} />
         <div className="min-w-0">

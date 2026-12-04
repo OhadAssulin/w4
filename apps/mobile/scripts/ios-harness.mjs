@@ -4,6 +4,9 @@
 // screenshots on "shot:<name>" and prints every step's result.
 //
 //   node apps/mobile/scripts/ios-harness.mjs [steps.json]
+//   W4_IOS_KEEP=1 node apps/mobile/scripts/ios-harness.mjs steps.json   (no rebuild or reinstall: same device)
+//   W4_IOS_OUT=<dir>: where screenshots go (default .harness/ios)
+//   W4_IOS_SIM=<udid>: which simulator (default: the first booted one)
 //
 // Without a steps file it runs the iPhone tour below. Needs the stack, API,
 // gateway, the crew (agents/crew) and EMAIL_SIGNIN=direct; the simulator reaches the Mac at localhost.
@@ -14,7 +17,7 @@ import { join } from "node:path";
 import { signUp } from "../../desktop/scripts/lib/duo.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
-const OUT = join(ROOT, ".harness/ios");
+const OUT = process.env.W4_IOS_OUT ?? join(ROOT, ".harness/ios");
 const PORT = 5199;
 const BUNDLE = "ai.w4.app";
 mkdirSync(OUT, { recursive: true });
@@ -69,7 +72,8 @@ const tour = [
 // A steps file can say {SITE} for the test website.
 const steps = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], "utf8").replaceAll("{SITE}", SITE)) : tour;
 
-const sim = execFileSync("bash", ["-c", "xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1"]).toString().trim() || (() => { throw new Error("Boot a simulator first (open -a Simulator)"); })();
+// W4_IOS_SIM=<udid>: a particular simulator (e.g. keep tests off the one you're using); else the first booted one.
+const sim = process.env.W4_IOS_SIM || execFileSync("bash", ["-c", "xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1"]).toString().trim() || (() => { throw new Error("Boot a simulator first (open -a Simulator)"); })();
 let done;
 const finished = new Promise((r) => (done = r));
 const failures = [];
@@ -89,7 +93,7 @@ const harness = createServer((req, res) => {
     if (req.url === "/result") {
       const line = `[ios] ${data.step.slice(0, 120)} → ${String(data.result).slice(0, 300)} (${data.ms} ms)`;
       console.log(line);
-      if (/→ (not found|no input|timeout|no room|phase is|error:|FAIL|unknown step)/.test(line)) failures.push(line);
+      if (/→ (not found|no input|timeout|no room|phase is|error:|FAIL|unknown step|still there)/.test(line)) failures.push(line);
       return res.writeHead(200).end("ok");
     }
     if (req.url === "/done") {
@@ -101,14 +105,21 @@ const harness = createServer((req, res) => {
 });
 await new Promise((r) => harness.listen(PORT, "127.0.0.1", r));
 
-console.log("[ios] building the app in harness mode…");
-const env = { ...process.env, VITE_W4_HARNESS_URL: `http://localhost:${PORT}` };
-execFileSync("npx", ["vite", "build"], { cwd: ROOT, env, stdio: "ignore" });
-execFileSync("npx", ["cap", "copy", "ios"], { cwd: ROOT, stdio: "ignore" });
-execFileSync("xcodebuild", ["-workspace", "ios/App/App.xcworkspace", "-scheme", "App", "-sdk", "iphonesimulator", "-destination", `id=${sim}`, "-derivedDataPath", "/tmp/w4-ios-build", "build"], { cwd: ROOT, stdio: "ignore" });
-spawn("xcrun", ["simctl", "uninstall", sim, BUNDLE], { stdio: "ignore" });
-await new Promise((r) => setTimeout(r, 1500));
-execFileSync("xcrun", ["simctl", "install", sim, "/tmp/w4-ios-build/Build/Products/Debug-iphonesimulator/App.app"]);
+// W4_IOS_KEEP=1: the same install (same device, still signed in), just relaunched with new steps.
+if (process.env.W4_IOS_KEEP) {
+  console.log("[ios] relaunching the installed app…");
+  spawn("xcrun", ["simctl", "terminate", sim, BUNDLE], { stdio: "ignore" });
+  await new Promise((r) => setTimeout(r, 1500));
+} else {
+  console.log("[ios] building the app in harness mode…");
+  const env = { ...process.env, VITE_W4_HARNESS_URL: `http://localhost:${PORT}` };
+  execFileSync("npx", ["vite", "build"], { cwd: ROOT, env, stdio: "ignore" });
+  execFileSync("npx", ["cap", "copy", "ios"], { cwd: ROOT, stdio: "ignore" });
+  execFileSync("xcodebuild", ["-workspace", "ios/App/App.xcworkspace", "-scheme", "App", "-sdk", "iphonesimulator", "-destination", `id=${sim}`, "-derivedDataPath", "/tmp/w4-ios-build", "build"], { cwd: ROOT, stdio: "ignore" });
+  spawn("xcrun", ["simctl", "uninstall", sim, BUNDLE], { stdio: "ignore" });
+  await new Promise((r) => setTimeout(r, 1500));
+  execFileSync("xcrun", ["simctl", "install", sim, "/tmp/w4-ios-build/Build/Products/Debug-iphonesimulator/App.app"]);
+}
 execFileSync("xcrun", ["simctl", "launch", sim, BUNDLE], { stdio: "ignore" });
 console.log("[ios] launched; running steps…");
 

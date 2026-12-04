@@ -61,6 +61,7 @@ const bridge: W4Bridge = {
     activate: (id) => ipcRenderer.send(IPC.oldWebActivate, id),
     close: (id) => ipcRenderer.send(IPC.oldWebClose, id),
     setPinned: (id, pinned) => ipcRenderer.send(IPC.oldWebPin, { id, pinned }),
+    addPinned: (url, title, workspace) => ipcRenderer.send(IPC.oldWebAddPinned, { url, title, workspace }),
     moveTo: (id, workspace) => ipcRenderer.send(IPC.oldWebMove, { id, workspace }),
     resetToPinned: (id) => ipcRenderer.send(IPC.oldWebResetPin, id),
     navigate: (input, workspace) => ipcRenderer.send(IPC.oldWebNavigate, { input, workspace }),

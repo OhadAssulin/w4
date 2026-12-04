@@ -151,6 +151,24 @@ async function dragSidebar(width: number): Promise<string> {
 
 export async function uiStep(verb: string, arg: string): Promise<string | null> {
   switch (verb) {
+    case "input-value": {
+      // input-value:<label or placeholder>: what's in that field (e.g. a draft that came from another device).
+      const el = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].find(
+        (e) => e.getAttribute("aria-label") === arg || e.getAttribute("placeholder") === arg,
+      );
+      return el ? `value:${JSON.stringify(el.value)}` : `not found: ${arg}`;
+    }
+    case "wait-value": {
+      // wait-value:<label or placeholder>=<text>: until that field holds the text.
+      const at = arg.lastIndexOf("=");
+      const [label, want] = [arg.slice(0, at), arg.slice(at + 1)];
+      const field = () => [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].find((e) => e.getAttribute("aria-label") === label || e.getAttribute("placeholder") === label);
+      for (let i = 0; i < 240; i++) {
+        if (field()?.value === want) return "ok";
+        await sleep(250);
+      }
+      return `timeout: ${label} is ${JSON.stringify(field()?.value ?? null)}`;
+    }
     case "context": {
       const el = findClickable(arg);
       if (!el) return `not found: ${arg}`;

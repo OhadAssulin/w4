@@ -131,6 +131,7 @@ export const IPC = {
   oldWebActivate: "oldweb:activate",
   oldWebClose: "oldweb:close",
   oldWebPin: "oldweb:pin",
+  oldWebAddPinned: "oldweb:add-pinned",
   oldWebMove: "oldweb:move",
   oldWebResetPin: "oldweb:reset-pin",
   oldWebHistory: "oldweb:history",
@@ -194,6 +195,8 @@ export interface W4Bridge {
     /** Pinned sites go to sleep (and stay); other tabs close. */
     close(id: number): void;
     setPinned(id: number, pinned: boolean): void;
+    /** A site pinned on another of your devices: added pinned and asleep, without opening it. */
+    addPinned(url: string, title: string, workspace: string): void;
     /** Moves a site to another profile (it reopens with that profile's logins). */
     moveTo(id: number, workspace: string): void;
     /** Return a pinned site to the page it was pinned on. */

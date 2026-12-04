@@ -183,6 +183,8 @@ export interface SystemItem extends ItemBase {
 
 export interface UndecryptableItem extends ItemBase {
   kind: "undecryptable";
+  /** Sent before this device signed in: its key comes from your key backup (or another of your devices). */
+  historical?: boolean;
 }
 
 /** A call that was started in the room, with what happened to it (see core/call-history.ts). */

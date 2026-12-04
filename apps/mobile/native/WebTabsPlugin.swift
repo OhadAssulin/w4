@@ -1,6 +1,6 @@
 // Old Web tabs on iPhone: real WKWebViews drawn where the W4 UI reports
-// (like Electron's WebContentsView on desktop). Cookies and storage persist in
-// iOS's default website data store, so logins survive restarts.
+// (like Electron's WebContentsView on desktop). Cookies and storage persist, so
+// logins survive restarts; each profile has its own store (iOS 17+).
 import Capacitor
 import WebKit
 
@@ -22,12 +22,30 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
 
     private func host() -> UIView? { bridge?.viewController?.view }
 
+    /// Each profile keeps its own website logins (like the desktop's per-profile sessions).
+    /// Personal uses the default store, so logins from before profiles stay where they were.
+    private func dataStore(for profile: String?) -> WKWebsiteDataStore {
+        guard let profile = profile, !profile.isEmpty, profile != "personal" else { return .default() }
+        if #available(iOS 17.0, *) {
+            let key = "w4.websiteStore.\(profile)"
+            let id: UUID
+            if let saved = UserDefaults.standard.string(forKey: key).flatMap(UUID.init(uuidString:)) {
+                id = saved
+            } else {
+                id = UUID()
+                UserDefaults.standard.set(id.uuidString, forKey: key)
+            }
+            return WKWebsiteDataStore(forIdentifier: id)
+        }
+        return .default()
+    }
+
     @objc func open(_ call: CAPPluginCall) {
         guard let id = call.getInt("id"), let raw = call.getString("url"), let url = URL(string: raw) else { return call.reject("id and url are required") }
         DispatchQueue.main.async {
             if self.tabs[id] == nil {
                 let config = WKWebViewConfiguration()
-                config.websiteDataStore = .default()
+                config.websiteDataStore = self.dataStore(for: call.getString("profile"))
                 config.allowsInlineMediaPlayback = true
                 let view = WKWebView(frame: .zero, configuration: config)
                 view.navigationDelegate = self

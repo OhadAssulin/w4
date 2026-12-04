@@ -7,6 +7,7 @@ import { normalizeServerUrl } from "../../../desktop/src/shared/server-url";
 import { apiClient } from "./api";
 import { registerAppDocument, releaseAppDocument } from "./app-documents";
 import { loadConfig, saveServer } from "./config";
+import { notifications } from "./notify";
 import { createOldWeb } from "./oldweb";
 import { clearSession, loadSession, saveSession } from "./session";
 
@@ -62,12 +63,8 @@ export async function installBridge(): Promise<void> {
     openExternal: async (url) => {
       window.open(url, "_blank");
     },
-    // Lock-screen notifications need APNs (a later step); in-app toasts still show.
-    notify: () => undefined,
-    onNotificationClick: () => () => undefined,
-    onNotificationReply: () => () => undefined,
-    clearNotifications: () => undefined,
-    setBadge: () => undefined,
+    // iOS notifications while W4 runs (native/NotifyPlugin.swift); when it isn't running they need APNs.
+    ...notifications(),
     onFocusChange(cb) {
       const sub = App.addListener("appStateChange", ({ isActive }) => cb(isActive));
       return () => void sub.then((s) => s.remove());

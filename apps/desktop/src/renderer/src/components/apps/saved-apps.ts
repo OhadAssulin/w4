@@ -1,4 +1,5 @@
-// Bookmarked apps ("Save to library"), kept per account on this device.
+// Bookmarked apps ("Save to library"). Cached on this device; they follow you to
+// your other devices through your account (core/continuity/synced-apps.ts).
 import { create } from "zustand";
 
 export interface SavedApp {
@@ -20,6 +21,8 @@ const load = (): SavedApp[] => {
 interface SavedState {
   apps: SavedApp[];
   toggle: (app: SavedApp) => boolean;
+  /** The library from your other devices (core/continuity). */
+  replace: (apps: SavedApp[]) => void;
 }
 
 export const useSavedApps = create<SavedState>((set, get) => ({
@@ -30,5 +33,9 @@ export const useSavedApps = create<SavedState>((set, get) => ({
     localStorage.setItem(key(), JSON.stringify(apps));
     set({ apps });
     return !exists;
+  },
+  replace: (apps) => {
+    localStorage.setItem(key(), JSON.stringify(apps));
+    set({ apps });
   },
 }));

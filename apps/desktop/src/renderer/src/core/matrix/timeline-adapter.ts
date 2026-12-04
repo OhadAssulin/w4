@@ -178,6 +178,8 @@ function convert(room: Room, ev: MatrixEvent, me: string, acc: Collected, lastMa
   if (ev.isRelation("m.replace")) return null;
   if (type.startsWith("org.matrix.msc")) return convertCall(room, ev, me, acc);
   if (type === "m.room.encrypted") return { ...base(room, ev, me), kind: "undecryptable" };
+  // A failed decryption looks like a message ("** Unable to decrypt **"): show it as locked instead.
+  if (ev.isDecryptionFailure()) return { ...base(room, ev, me), kind: "undecryptable", historical: String(ev.decryptionFailureReason ?? "").startsWith("HISTORICAL_MESSAGE") };
   if (type === "m.room.message") {
     if (content.msgtype === W4.APP_MSGTYPE && !ev.isRedacted()) {
       const msg = parseAppMessage(content);

@@ -18,6 +18,7 @@
 		A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */; };
 		B35EC58025CE4DDEB793049F /* Web4ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72572CDF7B434A9EB64A5751 /* Web4ViewController.swift */; };
 		8A3004DA62254A7599EE1697 /* WebTabsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8513BEF909CA42ED853B0CD1 /* WebTabsPlugin.swift */; };
+		F5FED4A788C04DBCA141888B /* NotifyPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA59EBB64FB5459AA63970C5 /* NotifyPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +37,7 @@
 		FC68EB0AF532CFC21C3344DD /* Pods-App.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.debug.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.debug.xcconfig"; sourceTree = "<group>"; };
 		72572CDF7B434A9EB64A5751 /* Web4ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Web4ViewController.swift; sourceTree = "<group>"; };
 		8513BEF909CA42ED853B0CD1 /* WebTabsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebTabsPlugin.swift; sourceTree = "<group>"; };
+		DA59EBB64FB5459AA63970C5 /* NotifyPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotifyPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -82,6 +84,7 @@
 				9582B6842FE996800072D4E8 /* SceneDelegate.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				DA59EBB64FB5459AA63970C5 /* NotifyPlugin.swift */,
 				8513BEF909CA42ED853B0CD1 /* WebTabsPlugin.swift */,
 				72572CDF7B434A9EB64A5751 /* Web4ViewController.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -219,6 +222,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				F5FED4A788C04DBCA141888B /* NotifyPlugin.swift in Sources */,
 				8A3004DA62254A7599EE1697 /* WebTabsPlugin.swift in Sources */,
 				B35EC58025CE4DDEB793049F /* Web4ViewController.swift in Sources */,
 				9582B6852FE996820072D4E8 /* SceneDelegate.swift in Sources */,

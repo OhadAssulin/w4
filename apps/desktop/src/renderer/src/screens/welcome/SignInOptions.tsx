@@ -1,6 +1,6 @@
 import type { AuthProviders } from "@w4/events";
 import { ArrowRight, Mail, Smartphone } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/common/Button";
 import { api } from "@/core/api";
 import { bridge } from "@/core/config";
@@ -11,15 +11,16 @@ const LABEL = { google: "Continue with Google", apple: "Continue with Apple" } a
 export function SignInOptions({ onPick }: { onPick: (m: Medium, emailDirect: boolean) => void }) {
   const [providers, setProviders] = useState<AuthProviders | null>(null);
   const [offline, setOffline] = useState(false);
+  const loading = useRef<Promise<AuthProviders> | null>(null);
   useEffect(() => {
-    api
-      .providers()
-      .then(setProviders)
-      .catch(() => {
-        setOffline(true);
-        setProviders({ oidc: [], email: true, phone: true });
-      });
+    loading.current = api.providers().catch(() => {
+      setOffline(true);
+      return { oidc: [], email: true, phone: true } as AuthProviders;
+    });
+    void loading.current.then(setProviders);
   }, []);
+  // Tapped before the server said how email sign-in works: wait for it (else a no-code server would ask for a code).
+  const pickEmail = async () => onPick("email", (providers ?? (await loading.current))?.emailDirect ?? false);
   const oidc = providers?.oidc ?? [];
   const primaryIsEmail = oidc.length === 0;
   return (
@@ -44,7 +45,7 @@ export function SignInOptions({ onPick }: { onPick: (m: Medium, emailDirect: boo
             icon={primaryIsEmail ? undefined : <Mail size={16} />}
             trailing={primaryIsEmail ? <ArrowRight size={17} /> : undefined}
             className={primaryIsEmail ? "min-w-[208px] justify-between" : ""}
-            onClick={() => onPick("email", providers?.emailDirect ?? false)}
+            onClick={() => void pickEmail()}
           >
             Continue with email
           </Button>
