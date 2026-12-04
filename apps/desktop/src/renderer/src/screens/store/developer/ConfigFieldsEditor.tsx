@@ -26,7 +26,7 @@ function FieldRow({ f, onChange, onRemove }: { f: FieldDraft; onChange: (f: Fiel
     <div className="rounded-[10px] border border-line p-3">
       <div className="grid grid-cols-[1.3fr_1fr_150px_auto] items-end gap-2.5">
         <TextField label="Label" value={f.label} maxLength={60} placeholder="Home city" onChange={(e) => set("label", e.target.value)} />
-        <TextField label="Key (what your agent reads)" value={f.key} maxLength={40} placeholder="home_city" onChange={(e) => set("key", e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))} className="font-mono" />
+        <TextField label="Key (what your agent reads)" value={f.key} maxLength={40} placeholder="home_city" onChange={(e) => set("key", e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))} />
         <label className="block">
           <FieldLabel>Type</FieldLabel>
           <select value={f.type} onChange={(e) => set("type", e.target.value as ConfigFieldType)} className="h-11 w-full rounded-[9px] border border-line bg-surface px-2 text-[14px] text-ink outline-none">
