@@ -38,6 +38,11 @@ export class RoomHandle {
     return this.core.userId;
   }
 
+  /** The thread this handle answers in (its root event id), if it's in one. */
+  get threadRoot(): string | undefined {
+    return this.relation?.threadRoot;
+  }
+
   info(): Promise<RoomInfo> {
     return this.core.rooms.info(this.roomId);
   }

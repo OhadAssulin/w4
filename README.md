@@ -71,6 +71,7 @@ node apps/desktop/scripts/threads-sites-test.mjs  # threads, websites in the sid
 node apps/desktop/scripts/profiles-test.mjs       # profiles, sidebar width, icon-only Agent Store
 node apps/desktop/scripts/haring-test.mjs         # Haring: emoji first, Final Art's own views and buttons
 node apps/desktop/scripts/app-tabs-test.mjs       # apps inline or as side-panel tabs, your picture for an agent
+node apps/desktop/scripts/haring-session-test.mjs # one session per conversation: Haring remembers, shows each view
 ```
 
 ## Privacy model
