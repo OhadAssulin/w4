@@ -17,7 +17,12 @@ interface Props {
   state: AppState | undefined;
   members: MemberSummary[];
   displayMode: "inline" | "fullscreen";
+  /** In the conversation: as tall as the app says it is (within limits), not the panel's full height. */
+  fitContent?: boolean;
 }
+
+/** An inline app's height: what it reports, kept between these. */
+export const INLINE_HEIGHT = { min: 140, max: 620, initial: 360 };
 
 function buildContext(p: Props, size: { width: number; height: number }): McpUiHostContext {
   const s = useSession.getState();
@@ -48,7 +53,8 @@ function useFrameSize(box: React.RefObject<HTMLDivElement | null>, size: React.R
     const el = box.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
-      if (!entry) return;
+      // A hidden tab measures 0×0; the app keeps the last real size.
+      if (!entry || !entry.contentRect.width || !entry.contentRect.height) return;
       size.current = { width: entry.contentRect.width, height: entry.contentRect.height };
       host.current?.updateContext({ containerDimensions: { width: Math.round(entry.contentRect.width), height: Math.round(entry.contentRect.height) } });
     });
@@ -79,6 +85,7 @@ export function AppFrame(props: Props) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [nonce, setNonce] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [height, setHeight] = useState(INLINE_HEIGHT.initial);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,6 +101,7 @@ export function AppFrame(props: Props) {
       onOpenLink: openInOldWeb,
       onMessage: (text) => sendText(roomId, text),
       onError: (m) => useUi.getState().toast(m, "error"),
+      onSize: (h) => setHeight(Math.min(INLINE_HEIGHT.max, Math.max(INLINE_HEIGHT.min, Math.ceil(h)))),
     });
     host.current = h;
     void (async () => {
@@ -132,11 +140,12 @@ export function AppFrame(props: Props) {
   useReloadSignal(item.id, () => setNonce((n) => n + 1));
 
   return (
-    <div ref={box} className="relative min-h-0 flex-1 bg-panel">
+    <div ref={box} className={`relative bg-panel ${props.fitContent ? "shrink-0" : "min-h-0 flex-1"}`} style={props.fitContent ? { height } : undefined}>
       <iframe
         key={nonce}
         ref={frame}
         title={item.card.title}
+        name={`w4app:${item.card.title}`}
         sandbox="allow-scripts allow-forms"
         allow=""
         referrerPolicy="no-referrer"

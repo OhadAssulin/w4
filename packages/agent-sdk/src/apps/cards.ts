@@ -72,7 +72,7 @@ export function prepareApp(input: AppInput, agentMxid: string, participants: App
     toolInput: "template" in input ? { template: input.template } : {},
     initialResult: initialResult(summary, state, participants),
     csp,
-    displayMode: "panel",
+    displayMode: input.displayMode ?? "panel",
   });
   return { card };
 }

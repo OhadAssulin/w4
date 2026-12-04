@@ -4,6 +4,7 @@ import { EventType, type MatrixEvent, type Room, type RoomMember } from "matrix-
 import { displayName, nickname } from "../contacts";
 import { personPicture } from "../faces";
 import { fallbackName, isAgent } from "../identity";
+import { nameAfterAgent } from "../room-model";
 import type { LastEvent, MemberSummary, PreviewKind, RoomSnapshot } from "../types";
 import { formatDuration } from "../media/waveform";
 import { attachmentOf } from "./attachment-content";
@@ -135,7 +136,7 @@ export function snapshotRoom(room: Room, me: string, dmUserId: string | null): R
   const createEvent = room.currentState.getStateEvents("m.room.create", "");
   return {
     roomId: room.roomId,
-    name: roomName(room, dmUserId),
+    name: nameAfterAgent(roomName(room, dmUserId), members),
     meta: parseRoomMeta(room.currentState.getStateEvents(W4.ROOM, "")?.getContent() ?? null),
     delegation: delegationOf(room),
     membership,

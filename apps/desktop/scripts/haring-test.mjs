@@ -1,6 +1,6 @@
 // Haring and Final Art!, end to end in the real app:
 //  1. Haring is in the Agent Store; a conversation with him starts from there
-//  2. he reacts first with an emoji; "show me the dashboard" posts Final Art's own suggested UI (its MCP App)
+//  2. he reacts first with an emoji; "show me the dashboard" posts Final Art's own suggested UI (its MCP App), inline
 //  3. a button inside that view works: opening a feed item renders the item view
 //  4. a plain question gets real numbers from Final Art's tools
 //   pnpm --filter @w4/desktop build && node scripts/haring-test.mjs
@@ -40,7 +40,8 @@ const steps = [
   "wait-el:[aria-label$='See who reacted']",
   "reactions:Final Art dashboard",
   "shot:02a-reacted-first",
-  "wait:Open app",
+  // Haring puts his views inline, right in the conversation.
+  "wait-el:[aria-label='Open in the side panel']",
   "gone-el:[data-typing]",
   "sleep:5000",
   "shot:02-dashboard",

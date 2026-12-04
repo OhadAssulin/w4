@@ -51,6 +51,12 @@ export interface ReplyOptions {
   extra?: Record<string, unknown>;
 }
 
+/**
+ * Where an app first shows: "panel" (the side panel, the default) or "inline"
+ * (right in the conversation). People can move it either way afterwards.
+ */
+export type AppPlacement = "panel" | "inline";
+
 /** Ways to post an app card. Templates are instant and need no LLM. */
 export type AppInput =
   | { card: AppCard; capabilityId?: string }
@@ -60,6 +66,7 @@ export type AppInput =
       title?: string;
       summary?: string;
       icon?: string;
+      displayMode?: AppPlacement;
     }
   | {
       html: string;
@@ -68,6 +75,7 @@ export type AppInput =
       summary?: string;
       icon?: string;
       csp?: { connectDomains?: string[]; resourceDomains?: string[] };
+      displayMode?: AppPlacement;
     };
 
 export interface SentApp {

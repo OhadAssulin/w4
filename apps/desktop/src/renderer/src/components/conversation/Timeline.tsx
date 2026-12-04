@@ -6,6 +6,7 @@ import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useNow } from "@/hooks/useNow";
 import { useTheme } from "@/core/theme";
 import { AppCardView } from "./AppCardView";
+import { useRevealEvent } from "./reveal";
 import { BubbleContext } from "./bubble-context";
 import { CallEventRow } from "./CallEventRow";
 import { ApprovalCard } from "./ApprovalCard";
@@ -82,6 +83,8 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
     prevHeight.current = el.scrollHeight;
     prevFirst.current = first;
   }, [timeline.items]);
+
+  useRevealEvent(roomId, ref, atBottom);
 
   // Layout switches resize the column: stay at the latest message.
   useEffect(() => {

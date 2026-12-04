@@ -131,6 +131,22 @@ async function inspectStep(verb: string, arg: string): Promise<string | null> {
   switch (verb) {
     case "wait-el":
       return (await waitUntil(() => Boolean(document.querySelector(arg)), 60_000)) ? "ok" : `timeout waiting for ${arg}`;
+    case "click-el": {
+      // click-el:<css selector>: click the first element it matches.
+      await waitUntil(() => Boolean(document.querySelector(arg)), 30_000);
+      const el = document.querySelector<HTMLElement>(arg);
+      if (!el) return `not found: ${arg}`;
+      el.click();
+      return "ok";
+    }
+    case "wait-count": {
+      // wait-count:<css selector>=<n>: until exactly n elements match.
+      const at = arg.lastIndexOf("=");
+      const sel = arg.slice(0, at);
+      const n = Number(arg.slice(at + 1));
+      const ok = await waitUntil(() => document.querySelectorAll(sel).length === n, 60_000);
+      return ok ? "ok" : `timeout: ${document.querySelectorAll(sel).length} of ${sel}, wanted ${n}`;
+    }
     case "gone-el":
       return (await waitUntil(() => !document.querySelector(arg), 30_000)) ? "ok" : `still there: ${arg}`;
     case "activity-log":

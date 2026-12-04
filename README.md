@@ -70,6 +70,7 @@ node apps/desktop/scripts/personalize-test.mjs    # your names and pictures, cro
 node apps/desktop/scripts/threads-sites-test.mjs  # threads, websites in the sidebar, full screen
 node apps/desktop/scripts/profiles-test.mjs       # profiles, sidebar width, icon-only Agent Store
 node apps/desktop/scripts/haring-test.mjs         # Haring: emoji first, Final Art's own views and buttons
+node apps/desktop/scripts/app-tabs-test.mjs       # apps inline or as side-panel tabs, your picture for an agent
 ```
 
 ## Privacy model

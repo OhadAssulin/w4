@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildSections, inferKind, moveToWorkspace, previewText, setArchived, summarize, togglePin, totalUnread } from "../room-model";
+import { buildSections, conversationAgent, inferKind, moveToWorkspace, nameAfterAgent, previewText, setArchived, summarize, togglePin, totalUnread } from "../room-model";
+import type { MemberSummary } from "../types";
 import { last, snapshot } from "./fixtures";
 
 const noAgents = () => false;
@@ -87,5 +88,29 @@ describe("sidebar edits", () => {
     const work = moveToWorkspace(sidebar, "!a", "work");
     expect(work.workspaces).toEqual({ "!a": "work" });
     expect(moveToWorkspace(work, "!a", "personal").workspaces).toEqual({});
+  });
+});
+
+describe("a conversation with one agent", () => {
+  const haring = (patch: Partial<MemberSummary> = {}): MemberSummary => ({ userId: "@agent-haring:w4.local", name: "Haring", avatarUrl: null, isAgent: true, membership: "join", powerLevel: 0, ...patch });
+  const person: MemberSummary = { userId: "@dana:w4.local", name: "Dana", avatarUrl: null, isAgent: false, membership: "join", powerLevel: 0 };
+  const renamed = haring({ name: "Keith", realName: "Haring" });
+
+  it("started from the Agent Store goes by your name for the agent", () => {
+    expect(nameAfterAgent("Haring", [renamed])).toBe("Keith");
+    expect(nameAfterAgent("Haring", [haring()])).toBe("Haring");
+    // A name of its own, or someone else in it: the conversation keeps its name.
+    expect(nameAfterAgent("Final Art reading group", [renamed])).toBe("Final Art reading group");
+    expect(nameAfterAgent("Haring", [renamed, person])).toBe("Haring");
+  });
+
+  it("wears the agent's face when it's just you and the agent", () => {
+    expect(conversationAgent({ kind: "activity", dmUserId: null, name: "Keith", members: [renamed] })).toBe("@agent-haring:w4.local");
+    expect(conversationAgent({ kind: "activity", dmUserId: null, name: "Haring", members: [haring()] })).toBe("@agent-haring:w4.local");
+    expect(conversationAgent({ kind: "agent", dmUserId: "@agent-haring:w4.local", name: "Haring", members: [haring()] })).toBe("@agent-haring:w4.local");
+    // Named for a topic, or with people in it: the conversation's own icon.
+    expect(conversationAgent({ kind: "activity", dmUserId: null, name: "Papers to read", members: [haring()] })).toBeUndefined();
+    expect(conversationAgent({ kind: "group", dmUserId: null, name: "Haring", members: [haring(), person] })).toBeUndefined();
+    expect(conversationAgent({ kind: "dm", dmUserId: "@dana:w4.local", name: "Dana", members: [person] })).toBeUndefined();
   });
 });

@@ -1,5 +1,12 @@
 import type { Workspace } from "@w4/events";
 import { create } from "zustand";
+import { closeTab, openTab, parsePlaces, withPlace, type AppPlace } from "@/core/app-tabs";
+
+const PLACES_KEY = "w4.appPlaces";
+const savePlaces = (p: Record<string, AppPlace>) => {
+  localStorage.setItem(PLACES_KEY, JSON.stringify(p));
+  return p;
+};
 
 export type View =
   | { type: "home" }
@@ -46,8 +53,12 @@ export interface Toast {
 interface UiState {
   view: View;
   layoutByRoom: Record<string, Layout>;
-  /** App instance (app card event id) open in each room's panel. */
+  /** App instance (app card event id) showing in each room's side panel. */
   openApp: Record<string, string | null>;
+  /** The apps open as tabs in each room's side panel, in order. */
+  appTabs: Record<string, string[]>;
+  /** Where you moved apps (app card event id → in the conversation or the side panel). Kept on this device. */
+  appPlaces: Record<string, AppPlace>;
   /** The thread (root event id) open beside each room's conversation. */
   openThread: Record<string, string | null>;
   paletteOpen: boolean;
@@ -64,7 +75,11 @@ interface UiState {
   focused: boolean;
   go: (view: View) => void;
   setLayout: (roomId: string, layout: Layout) => void;
+  /** Shows an app in the side panel (as a tab; it leaves the conversation if it was inline there). */
   openAppIn: (roomId: string, appEventId: string | null, layout?: Layout) => void;
+  closeAppTab: (roomId: string, appEventId: string) => void;
+  /** Moves an app from the side panel into the conversation. */
+  moveAppInline: (roomId: string, appEventId: string) => void;
   showThread: (roomId: string, rootId: string | null) => void;
   set: (patch: Partial<Pick<UiState, "paletteOpen" | "launcherOpen" | "permissionsOpen" | "sidebarCollapsed" | "workspace" | "modal" | "focused" | "perspective" | "immersive">>) => void;
   toast: (text: string, tone?: Toast["tone"]) => void;
@@ -77,6 +92,8 @@ export const useUi = create<UiState>((set, get) => ({
   view: { type: "home" },
   layoutByRoom: {},
   openApp: {},
+  appTabs: {},
+  appPlaces: parsePlaces(localStorage.getItem(PLACES_KEY)),
   openThread: {},
   paletteOpen: false,
   launcherOpen: false,
@@ -94,11 +111,28 @@ export const useUi = create<UiState>((set, get) => ({
   openAppIn: (roomId, appEventId, layout) =>
     set((s) => ({
       openApp: { ...s.openApp, [roomId]: appEventId },
+      ...(appEventId && {
+        appTabs: { ...s.appTabs, [roomId]: openTab(s.appTabs[roomId] ?? [], appEventId) },
+        appPlaces: s.appPlaces[appEventId] === "panel" ? s.appPlaces : savePlaces(withPlace(s.appPlaces, appEventId, "panel")),
+      }),
       layoutByRoom: {
         ...s.layoutByRoom,
         [roomId]: appEventId ? (layout ?? (s.layoutByRoom[roomId] === "app" ? "app" : "split")) : "chat",
       },
     })),
+  closeAppTab: (roomId, appEventId) =>
+    set((s) => {
+      const next = closeTab(s.appTabs[roomId] ?? [], s.openApp[roomId] ?? null, appEventId);
+      return {
+        appTabs: { ...s.appTabs, [roomId]: next.tabs },
+        openApp: { ...s.openApp, [roomId]: next.active },
+        ...(!next.active && { layoutByRoom: { ...s.layoutByRoom, [roomId]: "chat" as Layout } }),
+      };
+    }),
+  moveAppInline: (roomId, appEventId) => {
+    set((s) => ({ appPlaces: savePlaces(withPlace(s.appPlaces, appEventId, "inline")) }));
+    get().closeAppTab(roomId, appEventId);
+  },
   showThread: (roomId, rootId) => set((s) => ({ openThread: { ...s.openThread, [roomId]: rootId }, permissionsOpen: rootId ? false : s.permissionsOpen })),
   set: (patch) => set(patch),
   toast: (text, tone = "info") => {

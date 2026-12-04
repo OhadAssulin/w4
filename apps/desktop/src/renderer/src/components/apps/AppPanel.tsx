@@ -1,24 +1,28 @@
-import { Bookmark, ChevronDown, MessageCircle, Play, X } from "lucide-react";
-import { useState } from "react";
+// The side panel: the conversation's apps as tabs, the one showing in full.
+// Every open tab stays loaded (hidden when not showing), so switching keeps
+// each app where you left it.
+import { Bookmark, MessageCircle, PanelRightClose, Play, X } from "lucide-react";
 import { IconButton } from "@/components/common/Button";
-import { NamedIcon } from "@/components/common/Icon";
-import { Menu } from "@/components/common/Menu";
 import { useComposerBus } from "@/components/conversation/composer-bus";
+import { revealInTimeline } from "@/components/conversation/reveal";
 import type { AppItem, MessageItem, RoomSummary, RoomTimeline } from "@/core/types";
 import { useUi } from "@/stores/ui";
 import { AppFrame } from "./AppFrame";
+import { AppTabs } from "./AppTabs";
 import { useSavedApps } from "./saved-apps";
 
 interface Props {
   room: RoomSummary;
   timeline: RoomTimeline;
+  /** The tab showing. */
   item: AppItem;
+  tabs: AppItem[];
+  /** Every app in the conversation. */
   apps: AppItem[];
   fullscreen: boolean;
 }
 
-export function AppPanel({ room, timeline, item, apps, fullscreen }: Props) {
-  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+export function AppPanel({ room, timeline, item, tabs, apps, fullscreen }: Props) {
   const saved = useSavedApps((s) => s.apps.some((a) => a.appEventId === item.id));
   const toggleSaved = useSavedApps((s) => s.toggle);
   const toast = useUi((s) => s.toast);
@@ -28,26 +32,23 @@ export function AppPanel({ room, timeline, item, apps, fullscreen }: Props) {
     useComposerBus.getState().replyTo(room.roomId, asMessage);
     if (fullscreen) useUi.getState().setLayout(room.roomId, "split");
   };
+  const showInline = () => {
+    useUi.getState().moveAppInline(room.roomId, item.id);
+    revealInTimeline(room.roomId, item.id);
+  };
   return (
     <section className="flex h-full min-w-0 flex-1 flex-col bg-panel" aria-label={`${card.title} app`}>
-      <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-line-soft pr-[26px] pl-[23px]">
-        <NamedIcon name={card.icon} size={16} className="text-muted" />
-        <button
-          type="button"
-          disabled={apps.length < 2}
-          onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
-          className="flex min-w-0 items-center gap-1 rounded-[6px] text-[15px] font-medium text-ink enabled:hover:text-ink"
-        >
-          <span className="truncate">{card.title}</span>
-          {apps.length > 1 && <ChevronDown size={14} className="text-muted" />}
-        </button>
-        <span className="flex-1" />
-        <IconButton label="Run again" onClick={() => window.dispatchEvent(new CustomEvent("w4:reload-app", { detail: item.id }))}>
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft pr-[26px] pl-[14px]">
+        <AppTabs roomId={room.roomId} tabs={tabs} active={item} apps={apps} />
+        <IconButton label="Show in the conversation" onClick={showInline}>
+          <PanelRightClose size={17} strokeWidth={1.6} />
+        </IconButton>
+        <IconButton label="Run again" className="ml-1.5" onClick={() => window.dispatchEvent(new CustomEvent("w4:reload-app", { detail: item.id }))}>
           <Play size={17} strokeWidth={1.6} />
         </IconButton>
         <IconButton
           label={saved ? "Remove from library" : "Save to library"}
-          className="ml-2.5"
+          className="ml-1.5"
           onClick={() => {
             const on = toggleSaved({ roomId: room.roomId, appEventId: item.id, title: card.title, icon: card.icon });
             toast(on ? "Saved to your library — find it with ⌘K" : "Removed from your library");
@@ -55,27 +56,18 @@ export function AppPanel({ room, timeline, item, apps, fullscreen }: Props) {
         >
           <Bookmark size={17} strokeWidth={1.6} fill={saved ? "currentColor" : "none"} />
         </IconButton>
-        <IconButton label="Comment in chat" className="ml-2.5" onClick={comment}>
+        <IconButton label="Comment in chat" className="ml-1.5" onClick={comment}>
           <MessageCircle size={17} strokeWidth={1.6} />
         </IconButton>
-        <IconButton label="Close app" className="ml-2.5" onClick={() => useUi.getState().setLayout(room.roomId, "chat")}>
+        <IconButton label="Hide the side panel" className="ml-1.5" onClick={() => useUi.getState().setLayout(room.roomId, "chat")}>
           <X size={18} strokeWidth={1.6} />
         </IconButton>
       </div>
-      <AppFrame roomId={room.roomId} item={item} state={timeline.appStates[item.id]} members={room.members} displayMode={fullscreen ? "fullscreen" : "inline"} />
-      {anchor && (
-        <Menu
-          anchor={anchor}
-          width={260}
-          onClose={() => setAnchor(null)}
-          items={apps.map((a) => ({
-            label: a.card.title,
-            icon: <NamedIcon name={a.card.icon} size={15} />,
-            checked: a.id === item.id,
-            onSelect: () => useUi.getState().openAppIn(room.roomId, a.id),
-          }))}
-        />
-      )}
+      {tabs.map((t) => (
+        <div key={t.id} className={t.id === item.id ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+          <AppFrame roomId={room.roomId} item={t} state={timeline.appStates[t.id]} members={room.members} displayMode={fullscreen ? "fullscreen" : "inline"} />
+        </div>
+      ))}
     </section>
   );
 }

@@ -33,7 +33,11 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
         const code = await mailCode(step.slice("mail-code:".length), started);
         result = await run(`code:${code}`);
       } else if (step.startsWith("app-js:")) {
-        result = await inApp(win, step.slice("app-js:".length));
+        result = await inApp(win, exec, step.slice("app-js:".length));
+      } else if (step.startsWith("app-js@")) {
+        // app-js@<app title>|<code>: in that app, wherever it is (inline or in the side panel).
+        const [title = "", ...code] = step.slice("app-js@".length).split("|");
+        result = await inApp(win, exec, code.join("|"), title);
       } else if (step.startsWith("web-key:")) {
         // ⌘<key> typed into the website itself (tests shortcut forwarding).
         const view = tabs.activeView();
@@ -87,10 +91,19 @@ async function inWebPage(tabs: TabManager, code: string): Promise<string> {
   return "no web page";
 }
 
-/** Runs code inside the open MCP App frame (w4app:// origin) and returns its result as text. */
-async function inApp(win: BrowserWindow, code: string): Promise<string> {
+/**
+ * Runs code inside an MCP App frame (w4app:// origin) and returns its result as text:
+ * the app with that title, else the first one on screen (a hidden tab doesn't count).
+ * The UI says which app frames are showing (frames are named "w4app:<title>").
+ */
+async function inApp(win: BrowserWindow, exec: <T>(js: string) => Promise<T>, code: string, title?: string): Promise<string> {
+  const showing = `[...document.querySelectorAll('iframe[name^="w4app:"]')].filter((f) => f.getClientRects().length && f.getBoundingClientRect().width > 0${
+    title ? ` && f.name === ${JSON.stringify(`w4app:${title}`)}` : ""
+  }).map((f) => f.src)`;
   for (let i = 0; i < 40; i++) {
-    const frame = win.webContents.mainFrame.framesInSubtree.find((f) => f.url.startsWith("w4app://"));
+    const srcs = await exec<string[]>(showing).catch(() => [] as string[]);
+    const frames = win.webContents.mainFrame.framesInSubtree.filter((f) => f.url.startsWith("w4app://"));
+    const frame = srcs.map((src) => frames.find((f) => f.url === src || f.url.startsWith(src))).find(Boolean);
     if (frame) {
       try {
         const value: unknown = await frame.executeJavaScript(`Promise.resolve((async () => { ${code} })()).then((v) => JSON.stringify(v))`, true);
@@ -101,7 +114,7 @@ async function inApp(win: BrowserWindow, code: string): Promise<string> {
     }
     await sleep(250);
   }
-  return "no app frame";
+  return title ? `no app frame "${title}"` : "no app frame";
 }
 
 interface MailList {

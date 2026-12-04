@@ -106,3 +106,12 @@ describe("StreamingReply", () => {
     expect(calls.at(-1)).toBe("edit:Hello world, done.");
   });
 });
+
+describe("prepareApp", () => {
+  it("puts an app where its agent chose: the side panel unless it asks for inline", async () => {
+    const { prepareApp } = await import("../src/apps/cards.js");
+    const html = { html: "<p>hi</p>", title: "Glance" };
+    expect(prepareApp(html, "@agent-haring:w4.local", []).card.displayMode).toBe("panel");
+    expect(prepareApp({ ...html, displayMode: "inline" }, "@agent-haring:w4.local", []).card.displayMode).toBe("inline");
+  });
+});

@@ -122,6 +122,10 @@ await ctx.sendApp({
 await ctx.sendApp({ card: { instanceId, title, resource: { uri, html }, initialResult } });
 ```
 
+An app opens in the side panel. Pass `displayMode: "inline"` to put it right
+in the conversation instead (for something to glance at). That's only where
+it starts: people move apps between the two, and an app is in one place at a time.
+
 Templates: `shortlist` (compare options with a budget, filters, likes),
 `poll` (group plan + per-person votes), `briefing` (editorial dashboard with a
 budget meter). Their data schemas live in `@w4/app-kit` (`TEMPLATES[name].schema`).

@@ -1,8 +1,9 @@
-// A conversation's face in the modern themes: a tinted circle with an icon for
-// agents and groups, the person's avatar for a one-to-one chat.
+// A conversation's face in the modern themes: the agent's face for a chat with
+// one agent, the person's avatar for a one-to-one chat, a tinted icon for groups.
 import { pictureOverride } from "@/core/contacts";
 import { agentLook } from "@/core/faces";
-import { agentRecord, isAgent } from "@/core/identity";
+import { agentRecord } from "@/core/identity";
+import { conversationAgent } from "@/core/room-model";
 import { useContacts } from "@/stores/contacts";
 import type { RoomSummary } from "@/core/types";
 import { AgentAvatar } from "./AgentAvatar";
@@ -35,7 +36,8 @@ export function TintedIcon({ icon, tint, size, square }: { icon: string; tint: T
 
 export function RoomAvatar({ room, size = 40 }: { room: RoomSummary; size?: number }) {
   useContacts((s) => s.overrides);
-  const agent = room.kind === "agent" ? (room.dmUserId ?? room.members.find((m) => isAgent(m.userId))?.userId) : undefined;
+  // One-to-one with an agent, or a conversation started with one from the Agent Store: its face (yours for it, if you chose one).
+  const agent = conversationAgent(room);
   if (agent) {
     // Every agent is drawn from its own Agent Store listing: its emoji on its colour (or its picture).
     const rec = agentRecord(agent);

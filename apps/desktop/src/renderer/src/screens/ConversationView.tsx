@@ -10,6 +10,7 @@ import { Timeline } from "@/components/conversation/Timeline";
 import { PermissionsPanel } from "@/components/permissions/PermissionsPanel";
 import { useCalls } from "@/core/calls/store";
 import { usePhone } from "@/hooks/usePhone";
+import { placeOf, visibleTabs } from "@/core/app-tabs";
 import type { AppItem } from "@/core/types";
 import { useRoom, useRoomTimeline } from "@/hooks/useRoom";
 import { chatWidthStyle, SplitDivider, useChatWidth } from "@/components/conversation/SplitDivider";
@@ -32,27 +33,44 @@ function ReadOnlyBar({ view }: { view: ReadOnlyView }) {
   );
 }
 
+/** New apps from others open in the side panel when that's where they live; the first visit opens the latest one. */
 function useAutoOpenApps(roomId: string, apps: AppItem[], loaded: boolean) {
-  const lastSeen = useRef<string | null | undefined>(undefined);
+  const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
-    lastSeen.current = undefined;
+    seen.current = null;
   }, [roomId]);
   useEffect(() => {
     if (!loaded) return;
-    const latest = apps.at(-1);
     const ui = useUi.getState();
-    const chosen = ui.openApp[roomId];
-    if (lastSeen.current === undefined) {
-      // First visit: open the latest app side by side, like the reference.
-      lastSeen.current = latest?.id ?? null;
-      if (latest && chosen === undefined) ui.openAppIn(roomId, latest.id, "split");
+    const inPanel = (a: AppItem) => placeOf(a.card, ui.appPlaces[a.id]) === "panel";
+    if (!seen.current) {
+      seen.current = new Set(apps.map((a) => a.id));
+      const latest = apps.filter(inPanel).at(-1);
+      if (latest && ui.openApp[roomId] === undefined) ui.openAppIn(roomId, latest.id, "split");
       return;
     }
-    if (latest && latest.id !== lastSeen.current) {
-      lastSeen.current = latest.id;
-      if (!latest.isMine) ui.openAppIn(roomId, latest.id, ui.layoutByRoom[roomId] === "app" ? "app" : "split");
+    for (const a of apps) {
+      if (seen.current.has(a.id)) continue;
+      seen.current.add(a.id);
+      if (!a.isMine && inPanel(a)) ui.openAppIn(roomId, a.id, ui.layoutByRoom[roomId] === "app" ? "app" : "split");
     }
   }, [apps, loaded, roomId]);
+}
+
+/** The side panel's tabs: apps that live there, the one showing among them. */
+function usePanelTabs(roomId: string, apps: AppItem[]): { tabs: AppItem[]; current: AppItem | null } {
+  const openId = useUi((s) => s.openApp[roomId] ?? null);
+  const tabIds = useUi((s) => s.appTabs[roomId]);
+  const places = useUi((s) => s.appPlaces);
+  return useMemo(() => {
+    const byId = new Map(apps.map((a) => [a.id, a]));
+    const inPanel = (id: string) => {
+      const a = byId.get(id);
+      return Boolean(a && placeOf(a.card, places[id]) === "panel");
+    };
+    const tabs = visibleTabs(tabIds, openId, inPanel).map((id) => byId.get(id)!);
+    return { tabs, current: tabs.find((t) => t.id === openId) ?? null };
+  }, [apps, tabIds, openId, places]);
 }
 
 function LayoutShortcut({ onLayout }: { onLayout: (l: Layout) => void }) {
@@ -72,12 +90,11 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
   const agentMxid = perspective?.agentMxid;
   const timeline = useMemo(() => (agentMxid ? asSeenBy(raw, agentMxid) : raw), [raw, agentMxid]);
   const layoutPref = useUi((s) => s.layoutByRoom[roomId] ?? "chat");
-  const openId = useUi((s) => s.openApp[roomId] ?? null);
   const permissionsOpen = useUi((s) => s.permissionsOpen);
   const threadId = useUi((s) => s.openThread[roomId] ?? null);
   const apps = useMemo(() => timeline.items.filter((i): i is AppItem => i.kind === "app"), [timeline.items]);
   useAutoOpenApps(roomId, apps, timeline.loaded);
-  const current = apps.find((a) => a.id === openId) ?? null;
+  const { tabs, current } = usePanelTabs(roomId, apps);
   const inThisCall = useCalls((s) => s.active?.roomId === roomId);
   const callPanel = useCalls((s) => s.panel);
   // In a call here the call takes the right-hand panel (or a strip above the app).
@@ -103,7 +120,8 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
   const onLayout = (l: Layout) => {
     const ui = useUi.getState();
     if (l === "chat") return ui.setLayout(roomId, "chat");
-    const target = current ?? apps.at(-1);
+    const places = ui.appPlaces;
+    const target = current ?? tabs.at(-1) ?? apps.filter((a) => placeOf(a.card, places[a.id]) === "panel").at(-1) ?? apps.at(-1);
     if (!target) return ui.toast("No app in this conversation yet. Ask an agent to make one.");
     ui.openAppIn(roomId, target.id, l);
   };
@@ -127,7 +145,7 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
         {current && !showCall && (
           <div className={layout === "chat" ? "hidden" : "relative flex min-w-0 flex-1 flex-col"}>
             {inThisCall && <CallStrip room={room} />}
-            <AppPanel room={room} timeline={timeline} item={current} apps={apps} fullscreen={layout === "app"} />
+            <AppPanel room={room} timeline={timeline} item={current} tabs={tabs} apps={apps} fullscreen={layout === "app"} />
             {perspective && (
               <div className="absolute inset-x-0 top-12 bottom-0 flex items-end justify-center pb-4" aria-label="View only">
                 <span className="rounded-full bg-dark/80 px-3 py-1 text-[12px] text-white">View only, as {perspective.agentName}</span>

@@ -1,7 +1,7 @@
 // Room list model: previews, ordering, sections. Pure functions (unit tested).
 import { profileOfRoom, type Sidebar, type Workspace } from "@w4/events";
 import { plainText, truncate } from "./format";
-import type { LastEvent, RoomKind, RoomSnapshot, RoomSummary } from "./types";
+import type { LastEvent, MemberSummary, RoomKind, RoomSnapshot, RoomSummary } from "./types";
 
 const DEFAULT_ICONS: Record<RoomKind, string> = {
   dm: "message-circle",
@@ -45,6 +45,26 @@ function describe(last: LastEvent): string {
     default:
       return truncate(plainText(last.body), 160);
   }
+}
+
+/** The only other member, when that's an agent. */
+function soleAgentMember(members: MemberSummary[]): MemberSummary | undefined {
+  const [only, ...rest] = members;
+  return only?.isAgent && !rest.length ? only : undefined;
+}
+
+/** A conversation named after the one agent in it (as the Agent Store starts them) goes by your name for that agent. */
+export function nameAfterAgent(name: string, members: MemberSummary[]): string {
+  const agent = soleAgentMember(members);
+  return agent?.realName && name === agent.realName ? agent.name : name;
+}
+
+/** The agent a conversation is with: a one-to-one chat with it, or one named after the only agent in it. */
+export function conversationAgent(room: Pick<RoomSummary, "kind" | "dmUserId" | "members" | "name">): string | undefined {
+  if (room.kind === "agent") return room.dmUserId ?? room.members.find((m) => m.isAgent)?.userId;
+  if (room.kind === "dm") return undefined;
+  const agent = soleAgentMember(room.members);
+  return agent && room.name === agent.name ? agent.userId : undefined;
 }
 
 export function inferKind(s: RoomSnapshot, isAgent: (userId: string) => boolean): RoomKind {
