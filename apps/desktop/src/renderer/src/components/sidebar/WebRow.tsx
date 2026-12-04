@@ -7,6 +7,7 @@ import { bridge } from "@/core/config";
 import { showSite } from "@/screens/oldweb/oldweb-store";
 import { useUi } from "@/stores/ui";
 import type { OldWebTab } from "../../../../shared/ipc";
+import { currentProfiles } from "@/core/profiles";
 
 export const siteHost = (url: string) => {
   try {
@@ -64,6 +65,17 @@ export function siteMenuItems(tab: OldWebTab): MenuItem[] {
     ...(awayFromPin
       ? [{ label: "Back to pinned page", icon: <RotateCcw size={15} />, onSelect: () => (bridge.oldWeb.resetToPinned(tab.id), showSite(tab.id)) }]
       : []),
+    ...currentProfiles()
+      .filter((p) => p.id !== tab.workspace)
+      .map((p, i) => ({
+        label: `Move to ${p.name}`,
+        icon: <span className="w-[15px] text-center text-[13px] leading-none">{p.emoji ?? "•"}</span>,
+        divider: i === 0,
+        onSelect: () => {
+          bridge.oldWeb.moveTo(tab.id, p.id);
+          ui.toast(`Moved to ${p.name}. It opens with ${p.name}'s logins.`);
+        },
+      })),
     {
       label: "Copy link",
       icon: <Link size={15} />,

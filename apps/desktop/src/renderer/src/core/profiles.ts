@@ -1,0 +1,95 @@
+// Profiles (Arc spaces / Dia profiles): Personal, Work or any of your own.
+// Each has its own conversations, websites and website logins. Which one is
+// open is remembered on this device; the list syncs with your account.
+import { DEFAULT_PROFILES, HOME_PROFILE, profileOfRoom, profilesOf, type SidebarProfile } from "@w4/events";
+import { useEffect } from "react";
+import { useRooms } from "@/stores/rooms";
+import { useUi } from "@/stores/ui";
+import { bridge } from "./config";
+import { sidebarActions } from "./matrix/sidebar";
+import { profileId } from "./profile-ids";
+import { activeTab, useOldWeb } from "@/screens/oldweb/oldweb-store";
+import { buildSections } from "./room-model";
+
+const KEY = "w4.profile";
+
+export const PROFILE_COLORS = ["#5b7fb8", "#b07a3a", "#4f8f6a", "#a3557f", "#7a62b8", "#3f8f9c", "#b8584a", "#6b7a99"];
+
+/** Your profiles, Personal first. */
+export const currentProfiles = (): SidebarProfile[] => profilesOf(useRooms.getState().sidebar);
+
+export function useProfiles(): SidebarProfile[] {
+  return profilesOf(useRooms((s) => s.sidebar));
+}
+
+export function useActiveProfile(): SidebarProfile {
+  const profiles = useProfiles();
+  const id = useUi((s) => s.workspace);
+  return profiles.find((p) => p.id === id) ?? profiles[0] ?? DEFAULT_PROFILES[0]!;
+}
+
+/** The profile this device opened last (falls back to Personal if it's gone). */
+export const savedProfile = (): string => localStorage.getItem(KEY) || HOME_PROFILE;
+
+/** Remembers the conversation you had open in each profile (Shell calls it). */
+export const rememberRoom = (profile: string, roomId: string) => localStorage.setItem(`w4.lastRoom.${profile}`, roomId);
+
+/** Where to land in a profile: the conversation you left open there, else its most recent one. */
+function landingRoom(id: string): string | null {
+  const { rooms, sidebar } = useRooms.getState();
+  const left = localStorage.getItem(`w4.lastRoom.${id}`);
+  if (left && rooms[left] && profileOfRoom(sidebar, left) === id) return left;
+  const s = buildSections(Object.values(rooms), sidebar, id);
+  return s.pinned[0]?.roomId ?? s.recent[0]?.roomId ?? null;
+}
+
+export function switchProfile(id: string): void {
+  if (!currentProfiles().some((p) => p.id === id)) return;
+  localStorage.setItem(KEY, id);
+  const ui = useUi.getState();
+  ui.set({ workspace: id });
+  // Like Arc, what's on screen belongs to the profile you switched to.
+  const view = ui.view;
+  const sidebar = useRooms.getState().sidebar;
+  const elsewhere =
+    (view.type === "room" && profileOfRoom(sidebar, view.roomId) !== id) || (view.type === "oldweb" && activeTab(useOldWeb.getState())?.workspace !== id);
+  if (!elsewhere) return;
+  const roomId = landingRoom(id);
+  ui.go(roomId ? { type: "room", roomId } : { type: "home" });
+}
+
+export async function createProfile(input: { name: string; emoji?: string; color: string }): Promise<SidebarProfile> {
+  const profiles = currentProfiles();
+  const profile: SidebarProfile = { id: profileId(input.name, profiles.map((p) => p.id)), name: input.name.trim(), color: input.color, ...(input.emoji ? { emoji: input.emoji } : {}) };
+  await sidebarActions.setProfiles([...profiles, profile]);
+  switchProfile(profile.id);
+  return profile;
+}
+
+export async function updateProfile(id: string, patch: Partial<Omit<SidebarProfile, "id">>): Promise<void> {
+  await sidebarActions.setProfiles(currentProfiles().map((p) => (p.id === id ? { ...p, ...patch } : p)));
+}
+
+/** Deletes a profile: its conversations and websites go back to Personal. Personal stays. */
+export async function deleteProfile(id: string): Promise<void> {
+  if (id === HOME_PROFILE) return;
+  for (const t of useOldWeb.getState().tabs) if (t.workspace === id) bridge.oldWeb.moveTo(t.id, HOME_PROFILE);
+  await sidebarActions.removeProfile(currentProfiles(), id);
+  if (useUi.getState().workspace === id) switchProfile(HOME_PROFILE);
+}
+
+/** If the open profile was deleted (say, on another device), fall back to Personal. */
+export function useProfileGuard(): void {
+  const profiles = useProfiles();
+  const workspace = useUi((s) => s.workspace);
+  const loaded = useRooms((s) => s.loaded);
+  useEffect(() => {
+    if (loaded && !profiles.some((p) => p.id === workspace)) switchProfile(HOME_PROFILE);
+  }, [loaded, profiles, workspace]);
+}
+
+/** New conversations you start belong to the profile you're in. */
+export function claimForProfile(roomId: string): void {
+  const workspace = useUi.getState().workspace;
+  if (workspace !== HOME_PROFILE) void sidebarActions.moveTo(roomId, workspace).catch(() => undefined);
+}

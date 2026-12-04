@@ -34,7 +34,8 @@ const RectSchema = z
 const TabId = z.number().int().positive();
 const Input = z.string().min(1).max(4096);
 const Command = z.enum(["back", "forward", "reload", "stop"]);
-const Workspace = z.enum(["personal", "work", "community"]);
+/** A profile id (custom profiles too). */
+const Workspace = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
 
 type Sender = IpcMainEvent | IpcMainInvokeEvent;
 
@@ -100,6 +101,10 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
     tabs.setPinned(id, pinned);
   });
   on(IPC.oldWebResetPin, (arg) => tabs.resetToPinned(TabId.parse(arg)));
+  on(IPC.oldWebMove, (arg) => {
+    const { id, workspace } = z.object({ id: TabId, workspace: Workspace }).parse(arg);
+    tabs.moveTo(id, workspace);
+  });
   handle(IPC.oldWebHistory, (_e, arg) => searchHistory(z.string().max(500).parse(arg)));
   on(IPC.oldWebNavigate, (arg) => {
     const { input, workspace } = z.object({ input: Input, workspace: Workspace }).parse(arg);

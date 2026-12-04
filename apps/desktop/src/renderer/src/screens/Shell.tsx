@@ -7,6 +7,7 @@ import { CommandPalette } from "@/components/palette/CommandPalette";
 import { CollapsedRail } from "@/components/sidebar/CollapsedRail";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { useFullScreenSync } from "@/core/fullscreen";
+import { rememberRoom, useProfileGuard } from "@/core/profiles";
 import { usePhone } from "@/hooks/usePhone";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { ConversationView } from "./ConversationView";
@@ -30,13 +31,16 @@ function useOpenLastRoom(phone: boolean) {
     if (ui.view.type !== "home") return;
     const { rooms, sidebar } = useRooms.getState();
     const s = buildSections(Object.values(rooms), sidebar, ui.workspace);
-    const last = localStorage.getItem("w4.lastRoom");
-    const target = (last && rooms[last] ? last : null) ?? s.pinned[0]?.roomId ?? s.recent[0]?.roomId;
+    // The conversation you left open in this profile (older builds kept one for all).
+    const last = localStorage.getItem(`w4.lastRoom.${ui.workspace}`) ?? localStorage.getItem("w4.lastRoom");
+    const target = (last && rooms[last]?.workspace === ui.workspace ? last : null) ?? s.pinned[0]?.roomId ?? s.recent[0]?.roomId;
     if (target) ui.go({ type: "room", roomId: target });
   }, [loaded, phone]);
   const view = useUi((s) => s.view);
   useEffect(() => {
-    if (view.type === "room") localStorage.setItem("w4.lastRoom", view.roomId);
+    if (view.type !== "room") return;
+    localStorage.setItem("w4.lastRoom", view.roomId);
+    rememberRoom(useUi.getState().workspace, view.roomId);
   }, [view]);
 }
 
@@ -67,6 +71,7 @@ export function Shell() {
   useShortcuts();
   useOpenLastRoom(phone);
   useFullScreenSync();
+  useProfileGuard();
   if (perspective && !phone) {
     return (
       <>

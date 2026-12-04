@@ -4,6 +4,7 @@ import { EventType, Preset, Visibility, type ICreateRoomOpts } from "matrix-js-s
 import { isAgent } from "../identity";
 import { mx } from "./client";
 import { dmRoomFor } from "./engine";
+import { claimForProfile } from "../profiles";
 
 // Synapse replaces the default events map, so keep the protective defaults explicit.
 const W4_STATE_PL = {
@@ -57,6 +58,7 @@ export async function createRoom(input: CreateRoomInput): Promise<string> {
   };
   const { room_id } = await client.createRoom(opts);
   if (input.direct && input.invite[0]) await recordDirect(input.invite[0], room_id);
+  claimForProfile(room_id);
   return room_id;
 }
 

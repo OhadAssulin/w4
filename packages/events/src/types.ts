@@ -45,6 +45,12 @@ export const W4 = {
 
 export type W4EventType = (typeof W4)[keyof typeof W4];
 
-/** Workspaces a conversation can belong to (stored per user). */
+/**
+ * A profile (Arc/Dia style): its own conversations, websites and website
+ * logins. Built-in ids are kept for data from before custom profiles.
+ * A Workspace is a profile id.
+ */
 export const WORKSPACES = ["personal", "work", "community"] as const;
-export type Workspace = (typeof WORKSPACES)[number];
+export type Workspace = string;
+/** The profile everything falls back to; it can't be deleted. */
+export const HOME_PROFILE = "personal";

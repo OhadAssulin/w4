@@ -1,17 +1,53 @@
+import { HOME_PROFILE } from "@w4/events";
+import { Pencil } from "lucide-react";
+import { useRef } from "react";
 import { usePhone } from "@/hooks/usePhone";
 import { useTheme } from "@/core/theme";
+import { useActiveProfile } from "@/core/profiles";
+import { useUi } from "@/stores/ui";
 import { RoomSections } from "./RoomSections";
 import { SidebarFooter } from "./SidebarFooter";
 import { SidebarHeader } from "./SidebarHeader";
+import { SidebarResizer, useSidebarWidth } from "./SidebarResizer";
+
+/** Which profile you're in, above its conversations; click to edit it. */
+function ProfileLabel() {
+  const profile = useActiveProfile();
+  return (
+    <button
+      type="button"
+      onClick={() => useUi.getState().set({ modal: { type: "profile", id: profile.id } })}
+      title={`Edit ${profile.name}`}
+      className="group/profile mx-[13px] mt-1 flex h-7 items-center gap-1.5 rounded-[7px] px-[10px] text-left text-[12px] font-semibold tracking-[0.04em] text-muted uppercase hover:bg-hover"
+    >
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: profile.color }} />
+      <span className="truncate">{profile.name}</span>
+      <Pencil size={11} className="ml-auto opacity-0 group-hover/profile:opacity-100" />
+    </button>
+  );
+}
 
 export function Sidebar() {
   const phone = usePhone();
   const { modern } = useTheme();
+  const aside = useRef<HTMLElement>(null);
+  const width = useSidebarWidth();
+  const profile = useActiveProfile();
+  const fallback = modern ? 288 : 264;
+  // Like Arc: each profile tints the sidebar with its colour (Personal keeps the plain look).
+  const tint = profile.id === HOME_PROFILE ? undefined : `color-mix(in srgb, ${profile.color} 9%, var(--w4-sidebar))`;
   return (
-    <aside className={`flex h-full shrink-0 flex-col bg-sidebar ${phone ? "min-h-0 w-full flex-1" : `${modern ? "w-[288px]" : "w-[264px]"} border-r border-line`}`} aria-label="Conversations">
+    <aside
+      ref={aside}
+      className={`relative flex h-full shrink-0 flex-col bg-sidebar ${phone ? "min-h-0 w-full flex-1" : "border-r border-line"}`}
+      style={{ ...(phone ? {} : { width: width ?? fallback }), ...(tint ? { background: tint } : {}) }}
+      aria-label="Conversations"
+    >
       <SidebarHeader />
+      <ProfileLabel />
       <RoomSections />
       <SidebarFooter />
+      {!phone && <SidebarResizer aside={aside} fallback={fallback} />}
     </aside>
   );
 }

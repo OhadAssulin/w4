@@ -25,12 +25,21 @@ export function normalizeUrl(input: string): string {
   return `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;
 }
 
-let oldWebSession: Session | null = null;
-function webSession(): Session {
-  if (oldWebSession) return oldWebSession;
-  oldWebSession = session.fromPartition("persist:oldweb");
-  oldWebSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === "fullscreen"));
-  return oldWebSession;
+/**
+ * One browser session per profile (like Arc/Dia): each profile keeps its own
+ * logins and storage. Personal uses the original partition, so logins from
+ * before profiles stay where they were.
+ */
+const sessions = new Map<string, Session>();
+export const partitionFor = (profile = "personal") => (profile === "personal" ? "persist:oldweb" : `persist:oldweb-${profile.replace(/[^a-z0-9-]/g, "")}`);
+function webSession(profile?: string): Session {
+  const partition = partitionFor(profile);
+  const known = sessions.get(partition);
+  if (known) return known;
+  const s = session.fromPartition(partition);
+  s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === "fullscreen"));
+  sessions.set(partition, s);
+  return s;
 }
 
 const hostOf = (url: string) => {
@@ -68,7 +77,7 @@ export class TabManager {
     if (tab.view) return;
     const view = new WebContentsView({
       // The screenshot harness keeps the window hidden; offscreen rendering still paints.
-      webPreferences: { sandbox: true, contextIsolation: true, session: webSession(), offscreen: Boolean(process.env.W4_SCREENSHOT) },
+      webPreferences: { sandbox: true, contextIsolation: true, session: webSession(tab.workspace), offscreen: Boolean(process.env.W4_SCREENSHOT) },
     });
     view.setBackgroundColor("#ffffff");
     tab.view = view;
@@ -158,6 +167,18 @@ export class TabManager {
     if (!tab) return;
     tab.pinned = pinned;
     tab.pinnedUrl = pinned ? tab.url : null;
+    this.changed();
+  }
+
+  /** Moves a site to another profile. It reopens in that profile's session (its logins, not these). */
+  moveTo(id: number, workspace: string): void {
+    const tab = this.tabs.get(id);
+    if (!tab || tab.workspace === workspace) return;
+    const awake = Boolean(tab.view);
+    this.sleep(tab);
+    tab.workspace = workspace;
+    if (awake && this.activeId === id) this.wake(tab);
+    this.layout();
     this.changed();
   }
 

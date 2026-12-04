@@ -1,108 +1,57 @@
-import type { Workspace } from "@w4/events";
-import { BriefcaseBusiness, ShoppingBag, Store, User, Users } from "lucide-react";
+import { ShoppingBag, Store } from "lucide-react";
 import { useTheme } from "@/core/theme";
 import { Avatar } from "@/components/common/Avatar";
+import { ProfileSwitcher } from "@/components/profiles/ProfileSwitcher";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 
-const WORKSPACES: { id: Workspace; label: string; icon: React.ReactNode }[] = [
-  { id: "personal", label: "Personal", icon: <User size={19} strokeWidth={1.6} /> },
-  { id: "work", label: "Work", icon: <BriefcaseBusiness size={19} strokeWidth={1.6} /> },
-  { id: "community", label: "Community", icon: <Users size={19} strokeWidth={1.6} /> },
-];
-
-/** W4 / Dark: Agent Store and you. Workspaces switch from ⌘K. */
-function QuietFooter() {
-  const view = useUi((s) => s.view);
-  const { go } = useUi.getState();
-  const userId = useSession((s) => s.userId) ?? "";
-  const name = useSession((s) => s.displayName) || "You";
-  const avatar = useSession((s) => s.avatarUrl);
+/** The Agent Store, as an icon (its name is in the tooltip). */
+function StoreButton({ modern }: { modern: boolean }) {
+  const active = useUi((s) => s.view.type === "store");
+  const Icon = modern ? Store : ShoppingBag;
   return (
-    <div className="shrink-0 px-[13px]">
-      <div className="h-px bg-line" />
-      <div className="flex h-[64px] items-center gap-2">
-        <button
-          type="button"
-          onClick={() => go({ type: "store" })}
-          className={`flex h-[42px] flex-1 items-center gap-[11px] rounded-[10px] px-[10px] text-left text-[15px] text-ink-2 transition-colors ${
-            view.type === "store" ? "bg-lavender-row" : "hover:bg-hover"
-          }`}
-        >
-          <Store size={19} strokeWidth={1.5} />
-          Agent Store
-        </button>
-        <button
-          type="button"
-          aria-label="Settings"
-          title="Settings"
-          onClick={() => go({ type: "settings" })}
-          className={`mr-1 rounded-full p-[3px] transition-shadow ${view.type === "settings" ? "shadow-[0_0_0_2px_var(--w4-accent)]" : ""}`}
-        >
-          <Avatar userId={userId} name={name} url={avatar} size={30} />
-        </button>
-      </div>
-    </div>
+    <button
+      type="button"
+      aria-label="Agent Store"
+      title="Agent Store"
+      aria-current={active ? "page" : undefined}
+      onClick={() => useUi.getState().go({ type: "store" })}
+      className={`flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[10px] text-ink-2 transition-colors ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
+    >
+      <Icon size={20} strokeWidth={1.5} />
+    </button>
   );
 }
 
-export function SidebarFooter() {
-  const { modern } = useTheme();
-  return modern ? <QuietFooter /> : <ClassicFooter />;
-}
-
-function ClassicFooter() {
-  const view = useUi((s) => s.view);
-  const workspace = useUi((s) => s.workspace);
-  const { go, set } = useUi.getState();
+function MeButton({ size }: { size: number }) {
+  const settings = useUi((s) => s.view.type === "settings");
   const userId = useSession((s) => s.userId) ?? "";
   const name = useSession((s) => s.displayName) || "You";
   const avatar = useSession((s) => s.avatarUrl);
   return (
+    <button
+      type="button"
+      aria-label="Settings"
+      title="Settings"
+      onClick={() => useUi.getState().go({ type: "settings" })}
+      className={`shrink-0 rounded-full p-[3px] transition-shadow ${settings ? "shadow-[0_0_0_2px_var(--w4-accent)]" : ""}`}
+    >
+      <Avatar userId={userId} name={name} url={avatar} size={size} />
+    </button>
+  );
+}
+
+/** The Agent Store, your profiles (Arc-style) and you. */
+export function SidebarFooter() {
+  const { modern } = useTheme();
+  return (
     <div className="shrink-0 px-[13px]">
       <div className="h-px bg-line" />
-      <div className="pt-[11px] pb-[9px]">
-        <button
-          type="button"
-          onClick={() => go({ type: "store" })}
-          className={`flex h-[42px] w-full items-center gap-[11px] rounded-[8px] px-[10px] text-left text-[15px] text-ink-2 transition-colors ${
-            view.type === "store" ? "bg-lavender-row" : "hover:bg-hover"
-          }`}
-        >
-          <ShoppingBag size={19} strokeWidth={1.5} />
-          Agent Store
-        </button>
-      </div>
-      <div className="h-px bg-line" />
-      <div className="flex h-[58px] items-center">
-        <div className="flex flex-1 gap-1" role="radiogroup" aria-label="Workspace">
-          {WORKSPACES.map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              role="radio"
-              aria-checked={workspace === w.id}
-              aria-label={w.label}
-              title={w.label}
-              onClick={() => set({ workspace: w.id })}
-              className={`flex h-[42px] w-[42px] items-center justify-center rounded-[8px] border transition-colors ${
-                workspace === w.id ? "border-lavender-card-line bg-lavender-row text-ink-2" : "border-transparent text-muted hover:bg-hover"
-              }`}
-            >
-              {w.icon}
-            </button>
-          ))}
-        </div>
-        <div className="mx-[14px] h-9 w-px bg-line" />
-        <button
-          type="button"
-          aria-label="Settings"
-          title="Settings"
-          onClick={() => go({ type: "settings" })}
-          className={`rounded-full p-[3px] transition-shadow ${view.type === "settings" ? "shadow-[0_0_0_2px_var(--w4-lavender-card-line)]" : ""}`}
-        >
-          <Avatar userId={userId} name={name} url={avatar} size={26} />
-        </button>
+      <div className={`flex items-center gap-1.5 ${modern ? "h-[64px]" : "h-[58px]"}`}>
+        <StoreButton modern={modern} />
+        <span className="mx-0.5 h-7 w-px shrink-0 bg-line" />
+        <ProfileSwitcher />
+        <MeButton size={modern ? 30 : 26} />
       </div>
     </div>
   );

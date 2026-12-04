@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { bridge } from "@/core/config";
+import { currentProfiles, switchProfile } from "@/core/profiles";
 import { useUi, type Layout } from "@/stores/ui";
 
 const LAYOUTS: Record<string, Layout> = { "1": "chat", "2": "split", "3": "app" };
@@ -21,6 +22,15 @@ export function useShortcuts(): void {
         return;
       }
       if (ui.modal || ui.paletteOpen || ui.launcherOpen) return;
+      // ⌃1…⌃9 switch profiles, like spaces in Arc (⌘1/2/3 stay the layouts).
+      if (e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
+        const target = currentProfiles()[Number(e.key) - 1];
+        if (target) {
+          e.preventDefault();
+          switchProfile(target.id);
+        }
+        return;
+      }
       if (mod && e.key.toLowerCase() === "n") {
         e.preventDefault();
         ui.set({ modal: { type: "new-conversation" } });

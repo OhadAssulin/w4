@@ -92,3 +92,25 @@ describe("permissions", () => {
     });
   });
 });
+
+describe("profiles", () => {
+  it("start as Personal, Work and Community, with Personal always first", async () => {
+    const { profilesOf, DEFAULT_PROFILES } = await import("../src/index.js");
+    expect(profilesOf({}).map((p) => p.id)).toEqual(["personal", "work", "community"]);
+    const mine = [{ id: "side", name: "Side project", color: "#123456" }, DEFAULT_PROFILES[0]!];
+    expect(profilesOf({ profiles: mine }).map((p) => p.id)).toEqual(["personal", "side"]);
+  });
+
+  it("put a room in Personal when its profile is gone", async () => {
+    const { profileOfRoom } = await import("../src/index.js");
+    const sidebar = { profiles: [{ id: "personal", name: "Personal", color: "#000000" }, { id: "side", name: "Side", color: "#000000" }], workspaces: { "!a": "side", "!b": "work" } };
+    expect(profileOfRoom(sidebar, "!a")).toBe("side");
+    expect(profileOfRoom(sidebar, "!b")).toBe("personal");
+    expect(profileOfRoom(sidebar, "!c")).toBe("personal");
+  });
+
+  it("parse old sidebars (fixed workspaces) unchanged", async () => {
+    const { Sidebar } = await import("../src/index.js");
+    expect(Sidebar.parse({ workspaces: { "!a": "work" } })).toMatchObject({ workspaces: { "!a": "work" }, pinned: [] });
+  });
+});

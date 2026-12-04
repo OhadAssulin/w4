@@ -136,6 +136,12 @@ export async function createOldWeb(): Promise<W4Bridge["oldWeb"]> {
       tab.pinnedUrl = pinned ? tab.url : null;
       s.changed();
     },
+    moveTo(id, workspace) {
+      const tab = s.tabs.get(id);
+      if (!tab) return;
+      tab.workspace = workspace;
+      s.changed();
+    },
     resetToPinned(id) {
       const tab = s.tabs.get(id);
       if (!tab?.pinnedUrl) return;

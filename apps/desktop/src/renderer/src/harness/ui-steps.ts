@@ -130,6 +130,25 @@ async function dragSplit(x: number): Promise<string> {
   return `${cover}; ${splitWidth()}`;
 }
 
+/** Drags the sidebar's edge so the sidebar is `width` px wide; returns the width it ended up. */
+async function dragSidebar(width: number): Promise<string> {
+  const sep = document.querySelector<HTMLElement>("[aria-label='Resize the sidebar']");
+  const aside = document.querySelector<HTMLElement>("aside[aria-label='Conversations']");
+  if (!sep || !aside) return "not found: sidebar edge";
+  const r = sep.getBoundingClientRect();
+  const left = aside.getBoundingClientRect().left;
+  const opts = (cx: number) => ({ clientX: cx, clientY: r.top + r.height / 2, bubbles: true, pointerId: 1, button: 0, isPrimary: true });
+  sep.dispatchEvent(new PointerEvent("pointerdown", opts(r.left + 4)));
+  await sleep(50);
+  for (let i = 1; i <= 8; i++) {
+    window.dispatchEvent(new PointerEvent("pointermove", opts(r.left + ((left + width - r.left) * i) / 8)));
+    await sleep(16);
+  }
+  window.dispatchEvent(new PointerEvent("pointerup", opts(left + width)));
+  await sleep(100);
+  return `sidebar:${Math.round(aside.getBoundingClientRect().width)}`;
+}
+
 export async function uiStep(verb: string, arg: string): Promise<string | null> {
   switch (verb) {
     case "context": {
@@ -165,6 +184,8 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
       return openReactors(arg);
     case "pick-image":
       return pickImage(arg);
+    case "drag-sidebar":
+      return dragSidebar(Number(arg));
     case "press":
       return longPress(arg);
     default:

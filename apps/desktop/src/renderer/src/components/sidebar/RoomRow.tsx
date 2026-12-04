@@ -1,6 +1,5 @@
-import { Archive, ArchiveRestore, Bell, BellOff, Briefcase, Check, Ellipsis, LogOut, Pin, PinOff, User, Users } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, BellOff, Check, Ellipsis, LogOut, Pin, PinOff } from "lucide-react";
 import { memo, useState } from "react";
-import type { Workspace } from "@w4/events";
 import { NamedIcon } from "@/components/common/Icon";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { listTime } from "@/core/format";
@@ -8,15 +7,10 @@ import { leave } from "@/core/matrix/rooms-admin";
 import { markRead, sidebarActions } from "@/core/matrix/sidebar";
 import type { RoomSummary } from "@/core/types";
 import { useUi } from "@/stores/ui";
+import { currentProfiles } from "@/core/profiles";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
 import { useTheme } from "@/core/theme";
 
-const WORKSPACE_LABEL: Record<Workspace, string> = { personal: "Personal", work: "Work", community: "Community" };
-const WORKSPACE_ICON: Record<Workspace, React.ReactNode> = {
-  personal: <User size={15} />,
-  work: <Briefcase size={15} />,
-  community: <Users size={15} />,
-};
 
 function menuItems(room: RoomSummary): MenuItem[] {
   const toast = useUi.getState().toast;
@@ -28,13 +22,13 @@ function menuItems(room: RoomSummary): MenuItem[] {
       icon: room.pinned ? <PinOff size={15} /> : <Pin size={15} />,
       onSelect: () => run(sidebarActions.togglePin(room.roomId)),
     },
-    ...(["personal", "work", "community"] as Workspace[])
-      .filter((w) => w !== room.workspace)
-      .map((w, i) => ({
-        label: `Move to ${WORKSPACE_LABEL[w]}`,
-        icon: WORKSPACE_ICON[w],
+    ...currentProfiles()
+      .filter((p) => p.id !== room.workspace)
+      .map((p, i) => ({
+        label: `Move to ${p.name}`,
+        icon: <span className="w-[15px] text-center text-[13px] leading-none">{p.emoji ?? "•"}</span>,
         divider: i === 0,
-        onSelect: () => run(sidebarActions.moveTo(room.roomId, w), `Moved to ${WORKSPACE_LABEL[w]}`),
+        onSelect: () => run(sidebarActions.moveTo(room.roomId, p.id), `Moved to ${p.name}`),
       })),
     { label: "Mark as read", icon: <Check size={15} />, divider: true, onSelect: () => run(markRead(room.roomId)) },
     {

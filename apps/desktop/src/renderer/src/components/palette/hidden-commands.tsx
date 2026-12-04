@@ -1,16 +1,11 @@
 // Commands for controls the W4/Dark layout leaves off screen (attach, layouts,
 // permissions, workspaces, sidebar). They live in ⌘K in every theme.
-import type { Workspace } from "@w4/events";
-import { Briefcase, LayoutGrid, MessageCircle, PanelLeft, PanelRight, Paperclip, ShieldCheck, User, Users } from "lucide-react";
+import { LayoutGrid, MessageCircle, PanelLeft, PanelRight, Paperclip, Plus, ShieldCheck } from "lucide-react";
+import { currentProfiles, switchProfile } from "@/core/profiles";
 import { useComposerBus } from "@/components/conversation/composer-bus";
 import { useUi, type Layout } from "@/stores/ui";
 import type { PaletteItem } from "./palette-items";
 
-const WORKSPACES: { id: Workspace; label: string; icon: React.ReactNode }[] = [
-  { id: "personal", label: "Personal", icon: <User size={16} /> },
-  { id: "work", label: "Work", icon: <Briefcase size={16} /> },
-  { id: "community", label: "Community", icon: <Users size={16} /> },
-];
 
 function layoutCommand(id: Layout, label: string, hint: string, icon: React.ReactNode): PaletteItem {
   const run = () => {
@@ -47,13 +42,19 @@ export function hiddenCommands(): { conversation: PaletteItem[]; more: PaletteIt
           },
         ]
       : [];
-  const spaces = WORKSPACES.filter((w) => w.id !== ui.workspace).map<PaletteItem>((w) => ({
-    id: `workspace-${w.id}`,
-    group: "Actions",
-    label: `Switch to ${w.label}`,
-    icon: w.icon,
-    run: () => useUi.getState().set({ workspace: w.id }),
-  }));
+  const profiles = currentProfiles();
+  const spaces = profiles
+    .map((p, i) => ({ p, i }))
+    .filter(({ p }) => p.id !== ui.workspace)
+    .map<PaletteItem>(({ p, i }) => ({
+      id: `workspace-${p.id}`,
+      group: "Actions",
+      label: `Switch to ${p.name}`,
+      hint: i < 9 ? `⌃${i + 1}` : undefined,
+      icon: <span className="w-4 text-center text-[14px] leading-none">{p.emoji ?? "•"}</span>,
+      run: () => switchProfile(p.id),
+    }));
+  spaces.push({ id: "profile-new", group: "Actions", label: "New profile…", icon: <Plus size={16} />, run: () => useUi.getState().set({ modal: { type: "profile" } }) });
   const sidebar: PaletteItem = {
     id: "sidebar",
     group: "Actions",

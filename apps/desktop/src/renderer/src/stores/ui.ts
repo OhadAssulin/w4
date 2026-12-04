@@ -22,6 +22,8 @@ export type Modal =
   | { type: "checkout"; agentId: string; next: AccessNext; prompt?: string }
   /** Your name and picture for a person or an agent. */
   | { type: "personalize"; userId: string }
+  /** A new profile, or editing one (its id). */
+  | { type: "profile"; id?: string }
   | { type: "share-url"; url: string; title?: string }
   | { type: "invite-link"; token: string }
   | { type: "sign-out" }
@@ -80,7 +82,8 @@ export const useUi = create<UiState>((set, get) => ({
   launcherOpen: false,
   permissionsOpen: false,
   sidebarCollapsed: false,
-  workspace: "personal",
+  // The profile this device opened last (core/profiles.ts writes it).
+  workspace: localStorage.getItem("w4.profile") || "personal",
   modal: null,
   perspective: null,
   immersive: false,

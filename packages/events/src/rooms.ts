@@ -1,6 +1,6 @@
 // Room presentation, agent participation and per-user sidebar data.
 import { z } from "zod";
-import { WORKSPACES } from "./types.js";
+import { HOME_PROFILE } from "./types.js";
 
 /** Quick replies shown above the composer ("Ask Maya's opinion"). */
 export const Suggestion = z.object({
@@ -43,11 +43,43 @@ export const AgentCapabilities = z.object({
 });
 export type AgentCapabilities = z.infer<typeof AgentCapabilities>;
 
+/** A profile (like an Arc space or a Dia profile): you switch between them in the sidebar. */
+export const SidebarProfile = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/),
+  name: z.string().trim().min(1).max(30),
+  /** Shown on its button; an emoji. */
+  emoji: z.string().max(16).optional(),
+  /** Tints the sidebar while it's open. Hex. */
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#6b7a99"),
+});
+export type SidebarProfile = z.infer<typeof SidebarProfile>;
+
+export const DEFAULT_PROFILES: SidebarProfile[] = [
+  { id: HOME_PROFILE, name: "Personal", emoji: "🏠", color: "#5b7fb8" },
+  { id: "work", name: "Work", emoji: "💼", color: "#b07a3a" },
+  { id: "community", name: "Community", emoji: "🌱", color: "#4f8f6a" },
+];
+
+/** Your profiles (the defaults until you change them); Personal always first. */
+export function profilesOf(sidebar: { profiles?: SidebarProfile[] }): SidebarProfile[] {
+  const list = sidebar.profiles?.length ? sidebar.profiles : DEFAULT_PROFILES;
+  const home = list.find((p) => p.id === HOME_PROFILE) ?? DEFAULT_PROFILES[0]!;
+  return [home, ...list.filter((p) => p.id !== HOME_PROFILE)];
+}
+
+/** Which profile a room is in: its entry if that profile still exists, else Personal. */
+export function profileOfRoom(sidebar: { profiles?: SidebarProfile[]; workspaces: Record<string, string> }, roomId: string): string {
+  const id = sidebar.workspaces[roomId];
+  return id && profilesOf(sidebar).some((p) => p.id === id) ? id : HOME_PROFILE;
+}
+
 /** w4.sidebar account data: the user's own organisation of conversations. */
 export const Sidebar = z.object({
   pinned: z.array(z.string()).default([]),
-  /** room id → workspace. Rooms without an entry live in "personal". */
-  workspaces: z.record(z.string(), z.enum(WORKSPACES)).default({}),
+  /** room id → profile id. Rooms without an entry (or whose profile is gone) live in "personal". */
+  workspaces: z.record(z.string(), z.string().max(40)).default({}),
+  /** Your profiles, in the order they're shown. Missing: the defaults (Personal, Work, Community). */
+  profiles: z.array(SidebarProfile).max(12).optional(),
   /** Rooms the user archived from Recent. */
   archived: z.array(z.string()).default([]),
   /** Rooms whose new messages don't notify (on every device). */

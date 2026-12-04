@@ -1,5 +1,5 @@
 // Room list model: previews, ordering, sections. Pure functions (unit tested).
-import type { Sidebar, Workspace } from "@w4/events";
+import { profileOfRoom, type Sidebar, type Workspace } from "@w4/events";
 import { plainText, truncate } from "./format";
 import type { LastEvent, RoomKind, RoomSnapshot, RoomSummary } from "./types";
 
@@ -69,7 +69,7 @@ export function summarize(s: RoomSnapshot, sidebar: Sidebar, isAgent: (userId: s
         : previewText(s.lastEvent, s.typingNames, kind === "group" || kind === "activity"),
     lastTs: s.lastEvent?.ts ?? s.createdTs,
     pinned: sidebar.pinned.includes(s.roomId),
-    workspace: sidebar.workspaces[s.roomId] ?? "personal",
+    workspace: profileOfRoom(sidebar, s.roomId),
     archived: sidebar.archived.includes(s.roomId),
     muted: (sidebar.muted ?? []).includes(s.roomId),
     isAgentRoom: kind === "agent",
@@ -121,6 +121,12 @@ export function moveToWorkspace(sidebar: Sidebar, roomId: string, workspace: Wor
   if (workspace === "personal") delete workspaces[roomId];
   else workspaces[roomId] = workspace;
   return { ...sidebar, workspaces };
+}
+
+/** Pure: a profile is gone: its rooms go back to Personal, and it leaves the list. */
+export function removeProfile(sidebar: Sidebar, profiles: Sidebar["profiles"] & object, id: string): Sidebar {
+  const workspaces = Object.fromEntries(Object.entries(sidebar.workspaces).filter(([, w]) => w !== id));
+  return { ...sidebar, workspaces, profiles: profiles.filter((p) => p.id !== id) };
 }
 
 export function setMuted(sidebar: Sidebar, roomId: string, muted: boolean): Sidebar {

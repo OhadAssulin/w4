@@ -3,6 +3,7 @@ import { CheckoutModal } from "@/screens/store/Checkout";
 import { AddAgentToRoomModal } from "./AddAgentToRoomModal";
 import { InviteLinkModal } from "./InviteLinkModal";
 import { PersonalizeModal } from "./PersonalizeModal";
+import { ProfileModal } from "@/components/profiles/ProfileModal";
 import { InviteToRoomModal } from "./InviteToRoomModal";
 import { NewConversationModal } from "./NewConversationModal";
 import { RecoveryKeyModal } from "./RecoveryKeyModal";
@@ -24,6 +25,8 @@ export function ModalHost() {
       return <AddAgentToRoomModal agentMxid={modal.agentMxid} onClose={close} />;
     case "checkout":
       return <CheckoutModal agentId={modal.agentId} next={modal.next} prompt={modal.prompt} onClose={close} />;
+    case "profile":
+      return <ProfileModal id={modal.id} onClose={close} />;
     case "personalize":
       return <PersonalizeModal userId={modal.userId} onClose={close} />;
     case "share-url":
