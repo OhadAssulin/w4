@@ -21,6 +21,7 @@ import { JsonFile } from "./util/json-file.js";
 import { handleMessage, type MessageHandler, type MessageHandlerEntry } from "./dispatch/messages.js";
 import { handleAppCall, type AppCallHandler, type StateChangeHandler } from "./dispatch/app-calls.js";
 import { handleInvite, ensureProfile, type InviteDecision, type JoinHandler } from "./dispatch/invites.js";
+import { handleConvert, type ConvertHandler } from "./dispatch/convert.js";
 import type { AgentStatus, RoomInfo } from "./types.js";
 import type { AgentInstallation } from "@w4/events";
 import { PlatformApi } from "./platform/api.js";
@@ -77,6 +78,7 @@ export class Agent {
   private stateHandlers: StateChangeHandler[] = [];
   private joinHandlers: JoinHandler[] = [];
   private approvalHandlers: ApprovalHandler[] = [];
+  private convertHandlers: ConvertHandler[] = [];
   private watchdog: NodeJS.Timeout | null = null;
   private freshSince = Date.now();
   private fileState: JsonFile<AgentFileState>;
@@ -174,6 +176,16 @@ export class Agent {
   /** Called after joining a room (replaces the default intro unless `intro` is set). */
   onJoin(fn: JoinHandler): this {
     this.joinHandlers.push(fn);
+    return this;
+  }
+
+  /**
+   * "Convert to inline UI" on one of your messages: build a UI for it and post it
+   * with `ctx.replaceWith(...)`. Declare `features: ["convert_to_ui"]` in your
+   * manifest so W4 offers it.
+   */
+  onConvert(fn: ConvertHandler): this {
+    this.convertHandlers.push(fn);
     return this;
   }
 
@@ -304,6 +316,9 @@ export class Agent {
       } else if (ev.type === W4.APP_CALL) {
         this.st.handled.appCalls++;
         void this.lanes.run(`call:${roomId}`, () => this.safely("app call", () => handleAppCall(this.appCallDeps(), roomId, ev)));
+      } else if (ev.type === W4.CONVERT_REQUEST) {
+        const deps = { core: this.requireCore(), handlers: this.convertHandlers };
+        void this.lanes.run(`convert:${roomId}`, () => this.safely("convert", () => handleConvert(deps, roomId, ev)));
       } else if (ev.type === W4.APPROVAL_RESPONSE) {
         void this.lanes.run(`call:${roomId}`, () => this.safely("approval", () => this.approvalResponse(roomId, ev)));
       }

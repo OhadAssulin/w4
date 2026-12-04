@@ -72,6 +72,7 @@ node apps/desktop/scripts/profiles-test.mjs       # profiles, sidebar width, ico
 node apps/desktop/scripts/haring-test.mjs         # Haring: emoji first, Final Art's own views and buttons
 node apps/desktop/scripts/app-tabs-test.mjs       # apps inline or as side-panel tabs, your picture for an agent
 node apps/desktop/scripts/haring-session-test.mjs # one session per conversation: Haring remembers, shows each view
+node apps/desktop/scripts/convert-ui-test.mjs     # "Convert to inline UI": Haring turns his text into a UI in its place
 ```
 
 ## Privacy model

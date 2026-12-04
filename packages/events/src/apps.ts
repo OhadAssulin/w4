@@ -63,6 +63,20 @@ export const AppMessage = z.object({
 });
 export type AppMessage = z.infer<typeof AppMessage>;
 
+/**
+ * w4.convert.request: participant → agent. "Convert to inline UI" on one of the
+ * agent's messages. The agent answers with an app message whose "w4.replaces" is
+ * `target`; W4 shows that app where the message was, instead of its text.
+ */
+export const ConvertRequest = z.object({
+  /** The agent asked: the message's sender. */
+  agent: z.string(),
+  /** Event id of the agent's message to turn into a UI. */
+  target: z.string(),
+  requestId: z.string(),
+});
+export type ConvertRequest = z.infer<typeof ConvertRequest>;
+
 /** w4.app.call: participant → agent. */
 export const AppCall = z.object({
   /** Event id of the app card message. */

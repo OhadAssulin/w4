@@ -1,6 +1,6 @@
 // Sending: text (markdown + mentions), reactions, typing, app calls, approvals. Media: send-media.ts.
 import type { Reaction } from "../types";
-import { W4, type ApprovalResponse, type AppCall, type ToolResult } from "@w4/events";
+import { W4, type ApprovalResponse, type AppCall, type ConvertRequest, type ToolResult } from "@w4/events";
 import type { MatrixEvent } from "matrix-js-sdk";
 import { appCalls } from "../apps/registry";
 import { newCallId } from "../app-calls";
@@ -116,4 +116,10 @@ export async function callAppTool(roomId: string, appEventId: string, agent: str
 export async function respondToApproval(roomId: string, requestId: string, decision: ApprovalResponse["decision"], note?: string): Promise<void> {
   const content: ApprovalResponse = { requestId, decision, ...(note ? { note } : {}) };
   await send(roomId, W4.APPROVAL_RESPONSE, content as unknown as Content);
+}
+
+/** "Convert to inline UI": asks the agent to turn one of its messages into a UI (it answers with an app that takes the message's place). */
+export async function requestConvert(roomId: string, agent: string, target: string): Promise<void> {
+  const content: ConvertRequest = { agent, target, requestId: newCallId() };
+  await send(roomId, W4.CONVERT_REQUEST, content as unknown as Content);
 }

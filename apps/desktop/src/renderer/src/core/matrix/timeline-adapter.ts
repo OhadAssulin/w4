@@ -6,6 +6,7 @@ import { sanitize } from "../markdown";
 import { mentionsUser } from "../mentions";
 import { isAgent } from "../identity";
 import { reduceAppStates, splitThreads } from "../timeline-model";
+import { applyReplacements } from "../convert";
 import type { AppState, ApprovalItem, CallItem, Reaction, RoomTimeline, SendStatus, TimelineItem } from "../types";
 import { attachmentOf } from "./attachment-content";
 import {
@@ -180,7 +181,8 @@ function convert(room: Room, ev: MatrixEvent, me: string, acc: Collected, lastMa
   if (type === "m.room.message") {
     if (content.msgtype === W4.APP_MSGTYPE && !ev.isRedacted()) {
       const msg = parseAppMessage(content);
-      if (msg) return { ...base(room, ev, me), kind: "app", card: msg["w4.app"], reactions: reactionsFor(room, ev, me), suggestions: parseSuggestions(content) };
+      const replaces = typeof content[W4.REPLACES_KEY] === "string" ? (content[W4.REPLACES_KEY] as string) : undefined;
+      if (msg) return { ...base(room, ev, me), kind: "app", card: msg["w4.app"], reactions: reactionsFor(room, ev, me), suggestions: parseSuggestions(content), ...(replaces ? { replaces } : {}) };
     }
     return messageItem(room, ev, me);
   }
@@ -235,7 +237,9 @@ export function buildTimeline(room: Room, me: string, paginating: boolean): Room
     const item = convert(room, ev, me, acc, lastMandateEvent);
     if (item) all.push(item);
   }
-  const { items, threads } = splitThreads(all);
+  const split = splitThreads(all);
+  const threads = split.threads;
+  const items = applyReplacements(split.items);
   for (const item of items) {
     if (item.kind === "approval") item.response = acc.responses.get(item.request.requestId) ?? null;
   }

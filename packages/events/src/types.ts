@@ -13,6 +13,10 @@ export const W4 = {
   APP_RESULT: "w4.app.result",
   /** Message event: new shared app state, applied by every participant. */
   APP_UPDATE: "w4.app.update",
+  /** Message event: a person asks an agent to turn one of its messages into an inline UI. */
+  CONVERT_REQUEST: "w4.convert.request",
+  /** Content key on an app message: the agent's own message this app takes the place of. */
+  REPLACES_KEY: "w4.replaces",
   /** State event (state_key = mandate id): an agent spending mandate. */
   MANDATE: "w4.mandate",
   /** Message event: the agent asks a person to approve something. */

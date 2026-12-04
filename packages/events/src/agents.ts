@@ -44,6 +44,13 @@ export const McpClientRuntime = z.object({ type: z.literal("mcp") });
 export const AgentRuntime = z.discriminatedUnion("type", [HostedRuntime, WebhookRuntime, SdkRuntime, McpClientRuntime]);
 export type AgentRuntime = z.infer<typeof AgentRuntime>;
 
+/**
+ * Things an agent can do when people ask, declared when it registers.
+ * convert_to_ui: turn one of its messages into an inline UI (message menu → "Convert to inline UI").
+ */
+export const AgentFeature = z.enum(["convert_to_ui"]);
+export type AgentFeature = z.infer<typeof AgentFeature>;
+
 export const AgentManifest = z.object({
   /** URL-safe slug, unique in the registry: "noa", "acme-travel". */
   id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/),
@@ -71,6 +78,8 @@ export const AgentManifest = z.object({
   config: z.array(ConfigField).max(MAX_CONFIG_FIELDS).default([]),
   /** Anyone may invite it (public) or only its owner (private). */
   visibility: z.enum(["public", "private"]).default("public"),
+  /** What it can do when people ask (e.g. "convert_to_ui"). */
+  features: z.array(AgentFeature).default([]),
 });
 export type AgentManifest = z.infer<typeof AgentManifest>;
 

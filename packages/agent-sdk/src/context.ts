@@ -1,9 +1,9 @@
 // Context objects handed to agent handlers.
-import type { AgentInstallation, AppCall, ToolResult } from "@w4/events";
+import type { AgentInstallation, AppCall, ConvertRequest, ToolResult } from "@w4/events";
 import type { AgentCore } from "./core.js";
 import { RoomHandle } from "./room/handle.js";
 import type { Relation } from "./room/content.js";
-import type { AppStateSnapshot, ApprovalOutcome, Member, RoomInfo } from "./types.js";
+import type { AppInput, AppStateSnapshot, ApprovalOutcome, HistoryEntry, Member, RoomInfo, SentApp } from "./types.js";
 import type { PendingApproval } from "./mandates/approvals.js";
 
 export interface IncomingEvent {
@@ -89,6 +89,29 @@ export function toToolResult(result: AppCallResult): ToolResult {
   if (typeof result === "string") return { content: [{ type: "text", text: result }] };
   if (Array.isArray((result as ToolResult).content)) return result as ToolResult;
   return { content: [], structuredContent: result as Record<string, unknown> };
+}
+
+/**
+ * "Convert to inline UI": someone asked the agent to turn one of its own
+ * messages (`target`, already checked to be the agent's) into a UI.
+ */
+export class ConvertContext extends RoomHandle {
+  constructor(
+    core: AgentCore,
+    readonly room: RoomInfo,
+    readonly sender: Member,
+    readonly request: ConvertRequest,
+    /** The agent's message to turn into a UI. */
+    readonly target: HistoryEntry,
+  ) {
+    super(core, room.id);
+  }
+
+  /** Post the UI that takes the message's place (inline in the conversation, unless the card says otherwise). */
+  replaceWith(input: AppInput): Promise<SentApp> {
+    const inline = "card" in input ? input : { ...input, displayMode: input.displayMode ?? ("inline" as const) };
+    return this.sendApp(inline, { replaces: this.target.eventId });
+  }
 }
 
 /** The agent just joined a room. */

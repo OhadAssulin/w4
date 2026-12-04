@@ -48,6 +48,7 @@ export const HIDDEN_TYPES = new Set<string>([
   W4.APP_CALL,
   W4.APP_RESULT,
   W4.APP_UPDATE,
+  W4.CONVERT_REQUEST,
   W4.APPROVAL_RESPONSE,
   "m.reaction",
   "m.room.redaction",

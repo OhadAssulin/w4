@@ -171,6 +171,22 @@ Return a string, a `ToolResult`, or a plain object (sent as
 `structuredContent`). Slow handlers are acknowledged automatically so the
 app never hangs.
 
+### Convert to inline UI
+
+People can ask an agent to turn one of its messages into a UI (the message's
+"…" menu → "Convert to inline UI"). W4 offers it only for agents that declare
+it when they register: `features: ["convert_to_ui"]` in the manifest. The SDK
+checks the message is your own, then calls your handler; post whatever UI fits
+with `ctx.replaceWith(...)` (same inputs as `sendApp`, inline by default). W4
+shows it where the message was, instead of the text.
+
+```ts
+agent.onConvert(async (ctx) => {
+  // ctx.target: your message ({ eventId, body, ts, ... }); ctx.sender: who asked.
+  await ctx.replaceWith({ template: "briefing", data: toBriefing(ctx.target.body) });
+});
+```
+
 ## Approvals and mandates
 
 ```ts

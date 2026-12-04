@@ -12,6 +12,7 @@ import { onContentClick } from "./links";
 import { MessageActions } from "./MessageActions";
 import { messageMenuItems } from "./message-menu";
 import { useMessageSheet } from "./MessageSheet";
+import { ConvertingLine } from "./convert-ui";
 import { ReactionPill } from "./reactions/ReactionPill";
 import { SenderName } from "./SenderName";
 import { ThreadChip } from "./thread/ThreadChip";
@@ -87,6 +88,7 @@ function BubbleMessage({ roomId, item, showHeader }: { roomId: string; item: Mes
           <ReactionPill roomId={roomId} eventId={item.id} reactions={item.reactions} own={own} />
         </div>
         <FailedLine roomId={roomId} item={item} />
+        <ConvertingLine item={item} />
         <ThreadChip roomId={roomId} item={item} align={own ? "end" : "start"} />
       </div>
       {sheet}
@@ -114,6 +116,7 @@ function CardMessage({ roomId, item, showHeader }: { roomId: string; item: Messa
         <ReactionPill roomId={roomId} eventId={item.id} reactions={item.reactions} own={own} />
       </div>
       <FailedLine roomId={roomId} item={item} />
+      <ConvertingLine item={item} />
       <ThreadChip roomId={roomId} item={item} align="start" />
       {sheet}
     </div>

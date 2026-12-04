@@ -5,8 +5,9 @@ import type { MessageItem } from "@/core/types";
 import { useUi } from "@/stores/ui";
 import { saveAttachment } from "./attachments/media-src";
 import { composerScope, useComposerBus } from "./composer-bus";
+import { convertMenuItems } from "./convert-ui";
 
-/** Reply, copy, edit and delete: the hover menu on desktop, the long-press sheet on a phone. */
+/** Reply, copy, convert to UI, edit and delete: the hover menu on desktop, the long-press sheet on a phone. */
 export function messageMenuItems(roomId: string, item: MessageItem): MenuItem[] {
   // Replies inside a thread go to the thread's composer.
   const scope = composerScope(roomId, item.threadRoot);
@@ -39,6 +40,7 @@ export function messageMenuItems(roomId: string, item: MessageItem): MenuItem[] 
             onSelect: () => void navigator.clipboard.writeText(item.body).then(() => useUi.getState().toast("Copied")),
           },
         ]),
+    ...convertMenuItems(roomId, item),
     ...(item.isMine && !item.attachment
       ? [{ label: "Edit", icon: <Pencil size={15} />, onSelect: () => useComposerBus.getState().edit(scope, item) }]
       : []),

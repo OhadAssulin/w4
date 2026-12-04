@@ -154,6 +154,10 @@ export interface AppItem extends ItemBase {
   card: AppCard;
   reactions: Reaction[];
   suggestions: Suggestion[];
+  /** "Convert to inline UI": the sender's own message this app takes the place of. */
+  replaces?: string;
+  /** Set once it has: the text it replaced. */
+  replacedText?: string;
 }
 
 export interface ApprovalItem extends ItemBase {

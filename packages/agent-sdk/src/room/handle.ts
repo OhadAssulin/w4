@@ -129,14 +129,18 @@ export class RoomHandle {
     return new StreamingReply(this, opts);
   }
 
-  /** Post an interactive app: a template with data, generated HTML, or a full card. */
-  async sendApp(input: AppInput): Promise<SentApp> {
+  /**
+   * Post an interactive app: a template with data, generated HTML, or a full card.
+   * `replaces`: one of your own messages this app takes the place of (W4 shows the app there instead of the text).
+   */
+  async sendApp(input: AppInput, opts: { replaces?: string } = {}): Promise<SentApp> {
     const participants = await this.participants();
     const prepared = prepareApp(input, this.core.userId, participants);
     const card = await this.deliverable(prepared.card);
     // In a thread, the app goes in the thread too.
     const thread = this.relation?.threadRoot ? relatesTo({ threadRoot: this.relation.threadRoot }) : undefined;
-    const eventId = await this.sendEvent("m.room.message", { ...appMessageContent(card, prepared.capabilityId), ...(thread ? { "m.relates_to": thread } : {}) });
+    const replaces = opts.replaces ? { [W4.REPLACES_KEY]: opts.replaces } : {};
+    const eventId = await this.sendEvent("m.room.message", { ...appMessageContent(card, prepared.capabilityId), ...replaces, ...(thread ? { "m.relates_to": thread } : {}) });
     const sc = card.initialResult?.structuredContent;
     const state = (sc?.state as Record<string, unknown> | undefined) ?? {};
     this.core.apps.save({
