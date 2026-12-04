@@ -193,9 +193,17 @@ export function attachEngine(c: MatrixClient): void {
   c.on(RoomEvent.TimelineReset, (room) => markRoom(room?.roomId));
   c.on(RoomEvent.MyMembership, (_room, membership) => {
     markAll();
-    if (membership === "invite") autoJoinFriendInvites(c);
+    if (membership === "invite") {
+      autoJoinFriendInvites(c);
+      // The invite's state (who invited us) can land just after the membership change.
+      setTimeout(() => autoJoinFriendInvites(c), 1500);
+    }
   });
-  c.on(RoomStateEvent.Events, (ev) => markRoom(ev.getRoomId()));
+  c.on(RoomStateEvent.Events, (ev) => {
+    markRoom(ev.getRoomId());
+    const room = c.getRoom(ev.getRoomId() ?? "");
+    if (ev.getType() === "m.room.member" && ev.getStateKey() === c.getUserId() && room?.getMyMembership() === "invite") autoJoinFriendInvites(c);
+  });
   c.on(RoomMemberEvent.Typing, (_ev, member) => {
     if (!member.typing) clearActivity(member.roomId, member.userId);
     markRoom(member.roomId, false);

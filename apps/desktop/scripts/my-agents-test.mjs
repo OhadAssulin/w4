@@ -116,6 +116,8 @@ const steps = [
   "sleep:6000",
   "shot:05-yael-reached-out@main",
   "room:Yael for Alex Rivera",
+  // We were invited by our own agent, so we're in already (no "Join" step).
+  "wait:only contacts people you allowed",
   "sleep:4000",
   "shot:06-delegated-room",
   // W4 as Yael.

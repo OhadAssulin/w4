@@ -31,10 +31,14 @@ export function InviteView({ room }: { room: RoomSummary }) {
           <NamedIcon name={room.icon} size={26} />
         </span>
         <h2 className="mt-5 text-[20px] font-semibold tracking-[-0.01em] text-ink">{room.name}</h2>
-        {delegated ? (
+        {delegated?.mine ? (
+          <p className="mt-2 text-[14px] leading-[20px] text-muted">
+            <b className="font-medium text-ink-2">{delegated.agent}</b> started this conversation for you{room.delegation?.purpose ? `: ${room.delegation.purpose}` : "."}
+          </p>
+        ) : delegated ? (
           <p className="mt-2 text-[14px] leading-[20px] text-muted">
             <b className="font-medium text-ink-2">{delegated.agent}</b>, an agent, invited you on behalf of <b className="font-medium text-ink-2">{delegated.owner}</b>
-            {room.delegation?.purpose ? `: ${room.delegation.purpose}` : "."} {delegated.owner === "you" ? "" : `${delegated.owner} is in the conversation too.`}
+            {room.delegation?.purpose ? `: ${room.delegation.purpose}.` : "."} {delegated.owner} is in the conversation too.
           </p>
         ) : (
           <p className="mt-2 text-[14px] text-muted">{room.inviterName ?? "Someone"} invited you to this conversation.</p>
