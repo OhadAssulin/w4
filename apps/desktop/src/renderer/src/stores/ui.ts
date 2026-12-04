@@ -4,11 +4,14 @@ import { create } from "zustand";
 export type View =
   | { type: "home" }
   | { type: "room"; roomId: string }
-  | { type: "store"; tab?: "agents" | "capabilities" | "developer"; agentId?: string }
+  | { type: "store"; tab?: StoreTab; agentId?: string }
   | { type: "oldweb" }
   | { type: "people" }
   | { type: "settings"; tab?: SettingsTab };
 
+export type StoreTab = "agents" | "mine" | "capabilities" | "developer";
+/** What to do once a paid agent is added at checkout. */
+export type AccessNext = "configure" | "start" | "goto" | "add-to";
 export type SettingsTab = "profile" | "account" | "security" | "notifications" | "appearance" | "calls" | "developer";
 export type Layout = "chat" | "split" | "app";
 
@@ -16,11 +19,19 @@ export type Modal =
   | { type: "new-conversation"; agentMxid?: string; userId?: string }
   | { type: "invite"; roomId: string; tab?: "people" | "agents" }
   | { type: "add-agent-to-room"; agentMxid: string }
+  | { type: "checkout"; agentId: string; next: AccessNext; prompt?: string }
   | { type: "share-url"; url: string; title?: string }
   | { type: "invite-link"; token: string }
   | { type: "sign-out" }
   | { type: "verify-device"; deviceId?: string }
   | { type: "recovery-key" };
+
+/** "W4 as an agent": the app shows that agent's conversations, read-only. */
+export interface Perspective {
+  agentId: string;
+  agentMxid: string;
+  roomId: string | null;
+}
 
 export interface Toast {
   id: number;
@@ -40,12 +51,13 @@ interface UiState {
   sidebarCollapsed: boolean;
   workspace: Workspace;
   modal: Modal | null;
+  perspective: Perspective | null;
   toasts: Toast[];
   focused: boolean;
   go: (view: View) => void;
   setLayout: (roomId: string, layout: Layout) => void;
   openAppIn: (roomId: string, appEventId: string | null, layout?: Layout) => void;
-  set: (patch: Partial<Pick<UiState, "paletteOpen" | "launcherOpen" | "permissionsOpen" | "sidebarCollapsed" | "workspace" | "modal" | "focused">>) => void;
+  set: (patch: Partial<Pick<UiState, "paletteOpen" | "launcherOpen" | "permissionsOpen" | "sidebarCollapsed" | "workspace" | "modal" | "focused" | "perspective">>) => void;
   toast: (text: string, tone?: Toast["tone"]) => void;
   dismissToast: (id: number) => void;
 }
@@ -62,6 +74,7 @@ export const useUi = create<UiState>((set, get) => ({
   sidebarCollapsed: false,
   workspace: "personal",
   modal: null,
+  perspective: null,
   toasts: [],
   focused: true,
   go: (view) => set({ view, paletteOpen: false, launcherOpen: false }),

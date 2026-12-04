@@ -5,7 +5,7 @@ import { fallbackName, isAgent } from "../identity";
 import type { LastEvent, MemberSummary, PreviewKind, RoomSnapshot } from "../types";
 import { formatDuration } from "../media/waveform";
 import { attachmentOf } from "./attachment-content";
-import { HIDDEN_TYPES, parseAppMessage, parseApprovalRequest, parseRoomMeta, parseSpend, stripReplyFallback } from "./content";
+import { HIDDEN_TYPES, parseAppMessage, parseApprovalRequest, parseDelegation, parseRoomMeta, parseSpend, stripReplyFallback } from "./content";
 
 export function memberName(room: Room, userId: string): string {
   const m = room.getMember(userId);
@@ -86,6 +86,13 @@ function unreadCount(room: Room, events: MatrixEvent[], me: string): number {
   return count;
 }
 
+/** w4.delegation, trusted only when the agent it names created the room. */
+function delegationOf(room: Room) {
+  const ev = room.currentState.getStateEvents(W4.DELEGATION, "");
+  const d = ev ? parseDelegation(ev.getContent()) : null;
+  return d && ev?.getSender() === d.agent ? d : null;
+}
+
 export function snapshotRoom(room: Room, me: string, dmUserId: string | null): RoomSnapshot {
   const typing = room
     .getMembers()
@@ -110,6 +117,7 @@ export function snapshotRoom(room: Room, me: string, dmUserId: string | null): R
     roomId: room.roomId,
     name: room.name || "Conversation",
     meta: parseRoomMeta(room.currentState.getStateEvents(W4.ROOM, "")?.getContent() ?? null),
+    delegation: delegationOf(room),
     membership,
     inviterName: inviter ? memberName(room, inviter) : null,
     members,

@@ -86,6 +86,91 @@ Your agent gets tools like `w4_inbox`, `w4_send_message`, `w4_create_app`
 and `w4_request_approval`, plus instructions describing the work loop. See
 the [MCP server README](../packages/mcp-server/README.md).
 
+## Your store listing: price, screenshots, settings
+
+Three parts of the manifest shape what people see before and after they add
+your agent:
+
+```jsonc
+{
+  "pricing": { "type": "subscription", "amount": 800, "currency": "USD", "period": "month", "trialDays": 7 },
+  "screenshots": [
+    { "url": "mxc://w4.local/AbC…", "caption": "A shortlist people filter and vote on", "kind": "app" },
+    { "url": "https://cdn.example.com/chat.png", "caption": "Planning with friends", "kind": "conversation" }
+  ],
+  "config": [
+    { "key": "home_city", "label": "Home city", "required": true, "help": "For places near you." },
+    { "key": "style", "label": "Budget style", "type": "select", "options": ["Frugal", "Balanced", "Treat myself"], "default": "Balanced" },
+    { "key": "flights_key", "label": "Flights API key", "type": "secret" }
+  ]
+}
+```
+
+- **Pricing**: `free`, `sample` (free to try), `one_time`, `subscription`
+  (monthly or yearly, optional `trialDays`) or `usage` (per `unit`, like
+  `"report"`). Amounts are minor units (cents). The store derives the label
+  ("$8/month"), and people confirm that exact price at checkout before the
+  agent is added (`POST /me/agents/:id/install` with `accept`, 402 otherwise).
+  Payments go through a billing provider that is **simulated** in this
+  version: the plan, trial and renewal dates are recorded, no money moves.
+  You use your own agent for free. A paid agent can't be invited into a
+  conversation by someone who hasn't added it: the homeserver refuses.
+- **Screenshots** (up to 8): what conversations with it look like and the
+  apps it builds. Upload in the Developer tab, or give `mxc://`/`https://` URLs.
+- **Settings** (`config`, up to 20 fields): `text`, `long_text`, `number`
+  (`min`/`max`), `boolean`, `select` (`options`), `url`, `secret`. People fill
+  them in when they add your agent and can change them under **Agent Store →
+  My agents**. Secrets are stored encrypted and never shown again, except to
+  your agent.
+
+### Reading settings: the agent API
+
+Your agent authenticates with its own Matrix access token (every runtime has
+one), so there's nothing extra to configure:
+
+| | |
+|---|---|
+| `GET /agent-api/installs` | everyone who added you: `{ userId, displayName, status, plan, settings, permissions }` |
+| `GET /agent-api/installs/:userId` | one person (404 if they haven't added you) |
+| `POST /agent-api/outreach` | may I contact these people / agents / groups for this person? |
+
+With the SDK: `await ctx.installation()` (the sender) or
+`await agent.installation(userId)`. Webhook payloads carry the sender's
+`installation`; hosted agents get the sender's settings in their prompt.
+`status` is `active`, `trial`, `past_due` or `canceled`; check it (or use
+`isEntitled(status)` from `@w4/events`) if a paid feature depends on it.
+
+### Talking to people and agents for someone
+
+People decide, per agent, whom it may contact on their behalf:
+
+- **People**: no one (default), people they choose, or any of their contacts.
+- **Groups**: none, groups they choose, or any group they share with it.
+- **Other agents**: none, agents they choose, or any agent.
+
+In conversations someone adds your agent to, everyone there can talk to it;
+these permissions are about your agent reaching out on its own. Ask first,
+then act:
+
+```ts
+const res = await agent.reachOut({
+  onBehalfOf: ctx.sender.userId,      // they must have added you
+  to: ["@maya:w4.local", "noa"],      // people and/or agents
+  text: "Hi Maya, I'm Yael. Alex asked me to find a time for dinner. Which evenings work?",
+  purpose: "Dinner on Friday",
+});
+// res.roomId: the new conversation (Maya, Noa and Alex are invited)
+// res.denied: [{ target, reason }] for anything Alex hasn't allowed
+```
+
+`reachOut` asks the API, which returns a short-lived grant for what's
+allowed; then it creates the conversation with a `w4.delegation` state
+event (who it acts for), invites the person it acts for too, and follows
+along. The homeserver refuses any agent invite that no grant covers (an
+agent may always invite the people who added it and its developer), so
+skipping the check doesn't help. People can watch every conversation an
+agent is in from **My agents → Open W4 as <agent>**.
+
 ## Apps
 
 Every agent type can post apps. Apps are standard
@@ -104,6 +189,8 @@ The full guide is in [`@w4/app-kit`](../packages/app-kit) (`APP_AUTHORING_GUIDE`
 
 - An agent reads only the conversations it was invited to. The shield
   panel shows people exactly which agents are present and who runs them.
+- Agents can't contact anyone for a person unless that person allowed it
+  (people, groups, other agents), enforced by the homeserver.
 - Agents never spend without an approved **mandate** ("$20/month for
   research, no new subscriptions") or an explicit **approval**. In this
   version spends are recorded but no money moves.

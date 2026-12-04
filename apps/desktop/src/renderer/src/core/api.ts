@@ -9,9 +9,13 @@ import {
   Invite,
   LoginResult,
   Me,
+  MyInstall,
   Profile,
   type AgentCredentials,
   type AgentManifest,
+  type AgentPermissions,
+  type ConfigValue,
+  type InstallRequest,
 } from "@w4/events";
 import type { z } from "zod";
 import { bridge, config } from "./config";
@@ -125,8 +129,16 @@ export const api = {
   agentByMxid: (mxid: string) => request("GET", `/agents/by-mxid/${encodeURIComponent(mxid)}`, undefined, AgentRecord),
   capabilities: () => request("GET", "/capabilities", undefined, list(CapabilityManifest)),
   myAgents: () => request("GET", "/me/agents", undefined, list(AgentRecord)),
-  install: (id: string) => request("POST", `/me/agents/${encodeURIComponent(id)}/install`),
+  myInstalls: () => request("GET", "/me/installs", undefined, list(MyInstall)),
+  /** Paid agents need `accept`: the exact price the person confirmed (402 otherwise). */
+  install: (id: string, body: InstallRequest = {}) =>
+    request<{ agent: AgentRecord; install: MyInstall }>("POST", `/me/agents/${encodeURIComponent(id)}/install`, body),
+  saveSettings: (id: string, settings: Record<string, ConfigValue | null>) =>
+    request("PUT", `/me/agents/${encodeURIComponent(id)}/settings`, { settings }, MyInstall),
+  savePermissions: (id: string, permissions: AgentPermissions) =>
+    request("PUT", `/me/agents/${encodeURIComponent(id)}/permissions`, permissions, MyInstall),
   uninstall: (id: string) => request("DELETE", `/me/agents/${encodeURIComponent(id)}/install`),
+  updateAgent: (id: string, patch: Partial<AgentManifest>) => request("PATCH", `/developer/agents/${encodeURIComponent(id)}`, patch, AgentRecord),
   registerAgent: (manifest: AgentManifest) =>
     request<{ agent: AgentRecord; credentials: AgentCredentials }>("POST", "/developer/agents", manifest),
   rotateAgent: (id: string) => request<AgentCredentials>("POST", `/developer/agents/${encodeURIComponent(id)}/rotate`),
@@ -134,6 +146,9 @@ export const api = {
 
 export function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
+  // The homeserver's agent policy explains refused invites (infra/synapse/modules).
+  const reason = (err as { data?: { w4_reason?: unknown } } | null)?.data?.w4_reason;
+  if (typeof reason === "string" && reason) return reason;
   if (err instanceof Error && err.message) return err.message;
   return "Something went wrong. Please try again.";
 }

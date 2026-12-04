@@ -1,9 +1,10 @@
 import type { AgentRecord } from "@w4/events";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, Images } from "lucide-react";
 import { memo } from "react";
 import { TagOutline } from "@/components/common/Badge";
 import { AgentTile } from "./AgentTile";
 import { CATEGORY_LABEL } from "./agent-actions";
+import { PriceTag } from "./PriceTag";
 
 interface Props {
   agent: AgentRecord;
@@ -16,13 +17,26 @@ export const AgentCard = memo(function AgentCard({ agent, managed, onOpen }: Pro
     <article className="flex min-h-[289px] flex-col rounded-[12px] border border-lavender-line bg-surface px-[20px] pt-[20px] pb-[19px]">
       <div className="flex items-start justify-between">
         <AgentTile agent={agent} />
-        <TagOutline>Agent</TagOutline>
+        {managed ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[12px] font-medium text-success">
+            <Check size={12} /> Added
+          </span>
+        ) : (
+          <TagOutline>Agent</TagOutline>
+        )}
       </div>
       <h3 className="mt-[21px] truncate text-[20px] leading-[26px] font-semibold tracking-[-0.03em] text-ink">{agent.name}</h3>
       <p className="mt-[11px] line-clamp-3 text-[14px] leading-[21px] text-muted">{agent.tagline}</p>
-      <p className="mt-auto pt-3 text-[13px] text-muted">{CATEGORY_LABEL[agent.category]}</p>
+      <p className="mt-auto flex items-center gap-2 pt-3 text-[13px] text-muted">
+        {CATEGORY_LABEL[agent.category]}
+        {agent.screenshots.length > 0 && (
+          <span className="inline-flex items-center gap-1 text-faint" title="Has screenshots">
+            <Images size={12} /> {agent.screenshots.length}
+          </span>
+        )}
+      </p>
       <div className="mt-[14px] flex items-center justify-between border-t border-lavender-line pt-[15px]">
-        <span className="text-[14px] font-semibold text-accent-icon">{agent.pricing.label}</span>
+        <PriceTag agent={agent} size="sm" />
         <button
           type="button"
           onClick={() => onOpen(agent)}

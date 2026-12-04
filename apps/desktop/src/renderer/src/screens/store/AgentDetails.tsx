@@ -1,16 +1,19 @@
 import type { AgentRecord } from "@w4/events";
-import { ArrowUpRight, BadgeCheck, Check, Lock, MessageCirclePlus, ShieldCheck, Star, UserPlus } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Check, Lock, MessageCirclePlus, Settings2, ShieldCheck, SlidersHorizontal, Star, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/common/Button";
 import { Modal } from "@/components/common/Modal";
-import { setInstalled } from "@/core/agents";
 import { errorMessage } from "@/core/api";
-import { makeGoToAgent, useGoToAgent } from "@/core/go-to-agent";
+import { useGoToAgent } from "@/core/go-to-agent";
 import { useAgents } from "@/stores/agents";
 import { useSession } from "@/stores/session";
-import { useUi } from "@/stores/ui";
+import { useUi, type AccessNext } from "@/stores/ui";
 import { AgentTile } from "./AgentTile";
-import { CATEGORY_LABEL, isManaged, isPersonalAgent, SCOPE_LABEL, startWithAgent, trustLine } from "./agent-actions";
+import { CATEGORY_LABEL, isPersonalAgent, SCOPE_LABEL, trustLine } from "./agent-actions";
+import { withAccess } from "./access";
+import { PriceTag } from "./PriceTag";
+import { addLabel, planLine } from "./pricing";
+import { Screenshots } from "./Screenshots";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -38,55 +41,47 @@ function DetailsHeader({ agent }: { agent: AgentRecord }) {
           {CATEGORY_LABEL[agent.category]}
         </p>
       </div>
-      <span className="shrink-0 rounded-full bg-lavender px-2.5 py-1 text-[13px] font-semibold text-accent-icon">{agent.pricing.label}</span>
+      <div className="shrink-0 pt-1">
+        <PriceTag agent={agent} />
+      </div>
     </div>
   );
 }
 
+/** Every action first makes sure you have the agent (checkout for paid ones). */
 function useDetailsActions(agent: AgentRecord, onClose: () => void) {
   const [busy, setBusy] = useState<string | null>(null);
-  const toast = useUi((s) => s.toast);
-  const run = async (key: string, fn: () => Promise<unknown>) => {
+  const run = async (key: string, next: AccessNext, prompt?: string) => {
     setBusy(key);
     try {
-      await fn();
+      onClose();
+      await withAccess(agent, next, prompt);
     } catch (err) {
-      toast(errorMessage(err), "error");
+      useUi.getState().toast(errorMessage(err), "error");
     } finally {
       setBusy(null);
     }
   };
-  return {
-    busy,
-    start: (prompt?: string) =>
-      run(prompt ?? "start", async () => {
-        await startWithAgent(agent, prompt);
-        onClose();
-      }),
-    addTo: () => {
-      onClose();
-      useUi.getState().set({ modal: { type: "add-agent-to-room", agentMxid: agent.mxid } });
-    },
-    install: (on: boolean) =>
-      run("install", async () => {
-        await setInstalled(agent.id, on);
-        toast(on ? `${agent.name} is in your agents` : `${agent.name} removed from your agents`, "success");
-      }),
-    goTo: () =>
-      run("goto", async () => {
-        const roomId = await makeGoToAgent(agent);
-        toast(`${agent.name} is your go-to agent`, "success");
-        onClose();
-        useUi.getState().go({ type: "room", roomId });
-      }),
-  };
+  return { busy, run };
+}
+
+function YourPlan({ agent }: { agent: AgentRecord }) {
+  const install = useAgents((s) => s.installs[agent.id]);
+  const me = useSession((s) => s.userId);
+  const own = agent.ownerId !== null && agent.ownerId === me;
+  if (!install && !own) return null;
+  return (
+    <p className="mt-4 flex items-center gap-2 rounded-[9px] bg-success-soft px-3 py-2 text-[13px] text-success">
+      <Check size={14} className="shrink-0" />
+      In your agents · {planLine(install, agent, me)}
+    </p>
+  );
 }
 
 export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: () => void }) {
-  const installed = useAgents((s) => s.installed);
+  const install = useAgents((s) => s.installs[agent.id]);
   const me = useSession((s) => s.userId);
-  const managed = isManaged(agent, installed, me);
-  const isInstalled = installed.includes(agent.id);
+  const added = Boolean(install) || (agent.ownerId !== null && agent.ownerId === me);
   const a = useDetailsActions(agent, onClose);
   const trusted = agent.runtime.type === "sdk";
   const isGoTo = useGoToAgent()?.mxid === agent.mxid;
@@ -94,21 +89,22 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
     <Modal
       label={`${agent.name} details`}
       onClose={onClose}
-      width={560}
+      width={600}
       footer={
         <>
-          <Button variant="ghost" size="sm" className="mr-auto" loading={a.busy === "install"} onClick={() => void a.install(!isInstalled)}>
-            {isInstalled ? "Remove from my agents" : "Add to my agents"}
-          </Button>
-          {!isGoTo && (
-            <Button variant="ghost" size="sm" icon={<Star size={14} />} loading={a.busy === "goto"} onClick={() => void a.goTo()}>
-              Make my go-to agent
+          {added ? (
+            <Button variant="ghost" size="sm" className="mr-auto" icon={<SlidersHorizontal size={14} />} onClick={() => void a.run("configure", "configure")}>
+              Settings & permissions
+            </Button>
+          ) : (
+            <Button variant="soft" size="sm" className="mr-auto" loading={a.busy === "configure"} onClick={() => void a.run("configure", "configure")}>
+              {addLabel(agent)}
             </Button>
           )}
-          <Button variant="secondary" icon={<UserPlus size={15} />} onClick={a.addTo}>
+          <Button variant="secondary" icon={<UserPlus size={15} />} onClick={() => void a.run("add-to", "add-to")}>
             Add to a conversation
           </Button>
-          <Button variant="primary" icon={<MessageCirclePlus size={15} />} loading={a.busy === "start"} onClick={() => void a.start()}>
+          <Button variant="primary" icon={<MessageCirclePlus size={15} />} loading={a.busy === "start"} onClick={() => void a.run("start", "start")}>
             {isPersonalAgent(agent) ? `Open ${agent.name}` : "Start a conversation"}
           </Button>
         </>
@@ -116,7 +112,18 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
     >
       <div className="px-6 pt-6 pb-6">
         <DetailsHeader agent={agent} />
+        <YourPlan agent={agent} />
         <p className="selectable mt-5 text-[15px] leading-[24px] text-ink-2">{agent.description || agent.tagline}</p>
+        {!isGoTo && (
+          <button type="button" onClick={() => void a.run("goto", "goto")} className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-link hover:underline">
+            <Star size={13} /> Make {agent.name} my go-to agent
+          </button>
+        )}
+        {agent.screenshots.length > 0 && (
+          <Section title="What it makes">
+            <Screenshots shots={agent.screenshots} />
+          </Section>
+        )}
         <Section title="What it can do">
           <ul className="space-y-2">
             {agent.scopes.map((s) => (
@@ -130,9 +137,22 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
         <div className="mt-5 flex gap-2.5 rounded-[10px] border border-lavender-line bg-lavender-card px-3.5 py-3 text-[13px] leading-[19px] text-ink-2">
           {trusted ? <Lock size={16} className="mt-px shrink-0 text-accent" /> : <ShieldCheck size={16} className="mt-px shrink-0 text-accent" />}
           <span>
-            {trustLine(agent)} It only joins conversations you invite it to{agent.defaultMode === "mention" ? " and answers when mentioned" : ""}.
+            {trustLine(agent)} It only joins conversations you invite it to{agent.defaultMode === "mention" ? " and answers when mentioned" : ""}. It can't contact anyone else for you unless you allow it.
           </span>
         </div>
+        {agent.config.length > 0 && (
+          <Section title="You'll set up">
+            <ul className="flex flex-wrap gap-1.5">
+              {agent.config.map((f) => (
+                <li key={f.key} className="inline-flex items-center gap-1.5 rounded-[6px] border border-line px-2 py-1 text-[12px] text-ink-2">
+                  <Settings2 size={12} className="text-accent-icon" />
+                  {f.label}
+                  {f.required && <span className="text-faint">· required</span>}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
         {agent.starterPrompts.length > 0 && (
           <Section title="Try asking">
             <div className="flex flex-wrap gap-1.5">
@@ -141,7 +161,7 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
                   key={p}
                   type="button"
                   disabled={a.busy !== null}
-                  onClick={() => void a.start(p)}
+                  onClick={() => void a.run(p, "start", p)}
                   className="flex h-8 items-center gap-1.5 rounded-[6px] border border-chip-line bg-surface px-[9px] text-[13px] text-chip-ink transition-colors hover:border-lavender-card-line hover:bg-lavender-card disabled:opacity-60"
                 >
                   {p}
@@ -151,9 +171,7 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
             </div>
           </Section>
         )}
-        {managed && agent.ownerId === me && (
-          <p className="mt-5 text-[12px] text-faint">You built this agent. Manage its credentials in the Developer tab.</p>
-        )}
+        {agent.ownerId === me && <p className="mt-5 text-[12px] text-faint">You built this agent. Manage its listing and credentials in the Developer tab.</p>}
       </div>
     </Modal>
   );

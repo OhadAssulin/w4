@@ -4,6 +4,7 @@ export function snapshot(patch: Partial<RoomSnapshot> & { roomId: string }): Roo
   return {
     name: patch.roomId,
     meta: null,
+    delegation: null,
     membership: "join",
     inviterName: null,
     members: [],

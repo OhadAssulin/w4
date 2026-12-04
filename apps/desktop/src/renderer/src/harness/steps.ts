@@ -29,6 +29,8 @@ async function go(view: string): Promise<string> {
   else if (view === "capabilities") ui.go({ type: "store", tab: "capabilities" });
   else if (view === "developer") ui.go({ type: "store", tab: "developer" });
   else if (view.startsWith("agent=")) ui.go({ type: "store", agentId: view.slice(6) });
+  else if (view === "mine") ui.go({ type: "store", tab: "mine" });
+  else if (view.startsWith("mine=")) ui.go({ type: "store", tab: "mine", agentId: view.slice(5) });
   else if (view === "oldweb") ui.go({ type: "oldweb" });
   else if (view === "people") ui.go({ type: "people" });
   else if (view.startsWith("settings")) ui.go({ type: "settings", tab: (view.split("=")[1] as never) ?? undefined });
@@ -175,6 +177,11 @@ export async function runStep(step: string): Promise<string> {
     }
     case "dialog-click":
       return click(arg, "[role='dialog']");
+    case "click-in": {
+      // click-in:<css selector>=<text>: click by text inside one element.
+      const [selector = "", ...rest] = arg.split("=");
+      return click(rest.join("="), selector);
+    }
     case "type": {
       const [label = "", ...rest] = arg.split("=");
       return type(label, rest.join("="));

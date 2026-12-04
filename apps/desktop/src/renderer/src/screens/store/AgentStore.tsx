@@ -5,23 +5,18 @@ import { Button } from "@/components/common/Button";
 import { loadAgents } from "@/core/agents";
 import { useAgents } from "@/stores/agents";
 import { useSession } from "@/stores/session";
-import type { View } from "@/stores/ui";
+import type { StoreTab, View } from "@/stores/ui";
+import { useUi } from "@/stores/ui";
 import { AgentCard, AgentCardSkeleton } from "./AgentCard";
 import { AgentDetails } from "./AgentDetails";
 import { isManaged } from "./agent-actions";
 import { CapabilityGrid } from "./CapabilityGrid";
 import { DeveloperTab } from "./DeveloperTab";
+import { MyAgentsTab } from "./my-agents/MyAgentsTab";
 
-type Tab = "agents" | "capabilities" | "developer";
-
-const TABS: { id: Tab; label: string }[] = [
-  { id: "agents", label: "Agents" },
-  { id: "capabilities", label: "Capabilities" },
-  { id: "developer", label: "Developer" },
-];
-
-const HELPER: Record<Tab, string> = {
+const HELPER: Record<StoreTab, string> = {
   agents: "Agents are participants you can invite to a conversation. Each has a role and a defined scope.",
+  mine: "The agents you added: their plan, the settings you chose, and whom they may talk to for you.",
   capabilities: "Capabilities are skills you can give an agent, one conversation at a time.",
   developer: "Bring your own agent: it joins conversations as an end-to-end encrypted participant.",
 };
@@ -38,42 +33,35 @@ function StoreHeader() {
   );
 }
 
-function TabBar({ tab, onTab, installedOnly, onInstalled }: { tab: Tab; onTab: (t: Tab) => void; installedOnly: boolean; onInstalled: () => void }) {
+function TabBar({ tab, onTab }: { tab: StoreTab; onTab: (t: StoreTab) => void }) {
+  const mine = useAgents((s) => Object.keys(s.installs).length);
+  const tabs: { id: StoreTab; label: string }[] = [
+    { id: "agents", label: "Agents" },
+    { id: "mine", label: mine ? `My agents · ${mine}` : "My agents" },
+    { id: "capabilities", label: "Capabilities" },
+    { id: "developer", label: "Developer" },
+  ];
   return (
-    <div className="mt-[33px] flex items-start justify-between">
-      <div className="flex gap-[18px]" role="tablist" aria-label="Agent Store sections">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => onTab(t.id)}
-            className={`border-b-2 pb-[11px] text-[14px] transition-colors ${
-              tab === t.id ? "border-lavender-card-line font-medium text-ink-2" : "border-transparent text-muted hover:text-ink"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      {tab !== "developer" && (
+    <div className="mt-[33px] flex gap-[18px]" role="tablist" aria-label="Agent Store sections">
+      {tabs.map((t) => (
         <button
+          key={t.id}
           type="button"
-          aria-pressed={installedOnly}
-          onClick={onInstalled}
-          className={`-mt-[5px] flex h-9 items-center rounded-[8px] border px-[10px] text-[14px] transition-colors ${
-            installedOnly ? "border-lavender-card-line bg-lavender text-accent-strong" : "border-line bg-surface text-ink-2 hover:border-lavender-card-line"
+          role="tab"
+          aria-selected={tab === t.id}
+          onClick={() => onTab(t.id)}
+          className={`border-b-2 pb-[11px] text-[14px] transition-colors ${
+            tab === t.id ? "border-lavender-card-line font-medium text-ink-2" : "border-transparent text-muted hover:text-ink"
           }`}
         >
-          Installed
+          {t.label}
         </button>
-      )}
+      ))}
     </div>
   );
 }
 
-function AgentGrid({ agents, onOpen, installedOnly }: { agents: AgentRecord[]; onOpen: (a: AgentRecord) => void; installedOnly: boolean }) {
+function AgentGrid({ agents, onOpen }: { agents: AgentRecord[]; onOpen: (a: AgentRecord) => void }) {
   const { loaded, error, installed } = useAgents();
   const me = useSession((s) => s.userId);
   if (!loaded) {
@@ -96,13 +84,7 @@ function AgentGrid({ agents, onOpen, installedOnly }: { agents: AgentRecord[]; o
       </div>
     );
   }
-  if (agents.length === 0) {
-    return (
-      <p className="py-16 text-center text-[14px] text-muted">
-        {installedOnly ? "You haven't added any agents yet. Turn off “Installed” to browse the store." : "No agents are published yet."}
-      </p>
-    );
-  }
+  if (agents.length === 0) return <p className="py-16 text-center text-[14px] text-muted">No agents are published yet.</p>;
   return (
     <div className="grid grid-cols-3 gap-4 max-[1180px]:grid-cols-2">
       {agents.map((a) => (
@@ -113,22 +95,18 @@ function AgentGrid({ agents, onOpen, installedOnly }: { agents: AgentRecord[]; o
 }
 
 export function AgentStore({ view }: { view: Extract<View, { type: "store" }> }) {
-  const { catalog, capabilities, installed, loaded } = useAgents();
+  const { catalog, capabilities, loaded } = useAgents();
   const me = useSession((s) => s.userId);
-  const [tab, setTab] = useState<Tab>(view.tab ?? "agents");
-  const [installedOnly, setInstalledOnly] = useState(false);
-  const [detailsId, setDetailsId] = useState<string | null>(view.agentId ?? null);
+  const tab = view.tab ?? "agents";
+  const [detailsId, setDetailsId] = useState<string | null>(tab === "agents" ? (view.agentId ?? null) : null);
+  const go = (patch: Partial<Extract<View, { type: "store" }>>) => useUi.getState().go({ type: "store", ...patch });
 
   useEffect(() => {
     if (!useAgents.getState().loaded) void loadAgents();
   }, []);
-  useEffect(() => setTab(view.tab ?? "agents"), [view.tab]);
-  useEffect(() => setDetailsId(view.agentId ?? null), [view.agentId]);
+  useEffect(() => setDetailsId(tab === "agents" ? (view.agentId ?? null) : null), [view.agentId, tab]);
 
-  const agents = useMemo(() => {
-    const visible = catalog.filter((a) => a.visibility === "public" || a.ownerId === me);
-    return installedOnly ? visible.filter((a) => isManaged(a, installed, me)) : visible;
-  }, [catalog, installed, installedOnly, me]);
+  const agents = useMemo(() => catalog.filter((a) => a.visibility === "public" || a.ownerId === me), [catalog, me]);
   const details = detailsId ? catalog.find((a) => a.id === detailsId) : undefined;
 
   return (
@@ -139,12 +117,13 @@ export function AgentStore({ view }: { view: Extract<View, { type: "store" }> })
           <p className="micro text-[12px] tracking-[0.12em] text-muted">A little extra capability</p>
           <h2 className="mt-[9px] text-[26px] leading-[34px] font-semibold tracking-[-0.035em] text-ink">Good company for your ideas.</h2>
           <p className="mt-[5px] text-[15px] text-muted">Invite an agent with a distinct job. Or give your existing agent a new skill.</p>
-          <TabBar tab={tab} onTab={setTab} installedOnly={installedOnly} onInstalled={() => setInstalledOnly((v) => !v)} />
+          <TabBar tab={tab} onTab={(t) => go({ tab: t })} />
           <p className="mt-[34px] mb-[22px] text-[13px] text-accent-icon">{HELPER[tab]}</p>
-          {tab === "agents" && <AgentGrid agents={agents} installedOnly={installedOnly} onOpen={(a) => setDetailsId(a.id)} />}
+          {tab === "agents" && <AgentGrid agents={agents} onOpen={(a) => setDetailsId(a.id)} />}
+          {tab === "mine" && <MyAgentsTab selectedId={view.agentId ?? null} onSelect={(agentId) => go({ tab: "mine", ...(agentId ? { agentId } : {}) })} />}
           {tab === "capabilities" && <CapabilityGrid capabilities={capabilities} loaded={loaded} />}
           {tab === "developer" && <DeveloperTab />}
-          {tab !== "developer" && <p className="mt-8 text-[12px] text-faint">Agents only see conversations you invite them to.</p>}
+          {(tab === "agents" || tab === "capabilities") && <p className="mt-8 text-[12px] text-faint">Agents only see conversations you invite them to.</p>}
         </div>
       </div>
       {details && <AgentDetails agent={details} onClose={() => setDetailsId(null)} />}

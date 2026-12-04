@@ -4,10 +4,12 @@ import { NamedIcon } from "@/components/common/Icon";
 import { join, leave } from "@/core/matrix/rooms-admin";
 import type { RoomSummary } from "@/core/types";
 import { useUi } from "@/stores/ui";
+import { useDelegationNames } from "./DelegationNotice";
 
 export function InviteView({ room }: { room: RoomSummary }) {
   const [busy, setBusy] = useState<"join" | "decline" | null>(null);
   const toast = useUi((s) => s.toast);
+  const delegated = useDelegationNames(room);
   const act = async (kind: "join" | "decline") => {
     setBusy(kind);
     try {
@@ -29,7 +31,14 @@ export function InviteView({ room }: { room: RoomSummary }) {
           <NamedIcon name={room.icon} size={26} />
         </span>
         <h2 className="mt-5 text-[20px] font-semibold tracking-[-0.01em] text-ink">{room.name}</h2>
-        <p className="mt-2 text-[14px] text-muted">{room.inviterName ?? "Someone"} invited you to this conversation.</p>
+        {delegated ? (
+          <p className="mt-2 text-[14px] leading-[20px] text-muted">
+            <b className="font-medium text-ink-2">{delegated.agent}</b>, an agent, invited you on behalf of <b className="font-medium text-ink-2">{delegated.owner}</b>
+            {room.delegation?.purpose ? `: ${room.delegation.purpose}` : "."} {delegated.owner === "you" ? "" : `${delegated.owner} is in the conversation too.`}
+          </p>
+        ) : (
+          <p className="mt-2 text-[14px] text-muted">{room.inviterName ?? "Someone"} invited you to this conversation.</p>
+        )}
         <div className="mt-6 flex justify-center gap-2">
           <Button variant="primary" loading={busy === "join"} disabled={busy !== null} onClick={() => void act("join")}>
             Join conversation

@@ -119,8 +119,13 @@ becomes an app card automatically (standard MCP Apps).
   "event": { "sender": "...", "senderName": "...", "body": "...", "eventId": "...", "ts": 0 },
   "history": [{ "sender": "...", "senderName": "...", "body": "...", "ts": 0 }],
   "appCall": { "appEventId": "...", "name": "...", "arguments": {} },
-  "appState": { "<appEventId>": { "version": 1, "state": {} } } }
+  "appState": { "<appEventId>": { "version": 1, "state": {} } },
+  "installation": { "userId": "...", "status": "active", "plan": null, "settings": { "home_city": "Lisbon" }, "permissions": {} } }
 ```
+`installation` is the sender's install of the agent (the settings they chose,
+secrets included; their plan and contact permissions), or `null` if they
+haven't added it.
+
 Response (all optional):
 ```json
 { "messages": [{ "text": "...", "suggestions": [{ "label": "..." }] }],

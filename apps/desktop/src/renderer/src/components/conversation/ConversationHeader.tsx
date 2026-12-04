@@ -12,6 +12,7 @@ import { usePhone } from "@/hooks/usePhone";
 import { MembersPopover } from "./MembersPopover";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
 import { useTheme } from "@/core/theme";
+import { useReadOnly } from "./read-only";
 
 interface Props {
   room: RoomSummary;
@@ -23,6 +24,7 @@ interface Props {
 /** W4 / Dark: the conversation's face and name (members on click), calls on the right. */
 function ModernHeader({ room }: { room: RoomSummary }) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const readOnly = useReadOnly();
   return (
     <header className="drag flex h-[72px] shrink-0 items-center gap-3 border-b border-line bg-header pr-6 pl-6 max-[700px]:h-[64px] max-[700px]:gap-2 max-[700px]:pr-3 max-[700px]:pl-3">
       <BackButton />
@@ -37,7 +39,7 @@ function ModernHeader({ room }: { room: RoomSummary }) {
         <h1 className="truncate text-[19px] leading-[24px] font-semibold tracking-[-0.01em] text-ink">{room.name}</h1>
       </button>
       <span className="flex-1" />
-      <CallButtons room={room} />
+      {!readOnly && <CallButtons room={room} />}
       {anchor && <MembersPopover room={room} anchor={anchor} onClose={() => setAnchor(null)} />}
     </header>
   );
@@ -49,6 +51,7 @@ export function ConversationHeader(props: Props) {
 }
 
 function ClassicHeader({ room, layout, hasApp, onLayout }: Props) {
+  const readOnly = useReadOnly();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const permissionsOpen = useUi((s) => s.permissionsOpen);
   const set = useUi((s) => s.set);
@@ -75,7 +78,7 @@ function ClassicHeader({ room, layout, hasApp, onLayout }: Props) {
           <ChevronDown size={13} />
         </button>
       </div>
-      <CallButtons room={room} />
+      {!readOnly && <CallButtons room={room} />}
       {(!phone || hasApp) && (
         <Segmented<Layout>
           value={hasApp ? layout : "chat"}
@@ -87,7 +90,7 @@ function ClassicHeader({ room, layout, hasApp, onLayout }: Props) {
           ]}
         />
       )}
-      {!phone && <IconButton
+      {!phone && !readOnly && <IconButton
         label="Activity permissions and details"
         active={permissionsOpen}
         onClick={() => set({ permissionsOpen: !permissionsOpen })}

@@ -1,20 +1,22 @@
 import type { AgentCredentials, AgentRecord } from "@w4/events";
-import { RotateCw, Sparkles } from "lucide-react";
+import { Pencil, RotateCw, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/common/Button";
-import { TextField } from "@/components/common/Fields";
 import { loadAgents } from "@/core/agents";
 import { api, errorMessage } from "@/core/api";
 import { useAgents } from "@/stores/agents";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { AgentTile } from "./AgentTile";
-import { CATEGORY_LABEL } from "./agent-actions";
 import { CredentialsPanel } from "./CredentialsPanel";
-import { Choice, FieldLabel, ScopePicker, TextArea } from "./DeveloperFields";
-import { buildManifest, CATEGORIES, EMPTY_FORM, slugify, type DeveloperForm } from "./developer-form";
+import { ConfigFieldsEditor } from "./developer/ConfigFieldsEditor";
+import { ListingFields } from "./developer/ListingFields";
+import { PricingFields } from "./developer/PricingFields";
+import { ScreenshotsEditor } from "./developer/ScreenshotsEditor";
+import { buildManifest, EMPTY_FORM, formFromAgent, slugify, type DeveloperForm } from "./developer-form";
+import { PriceTag } from "./PriceTag";
 
-function MyAgents({ onRotated }: { onRotated: (c: AgentCredentials, name: string) => void }) {
+function YourAgents({ onRotated, onEdit, editing }: { onRotated: (c: AgentCredentials, name: string) => void; onEdit: (a: AgentRecord) => void; editing: string | null }) {
   const me = useSession((s) => s.userId);
   const catalog = useAgents((s) => s.catalog);
   const mine = useMemo(() => catalog.filter((a) => a.ownerId !== null && a.ownerId === me), [catalog, me]);
@@ -36,14 +38,20 @@ function MyAgents({ onRotated }: { onRotated: (c: AgentCredentials, name: string
       <h3 className="mb-3 text-[15px] font-semibold text-ink">Your agents</h3>
       <div className="divide-y divide-line-soft rounded-[12px] border border-lavender-line bg-surface">
         {mine.map((a) => (
-          <div key={a.id} className="flex items-center gap-3 px-4 py-3">
+          <div key={a.id} className={`flex items-center gap-3 px-4 py-3 ${editing === a.id ? "bg-lavender-card" : ""}`}>
             <AgentTile agent={a} size={32} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-medium text-ink">{a.name}</p>
+              <p className="flex items-center gap-2 truncate text-[15px] font-medium text-ink">
+                {a.name} <PriceTag agent={a} size="sm" />
+              </p>
               <p className="truncate text-[12px] text-muted">
-                {a.mxid} · {a.runtime.type === "webhook" ? "Webhook" : a.runtime.type === "sdk" ? "SDK" : a.runtime.type} · {a.visibility}
+                {a.mxid} · {a.runtime.type === "webhook" ? "Webhook" : a.runtime.type === "sdk" ? "SDK" : a.runtime.type} · {a.visibility} · {a.config.length} setting
+                {a.config.length === 1 ? "" : "s"} · {a.screenshots.length} screenshot{a.screenshots.length === 1 ? "" : "s"} · {a.installs} install{a.installs === 1 ? "" : "s"}
               </p>
             </div>
+            <Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => onEdit(a)}>
+              Edit listing
+            </Button>
             <Button size="sm" variant="secondary" icon={<RotateCw size={14} />} loading={busy === a.id} onClick={() => void rotate(a)}>
               Rotate credentials
             </Button>
@@ -63,85 +71,21 @@ function useDeveloperForm() {
       if (key === "id") next.idTouched = true;
       return next;
     });
-  return { form, set, reset: () => setForm(EMPTY_FORM) };
+  return { form, set, load: setForm, reset: () => setForm(EMPTY_FORM) };
 }
 
-type SetField = <K extends keyof DeveloperForm>(key: K, value: DeveloperForm[K]) => void;
-
-function FormFields({ form, set, fieldError }: { form: DeveloperForm; set: SetField; fieldError: (f: keyof DeveloperForm) => string | null }) {
+function Section({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
   return (
-    <>
-      <div className="mt-6 grid grid-cols-2 gap-4">
-        <TextField label="Name" value={form.name} maxLength={40} placeholder="Atlas" onChange={(e) => set("name", e.target.value)} error={fieldError("name")} />
-        <TextField label="ID" value={form.id} placeholder="atlas" prefix="@agent-" onChange={(e) => set("id", e.target.value.toLowerCase())} error={fieldError("id")} />
-      </div>
-      <TextField className="mt-4" label="Tagline" value={form.tagline} maxLength={140} placeholder="Plans thoughtful trips from saved places and budgets." onChange={(e) => set("tagline", e.target.value)} error={fieldError("tagline")} />
-      <div className="mt-4">
-        <TextArea label="Description" value={form.description} onChange={(v) => set("description", v)} placeholder="What it's good at, and how it works with people." />
-      </div>
-      <div className="mt-4 grid grid-cols-3 gap-4">
-        <TextField label="Avatar" value={form.avatar} maxLength={8} hint="An emoji" onChange={(e) => set("avatar", e.target.value)} />
-        <label className="block">
-          <FieldLabel>Tile color</FieldLabel>
-          <span className="flex h-11 items-center gap-2 rounded-[9px] border border-line bg-surface px-2">
-            <input type="color" aria-label="Tile color" value={form.color} onChange={(e) => set("color", e.target.value)} className="h-7 w-9 cursor-default rounded border-0 bg-transparent" />
-            <span className="font-mono text-[13px] text-muted">{form.color}</span>
-          </span>
-        </label>
-        <label className="block">
-          <FieldLabel>Category</FieldLabel>
-          <select value={form.category} onChange={(e) => set("category", e.target.value as DeveloperForm["category"])} className="h-11 w-full rounded-[9px] border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-lavender-card-line">
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABEL[c]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="mt-5">
-        <FieldLabel>How it runs</FieldLabel>
-        <Choice
-          name="Runtime"
-          value={form.runtime}
-          onChange={(v) => set("runtime", v)}
-          options={[
-            { value: "sdk", label: "SDK — your own process", hint: "Holds its own encryption keys. Not even W4 can read its rooms." },
-            { value: "webhook", label: "Webhook URL", hint: "Any language. W4 POSTs each turn to you and posts your reply." },
-          ]}
-        />
-        {form.runtime === "webhook" && (
-          <TextField className="mt-3" label="Webhook URL" type="url" value={form.webhookUrl} placeholder="https://example.com/w4" onChange={(e) => set("webhookUrl", e.target.value)} error={fieldError("webhookUrl")} />
-        )}
-      </div>
-      <div className="mt-5">
-        <FieldLabel>What it may do</FieldLabel>
-        <ScopePicker value={form.scopes} onChange={(v) => set("scopes", v)} />
-      </div>
-      <div className="mt-5 grid grid-cols-2 gap-4">
-        <TextField label="Price label" value={form.pricing} maxLength={40} hint="Display only for now" onChange={(e) => set("pricing", e.target.value)} />
-        <div>
-          <FieldLabel>Who can invite it</FieldLabel>
-          <Choice
-            name="Visibility"
-            value={form.visibility}
-            onChange={(v) => set("visibility", v)}
-            options={[
-              { value: "private", label: "Only me", hint: "Great while you build." },
-              { value: "public", label: "Anyone", hint: "Listed in the Agent Store." },
-            ]}
-          />
-        </div>
-      </div>
-      <div className="mt-4">
-        <TextArea label="Starter prompts" hint="One per line, up to 6" rows={3} value={form.starterPrompts} onChange={(v) => set("starterPrompts", v)} placeholder={"Plan a weekend in Lisbon\nFind a quiet café nearby"} />
-      </div>
-    </>
+    <section className="mt-7 border-t border-line-soft pt-6">
+      <h4 className="text-[15px] font-semibold text-ink">{title}</h4>
+      <p className="mt-0.5 mb-4 text-[13px] text-muted">{hint}</p>
+      {children}
+    </section>
   );
 }
 
 export function DeveloperTab() {
-  const { form, set, reset } = useDeveloperForm();
+  const { form, set, load, reset } = useDeveloperForm();
   const publisher = useSession((s) => s.displayName);
   const [error, setError] = useState<{ field: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -157,8 +101,14 @@ export function DeveloperTab() {
     setError(null);
     setBusy(true);
     try {
-      const res = await api.registerAgent(built.manifest);
-      setResult({ credentials: res.credentials, name: res.agent.name });
+      if (form.editing) {
+        // The API keeps the id; everything else is the new listing.
+        const saved = await api.updateAgent(form.editing, built.manifest);
+        useUi.getState().toast(`${saved.name}'s listing is updated`, "success");
+      } else {
+        const res = await api.registerAgent(built.manifest);
+        setResult({ credentials: res.credentials, name: res.agent.name });
+      }
       reset();
       void loadAgents();
     } catch (err) {
@@ -171,7 +121,7 @@ export function DeveloperTab() {
   if (result) return <CredentialsPanel credentials={result.credentials} name={result.name} onDone={() => setResult(null)} />;
   return (
     <div>
-      <MyAgents onRotated={(credentials, name) => setResult({ credentials, name })} />
+      <YourAgents onRotated={(credentials, name) => setResult({ credentials, name })} onEdit={(a) => load(formFromAgent(a))} editing={form.editing} />
       <form
         className="max-w-[760px] rounded-[12px] border border-lavender-line bg-surface p-6"
         onSubmit={(e) => {
@@ -184,21 +134,30 @@ export function DeveloperTab() {
             <Sparkles size={18} />
           </span>
           <div>
-            <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-ink">Build an agent</h3>
+            <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-ink">{form.editing ? `Edit ${form.name || "your agent"}` : "Build an agent"}</h3>
             <p className="mt-1 text-[14px] leading-[21px] text-muted">
               Register an agent people can invite to their conversations. Run it anywhere with the SDK, or let W4 call your webhook.
             </p>
           </div>
         </div>
-        <FormFields form={form} set={set} fieldError={fieldError} />
+        <ListingFields form={form} set={set} fieldError={fieldError} />
+        <Section title="Price" hint="Free, a free sample, or paid. People confirm the exact price before they add a paid agent.">
+          <PricingFields form={form} set={set} error={fieldError("price")} />
+        </Section>
+        <Section title="Settings" hint="What people fill in when they add your agent. They can change it any time under My agents; your agent reads it through the API.">
+          <ConfigFieldsEditor value={form.config} onChange={(v) => set("config", v)} error={fieldError("config")} />
+        </Section>
+        <Section title="What it makes" hint="Screenshots of conversations it has and apps it builds, for its store page.">
+          <ScreenshotsEditor value={form.screenshots} onChange={(v) => set("screenshots", v)} />
+        </Section>
         {error?.field === "form" && <p className="mt-4 rounded-[8px] bg-danger-soft px-3 py-2 text-[13px] text-danger">{error.message}</p>}
         {error && error.field !== "form" && <p className="mt-4 text-[13px] text-danger">{error.message}</p>}
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="ghost" onClick={reset}>
-            Clear
+            {form.editing ? "Cancel" : "Clear"}
           </Button>
           <Button type="submit" variant="primary" loading={busy}>
-            Register agent
+            {form.editing ? "Save listing" : "Register agent"}
           </Button>
         </div>
       </form>

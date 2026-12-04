@@ -7,6 +7,7 @@ import type { RoomSummary } from "@/core/types";
 import { agentByMxid, useAgents } from "@/stores/agents";
 import { useUi } from "@/stores/ui";
 import { RoomPicker } from "./RoomPicker";
+import { checkoutFirst } from "@/screens/store/access";
 
 export function AddAgentToRoomModal({ agentMxid, onClose }: { agentMxid: string; onClose: () => void }) {
   const agent = useAgents((s) => agentByMxid(s, agentMxid));
@@ -15,6 +16,7 @@ export function AddAgentToRoomModal({ agentMxid, onClose }: { agentMxid: string;
   const exclude = useCallback((r: RoomSummary) => r.members.some((m) => m.userId === agentMxid), [agentMxid]);
 
   const add = async (room: RoomSummary) => {
+    if (checkoutFirst([agentMxid], "add-to")) return onClose();
     setBusy(room.roomId);
     const { toast, go } = useUi.getState();
     try {

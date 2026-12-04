@@ -1,6 +1,6 @@
 // Plain data the UI renders. Built from matrix-js-sdk objects by the adapters,
 // so components never touch the SDK.
-import type { AppCard, ApprovalRequest, Mandate, RoomMeta, Spend, Suggestion, ToolResult, Workspace } from "@w4/events";
+import type { AppCard, ApprovalRequest, Delegation, Mandate, RoomMeta, Spend, Suggestion, ToolResult, Workspace } from "@w4/events";
 
 export type RoomKind = RoomMeta["kind"];
 
@@ -40,6 +40,8 @@ export interface RoomSnapshot {
   roomId: string;
   name: string;
   meta: RoomMeta | null;
+  /** An agent started this conversation on someone's behalf. */
+  delegation: Delegation | null;
   membership: "join" | "invite";
   inviterName: string | null;
   members: MemberSummary[];

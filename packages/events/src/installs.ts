@@ -157,6 +157,8 @@ export const Delegation = z.object({
   agent: z.string(),
   /** The person it acts for (also a member, so they can follow along). */
   onBehalfOf: z.string(),
+  /** Their display name when it started, for people deciding on the invite. */
+  onBehalfOfName: z.string().max(100).optional(),
   /** The outreach grant that allowed it. */
   grantId: z.string().optional(),
   purpose: z.string().max(200).optional(),

@@ -1,5 +1,5 @@
 // Developer tab: form state → AgentManifest (validated with the shared schema).
-import { AgentManifest, type AgentScope } from "@w4/events";
+import { AgentManifest, configFieldsProblem, type AgentRecord, type AgentScope, type ConfigField, type ConfigFieldType, type PricingType, type Screenshot } from "@w4/events";
 
 export const CATEGORIES = ["personal", "work", "community", "shopping", "research", "planning", "developer"] as const;
 export const ALL_SCOPES: AgentScope[] = ["read_conversation", "post_messages", "post_apps", "request_approvals", "spend"];
@@ -16,10 +16,50 @@ export interface DeveloperForm {
   runtime: "webhook" | "sdk";
   webhookUrl: string;
   scopes: AgentScope[];
-  pricing: string;
+  pricingType: PricingType;
+  /** Major units as typed ("8" or "4.50"). */
+  price: string;
+  currency: string;
+  period: "month" | "year";
+  trialDays: string;
+  unit: string;
+  /** Free / sample listings: a label of your own ("Free sample: 3 reports"). */
+  freeLabel: string;
   visibility: "public" | "private";
   starterPrompts: string;
+  /** Settings people fill in when they add it. */
+  config: FieldDraft[];
+  /** Uploaded (mxc://) pictures of conversations and apps it makes. */
+  screenshots: Screenshot[];
+  /** Editing an agent you already registered (its id). */
+  editing: string | null;
 }
+
+/** One settings field as the developer edits it. */
+export interface FieldDraft {
+  uid: string;
+  label: string;
+  key: string;
+  keyTouched: boolean;
+  type: ConfigFieldType;
+  required: boolean;
+  help: string;
+  placeholder: string;
+  /** Choices for "select", one per line or comma-separated. */
+  options: string;
+}
+
+let uid = 0;
+export const newField = (): FieldDraft => ({ uid: `f${++uid}`, label: "", key: "", keyTouched: false, type: "text", required: false, help: "", placeholder: "", options: "" });
+
+export const keyFor = (label: string) =>
+  label
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .replace(/^(\d)/, "f_$1")
+    .slice(0, 40);
 
 export const EMPTY_FORM: DeveloperForm = {
   name: "",
@@ -33,9 +73,18 @@ export const EMPTY_FORM: DeveloperForm = {
   runtime: "sdk",
   webhookUrl: "",
   scopes: ["read_conversation", "post_messages", "post_apps"],
-  pricing: "Free",
+  pricingType: "free",
+  price: "",
+  currency: "USD",
+  period: "month",
+  trialDays: "0",
+  unit: "",
+  freeLabel: "",
   visibility: "private",
   starterPrompts: "",
+  config: [],
+  screenshots: [],
+  editing: null,
 };
 
 export function slugify(name: string): string {
@@ -55,6 +104,96 @@ export function parsePrompts(text: string): string[] {
     .slice(0, 6);
 }
 
+const splitOptions = (text: string) =>
+  text
+    .split(/\n|,/)
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+/** Drafts → ConfigField[], or the first problem. */
+export function buildFields(drafts: FieldDraft[]): { ok: true; fields: ConfigField[] } | { ok: false; message: string } {
+  const fields: ConfigField[] = [];
+  for (const d of drafts) {
+    if (!d.label.trim()) return { ok: false, message: "Every setting needs a label." };
+    const key = d.key || keyFor(d.label);
+    if (!/^[a-z][a-z0-9_]{0,39}$/.test(key)) return { ok: false, message: `"${d.label}": the key must start with a letter and use a–z, 0–9 and _.` };
+    fields.push({
+      key,
+      label: d.label.trim(),
+      type: d.type,
+      required: d.required,
+      help: d.help.trim(),
+      placeholder: d.placeholder.trim(),
+      options: d.type === "select" ? splitOptions(d.options) : [],
+    });
+  }
+  const problem = configFieldsProblem(fields);
+  return problem ? { ok: false, message: problem } : { ok: true, fields };
+}
+
+/** "8" / "4.50" → cents. */
+export function toCents(text: string): number | null {
+  const t = text.trim().replace(/^\$/, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  return Math.round(Number(t) * 100);
+}
+
+function buildPricing(form: DeveloperForm): { ok: true; pricing: AgentManifest["pricing"] } | { ok: false; message: string } {
+  const type = form.pricingType;
+  if (type === "free" || type === "sample") {
+    const label = form.freeLabel.trim() || (type === "sample" ? "Free sample" : "Free");
+    return { ok: true, pricing: { type, label, currency: "USD", trialDays: 0 } };
+  }
+  const amount = toCents(form.price);
+  if (!amount) return { ok: false, message: "Enter a price above zero, like 8 or 4.50." };
+  if (type === "usage" && !form.unit.trim()) return { ok: false, message: "Say what one use is, like \"report\" or \"task\"." };
+  const trialDays = Number(form.trialDays || "0");
+  if (!Number.isInteger(trialDays) || trialDays < 0 || trialDays > 90) return { ok: false, message: "A free trial is 0 to 90 days." };
+  return {
+    ok: true,
+    pricing: {
+      type,
+      amount,
+      currency: form.currency,
+      label: "",
+      trialDays: type === "subscription" ? trialDays : 0,
+      ...(type === "subscription" ? { period: form.period } : {}),
+      ...(type === "usage" ? { unit: form.unit.trim() } : {}),
+    },
+  };
+}
+
+/** Loads one of your agents into the form, to edit its listing. */
+export function formFromAgent(a: AgentRecord): DeveloperForm {
+  const p = a.pricing;
+  return {
+    ...EMPTY_FORM,
+    name: a.name,
+    id: a.id,
+    idTouched: true,
+    tagline: a.tagline,
+    description: a.description,
+    avatar: a.avatar,
+    color: a.color,
+    category: a.category,
+    runtime: a.runtime.type === "webhook" ? "webhook" : "sdk",
+    webhookUrl: a.runtime.type === "webhook" ? a.runtime.url : "",
+    scopes: a.scopes,
+    pricingType: p.type,
+    price: p.amount ? String(p.amount / 100) : "",
+    currency: p.currency,
+    period: p.period ?? "month",
+    trialDays: String(p.trialDays ?? 0),
+    unit: p.unit ?? "",
+    freeLabel: p.type === "free" || p.type === "sample" ? p.label : "",
+    visibility: a.visibility,
+    starterPrompts: a.starterPrompts.join("\n"),
+    config: a.config.map((f) => ({ ...newField(), label: f.label, key: f.key, keyTouched: true, type: f.type, required: f.required, help: f.help, placeholder: f.placeholder, options: f.options.join("\n") })),
+    screenshots: a.screenshots,
+    editing: a.id,
+  };
+}
+
 export type BuildResult = { ok: true; manifest: AgentManifest } | { ok: false; field: keyof DeveloperForm | "form"; message: string };
 
 export function buildManifest(form: DeveloperForm, publisherName: string): BuildResult {
@@ -65,6 +204,10 @@ export function buildManifest(form: DeveloperForm, publisherName: string): Build
   if (form.runtime === "webhook" && !/^https?:\/\/[^\s]+$/i.test(form.webhookUrl.trim()))
     return { ok: false, field: "webhookUrl", message: "Enter the full URL W4 should call, like https://example.com/w4." };
   if (!/^#[0-9a-f]{6}$/i.test(form.color)) return { ok: false, field: "color", message: "Pick a color like #ece7f3." };
+  const pricing = buildPricing(form);
+  if (!pricing.ok) return { ok: false, field: "price", message: pricing.message };
+  const fields = buildFields(form.config);
+  if (!fields.ok) return { ok: false, field: "config", message: fields.message };
   const candidate = {
     id: form.id,
     name: form.name.trim(),
@@ -77,8 +220,10 @@ export function buildManifest(form: DeveloperForm, publisherName: string): Build
     runtime: form.runtime === "webhook" ? { type: "webhook" as const, url: form.webhookUrl.trim() } : { type: "sdk" as const },
     scopes: form.scopes,
     defaultMode: "mention" as const,
-    pricing: { type: "free" as const, label: form.pricing.trim() || "Free" },
+    pricing: pricing.pricing,
     starterPrompts: parsePrompts(form.starterPrompts),
+    screenshots: form.screenshots,
+    config: fields.fields,
     visibility: form.visibility,
   };
   const parsed = AgentManifest.safeParse(candidate);

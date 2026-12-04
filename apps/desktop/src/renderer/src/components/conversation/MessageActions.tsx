@@ -4,6 +4,7 @@ import { Menu } from "@/components/common/Menu";
 import type { MessageItem } from "@/core/types";
 import { usePhone } from "@/hooks/usePhone";
 import { messageMenuItems } from "./message-menu";
+import { useReadOnly } from "./read-only";
 import { ReactionPicker } from "./reactions/ReactionPicker";
 
 /** Hover toolbar on desktop: react (WhatsApp's bar) and more actions. Phones use long-press. */
@@ -11,7 +12,8 @@ export function MessageActions({ roomId, item, placement }: { roomId: string; it
   const [menu, setMenu] = useState<DOMRect | null>(null);
   const [picker, setPicker] = useState<DOMRect | null>(null);
   const phone = usePhone();
-  if (item.status !== "sent" || item.redacted || phone) return null;
+  const readOnly = useReadOnly();
+  if (item.status !== "sent" || item.redacted || phone || readOnly) return null;
   const open = Boolean(menu || picker);
   const btn = "flex h-7 w-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink";
   // Beside the bubble (W4/Dark) or floating on its top edge (Classic cards are full width).

@@ -7,6 +7,7 @@ import { invite } from "@/core/matrix/rooms-admin";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 import { ParticipantPicker, useCandidates, type Candidate } from "./ParticipantPicker";
+import { checkoutFirst } from "@/screens/store/access";
 
 type Tab = "people" | "agents" | "link";
 
@@ -21,13 +22,14 @@ export function InviteToRoomModal({ roomId, tab: initial, onClose }: { roomId: s
   const toast = useUi((s) => s.toast);
   const toggle = (c: Candidate) => setSelected((s) => (s.some((x) => x.userId === c.userId) ? s.filter((x) => x.userId !== c.userId) : [...s, c]));
   const send = async () => {
+    if (checkoutFirst(selected.map((c) => c.userId))) return;
     setBusy(true);
     try {
       await invite(roomId, selected.map((c) => c.userId));
       toast(selected.length === 1 ? `Invited ${selected[0]?.name}` : `Invited ${selected.length} participants`, "success");
       onClose();
-    } catch {
-      toast("Couldn't invite everyone. Try again.", "error");
+    } catch (err) {
+      toast(errorMessage(err) || "Couldn't invite everyone. Try again.", "error");
       setBusy(false);
     }
   };

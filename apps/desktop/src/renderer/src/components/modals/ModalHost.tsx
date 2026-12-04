@@ -1,4 +1,5 @@
 import { useUi } from "@/stores/ui";
+import { CheckoutModal } from "@/screens/store/Checkout";
 import { AddAgentToRoomModal } from "./AddAgentToRoomModal";
 import { InviteLinkModal } from "./InviteLinkModal";
 import { InviteToRoomModal } from "./InviteToRoomModal";
@@ -20,6 +21,8 @@ export function ModalHost() {
       return <InviteToRoomModal roomId={modal.roomId} tab={modal.tab ?? "people"} onClose={close} />;
     case "add-agent-to-room":
       return <AddAgentToRoomModal agentMxid={modal.agentMxid} onClose={close} />;
+    case "checkout":
+      return <CheckoutModal agentId={modal.agentId} next={modal.next} prompt={modal.prompt} onClose={close} />;
     case "share-url":
       return <ShareUrlModal url={modal.url} title={modal.title} onClose={close} />;
     case "invite-link":

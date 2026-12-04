@@ -52,7 +52,11 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
       if (step.startsWith("shot:")) {
         await sleep(Number(process.env.W4_HARNESS_SETTLE ?? 900));
         try {
-          writeFileSync(join(dir, `${step.slice(5)}.png`), (await capture(win, tabs)).toPNG());
+          // "shot:name@selector" crops to one element (e.g. @main: the conversation without the sidebar).
+          const [name = "shot", selector] = step.slice(5).split("@");
+          const full = await capture(win, tabs);
+          const image = selector ? await cropTo(win, full, selector) : full;
+          writeFileSync(join(dir, `${name}.png`), image.toPNG());
         } catch (err) {
           result = `capture failed: ${(err as Error).message}`;
         }
@@ -127,6 +131,17 @@ async function waitFor(check: () => Promise<boolean>, timeout: number): Promise<
     await sleep(250);
   }
   throw new Error("timed out waiting for the UI");
+}
+
+/** Crops a 1440-wide capture to an element's box. */
+async function cropTo(win: BrowserWindow, image: NativeImage, selector: string): Promise<NativeImage> {
+  const box = JSON.parse(
+    await win.webContents.executeJavaScript(`JSON.stringify(document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect() ?? null)`, true),
+  ) as { x: number; y: number; width: number; height: number } | null;
+  if (!box) return image;
+  const [width = 1440] = win.getContentSize();
+  const scale = image.getSize().width / width;
+  return image.crop({ x: Math.round(box.x * scale), y: Math.round(box.y * scale), width: Math.round(box.width * scale), height: Math.round(box.height * scale) });
 }
 
 /** Captures the UI at 1440 px wide and, when Old Web is visible, pastes the active tab in place. */

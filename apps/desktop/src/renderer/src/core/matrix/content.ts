@@ -7,6 +7,7 @@ import {
   AppUpdate,
   ApprovalRequest,
   ApprovalResponse,
+  Delegation,
   Mandate,
   RoomMeta,
   Sidebar,
@@ -29,6 +30,7 @@ export const parseApprovalResponse = (c: unknown) => parse(ApprovalResponse, c);
 export const parseMandate = (c: unknown) => parse(Mandate, c);
 export const parseSpend = (c: unknown) => parse(Spend, c);
 export const parseRoomMeta = (c: unknown) => parse(RoomMeta, c);
+export const parseDelegation = (c: unknown) => parse(Delegation, c);
 export const parseAgentMode = (c: unknown) => parse(AgentMode, c);
 export const parseAgentCapabilities = (c: unknown) => parse(AgentCapabilities, c);
 export const parseSidebar = (c: unknown) => parse(Sidebar, c ?? {}) ?? { pinned: [], workspaces: {}, archived: [], muted: [] };

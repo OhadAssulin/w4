@@ -68,10 +68,12 @@ export async function reachOut(core: AgentCore, api: PlatformApi, input: ReachOu
   let roomId: string | null = null;
 
   if (direct.length) {
-    const name = input.title ?? `${core.displayName} for ${await ownerName(core, input.onBehalfOf)}`;
+    const owner = await ownerName(core, input.onBehalfOf);
+    const name = input.title ?? `${core.displayName} for ${owner}`;
     const delegation: Delegation = {
       agent: core.userId,
       onBehalfOf: input.onBehalfOf,
+      onBehalfOfName: owner.slice(0, 100),
       ...(decision.grantId ? { grantId: decision.grantId } : {}),
       ...(input.purpose ? { purpose: input.purpose } : {}),
     };

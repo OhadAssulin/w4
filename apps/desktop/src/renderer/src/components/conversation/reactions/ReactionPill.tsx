@@ -4,10 +4,12 @@ import { Popover } from "@/components/common/Popover";
 import { reactorsOf, summarizeReactions } from "@/core/reactions";
 import type { Reaction } from "@/core/types";
 import { useSession } from "@/stores/session";
+import { useReadOnly } from "../read-only";
 import { react } from "./ReactionPicker";
 
 function Reactors({ roomId, eventId, reactions, onClose }: { roomId: string; eventId: string; reactions: Reaction[]; onClose: () => void }) {
   const me = useSession((s) => s.userId) ?? "";
+  const readOnly = useReadOnly();
   const [tab, setTab] = useState<string | null>(null);
   const total = summarizeReactions(reactions).total;
   const list = reactorsOf(reactions, me, tab ?? undefined);
@@ -35,7 +37,7 @@ function Reactors({ roomId, eventId, reactions, onClose }: { roomId: string; eve
           <li key={`${r.userId}-${r.key}`}>
             <button
               type="button"
-              disabled={!r.mine}
+              disabled={!r.mine || Boolean(readOnly)}
               onClick={() => {
                 react(roomId, eventId, r.key, reactions);
                 onClose();

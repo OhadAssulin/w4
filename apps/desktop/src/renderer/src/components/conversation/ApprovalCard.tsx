@@ -3,6 +3,7 @@ import { memo, useState } from "react";
 import { Button } from "@/components/common/Button";
 import { formatCents, messageTime } from "@/core/format";
 import { respondToApproval } from "@/core/matrix/messages";
+import { useReadOnly } from "./read-only";
 import type { ApprovalItem } from "@/core/types";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
@@ -19,7 +20,8 @@ export const ApprovalCard = memo(function ApprovalCard({ roomId, item, showHeade
   const me = useSession((s) => s.userId);
   const [busy, setBusy] = useState<"approve" | "decline" | null>(null);
   const r = item.request;
-  const mine = r.approver === me;
+  const readOnly = useReadOnly();
+  const mine = r.approver === me && !readOnly;
   const expired = r.expiresAt !== undefined && r.expiresAt < Date.now() && !item.response;
   const decide = async (decision: "approve" | "decline") => {
     setBusy(decision);

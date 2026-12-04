@@ -2,10 +2,11 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/common/Button";
 import { NamedIcon, ROOM_ICON_CHOICES } from "@/components/common/Icon";
 import { Modal } from "@/components/common/Modal";
-import { api } from "@/core/api";
+import { api, errorMessage } from "@/core/api";
 import { createRoom, ensureDm } from "@/core/matrix/rooms-admin";
 import { useUi } from "@/stores/ui";
 import { ParticipantPicker, useCandidates, type Candidate } from "./ParticipantPicker";
+import { checkoutFirst } from "@/screens/store/access";
 
 interface Props {
   initialAgent?: string;
@@ -27,6 +28,7 @@ export function NewConversationModal({ initialAgent, initialUser, onClose }: Pro
   const defaultIcon = kind === "group" ? "users" : kind === "activity" ? "sparkles" : "message-circle";
 
   const create = async () => {
+    if (checkoutFirst(selected.map((c) => c.userId))) return;
     setBusy(true);
     try {
       let roomId: string;
@@ -42,8 +44,8 @@ export function NewConversationModal({ initialAgent, initialUser, onClose }: Pro
       }
       onClose();
       useUi.getState().go({ type: "room", roomId });
-    } catch {
-      useUi.getState().toast("Couldn't create the conversation. Try again.", "error");
+    } catch (err) {
+      useUi.getState().toast(errorMessage(err) || "Couldn't create the conversation. Try again.", "error");
       setBusy(false);
     }
   };

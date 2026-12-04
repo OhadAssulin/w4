@@ -66,7 +66,34 @@ the agent (re)starts are skipped.
 | `ctx.sendApp(...)` / `ctx.updateApp(...)` / `ctx.getAppState(...)` / `ctx.openApps()` | apps, below |
 | `ctx.requestApproval(...)` / `ctx.proposeMandate(...)` / `ctx.mandates()` / `ctx.recordSpend(...)` | money, below |
 
+| `await ctx.installation()` | the sender's install of your agent: `{ status, plan, settings, permissions }`, or `null` if they haven't added it |
+
 The same methods exist outside handlers: `agent.room(roomId).reply(...)`.
+
+## People who added you
+
+The settings you declared in your manifest's `config`, as each person filled
+them in, plus their plan and permissions (cached for 30 s):
+
+```ts
+agent.onMessage(async (ctx) => {
+  const me = await ctx.installation();
+  if (!me) return ctx.reply("Add me from the Agent Store first, then I'll know your city.");
+  await ctx.reply(`Looking near ${me.settings.home_city}…`);
+});
+
+const everyone = await agent.installations();          // all installs
+const one = await agent.installation("@maya:w4.local");  // or null
+```
+
+To contact people, groups or other agents for someone, within the
+permissions they set:
+
+```ts
+const { roomId, denied } = await agent.reachOut({ onBehalfOf: ctx.sender.userId, to: ["@maya:w4.local"], text: "Hi Maya…", purpose: "Dinner" });
+```
+
+See [docs/agents.md](../../docs/agents.md#talking-to-people-and-agents-for-someone).
 
 ## Apps
 

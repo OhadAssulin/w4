@@ -1,6 +1,6 @@
 // Onboarding: pick a go-to agent from the Agent Store (or skip). W4 has no
 // built-in agent; this is just a first look at the store.
-import type { AgentRecord } from "@w4/events";
+import { isPaid, type AgentRecord } from "@w4/events";
 import { ArrowRight, Check, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AgentAvatar } from "@/components/common/AgentAvatar";
@@ -11,14 +11,14 @@ import { makeGoToAgent } from "@/core/go-to-agent";
 import { useAgents } from "@/stores/agents";
 import { Accent, PreviewStage, StepHeading } from "./OnboardingFrame";
 
-/** A few agents to start with: personal ones first, then the rest of the store. */
+/** A few free agents to start with: personal ones first, then the rest of the store. Paid ones wait for the store's checkout. */
 export function useStarterAgents(): { agents: AgentRecord[]; loaded: boolean } {
   const { catalog, loaded } = useAgents();
   useEffect(() => {
     if (!useAgents.getState().loaded) void loadAgents();
   }, []);
   const agents = useMemo(() => {
-    const listed = catalog.filter((a) => a.visibility === "public");
+    const listed = catalog.filter((a) => a.visibility === "public" && !isPaid(a.pricing));
     const rank = (a: AgentRecord) => (a.category === "personal" ? 0 : a.category === "planning" ? 1 : 2);
     return [...listed].sort((a, b) => rank(a) - rank(b) || b.installs - a.installs).slice(0, 3);
   }, [catalog]);

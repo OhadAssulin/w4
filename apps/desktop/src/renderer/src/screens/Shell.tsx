@@ -16,6 +16,7 @@ import { OldWeb } from "./oldweb/OldWeb";
 import { People } from "./people/People";
 import { Settings } from "./settings/Settings";
 import { AgentStore } from "./store/AgentStore";
+import { PerspectiveShell } from "./perspective/PerspectiveShell";
 import { buildSections } from "@/core/room-model";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
@@ -63,8 +64,17 @@ export function Shell() {
   const { modern } = useTheme();
   const phone = usePhone();
   const home = useUi((s) => s.view.type === "home");
+  const perspective = useUi((s) => s.perspective);
   useShortcuts();
   useOpenLastRoom(phone);
+  if (perspective && !phone) {
+    return (
+      <>
+        <PerspectiveShell perspective={perspective} />
+        <ModalHost />
+      </>
+    );
+  }
   if (phone) {
     // One screen at a time: the list, or what you opened from it (with a back button).
     return (

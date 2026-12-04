@@ -21,6 +21,8 @@ export function Modal({ title, subtitle, onClose, children, width = 520, footer,
     const first = ref.current?.querySelector<HTMLElement>("input, textarea, button:not([data-close]), [tabindex='0']");
     first?.focus();
     const onKey = (e: KeyboardEvent) => {
+      // A lightbox above the modal closes first.
+      if (e.key === "Escape" && document.querySelector("[data-lightbox]")) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         onClose();
