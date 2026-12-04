@@ -7,7 +7,8 @@ import { useMediaUrl } from "@/hooks/useMedia";
 const KIND = { app: { label: "App", Icon: AppWindow }, conversation: { label: "Conversation", Icon: MessagesSquare } } as const;
 
 function Shot({ shot, full = false }: { shot: Screenshot; full?: boolean }) {
-  const src = useMediaUrl(shot.url, full ? undefined : 640);
+  // Full size even for the card: thumbnails of a screenshot are unreadable.
+  const src = useMediaUrl(shot.url);
   const [broken, setBroken] = useState(false);
   if (!src || broken) {
     return <span className={`flex items-center justify-center bg-lavender-card text-[12px] text-muted ${src || broken ? "" : "skeleton"} ${full ? "h-[60vh] w-[70vw]" : "h-full w-full"}`}>{broken ? "Picture unavailable" : ""}</span>;
@@ -66,9 +67,9 @@ export function Screenshots({ shots }: { shots: Screenshot[] }) {
               type="button"
               onClick={() => setOpen(i)}
               aria-label={`Open screenshot: ${s.caption || k.label}`}
-              className="group w-[232px] shrink-0 snap-start overflow-hidden rounded-[10px] border border-lavender-line bg-surface text-left transition-colors hover:border-lavender-card-line"
+              className="group w-[300px] shrink-0 snap-start overflow-hidden rounded-[10px] border border-lavender-line bg-surface text-left transition-colors hover:border-lavender-card-line"
             >
-              <span className="block h-[148px] overflow-hidden border-b border-lavender-line bg-lavender-card">
+              <span className="block h-[196px] overflow-hidden border-b border-lavender-line bg-lavender-card">
                 <Shot shot={s} />
               </span>
               <span className="flex items-start gap-1.5 px-2.5 py-2">

@@ -49,6 +49,7 @@ const agentBody = (id, extra = {}) => ({ id, name: id.split("-")[0], tagline: "P
 const dev = await person("dev");
 const alex = await person("alex");
 const maya = await person("maya");
+const sam = await person("sam"); // nobody allows anyone to contact Sam
 const helperId = `helper-${stamp}`;
 const paidId = `paid-${stamp}`;
 const created = await api("POST", "/developer/agents", dev.token, agentBody(helperId));
@@ -79,6 +80,19 @@ try {
   check(granted.body?.allowed === true && /^og_/.test(granted.body.grantId ?? ""), "after Alex allows Maya, the API grants it", JSON.stringify(granted.body));
   const through = await inviteMaya();
   check(through.status === 200, "…and the homeserver lets the invite through", JSON.stringify(through.body));
+
+  // The conversation agent.reachOut() opens: one createRoom with the invites and W4 state.
+  await api("POST", "/agent-api/outreach", agent.token, { onBehalfOf: alex.userId, people: [maya.userId] });
+  const delegated = await mx("POST", "/createRoom", agent.token, {
+    preset: "private_chat",
+    name: "Helper for Alex",
+    invite: [alex.userId, maya.userId],
+    initial_state: [{ type: "w4.delegation", state_key: "", content: { agent: agent.userId, onBehalfOf: alex.userId } }],
+    power_level_content_override: { events: { "w4.delegation": 100, "w4.room": 0 }, invite: 0 },
+  });
+  check(delegated.status === 200, "an agent opens a delegated conversation with its person and an allowed friend", JSON.stringify(delegated.body));
+  const stranger = await mx("POST", "/createRoom", agent.token, { preset: "private_chat", invite: [sam.userId] });
+  check(stranger.status !== 200, "…but not with someone nobody allowed", JSON.stringify(stranger.body));
 
   const group = await mx("POST", "/createRoom", maya.token, { preset: "private_chat", name: "Maya's group" });
   const gid = encodeURIComponent(group.body.room_id);

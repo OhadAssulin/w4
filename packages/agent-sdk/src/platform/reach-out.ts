@@ -90,8 +90,9 @@ export async function reachOut(core: AgentCore, api: PlatformApi, input: ReachOu
         // It started this conversation, so it follows along (no need to @mention it).
         { type: W4.AGENT_MODE, state_key: agentStateKey(core.userId), content: { mode: "active", setBy: core.userId } satisfies AgentMode },
       ],
-      // The person it acts for may bring others in too.
-      power_level_content_override: { events: STATE_PL, invite: 50, users: { [core.userId]: 100, [input.onBehalfOf]: 50 } },
+      // Like rooms people create in W4: members may bring others in. No `users` here:
+      // current room versions give the creator top power and refuse it in the list.
+      power_level_content_override: { events: STATE_PL, invite: 0 },
     });
     core.rooms.invalidate(roomId);
     core.log.info("reached out", { room: roomId, for: input.onBehalfOf, to: direct });

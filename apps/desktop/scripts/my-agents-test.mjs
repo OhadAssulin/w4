@@ -89,9 +89,9 @@ const steps = [
   // Whom she may contact for us: Maya, and the Noa agent.
   "click:People I choose",
   "wait:Maya Cohen",
-  "click-in:[aria-label='people']=Maya Cohen",
+  "click-in:[aria-label='people']|Maya Cohen",
   "click:Agents I choose",
-  "click-in:[aria-label='agents']=Noa",
+  "click-in:[aria-label='agents']|Noa",
   "sleep:400",
   "shot:03-yael-permissions@main",
   "click:Save permissions",

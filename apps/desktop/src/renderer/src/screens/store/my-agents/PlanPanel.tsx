@@ -1,7 +1,6 @@
 import type { AgentRecord } from "@w4/events";
 import { CreditCard } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/common/Button";
 import { removeAgent } from "@/core/agents";
 import { errorMessage } from "@/core/api";
 import { useAgents } from "@/stores/agents";
@@ -55,9 +54,9 @@ export function PlanPanel({ agent, onRemoved }: { agent: AgentRecord; onRemoved:
         <p className="text-[13px] text-muted">{agent.name} doesn't cost anything.</p>
       )}
       <div className="mt-5 border-t border-line-soft pt-4">
-        <Button size="sm" variant="ghost" className="text-danger" loading={busy} onClick={() => void remove()}>
+        <button type="button" disabled={busy} onClick={() => void remove()} className="text-[13px] font-medium text-danger hover:underline disabled:opacity-50">
           {plan?.type === "subscription" ? "Cancel subscription and remove" : `Remove ${agent.name}`}
-        </Button>
+        </button>
       </div>
     </Panel>
   );

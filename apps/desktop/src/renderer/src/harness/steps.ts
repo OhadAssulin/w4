@@ -178,9 +178,9 @@ export async function runStep(step: string): Promise<string> {
     case "dialog-click":
       return click(arg, "[role='dialog']");
     case "click-in": {
-      // click-in:<css selector>=<text>: click by text inside one element.
-      const [selector = "", ...rest] = arg.split("=");
-      return click(rest.join("="), selector);
+      // click-in:<css selector>|<text>: click by text inside one element.
+      const at = arg.lastIndexOf("|");
+      return click(arg.slice(at + 1), arg.slice(0, at));
     }
     case "type": {
       const [label = "", ...rest] = arg.split("=");
