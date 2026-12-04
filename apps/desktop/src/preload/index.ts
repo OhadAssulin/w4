@@ -50,6 +50,7 @@ const bridge: W4Bridge = {
   onFocusChange: (cb) => subscribe(IPC.focus, cb),
   window: {
     setFullScreen: (on) => ipcRenderer.send(IPC.windowFullScreen, on),
+    setTrafficLights: (visible) => ipcRenderer.send(IPC.windowTrafficLights, visible),
     onFullScreenChange: (cb) => subscribe(IPC.windowFullScreenChanged, cb),
   },
   apps: {

@@ -1,11 +1,25 @@
-import { PanelLeftClose, Plus, Search } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react";
 import { Logo } from "@/components/common/Logo";
 import { IconButton } from "@/components/common/Button";
 import { usePhone } from "@/hooks/usePhone";
 import { useUi } from "@/stores/ui";
 import { useTheme } from "@/core/theme";
 
-export function SidebarHeader() {
+/** Docked: hide it (it slides out when you move to the left edge). Undocked: keep it open. */
+function DockButton({ floating }: { floating: boolean }) {
+  const setMode = useUi((s) => s.setSidebarMode);
+  return floating ? (
+    <IconButton label={"Keep the sidebar open (⌘\\)"} onClick={() => setMode("docked")}>
+      <PanelLeftOpen size={18} strokeWidth={1.6} />
+    </IconButton>
+  ) : (
+    <IconButton label={"Hide the sidebar: it slides out at the left edge (⌘\\)"} onClick={() => setMode("undocked")}>
+      <PanelLeftClose size={18} strokeWidth={1.6} />
+    </IconButton>
+  );
+}
+
+export function SidebarHeader({ floating = false }: { floating?: boolean }) {
   const set = useUi((s) => s.set);
   const phone = usePhone();
   const { modern } = useTheme();
@@ -23,11 +37,7 @@ export function SidebarHeader() {
             <Plus size={22} strokeWidth={2} />
           </button>
         )}
-        {!phone && !modern && (
-          <IconButton label="Collapse sidebar" onClick={() => set({ sidebarCollapsed: true })}>
-            <PanelLeftClose size={18} strokeWidth={1.6} />
-          </IconButton>
-        )}
+        {!phone && <DockButton floating={floating} />}
       </div>
       <button
         type="button"

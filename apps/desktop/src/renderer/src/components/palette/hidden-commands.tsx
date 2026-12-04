@@ -58,10 +58,10 @@ export function hiddenCommands(): { conversation: PaletteItem[]; more: PaletteIt
   const sidebar: PaletteItem = {
     id: "sidebar",
     group: "Actions",
-    label: ui.sidebarCollapsed ? "Show sidebar" : "Hide sidebar",
+    label: ui.sidebarMode === "docked" ? "Hide the sidebar (slides out at the left edge)" : "Keep the sidebar open",
     hint: "⌘\\",
     icon: <PanelLeft size={16} />,
-    run: () => useUi.getState().set({ sidebarCollapsed: !useUi.getState().sidebarCollapsed }),
+    run: () => useUi.getState().setSidebarMode(useUi.getState().sidebarMode === "docked" ? "undocked" : "docked"),
   };
   return { conversation: inRoom, more: [...spaces, sidebar] };
 }

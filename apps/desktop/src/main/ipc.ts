@@ -90,6 +90,7 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
   on(IPC.badge, (arg) => setBadge(z.number().int().parse(arg)));
   // A hidden window (the screenshot harness) stays as it is; the UI still goes chrome-less.
   on(IPC.windowFullScreen, (arg) => win.isVisible() && win.setFullScreen(z.boolean().parse(arg)));
+  on(IPC.windowTrafficLights, (arg) => process.platform === "darwin" && win.setWindowButtonVisibility(z.boolean().parse(arg)));
   on(IPC.oldWebOpen, (arg) => {
     const { url, workspace } = z.object({ url: Input, workspace: Workspace }).parse(arg);
     tabs.create(url, workspace);

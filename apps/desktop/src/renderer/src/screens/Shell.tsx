@@ -4,7 +4,7 @@ import { IncomingCall } from "@/components/calls/IncomingCall";
 import { Launcher } from "@/components/launcher/Launcher";
 import { ModalHost } from "@/components/modals/ModalHost";
 import { CommandPalette } from "@/components/palette/CommandPalette";
-import { CollapsedRail } from "@/components/sidebar/CollapsedRail";
+import { FloatingSidebar } from "@/components/sidebar/FloatingSidebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { useFullScreenSync } from "@/core/fullscreen";
 import { rememberRoom, useProfileGuard } from "@/core/profiles";
@@ -64,7 +64,7 @@ function Main() {
 }
 
 export function Shell() {
-  const collapsed = useUi((s) => s.sidebarCollapsed);
+  const sidebarMode = useUi((s) => s.sidebarMode);
   const phone = usePhone();
   const home = useUi((s) => s.view.type === "home");
   const perspective = useUi((s) => s.perspective);
@@ -103,7 +103,7 @@ export function Shell() {
   }
   return (
     <div className="flex h-full bg-bg">
-      {!immersive && (collapsed ? <CollapsedRail /> : <Sidebar />)}
+      {!immersive && (sidebarMode === "docked" ? <Sidebar /> : <FloatingSidebar />)}
       <main className="relative flex min-w-0 flex-1 flex-col">
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <Main />

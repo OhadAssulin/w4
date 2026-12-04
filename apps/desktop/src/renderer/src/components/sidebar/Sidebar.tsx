@@ -27,7 +27,8 @@ function ProfileLabel() {
   );
 }
 
-export function Sidebar() {
+/** `floating`: undocked, sliding out over the content (FloatingSidebar draws its frame). */
+export function Sidebar({ floating = false }: { floating?: boolean }) {
   const phone = usePhone();
   const { modern } = useTheme();
   const aside = useRef<HTMLElement>(null);
@@ -39,11 +40,11 @@ export function Sidebar() {
   return (
     <aside
       ref={aside}
-      className={`relative flex h-full shrink-0 flex-col bg-sidebar ${phone ? "min-h-0 w-full flex-1" : "border-r border-line"}`}
+      className={`relative flex h-full shrink-0 flex-col bg-sidebar ${phone ? "min-h-0 w-full flex-1" : floating ? "" : "border-r border-line"}`}
       style={{ ...(phone ? {} : { width: width ?? fallback }), ...(tint ? { background: tint } : {}) }}
       aria-label="Conversations"
     >
-      <SidebarHeader />
+      <SidebarHeader floating={floating} />
       <ProfileLabel />
       <RoomSections />
       <SidebarFooter />

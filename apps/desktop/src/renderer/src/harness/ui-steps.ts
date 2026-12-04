@@ -151,6 +151,20 @@ async function dragSidebar(width: number): Promise<string> {
 
 export async function uiStep(verb: string, arg: string): Promise<string | null> {
   switch (verb) {
+    case "mouse": {
+      // mouse:<x>,<y>: the cursor moves there (e.g. to the window's left edge).
+      const [x = 0, y = 0] = arg.split(",").map(Number);
+      const target = document.elementFromPoint(x, y) ?? document.body;
+      target.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: x, clientY: y }));
+      return "ok";
+    }
+    case "mouseleave": {
+      // mouseleave:<css selector>: the cursor leaves that element.
+      const el = document.querySelector(arg);
+      if (!el) return `not found: ${arg}`;
+      el.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false }));
+      return "ok";
+    }
     case "input-value": {
       // input-value:<label or placeholder>: what's in that field (e.g. a draft that came from another device).
       const el = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].find(

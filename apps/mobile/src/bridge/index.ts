@@ -72,6 +72,7 @@ export async function installBridge(): Promise<void> {
     // A phone app already has the whole screen.
     window: {
       setFullScreen: () => undefined,
+      setTrafficLights: () => undefined,
       onFullScreenChange: () => () => undefined,
     },
     apps: { register: async (doc) => registerAppDocument(doc), release: releaseAppDocument },

@@ -124,6 +124,7 @@ export const IPC = {
   badge: "badge",
   focus: "window:focus",
   windowFullScreen: "window:fullscreen",
+  windowTrafficLights: "window:traffic-lights",
   windowFullScreenChanged: "window:fullscreen-changed",
   appRegister: "apps:register",
   appRelease: "apps:release",
@@ -181,6 +182,8 @@ export interface W4Bridge {
   /** The window's (macOS) full screen. */
   window: {
     setFullScreen(on: boolean): void;
+    /** macOS's window buttons: hidden while the sidebar is undocked and tucked away (they live in the sidebar). */
+    setTrafficLights(visible: boolean): void;
     onFullScreenChange(cb: (on: boolean) => void): () => void;
   };
   apps: {

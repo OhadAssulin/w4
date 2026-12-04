@@ -21,6 +21,8 @@ export type StoreTab = "agents" | "mine" | "capabilities" | "developer";
 export type AccessNext = "configure" | "start" | "goto" | "add-to";
 export type SettingsTab = "profile" | "account" | "security" | "notifications" | "appearance" | "calls" | "developer";
 export type Layout = "chat" | "split" | "app";
+export type SidebarMode = "docked" | "undocked";
+const SIDEBAR_MODE_KEY = "w4.sidebarMode";
 
 export type Modal =
   | { type: "new-conversation"; agentMxid?: string; userId?: string }
@@ -65,7 +67,12 @@ interface UiState {
   /** The ⌘T box: open a person, agent, conversation or website. */
   launcherOpen: boolean;
   permissionsOpen: boolean;
-  sidebarCollapsed: boolean;
+  /**
+   * The sidebar, Arc / Dia style: docked on the left, or undocked (hidden; it
+   * slides out over the content when the cursor reaches the window's left edge).
+   * Remembered on this device.
+   */
+  sidebarMode: SidebarMode;
   workspace: Workspace;
   modal: Modal | null;
   perspective: Perspective | null;
@@ -82,8 +89,9 @@ interface UiState {
   moveAppInline: (roomId: string, appEventId: string) => void;
   /** Placements from your other devices (core/continuity). */
   replaceAppPlaces: (places: Record<string, AppPlace>) => void;
+  setSidebarMode: (mode: SidebarMode) => void;
   showThread: (roomId: string, rootId: string | null) => void;
-  set: (patch: Partial<Pick<UiState, "paletteOpen" | "launcherOpen" | "permissionsOpen" | "sidebarCollapsed" | "workspace" | "modal" | "focused" | "perspective" | "immersive">>) => void;
+  set: (patch: Partial<Pick<UiState, "paletteOpen" | "launcherOpen" | "permissionsOpen" | "workspace" | "modal" | "focused" | "perspective" | "immersive">>) => void;
   toast: (text: string, tone?: Toast["tone"]) => void;
   dismissToast: (id: number) => void;
 }
@@ -100,7 +108,7 @@ export const useUi = create<UiState>((set, get) => ({
   paletteOpen: false,
   launcherOpen: false,
   permissionsOpen: false,
-  sidebarCollapsed: false,
+  sidebarMode: localStorage.getItem(SIDEBAR_MODE_KEY) === "undocked" ? "undocked" : "docked",
   // The profile this device opened last (core/profiles.ts writes it).
   workspace: localStorage.getItem("w4.profile") || "personal",
   modal: null,
@@ -132,6 +140,10 @@ export const useUi = create<UiState>((set, get) => ({
       };
     }),
   replaceAppPlaces: (places) => set({ appPlaces: savePlaces(places) }),
+  setSidebarMode: (mode) => {
+    localStorage.setItem(SIDEBAR_MODE_KEY, mode);
+    set({ sidebarMode: mode });
+  },
   moveAppInline: (roomId, appEventId) => {
     set((s) => ({ appPlaces: savePlaces(withPlace(s.appPlaces, appEventId, "inline")) }));
     get().closeAppTab(roomId, appEventId);

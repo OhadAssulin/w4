@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from "react";
+import { useSidebarPeek } from "@/components/sidebar/FloatingSidebar";
 import { bridge } from "@/core/config";
 
 /**
@@ -13,21 +14,29 @@ export function useViewBounds(ref: RefObject<HTMLElement | null>, enabled: boole
       return;
     }
     let frame = 0;
+    // The undocked sidebar is out: the page slides over by as much (a native view
+    // can't go under it), keeping its width so it doesn't reflow.
+    const rect = () => {
+      const r = el.getBoundingClientRect();
+      const shift = Math.max(0, useSidebarPeek.getState().right - r.left);
+      return { x: r.left + shift, y: r.top, width: r.width, height: r.height };
+    };
     const send = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const r = el.getBoundingClientRect();
-        bridge.oldWeb.setBounds(r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, width: r.width, height: r.height } : null);
+        const r = rect();
+        bridge.oldWeb.setBounds(r.width > 0 && r.height > 0 ? r : null);
       });
     };
-    const r = el.getBoundingClientRect();
-    bridge.oldWeb.setBounds({ x: r.left, y: r.top, width: r.width, height: r.height });
+    bridge.oldWeb.setBounds(rect());
     const ro = new ResizeObserver(send);
     ro.observe(el);
     window.addEventListener("resize", send);
+    const unsubPeek = useSidebarPeek.subscribe(send);
     return () => {
       cancelAnimationFrame(frame);
       ro.disconnect();
+      unsubPeek();
       window.removeEventListener("resize", send);
       bridge.oldWeb.setBounds(null);
     };

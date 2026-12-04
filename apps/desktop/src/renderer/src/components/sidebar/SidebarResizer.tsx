@@ -82,7 +82,7 @@ export function SidebarResizer({ aside, fallback }: { aside: React.RefObject<HTM
         />
       </div>
       {/* While dragging, a cover keeps apps and pages from swallowing the pointer. */}
-      {dragging && createPortal(<div className="fixed inset-0 z-[80] cursor-col-resize" />, document.body)}
+      {dragging && createPortal(<div data-sidebar-resizing="" className="fixed inset-0 z-[80] cursor-col-resize" />, document.body)}
     </>
   );
 }

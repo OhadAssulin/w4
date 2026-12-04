@@ -45,7 +45,8 @@ export function useShortcuts(): void {
         ui.go({ type: "settings" });
       } else if (mod && e.key === "\\") {
         e.preventDefault();
-        ui.set({ sidebarCollapsed: !ui.sidebarCollapsed });
+        // Arc / Dia: dock the sidebar, or undock it (it slides out at the left edge).
+        ui.setSidebarMode(ui.sidebarMode === "docked" ? "undocked" : "docked");
       } else if (e.key === "Escape" && ui.permissionsOpen) {
         ui.set({ permissionsOpen: false });
       }
