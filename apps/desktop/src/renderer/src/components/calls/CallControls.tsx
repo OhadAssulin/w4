@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { leaveCall, setCamera, setMic, setScreenShare } from "@/core/calls/controller";
 import { useCalls } from "@/core/calls/store";
 import { config } from "@/core/config";
+import { isPhonePlatform } from "../../../../shared/platform";
 import { useUi } from "@/stores/ui";
 import { DeviceMenu } from "./DeviceMenu";
 
@@ -42,7 +43,7 @@ export function CallControls({ hasApp, compact }: { hasApp: boolean; compact?: b
         {active.camOn ? <Video size={19} /> : <VideoOff size={19} />}
       </Control>
       {!compact && <DeviceMenu kinds={["videoinput"]} label="Choose camera" />}
-      {config.platform !== "ios" && <Control label={active.sharing ? "Stop sharing" : "Share screen"} onClick={() => run(() => setScreenShare(!active.sharing), "share your screen")}>
+      {!isPhonePlatform(config.platform) && <Control label={active.sharing ? "Stop sharing" : "Share screen"} onClick={() => run(() => setScreenShare(!active.sharing), "share your screen")}>
         <MonitorUp size={19} className={active.sharing ? "text-call-soft" : ""} />
       </Control>}
       {hasApp && (

@@ -8,7 +8,7 @@ export interface DesktopConfig {
   homeserverUrl: string;
   /** LiveKit signalling URL for calls. */
   callsUrl: string;
-  /** process.platform on desktop ("darwin", "win32", "linux"); "ios" on iPhone. */
+  /** process.platform on desktop ("darwin", "win32", "linux"); "ios" on iPhone, "android" on Android. */
   platform: string;
   appVersion: string;
   /** Screenshot harness mode: the main process drives the UI through window.__w4harness. */
@@ -179,6 +179,11 @@ export interface W4Bridge {
   clearNotifications(roomId: string): void;
   setBadge(count: number): void;
   onFocusChange(cb: (focused: boolean) => void): () => void;
+  /**
+   * The system's Back (Android's back gesture): `cb` takes one step back in W4 and
+   * returns false where there's nowhere to go, so the system takes over. Phones only.
+   */
+  onSystemBack?(cb: () => boolean): () => void;
   /** The window's (macOS) full screen. */
   window: {
     setFullScreen(on: boolean): void;

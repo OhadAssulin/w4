@@ -6,6 +6,7 @@ import { openInOldWeb } from "@/components/conversation/links";
 import { registerAppDocument } from "@/core/apps/app-document";
 import { AppHost, HOST_STYLES } from "@/core/apps/app-host";
 import { bridge } from "@/core/config";
+import { isPhonePlatform } from "../../../../shared/platform";
 import { sendText } from "@/core/matrix/messages";
 import type { AppItem, AppState, MemberSummary } from "@/core/types";
 import { useSession } from "@/stores/session";
@@ -22,6 +23,8 @@ interface Props {
 }
 
 /** An inline app's height: what it reports, kept between these. */
+const PHONE = isPhonePlatform(bridge.config.platform);
+
 export const INLINE_HEIGHT = { min: 140, max: 620, initial: 360 };
 
 function buildContext(p: Props, size: { width: number; height: number }): McpUiHostContext {
@@ -35,9 +38,10 @@ function buildContext(p: Props, size: { width: number; height: number }): McpUiH
     containerDimensions: { width: Math.round(size.width), height: Math.round(size.height) },
     locale: navigator.language,
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    platform: "desktop",
-    userAgent: `W4 Desktop ${bridge.config.appVersion}`,
-    deviceCapabilities: { hover: true, touch: false },
+    // On a phone: touch, no hover (apps can size their targets for a finger).
+    platform: PHONE ? "mobile" : "desktop",
+    userAgent: `W4 ${PHONE ? bridge.config.platform : "Desktop"} ${bridge.config.appVersion}`,
+    deviceCapabilities: { hover: !PHONE, touch: PHONE },
     w4: {
       me,
       participants: [me, ...p.members.filter((m) => m.membership === "join").map((m) => ({ userId: m.userId, displayName: m.name, isAgent: m.isAgent }))],

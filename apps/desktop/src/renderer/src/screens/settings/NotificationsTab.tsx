@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/common/Button";
 import { Segmented, Toggle } from "@/components/common/Fields";
 import { bridge } from "@/core/config";
+import { isPhonePlatform } from "../../../../shared/platform";
 import { testNotification } from "@/core/matrix/notify";
 import { badgeEnabled, setBadgeEnabled, usePreferences, type GroupScope, type PreviewStyle } from "@/core/preferences";
 import { useRooms } from "@/stores/rooms";
@@ -70,10 +71,18 @@ function KindsCard() {
   );
 }
 
+/** Where to allow W4's notifications, per system. */
+const ALLOW_IN: Record<string, string> = {
+  darwin: "Nothing showing up? Allow W4 in System Settings → Notifications.",
+  ios: "Nothing showing up? Allow W4 in Settings → Notifications.",
+  android: "Nothing showing up? Allow W4 in Settings → Apps → W4 → Notifications.",
+};
+
 function DeviceCard() {
   const [badge, setBadge] = useState(badgeEnabled);
   const enabled = usePreferences((s) => s.notify.enabled);
-  const where = bridge.config.platform === "darwin" ? "Dock" : "taskbar";
+  const platform = bridge.config.platform;
+  const where = platform === "darwin" ? "Dock" : isPhonePlatform(platform) ? "app" : "taskbar";
   return (
     <Card>
       <Row label="Unread badge" description={`Show the unread count on the ${where} icon.`}>
@@ -89,11 +98,7 @@ function DeviceCard() {
       </Row>
       <Row
         label="Test"
-        description={
-          bridge.config.platform === "darwin"
-            ? "Nothing showing up? Allow W4 in System Settings → Notifications."
-            : "Nothing showing up? Check that your system allows notifications from W4."
-        }
+        description={ALLOW_IN[platform] ?? "Nothing showing up? Check that your system allows notifications from W4."}
       >
         <Button size="sm" variant="secondary" disabled={!enabled} onClick={testNotification}>
           Send a test notification

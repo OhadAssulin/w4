@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">W4</string>
+    <string name="title_activity_main">W4</string>
+    <string name="package_name">ai.w4.app</string>
+    <string name="custom_url_scheme">ai.w4.app</string>
+</resources>

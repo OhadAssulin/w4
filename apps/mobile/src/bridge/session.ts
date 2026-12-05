@@ -1,6 +1,7 @@
-// The Matrix session (access token, crypto store key) lives in the iOS Keychain.
-// Keychain items survive uninstalling the app while its crypto store (IndexedDB)
-// doesn't, so a session from a previous install is dropped on the first launch.
+// The Matrix session (access token, crypto store key) lives in the iOS Keychain
+// (on Android, encrypted with a key in the Android Keystore). Keychain items
+// survive uninstalling the app while its crypto store (IndexedDB) doesn't, so a
+// session from a previous install is dropped on the first launch.
 import { Preferences } from "@capacitor/preferences";
 import { SecureStorage } from "@aparajita/capacitor-secure-storage";
 import type { StoredSession } from "../../../desktop/src/shared/ipc";

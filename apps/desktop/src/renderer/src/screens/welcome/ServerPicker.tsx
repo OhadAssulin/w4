@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/common/Button";
 import { TextField } from "@/components/common/Fields";
 import { bridge, config } from "@/core/config";
+import { isPhonePlatform } from "../../../../shared/platform";
 import { normalizeServerUrl, serverLabel } from "../../../../shared/server-url";
 
 /** "Server: this Mac · Change" — point the app at someone else's W4 server. */
@@ -31,7 +32,7 @@ export function ServerPicker() {
     return (
       <p className="mt-4 flex items-center gap-1.5 text-[12px] text-faint">
         <Server size={12} />
-        Server: <span className="text-ink-2">{current ? serverLabel(current) : config.platform === "ios" ? serverLabel(config.apiUrl) : "this computer"}</span>
+        Server: <span className="text-ink-2">{current ? serverLabel(current) : isPhonePlatform(config.platform) ? serverLabel(config.apiUrl) : "this computer"}</span>
         <button type="button" onClick={() => setEditing(true)} className="ml-1 font-medium text-accent-link hover:underline">
           Change
         </button>

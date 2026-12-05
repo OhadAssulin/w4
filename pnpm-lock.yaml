@@ -160,6 +160,9 @@ importers:
       '@aparajita/capacitor-secure-storage':
         specifier: ^8.0.1
         version: 8.0.1
+      '@capacitor/android':
+        specifier: ^8.6.3
+        version: 8.6.3(@capacitor/core@8.6.3)
       '@capacitor/app':
         specifier: ^8.1.2
         version: 8.1.2(@capacitor/core@8.6.3)

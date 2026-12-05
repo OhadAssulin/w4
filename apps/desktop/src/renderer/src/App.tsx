@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { Toasts } from "@/components/common/Toasts";
 import { VerificationModal } from "@/components/security/VerificationModal";
+import { bridge } from "@/core/config";
 import { boot } from "@/core/session";
+import { systemBack } from "@/core/system-back";
 import { useDeepLinks } from "@/hooks/useDeepLinks";
 import { useFlushOnQuit } from "@/hooks/useFlushOnQuit";
 import { useWindowFocus } from "@/hooks/useWindowFocus";
@@ -23,6 +25,7 @@ export function App() {
     void boot();
   }, []);
   useDeepLinks();
+  useEffect(() => bridge.onSystemBack?.(systemBack), []);
   useFlushOnQuit();
   useWindowFocus();
   useHarness();

@@ -1,39 +1,43 @@
-# W4 for iPhone
+# W4 for iPhone and Android
 
-The desktop UI (`apps/desktop/src/renderer`) in a native iOS shell (Capacitor 8).
-Same Matrix end-to-end encryption, agents, MCP Apps, calls, ⌘T box and websites;
-below 700 px wide the UI switches to one screen at a time with back buttons.
+The desktop UI (`apps/desktop/src/renderer`) in a native shell (Capacitor 8), for
+iPhone and for Android. Same Matrix end-to-end encryption, agents, MCP Apps, calls,
+⌘T box and websites; below 700 px wide the UI switches to one screen at a time
+with back buttons (an Android tablet, wider than that, gets the desktop layout).
 
-What's different from desktop is only the bridge (`window.w4`, see `src/bridge`):
+What's different from desktop is only the bridge (`window.w4`, see `src/bridge`,
+shared by both phones) and two native plugins per phone:
 
-| Desktop (Electron main) | iPhone |
-|---|---|
-| session file encrypted with safeStorage | iOS Keychain (dropped after a reinstall, when the crypto store is gone) |
-| API calls through the main process | `fetch` from the web view (the API allows `capacitor://localhost`) |
-| MCP Apps on a `w4app://` origin + CSP header | sandboxed iframe from a `blob:` URL, CSP as the first `<meta>` |
-| Old Web tabs: `WebContentsView` | `WebTabs` plugin (`native/WebTabsPlugin.swift`): real `WKWebView`s drawn where the UI asks |
-| server picker in `userData/server.json` | Capacitor Preferences; default `http://localhost:8080` (the simulator shares the Mac's network) |
-| system notifications, badge, click and Reply | `Notify` plugin (`native/NotifyPlugin.swift`): iOS notifications while W4 runs, a banner for another conversation even in the foreground, Reply, the icon badge |
+| Desktop (Electron main) | iPhone | Android |
+|---|---|---|
+| session file encrypted with safeStorage | iOS Keychain (dropped after a reinstall, when the crypto store is gone) | encrypted with an Android Keystore key; no backups (`allowBackup="false"`: keys stay on the phone) |
+| API calls through the main process | `fetch` from the web view (the API allows `capacitor://localhost`) | the same (the API allows `https://localhost`) |
+| MCP Apps on a `w4app://` origin + CSP header | sandboxed iframe from a `blob:` URL, CSP as the first `<meta>` | the same |
+| Old Web tabs: `WebContentsView` | `WebTabs` plugin (`native/WebTabsPlugin.swift`): real `WKWebView`s drawn where the UI asks | `WebTabs` plugin (`native/android/java/…/WebTabsPlugin.java`): real `WebView`s drawn where the UI asks |
+| website logins per profile (sessions) | a website data store per profile (iOS 17+) | a WebView profile per profile (system WebView 128+) |
+| server picker in `userData/server.json` | Capacitor Preferences; default `http://localhost:8080` (the simulator shares the Mac's network) | the same; the emulator reaches the Mac through `adb reverse` |
+| system notifications, badge, click and Reply | `Notify` plugin (`native/NotifyPlugin.swift`): iOS notifications while W4 runs, a banner for another conversation even in the foreground, Reply, the icon badge | `Notify` plugin (`NotifyPlugin.java`): a conversation-style notification per conversation while W4 runs, Reply (sent when W4 next runs if Android had stopped it), the launcher badge |
+| — | — | the system back gesture: closes what's on top (dialogs, menus, the long-press sheet, the open box), then a thread, a full-screen app, a website's history, the conversation; at the list W4 goes to the background (`core/system-back.ts`) |
 
-Everything else is the shared UI, so features land on both at once; below 700 px
+Everything else is the shared UI, so features land on all three at once; below 700 px
 the layout adapts: apps in the side panel open full screen (with their tabs), a
 thread takes the screen with a back arrow, and "W4 as <agent>" is one screen at a time.
 
-## Moving between your Mac and your iPhone
+## Moving between your Mac, iPhone and Android phone
 
-Sign in on the iPhone with the same account (confirm it's you with your recovery
-key, or approve it from the Mac). Then:
+Sign in on a phone with the same account (confirm it's you with your recovery
+key, or approve it from another device). Then:
 
 - your conversations, sidebar, profiles, names and pictures you gave people, and
-  agents you added are the same on both (as before)
+  agents you added are the same everywhere
 - where you put each app (inline or side panel), your saved apps and your pinned
   websites follow you (account data `w4.apps`, `w4.sites`; website logins stay
   per device)
 - handoff: the conversation you're in and what you'd typed reach your other
-  verified devices, end-to-end encrypted (`w4.handoff`, to-device); the other one
-  offers "Continue from your Mac / iPhone" with your draft in place
+  verified devices, end-to-end encrypted (`w4.handoff`, to-device); the others
+  offer "Continue from your Mac / iPhone / Android phone" with your draft in place
 
-## Build and run
+## Build and run: iPhone
 
 Requirements: Xcode 26, CocoaPods, an iOS simulator (`xcodebuild -downloadPlatform iOS`).
 
@@ -51,23 +55,65 @@ run `python3 scripts/customize-ios.py` to re-apply W4's changes (plugins, view
 controller, permissions, `w4://` links, icon). CocoaPods is used instead of Swift
 Package Manager because SPM's binary downloads stall on some networks.
 
+## Build and run: Android
+
+Requirements: JDK 21 (`brew install openjdk@21`), the Android SDK with platform 36,
+build tools, the emulator and a system image, and an emulator:
+
+```sh
+brew install --cask android-commandlinetools
+sdkmanager --sdk_root=$HOME/Library/Android/sdk "cmdline-tools;latest" "platform-tools" "emulator" \
+  "platforms;android-36" "build-tools;36.0.0" "system-images;android-36;google_apis;arm64-v8a"
+~/Library/Android/sdk/cmdline-tools/latest/bin/avdmanager create avd -n W4_Pixel \
+  -k "system-images;android-36;google_apis;arm64-v8a" -d pixel_8
+```
+
+```sh
+cd apps/mobile
+npx vite build && npx cap sync android   # web bundle + plugins into the Android project
+adb reverse tcp:8080 tcp:8080            # the emulator's localhost:8080 is the Mac's W4 server
+cd android && ./gradlew installDebug     # or open the android folder in Android Studio
+```
+
+On a real phone over USB, `adb reverse` works the same; over Wi-Fi, pick your Mac's
+address under **Server** on the welcome screen.
+
+W4's Java lives in `native/android/java` (a source folder of the app module) and its
+resources in `native/android/res`. If you regenerate the Android project
+(`rm -rf android && npx cap add android`), run `python3 scripts/customize-android.py`
+to re-apply W4's changes (the plugins' source folder, resources and icons, permissions,
+`w4://` links, the Reply receiver, local http, the launch screen).
+
+Behind a proxy that inspects TLS, Gradle needs the proxy's root certificate in a Java
+truststore (`systemProp.javax.net.ssl.trustStore` in `~/.gradle/gradle.properties`),
+and, if it blocks Maven Central, a mirror in `~/.gradle/init.d`.
+
 ## Test
 
 ```sh
-open -a Simulator                              # boot an iPhone
-node apps/mobile/scripts/ios-harness.mjs       # builds, installs fresh, runs the tour
+open -a Simulator                                  # boot an iPhone
+node apps/mobile/scripts/ios-harness.mjs           # builds, installs fresh, runs the tour
+node apps/mobile/scripts/android-harness.mjs       # the same on Android (boots the emulator if needed)
 ```
 
 The tour signs up, asks Noa for a shortlist (live activity, the app full screen),
 uses the open box, opens a website and the call settings, with screenshots in
-`apps/mobile/.harness/ios/`. The harness reuses the desktop step runner.
+`apps/mobile/.harness/ios/` and `.harness/android/`. The harnesses reuse the desktop step runner.
 
-Two more tours: `node apps/mobile/scripts/parity-tour.mjs` (the desktop's newer
-features on the phone: the Agent Store and your name/picture for an agent, inline
-apps and side-panel tabs, Convert to inline UI, threads, "W4 as <agent>",
-profiles, a pinned website in full screen) and `node apps/mobile/scripts/continuity-test.mjs`
-(one person on the Mac and the iPhone: sync and handoff both ways).
+More tours (each takes `iphone` or `android`, default iPhone):
 
-Not yet: push notifications when the app is closed (APNs + a push gateway), screen
-sharing (WebKit on iOS can't capture the screen). Emoji avatars show as "?" in some
-simulator runtimes, which lack the emoji font; real devices are fine.
+- `node apps/mobile/scripts/parity-tour.mjs [android]`: the desktop's newer features on
+  the phone (the Agent Store and your name/picture for an agent, inline apps and
+  side-panel tabs, Convert to inline UI, threads, "W4 as <agent>", profiles, a pinned
+  website in full screen)
+- `node apps/mobile/scripts/profile-logins-test.mjs [android]`: website logins per profile
+- `node apps/mobile/scripts/continuity-test.mjs [android]`: one person on the Mac and a
+  phone, sync and handoff both ways
+- `node apps/mobile/scripts/three-devices-test.mjs`: one person on the Mac, the iPhone and
+  Android: what you set up follows you to each, and handoff goes Android → Mac → iPhone → Android
+- `node apps/mobile/scripts/android-system-test.mjs`: Android's back gesture, going to the
+  background and back, notifications (tap to open, cleared when read) and `w4://` links
+
+Not yet: push notifications when the app is closed (APNs / FCM + a push gateway),
+screen sharing (WebKit on iOS and Android's WebView can't capture the screen). Emoji
+avatars show as "?" in some simulator runtimes, which lack the emoji font; real devices are fine.

@@ -1,12 +1,15 @@
-// Notifications on iPhone (native/NotifyPlugin.swift): the desktop's notify /
-// setBadge / clear / click / reply contract, with iOS notifications. iOS asks
-// for permission the first time W4 has a notification to show (never at launch,
-// before you've even signed in); the badge waits until then.
+// Notifications on a phone (the W4Notify plugin: native/NotifyPlugin.swift,
+// native/android/.../NotifyPlugin.java): the desktop's notify / setBadge / clear /
+// click / reply contract, with the system's notifications. W4 asks for permission
+// the first time it has a notification to show (never at launch, before you've
+// even signed in); the badge waits until then.
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import type { NotificationReply, NotifyPayload, W4Bridge } from "../../../desktop/src/shared/ipc";
 
 interface NotifyNative {
   requestPermission(): Promise<{ granted: boolean }>;
+  /** Without asking. */
+  checkPermission(): Promise<{ granted: boolean }>;
   show(p: NotifyPayload): Promise<void>;
   clear(p: { roomId: string }): Promise<void>;
   setBadge(p: { count: number }): Promise<void>;
@@ -17,10 +20,14 @@ interface NotifyNative {
 const Native = registerPlugin<NotifyNative>("W4Notify");
 /** An app built before the plugin existed: no notifications, and nothing breaks. */
 const available = () => Capacitor.isPluginAvailable("W4Notify");
-// Test builds (the Simulator harness) never ask: nobody's there to answer, and the alert pauses the app.
+// Test builds (the Simulator / emulator harness) never ask: nobody's there to answer, and the alert
+// pauses the app. They notify only if notifications were allowed beforehand (host:allow-notifications).
 const testBuild = Boolean(import.meta.env.VITE_W4_HARNESS_URL);
 let permission: Promise<boolean> | null = null;
-const allowed = () => (permission ??= available() && !testBuild ? Native.requestPermission().then((r) => r.granted).catch(() => false) : Promise.resolve(false));
+const allowed = () =>
+  (permission ??= available()
+    ? (testBuild ? Native.checkPermission() : Native.requestPermission()).then((r) => r.granted).catch(() => false)
+    : Promise.resolve(false));
 let badge = 0;
 
 const listen = <T>(event: "open" | "reply", cb: (d: T) => void) => {

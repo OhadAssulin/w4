@@ -61,8 +61,7 @@ export function unionSites(remote: SyncedSite[], local: SyncedSite[], removed: S
 /** How long the other device's conversation is offered here. */
 export const HANDOFF_FRESH_MS = 12 * 3_600_000;
 
-const PLACES: Record<string, string> = { darwin: "your Mac", ios: "your iPhone", win32: "your PC", linux: "your computer" };
-export const deviceLabel = (platform: string) => PLACES[platform] ?? "your other device";
+export { deviceLabel } from "../../../../shared/platform";
 
 /** Show "Continue from …"? Only for something newer than what you've done here, elsewhere than where you are. */
 export function shouldOffer(offer: Handoff | null, here: { roomId: string | null; lastActivity: number; now: number }): boolean {

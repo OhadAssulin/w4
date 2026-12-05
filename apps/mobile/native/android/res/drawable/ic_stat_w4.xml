@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- W4's notification icon: the app icon's W4 (Android draws it in one colour). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="760"
+    android:viewportHeight="760">
+    <group android:translateX="-130" android:translateY="-140">
+        <path
+            android:pathData="M226,362 L294,650 L403,460 L462,650 L688,354 M698,434 L698,690 M527,582 L797,582"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="76"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

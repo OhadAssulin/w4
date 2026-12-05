@@ -12,6 +12,7 @@ uses together; real websites open in tabs. Based on
 | Path | What |
 |---|---|
 | `apps/desktop` | Electron desktop app (React, Matrix E2EE, MCP Apps host, Old Web tabs) |
+| `apps/mobile` | The same UI for iPhone and Android (Capacitor); move between your Mac and phones mid-conversation |
 | `services/api` | Sign-in (Google/Apple/email/phone), profiles, friends, invites, Agent Store registry |
 | `services/agent-gateway` | Runs hosted and webhook agents on any LLM provider |
 | `packages/agent-sdk` | `@w4/agent-sdk`: build agents in a few lines |
@@ -74,8 +75,10 @@ node apps/desktop/scripts/haring-test.mjs         # Haring: emoji first, Final A
 node apps/desktop/scripts/app-tabs-test.mjs       # apps inline or as side-panel tabs, your picture for an agent
 node apps/desktop/scripts/haring-session-test.mjs # one session per conversation: Haring remembers, shows each view
 node apps/desktop/scripts/convert-ui-test.mjs     # "Convert to inline UI": Haring turns his text into a UI in its place
-node apps/mobile/scripts/parity-tour.mjs           # iPhone: the desktop's newer features on the phone (Simulator)
-node apps/mobile/scripts/continuity-test.mjs      # Mac ⇄ iPhone: sync, "Continue from your Mac/iPhone" with your draft
+node apps/mobile/scripts/parity-tour.mjs [android]      # iPhone / Android: the desktop's newer features on the phone
+node apps/mobile/scripts/continuity-test.mjs [android]  # Mac ⇄ phone: sync, "Continue from your Mac/iPhone" with your draft
+node apps/mobile/scripts/three-devices-test.mjs         # Mac, iPhone and Android: sync and handoff all the way round
+node apps/mobile/scripts/android-system-test.mjs        # Android: back gesture, background, notifications, w4:// links
 ```
 
 ## Privacy model

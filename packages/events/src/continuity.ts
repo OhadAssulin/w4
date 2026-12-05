@@ -1,4 +1,4 @@
-// Moving between your devices (desktop ⇄ iPhone): what follows you.
+// Moving between your devices (desktop ⇄ iPhone ⇄ Android): what follows you.
 //  - Account data (synced by your homeserver, like your sidebar and contacts):
 //    where apps live (inline / side panel), your saved apps, your pinned websites.
 //  - w4.handoff, end-to-end encrypted to your own verified devices only: the
@@ -35,7 +35,7 @@ export const Handoff = z.object({
   draft: z.string().max(8000).default(""),
   /** When (ms). */
   ts: z.number(),
-  /** The sending device's platform ("darwin", "ios", "win32", "linux", "web"). */
+  /** The sending device's platform ("darwin", "ios", "android", "win32", "linux", "web"). */
   platform: z.string().max(20).default("web"),
 });
 export type Handoff = z.infer<typeof Handoff>;

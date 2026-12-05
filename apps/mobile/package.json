@@ -2,17 +2,19 @@
   "name": "@w4/mobile",
   "version": "0.1.0",
   "private": true,
-  "description": "W4 for iPhone: the desktop UI in a native iOS shell (Capacitor)",
+  "description": "W4 for iPhone and Android: the desktop UI in a native shell (Capacitor)",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "sync": "vite build && cap sync ios",
+    "sync": "vite build && cap sync",
     "ios": "vite build && cap sync ios && cap run ios",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "android": "vite build && cap sync android && cap run android"
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "^8.0.1",
+    "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
     "@capacitor/ios": "^8.6.3",

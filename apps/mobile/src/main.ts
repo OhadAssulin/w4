@@ -1,7 +1,8 @@
-// W4 for iPhone: install the native bridge, then start the shared desktop UI.
+// W4 for iPhone and Android: install the native bridge, then start the shared desktop UI.
 import "./mobile.css";
 import { installBridge } from "./bridge";
 import { runHarness } from "./bridge/harness";
+import { followTheme } from "./bridge/system-bars";
 
 function showStartupError(err: unknown): void {
   const message = err instanceof Error ? `${err.message}\n${err.stack ?? ""}` : String(err);
@@ -18,6 +19,7 @@ window.addEventListener("unhandledrejection", (e) => (started ? console.error("[
 try {
   await installBridge();
   await import("@/main");
+  followTheme();
   started = true;
   void runHarness().catch((err: unknown) => console.warn("[w4] harness:", err));
 } catch (err) {

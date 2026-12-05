@@ -1,18 +1,20 @@
 #!/usr/bin/env node
-// The desktop's newer features, on the iPhone (the real app in the Simulator):
+// The desktop's newer features, on a phone (the real iPhone app in the Simulator,
+// or the real Android app on the emulator):
 // the Agent Store and your picture/name for an agent, an agent's emoji reaction,
 // inline apps, side-panel tabs (full screen on a phone) and moving apps back,
 // "Convert to inline UI" from the long-press sheet, threads, profiles, a pinned
 // website in full screen, and "W4 as <agent>".
-//   node apps/mobile/scripts/parity-tour.mjs
-// Needs the stack, API, the crew (with Final Art), EMAIL_SIGNIN=direct and a booted Simulator.
+//   node apps/mobile/scripts/parity-tour.mjs [iphone|android]
+// Needs the stack, API, the crew (with Final Art), EMAIL_SIGNIN=direct and a booted Simulator / emulator.
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { signUp } from "../../desktop/scripts/lib/duo.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
-const OUT = join(ROOT, ".harness/parity");
+const ANDROID = process.argv[2] === "android";
+const OUT = join(ROOT, ANDROID ? ".harness/parity-android" : ".harness/parity");
 mkdirSync(OUT, { recursive: true });
 const s = Date.now().toString(36).slice(-5);
 const me = { name: "Ava Stone", handle: `avap_${s}`, email: `ava.parity.${s}@example.com` };
@@ -129,5 +131,6 @@ const steps = [
 
 const file = join(OUT, "steps.json");
 writeFileSync(file, JSON.stringify(steps));
-const child = spawn("node", [join(ROOT, "scripts/ios-harness.mjs"), file], { env: { ...process.env, W4_IOS_OUT: OUT }, stdio: "inherit" });
+const harness = ANDROID ? ["android-harness.mjs", "W4_ANDROID_OUT"] : ["ios-harness.mjs", "W4_IOS_OUT"];
+const child = spawn("node", [join(ROOT, "scripts", harness[0]), file], { env: { ...process.env, [harness[1]]: OUT }, stdio: "inherit" });
 child.on("exit", (code) => process.exit(code ?? 1));

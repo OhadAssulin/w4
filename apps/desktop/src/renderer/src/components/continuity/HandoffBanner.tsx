@@ -1,7 +1,8 @@
-// "Continue from your Mac" / "Continue from your iPhone": the conversation you
+// "Continue from your Mac / iPhone / Android phone": the conversation you
 // were in on your other device, and what you'd typed there, one tap away.
 import { Laptop, Smartphone, X } from "lucide-react";
 import { deviceLabel, shouldOffer } from "@/core/continuity/sync-model";
+import { isPhonePlatform } from "../../../../shared/platform";
 import { useHandoff } from "@/core/continuity/handoff";
 import { useNow } from "@/hooks/useNow";
 import { useRooms } from "@/stores/rooms";
@@ -14,7 +15,7 @@ export function HandoffBanner() {
   const room = useRooms((s) => (offer?.roomId ? s.rooms[offer.roomId] : undefined));
   const now = useNow(60_000);
   if (!offer || !room || room.membership !== "join" || !shouldOffer(offer, { roomId: here, lastActivity, now })) return null;
-  const Icon = offer.platform === "ios" ? Smartphone : Laptop;
+  const Icon = isPhonePlatform(offer.platform) ? Smartphone : Laptop;
   const open = () => {
     useHandoff.getState().dismiss();
     useUi.getState().go({ type: "room", roomId: room.roomId });

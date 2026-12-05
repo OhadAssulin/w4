@@ -3,6 +3,7 @@
 import type { MatrixEvent, Room } from "matrix-js-sdk";
 import type { NotifyPayload } from "../../../../shared/ipc";
 import { useRooms } from "@/stores/rooms";
+import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { bridge } from "../config";
 import { mentionsUser } from "../mentions";
@@ -57,11 +58,30 @@ export function testNotification(): void {
   });
 }
 
+/** Resolves once you're signed in and W4 is up (a reply can arrive while it's still starting). */
+function whenReady(timeoutMs = 120_000): Promise<void> {
+  if (useSession.getState().phase === "ready") return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      off();
+      reject(new Error("not signed in"));
+    }, timeoutMs);
+    const off = useSession.subscribe((s) => {
+      if (s.phase !== "ready") return;
+      clearTimeout(timer);
+      off();
+      resolve();
+    });
+  });
+}
+
 /** Replies typed into a notification go to its conversation; opening a conversation clears its notifications. */
 export function wireNotifications(): () => void {
   const offReply = bridge.onNotificationReply(({ roomId, text }) => {
     if (!roomId) return;
-    void sendText(roomId, text).catch(() => useUi.getState().toast("Reply not sent. Check your connection.", "error"));
+    void whenReady()
+      .then(() => sendText(roomId, text))
+      .catch(() => useUi.getState().toast("Reply not sent. Check your connection.", "error"));
   });
   let open: string | null = null;
   const offView = useUi.subscribe((s) => {

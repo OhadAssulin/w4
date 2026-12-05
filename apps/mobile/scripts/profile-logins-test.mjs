@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Website logins per profile on iPhone (like the desktop's per-profile sessions):
+// Website logins per profile on a phone (like the desktop's per-profile sessions;
+// iOS 17 website data stores, Android WebView profiles):
 // signed in to a site in Personal, a new profile opens it signed out, and
 // Personal is still signed in.
-//   node apps/mobile/scripts/profile-logins-test.mjs
-// Needs the stack, API, EMAIL_SIGNIN=direct and a booted Simulator (iOS 17+).
+//   node apps/mobile/scripts/profile-logins-test.mjs [iphone|android]
+// Needs the stack, API, EMAIL_SIGNIN=direct and a booted Simulator (iOS 17+) / emulator.
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -11,7 +12,8 @@ import { join } from "node:path";
 import { signUp } from "../../desktop/scripts/lib/duo.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
-const OUT = join(ROOT, ".harness/profile-logins");
+const ANDROID = process.argv[2] === "android";
+const OUT = join(ROOT, ANDROID ? ".harness/profile-logins-android" : ".harness/profile-logins");
 mkdirSync(OUT, { recursive: true });
 
 // A site with a login cookie: /login?as=<name> signs you in, / says who you are.
@@ -57,7 +59,8 @@ const steps = [
 ];
 const file = join(OUT, "steps.json");
 writeFileSync(file, JSON.stringify(steps));
-const child = spawn("node", [join(ROOT, "scripts/ios-harness.mjs"), file], { env: { ...process.env, W4_IOS_OUT: OUT }, stdio: "inherit" });
+const harness = ANDROID ? ["android-harness.mjs", "W4_ANDROID_OUT"] : ["ios-harness.mjs", "W4_IOS_OUT"];
+const child = spawn("node", [join(ROOT, "scripts", harness[0]), file], { env: { ...process.env, [harness[1]]: OUT }, stdio: "inherit" });
 child.on("exit", (code) => {
   site.close();
   process.exit(code ?? 1);

@@ -1,7 +1,7 @@
-// Old Web on iPhone: the same tabs as desktop (sidebar entries, Arc-style pins,
-// asleep until opened, 12 h archive) with real WKWebViews from the WebTabs
-// plugin drawn where the UI reports. State and history persist in Preferences;
-// cookies persist in iOS's default website data store.
+// Old Web on a phone: the same tabs as desktop (sidebar entries, Arc-style pins,
+// asleep until opened, 12 h archive) with real web views from the WebTabs plugin
+// (WKWebView on iPhone, Android's WebView) drawn where the UI reports. State and
+// history persist in Preferences; website logins persist per profile on the phone.
 import { Preferences } from "@capacitor/preferences";
 import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import type { OldWebCommand, OldWebState, OldWebTab, Rect, W4Bridge } from "../../../desktop/src/shared/ipc";

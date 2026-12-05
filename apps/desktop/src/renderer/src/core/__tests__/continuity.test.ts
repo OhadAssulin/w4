@@ -54,6 +54,7 @@ describe("handoff: pick up where you left off", () => {
 
   it("names the device", () => {
     expect(deviceLabel("ios")).toBe("your iPhone");
+    expect(deviceLabel("android")).toBe("your Android phone");
     expect(deviceLabel("darwin")).toBe("your Mac");
     expect(deviceLabel("beos")).toBe("your other device");
   });

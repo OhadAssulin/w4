@@ -160,6 +160,9 @@ async function inspectStep(verb: string, arg: string): Promise<string | null> {
       return `completion:${document.querySelector("[data-completion]")?.getAttribute("data-completion") ?? "(box closed)"}`;
     case "view":
       return JSON.stringify(useUi.getState().view);
+    // wait-view:home / wait-view:room / wait-view:oldweb …: until that screen is showing.
+    case "wait-view":
+      return (await waitUntil(() => useUi.getState().view.type === arg, 15_000)) ? "ok" : `timeout: view is ${useUi.getState().view.type}`;
     case "timeline-calls":
       return timelineCalls(arg === "answered");
     case "call-media":

@@ -8,6 +8,7 @@
 import type { LoginResult } from "@w4/events";
 import { createClient, IndexedDBStore, type MatrixClient } from "matrix-js-sdk";
 import type { StoredSession } from "../../../../shared/ipc";
+import { deviceDisplayName } from "../../../../shared/platform";
 import { config } from "../config";
 import { cryptoCallbacks, forgetSecretKeys } from "./secret-keys";
 
@@ -27,10 +28,7 @@ export function session(): StoredSession | null {
   return currentSession;
 }
 
-function deviceName(): string {
-  const os = { darwin: "macOS", win32: "Windows", linux: "Linux", ios: "iPhone" }[config.platform] ?? config.platform;
-  return `W4 Desktop (${os})`;
-}
+const deviceName = () => deviceDisplayName(config.platform);
 
 const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));

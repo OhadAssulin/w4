@@ -15,6 +15,7 @@ public class NotifyPlugin: CAPPlugin, CAPBridgedPlugin, UNUserNotificationCenter
     public let jsName = "W4Notify"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "requestPermission", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "checkPermission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setBadge", returnType: CAPPluginReturnPromise),
@@ -33,6 +34,13 @@ public class NotifyPlugin: CAPPlugin, CAPBridgedPlugin, UNUserNotificationCenter
     @objc func requestPermission(_ call: CAPPluginCall) {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
             call.resolve(["granted": granted])
+        }
+    }
+
+    /// Whether notifications are allowed, without asking (test builds never ask).
+    @objc func checkPermission(_ call: CAPPluginCall) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            call.resolve(["granted": settings.authorizationStatus == .authorized])
         }
     }
 

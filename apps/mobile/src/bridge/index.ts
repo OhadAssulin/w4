@@ -1,6 +1,8 @@
-// window.w4 for iPhone: the same contract the desktop preload provides
-// (shared/ipc.ts W4Bridge), implemented with Capacitor and the WebTabs plugin.
+// window.w4 for iPhone and Android: the same contract the desktop preload
+// provides (shared/ipc.ts W4Bridge), implemented with Capacitor and W4's native
+// plugins (WebTabs, W4Notify: native/*.swift on iPhone, native/android on Android).
 import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import type { DeepLink, ServerSetResult, W4Bridge } from "../../../desktop/src/shared/ipc";
 import { parseDeepLink } from "../../../desktop/src/main/deeplinks";
 import { normalizeServerUrl } from "../../../desktop/src/shared/server-url";
@@ -55,7 +57,7 @@ export async function installBridge(): Promise<void> {
         if (onLink === cb) onLink = null;
       };
     },
-    // iOS gives no quit event; going to the background is the last chance to flush.
+    // Phones give no quit event; going to the background is the last chance to flush.
     onBeforeQuit(cb) {
       const sub = App.addListener("pause", () => void cb());
       return () => void sub.then((s) => s.remove());
@@ -63,10 +65,19 @@ export async function installBridge(): Promise<void> {
     openExternal: async (url) => {
       window.open(url, "_blank");
     },
-    // iOS notifications while W4 runs (native/NotifyPlugin.swift); when it isn't running they need APNs.
+    // Notifications while W4 runs (the W4Notify plugin); when it isn't running they need APNs / FCM.
     ...notifications(),
     onFocusChange(cb) {
       const sub = App.addListener("appStateChange", ({ isActive }) => cb(isActive));
+      return () => void sub.then((s) => s.remove());
+    },
+    // Android's back gesture: one step back in W4; at the conversation list W4 goes
+    // to the background (like other apps), still signed in and syncing.
+    onSystemBack(cb) {
+      if (Capacitor.getPlatform() !== "android") return () => undefined;
+      const sub = App.addListener("backButton", () => {
+        if (!cb()) void App.minimizeApp();
+      });
       return () => void sub.then((s) => s.remove());
     },
     // A phone app already has the whole screen.
