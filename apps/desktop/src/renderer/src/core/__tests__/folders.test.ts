@@ -1,6 +1,6 @@
 import { Sidebar } from "@w4/events";
 import { describe, expect, it } from "vitest";
-import { addToFolder, createFolder, deleteFolder, folderOf, foldersIn, moveFolder, removeFromFolder, renameFolder } from "../folders";
+import { addToFolder, createFolder, deleteFolder, folderOf, foldersIn, moveFolder, removeFromFolder, renameFolder, setFolderPinned } from "../folders";
 import { parseSidebar } from "../matrix/content";
 import { buildSections, moveToWorkspace, removeProfile, setArchived, summarize, togglePin } from "../room-model";
 import { last, snapshot } from "./fixtures";
@@ -46,6 +46,22 @@ describe("folders", () => {
     expect(foldersIn(s, "work").map((f) => f.id)).toEqual(["w"]);
     expect(deleteFolder(s, "a").folders.map((f) => f.id)).toEqual(["w", "b"]);
   });
+  it("pins a folder last among the pinned ones, unpins it in place, and moves pinned folders among themselves", () => {
+    let s: Sidebar = base;
+    for (const id of ["a", "b", "c"]) s = createFolder(s, { id, name: id.toUpperCase() });
+    s = setFolderPinned(s, "a", true);
+    expect(s.folders.map((f) => [f.id, Boolean(f.pinned)])).toEqual([["b", false], ["c", false], ["a", true]]);
+    expect(setFolderPinned(s, "a", true)).toBe(s);
+    s = setFolderPinned(s, "b", true);
+    expect(s.folders.filter((f) => f.pinned).map((f) => f.id)).toEqual(["a", "b"]);
+    // Pinned b moves up past pinned a, not past unpinned c.
+    expect(moveFolder(s, "b", -1).folders.map((f) => f.id)).toEqual(["c", "b", "a"]);
+    expect(moveFolder(s, "c", 1)).toBe(s);
+    const unpinned = setFolderPinned(s, "a", false);
+    expect(unpinned.folders.map((f) => [f.id, Boolean(f.pinned)])).toEqual([["c", false], ["a", false], ["b", true]]);
+    // Its conversations stay in it.
+    expect(setFolderPinned(createFolder(base, { id: "t", name: "T" }, "!a"), "t", true).folders[0]?.rooms).toEqual(["!a"]);
+  });
   it("a deleted profile's folders move to Personal", () => {
     const s = createFolder({ ...base, profiles, workspaces: { "!a": "work" } }, { id: "w", name: "W", profile: "work" }, "!a");
     const after = removeProfile(s, profiles, "work");
@@ -69,6 +85,7 @@ describe("sections with folders", () => {
     folders: [
       { id: "trips", name: "Trips", profile: "personal", rooms: ["!b", "!a", "!p", "!w", "!gone"] },
       { id: "empty", name: "Empty", profile: "personal", rooms: [] },
+      { id: "top", name: "Top", profile: "personal", rooms: ["!c"], pinned: true },
       { id: "wf", name: "Work folder", profile: "work", rooms: [] },
     ],
   };
@@ -79,9 +96,11 @@ describe("sections with folders", () => {
       ["trips", ["!b", "!a"]],
       ["empty", []],
     ]);
-    // Pinned wins over a folder; another profile's room isn't in this profile's folder.
+    // A pinned folder is in Pinned, with its conversations.
+    expect(s.pinnedFolders.map((f) => [f.folder.id, f.rooms.map((r) => r.roomId)])).toEqual([["top", ["!c"]]]);
+    // A pinned conversation wins over a folder; another profile's room isn't in this profile's folder.
     expect(s.pinned.map((r) => r.roomId)).toEqual(["!p"]);
-    expect(s.recent.map((r) => r.roomId)).toEqual(["!c"]);
+    expect(s.recent.map((r) => r.roomId)).toEqual([]);
   });
   it("shows each profile its own folders", () => {
     const s = buildSections(rooms, sidebar, "work");

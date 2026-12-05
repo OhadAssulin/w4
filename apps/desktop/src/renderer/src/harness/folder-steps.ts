@@ -1,6 +1,7 @@
 // Harness steps for sidebar folders and phone menus:
 //   hold:<text>                    press and hold a row (a conversation, a folder) like a finger on a phone; ok once its menu is open
-//   folders                        the folders the sidebar shows: "Trips=Noa+Yael | Work(closed)=" ("none")
+//   folders                        the folders the sidebar shows, in order: "Trips(pinned)=Noa+Yael | Work(closed)=" ("none");
+//                                  pinned: drawn in Pinned, at the top of the sidebar
 //   wait-folders:<that>            until the sidebar shows exactly that
 //   folder-data                    the folders in your account data, as names and conversation names
 //   new-room:<name>                a conversation with only you in it (quick to make, no agent needed)
@@ -16,11 +17,12 @@ function shownFolders(): string {
   const each = groups.map((g) => {
     const name = (g.getAttribute("aria-label") ?? "?").replace(/ folder$/, "");
     const open = g.querySelector("[aria-expanded]")?.getAttribute("aria-expanded") === "true";
+    const flags = [g.closest("[data-section='pinned']") ? "pinned" : "", open ? "" : "closed"].filter(Boolean);
     const rows = [...g.querySelectorAll<HTMLElement>("[aria-label^='Options for ']")]
       .map((b) => b.getAttribute("aria-label") ?? "")
       .filter((l) => !(l.startsWith("Options for the ") && l.endsWith(" folder")))
       .map((l) => l.slice("Options for ".length));
-    return `${name}${open ? "" : "(closed)"}=${rows.join("+")}`;
+    return `${name}${flags.length ? `(${flags.join(",")})` : ""}=${rows.join("+")}`;
   });
   return each.join(" | ") || "none";
 }
@@ -28,7 +30,7 @@ function shownFolders(): string {
 function folderData(): string {
   const { sidebar, rooms } = useRooms.getState();
   const name = (id: string) => rooms[id]?.name ?? id;
-  return JSON.stringify(sidebar.folders.map((f) => ({ name: f.name, profile: f.profile, rooms: f.rooms.map(name) })));
+  return JSON.stringify(sidebar.folders.map((f) => ({ name: f.name, profile: f.profile, pinned: Boolean(f.pinned), rooms: f.rooms.map(name) })));
 }
 
 async function hold(text: string): Promise<string> {

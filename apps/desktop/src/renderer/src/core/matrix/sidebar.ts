@@ -1,7 +1,7 @@
 // w4.sidebar account data: pins, workspaces, folders, archive, muted rooms (private to the user).
 import { W4, type Sidebar, type SidebarProfile, type Workspace } from "@w4/events";
 import { useRooms } from "@/stores/rooms";
-import { addToFolder, createFolder, deleteFolder, moveFolder, newFolderId, removeFromFolder, renameFolder } from "../folders";
+import { addToFolder, createFolder, deleteFolder, moveFolder, newFolderId, removeFromFolder, renameFolder, setFolderPinned } from "../folders";
 import { moveToWorkspace, removeProfile, setArchived, setMuted, togglePin } from "../room-model";
 import { mx } from "./client";
 
@@ -32,6 +32,7 @@ export const sidebarActions = {
   renameFolder: (id: string, name: string) => write(renameFolder(current(), id, name)),
   deleteFolder: (id: string) => write(deleteFolder(current(), id)),
   moveFolder: (id: string, by: -1 | 1) => write(moveFolder(current(), id, by)),
+  pinFolder: (id: string, pinned: boolean) => write(setFolderPinned(current(), id, pinned)),
 };
 
 export async function markRead(roomId: string): Promise<void> {

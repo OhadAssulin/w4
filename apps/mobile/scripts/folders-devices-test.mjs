@@ -3,9 +3,10 @@
 //  1. the Mac makes "Trips" (Paris, Lisbon) and "Family" (Family dinner) from the
 //     conversations' ⋯ menus, and closes Family (closing is per device)
 //  2. the iPhone, a new device, shows the same folders (open); press and hold
-//     "Rome trip" → Add to folder → Trips; press and hold Family → rename it
+//     "Rome trip" → Add to folder → Trips; press and hold Family → rename it; pins Trips
 //  3. Android, another new device, shows what the iPhone did; press and hold
-//     "Paris trip" → Move to another folder → a new "Europe"; deletes Trips
+//     "Paris trip" → Move to another folder → a new "Europe"; unpins Trips, pins
+//     Family & friends, deletes Trips
 //  4. the Mac again (the same device as in 1) shows Android's folders, Family still closed
 //   pnpm --filter @w4/desktop build && node apps/mobile/scripts/folders-devices-test.mjs
 // Needs the stack, API, the crew, EMAIL_SIGNIN=direct, a booted Simulator and an
@@ -89,6 +90,10 @@ const iphone = [
   "type:Folder name=Family & friends",
   "dialog-click:Save",
   "wait-folders:Trips=Rome trip+Lisbon trip+Paris trip | Family & friends=Family dinner",
+  // Pin Trips: into Pinned, at the top.
+  "hold:Trips folder, open",
+  `click-in:${MENU}|Pin to top`,
+  "wait-folders:Trips(pinned)=Rome trip+Lisbon trip+Paris trip | Family & friends=Family dinner",
   "sleep:1500",
   "shot:iphone-5-after",
   "folder-data",
@@ -100,7 +105,7 @@ if (!f.failed) await phone("iphone", "folders", iphone, { out: OUT, keep: false,
 const android = [
   ...signInWithKey(me, key),
   "sleep:2000",
-  "wait-folders:Trips=Rome trip+Lisbon trip+Paris trip | Family & friends=Family dinner",
+  "wait-folders:Trips(pinned)=Rome trip+Lisbon trip+Paris trip | Family & friends=Family dinner",
   "sleep:1000",
   "shot:android-1-iphones-folders",
   "hold:Paris trip",
@@ -113,11 +118,18 @@ const android = [
   "sleep:400",
   "shot:android-3-new-folder",
   "dialog-click:Create folder",
-  "wait-folders:Trips=Rome trip+Lisbon trip | Family & friends=Family dinner | Europe=Paris trip",
+  "wait-folders:Trips(pinned)=Rome trip+Lisbon trip | Family & friends=Family dinner | Europe=Paris trip",
+  // Unpin Trips (back after the other folders), pin Family & friends.
+  "hold:Trips folder, open",
+  `click-in:${MENU}|Unpin`,
+  "wait-folders:Family & friends=Family dinner | Trips=Rome trip+Lisbon trip | Europe=Paris trip",
+  "hold:Family & friends folder, open",
+  `click-in:${MENU}|Pin to top`,
+  "wait-folders:Family & friends(pinned)=Family dinner | Trips=Rome trip+Lisbon trip | Europe=Paris trip",
   "confirm:yes",
   "hold:Trips folder, open",
   `click-in:${MENU}|Delete folder`,
-  "wait-folders:Family & friends=Family dinner | Europe=Paris trip",
+  "wait-folders:Family & friends(pinned)=Family dinner | Europe=Paris trip",
   "sleep:1500",
   "shot:android-4-after",
   "folder-data",
@@ -129,7 +141,7 @@ if (!f.failed) await phone("android", "folders", android, { out: OUT, keep: fals
 if (!f.failed)
   await mac(
     "folders-2",
-    ["ready", "phase:ready", "wait-folders:Family & friends(closed)= | Europe=Paris trip", "sleep:1500", "shot:mac-2-after-phones", "folder-data"],
+    ["ready", "phase:ready", "wait-folders:Family & friends(pinned,closed)= | Europe=Paris trip", "sleep:1500", "shot:mac-2-after-phones", "folder-data"],
     { out: OUT, userData: USER_DATA, onFail: f.fail },
   );
 

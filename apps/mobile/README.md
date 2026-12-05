@@ -121,8 +121,8 @@ More tours (each takes `iphone` or `android`, default iPhone):
 - `node apps/mobile/scripts/layout-devices-test.mjs`: one room's layout, set on the Mac,
   as tabs on the iPhone and Android (same account, new devices)
 - `node apps/mobile/scripts/folders-devices-test.mjs`: sidebar folders made on the Mac show on
-  the iPhone and Android; each phone changes them (press and hold a conversation or a folder)
-  and the Mac shows the result
+  the iPhone and Android; each phone changes them (press and hold a conversation or a folder:
+  add, move, rename, pin, unpin, delete) and the Mac shows the result
 
 Not yet: push notifications when the app is closed (APNs / FCM + a push gateway),
 screen sharing (WebKit on iOS and Android's WebView can't capture the screen). Emoji

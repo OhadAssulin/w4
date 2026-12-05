@@ -1,7 +1,7 @@
 // Menus for sidebar folders: a conversation's "Add to folder" (an existing
 // folder or a new one), and a folder's own options.
 import type { SidebarFolder } from "@w4/events";
-import { ArrowDown, ArrowUp, Check, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import type { MenuItem } from "@/components/common/Menu";
 import { markRead, sidebarActions } from "@/core/matrix/sidebar";
 import type { RoomSummary } from "@/core/types";
@@ -48,6 +48,11 @@ export function folderPickerItems(room: RoomSummary, folders: SidebarFolder[], c
 export function folderItems(folder: SidebarFolder, rooms: RoomSummary[], at: { first: boolean; last: boolean }): MenuItem[] {
   const unread = rooms.filter((r) => r.unread > 0);
   return [
+    {
+      label: folder.pinned ? "Unpin" : "Pin to top",
+      icon: folder.pinned ? <PinOff size={15} /> : <Pin size={15} />,
+      onSelect: () => runEdit(sidebarActions.pinFolder(folder.id, !folder.pinned)),
+    },
     { label: "Rename folder…", icon: <Pencil size={15} />, onSelect: () => useUi.getState().set({ modal: { type: "folder", id: folder.id } }) },
     ...(at.first ? [] : [{ label: "Move up", icon: <ArrowUp size={15} />, onSelect: () => runEdit(sidebarActions.moveFolder(folder.id, -1)) }]),
     ...(at.last ? [] : [{ label: "Move down", icon: <ArrowDown size={15} />, onSelect: () => runEdit(sidebarActions.moveFolder(folder.id, 1)) }]),

@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronRight, Pin } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { buildSections } from "@/core/room-model";
+import { buildSections, type FolderSection as FolderSectionData } from "@/core/room-model";
 import { useRooms } from "@/stores/rooms";
 import { activeRoomId, useUi } from "@/stores/ui";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
@@ -50,6 +50,11 @@ function SkeletonRows() {
   );
 }
 
+/** A run of folders (the pinned ones, or the rest): each moves up and down among its own run. */
+function Folders({ list, active, onOpen }: { list: FolderSectionData[]; active: string | null; onOpen: (roomId: string) => void }) {
+  return list.map((f, i) => <FolderSection key={f.folder.id} section={f} active={active} onOpen={onOpen} first={i === 0} last={i === list.length - 1} />);
+}
+
 export function RoomSections() {
   const { rooms, sidebar, loaded } = useRooms(useShallow((s) => ({ rooms: s.rooms, sidebar: s.sidebar, loaded: s.loaded })));
   const workspace = useUi((s) => s.workspace);
@@ -72,7 +77,7 @@ export function RoomSections() {
   );
   const open = useCallback((roomId: string) => go({ type: "room", roomId }), [go]);
   if (!loaded && Object.keys(rooms).length === 0) return <SkeletonRows />;
-  const pinnedCount = sections.pinned.length + sites.pinned.length;
+  const pinnedCount = sections.pinned.length + sites.pinned.length + sections.pinnedFolders.length;
   const empty = pinnedCount + sections.folders.length + recent.length + sections.invites.length === 0;
   return (
     <div className={`scroll-thin min-h-0 flex-1 overflow-y-auto px-[13px] pb-3 ${label ? "" : "space-y-0.5 pt-1"}`}>
@@ -85,7 +90,7 @@ export function RoomSections() {
         </>
       )}
       {pinnedCount > 0 && (
-        <div className={label ? "mt-2.5" : "mt-2"}>
+        <div className={label ? "mt-2.5" : "mt-2"} data-section="pinned">
           {label && <SectionLabel icon={<Pin size={12} strokeWidth={1.8} />}>Pinned</SectionLabel>}
           {sections.pinned.map((r) => (
             <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} />
@@ -93,14 +98,13 @@ export function RoomSections() {
           {sites.pinned.map((t) => (
             <WebRow key={`site-${t.id}`} tab={t} active={t.id === sites.activeSite} />
           ))}
+          <Folders list={sections.pinnedFolders} active={active} onOpen={open} />
           <div className={`h-px bg-line ${label ? "mt-[7px] mb-[11px]" : "mx-2 my-2"}`} />
         </div>
       )}
       {sections.folders.length > 0 && (
         <div className={label ? "mb-2.5" : "mb-2"}>
-          {sections.folders.map((f, i) => (
-            <FolderSection key={f.folder.id} section={f} active={active} onOpen={open} first={i === 0} last={i === sections.folders.length - 1} />
-          ))}
+          <Folders list={sections.folders} active={active} onOpen={open} />
           {recent.length > 0 && <div className={`h-px bg-line ${label ? "mt-[9px]" : "mx-2 mt-2"}`} />}
         </div>
       )}

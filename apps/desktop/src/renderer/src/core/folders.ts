@@ -57,11 +57,21 @@ export function deleteFolder(sidebar: Sidebar, id: string): Sidebar {
   return { ...sidebar, folders: sidebar.folders.filter((f) => f.id !== id) };
 }
 
-/** Moves a folder up (-1) or down (+1) among the folders of its profile. */
+/** Pins a folder (it goes last among the pinned ones, in Pinned) or unpins it. */
+export function setFolderPinned(sidebar: Sidebar, id: string, pinned: boolean): Sidebar {
+  const folder = sidebar.folders.find((f) => f.id === id);
+  if (!folder || Boolean(folder.pinned) === pinned) return sidebar;
+  const rest = sidebar.folders.filter((f) => f.id !== id);
+  return pinned
+    ? { ...sidebar, folders: [...rest, { ...folder, pinned: true }] }
+    : { ...sidebar, folders: sidebar.folders.map((f) => (f.id === id ? { ...f, pinned: false } : f)) };
+}
+
+/** Moves a folder up (-1) or down (+1) among its profile's folders (pinned ones among the pinned). */
 export function moveFolder(sidebar: Sidebar, id: string, by: -1 | 1): Sidebar {
   const folder = sidebar.folders.find((f) => f.id === id);
   if (!folder) return sidebar;
-  const siblings = foldersIn(sidebar, profileOfFolder(sidebar, folder));
+  const siblings = foldersIn(sidebar, profileOfFolder(sidebar, folder)).filter((f) => Boolean(f.pinned) === Boolean(folder.pinned));
   const other = siblings[siblings.indexOf(folder) + by];
   if (!other) return sidebar;
   const [i, j] = [sidebar.folders.indexOf(folder), sidebar.folders.indexOf(other)];

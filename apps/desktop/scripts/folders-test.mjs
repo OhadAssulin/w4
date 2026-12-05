@@ -2,7 +2,8 @@
 //  1. a conversation's ⋯ → Add to folder → a new folder ("Trips"), with it inside
 //  2. another conversation → Add to folder → the existing folder; a third → a second new folder
 //  3. move a conversation to another folder; close and open a folder
-//  4. the folder's ⋯: rename, move up; a conversation's "Remove from …"; pinning takes it out
+//  4. the folder's ⋯: rename, move up, pin it (into Pinned) and unpin it; a conversation's
+//     "Remove from …"; pinning a conversation takes it out
 //  5. delete a folder: its conversations go back to Recent
 //   pnpm --filter @w4/desktop build && node scripts/folders-test.mjs
 // Requires Synapse, the API and the crew (Noa, at sign-up).
@@ -84,6 +85,17 @@ const steps = [
   "wait-folders:Trips=Lisbon trip | Family & friends=Family dinner+Paris trip",
   "click:Options for the Family & friends folder",
   `click-in:${MENU}|Move up`,
+  "wait-folders:Family & friends=Family dinner+Paris trip | Trips=Lisbon trip",
+  // Pin Trips: it goes into Pinned with its conversations; unpin it: back with the other folders.
+  "click:Options for the Trips folder",
+  `click-in:${MENU}|Pin to top`,
+  "wait-folders:Trips(pinned)=Lisbon trip | Family & friends=Family dinner+Paris trip",
+  "sleep:600",
+  "shot:06b-folder-pinned",
+  "click:Options for the Trips folder",
+  "sleep:300",
+  "shot:06c-pinned-folder-menu",
+  `click-in:${MENU}|Unpin`,
   "wait-folders:Family & friends=Family dinner+Paris trip | Trips=Lisbon trip",
   // Out of a folder, back to Recent.
   "click:Options for Paris trip",

@@ -110,6 +110,8 @@ export interface FolderSection {
 export interface Sections {
   invites: RoomSummary[];
   pinned: RoomSummary[];
+  /** Pinned folders, shown in Pinned after its conversations. */
+  pinnedFolders: FolderSection[];
   folders: FolderSection[];
   recent: RoomSummary[];
   archived: RoomSummary[];
@@ -133,7 +135,14 @@ export function buildSections(rooms: RoomSummary[], sidebar: Sidebar, workspace:
   // Archived rooms stay out of Recent (a new message after archiving un-archives them, in the caller).
   const recent = rest.filter((r) => !archivedIds.has(r.roomId)).sort(byRecency);
   const archived = rest.filter((r) => archivedIds.has(r.roomId)).sort(byRecency);
-  return { invites, pinned, folders: byFolder, recent, archived };
+  return {
+    invites,
+    pinned,
+    pinnedFolders: byFolder.filter((f) => f.folder.pinned),
+    folders: byFolder.filter((f) => !f.folder.pinned),
+    recent,
+    archived,
+  };
 }
 
 export function totalUnread(rooms: RoomSummary[]): number {

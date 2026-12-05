@@ -82,6 +82,8 @@ export const SidebarFolder = z.object({
   profile: z.string().max(40).default(HOME_PROFILE),
   /** Its conversations (room ids). */
   rooms: z.array(z.string()).default([]),
+  /** Shown in Pinned, at the top of the sidebar. */
+  pinned: z.boolean().optional(),
 });
 export type SidebarFolder = z.infer<typeof SidebarFolder>;
 

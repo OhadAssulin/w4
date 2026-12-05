@@ -1,7 +1,7 @@
 // A folder in the sidebar: its name (click to open or close it, on this device)
 // and its conversations, most recent first. Closed, it still shows the
 // conversation you're in, and how many of its conversations are unread.
-import { ChevronDown, ChevronRight, Ellipsis, Folder, FolderOpen } from "lucide-react";
+import { ChevronDown, ChevronRight, Ellipsis, Folder, FolderOpen, Pin } from "lucide-react";
 import { memo } from "react";
 import { Menu } from "@/components/common/Menu";
 import type { FolderSection as Section } from "@/core/room-model";
@@ -28,7 +28,7 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
   const Chevron = closed ? ChevronRight : ChevronDown;
   const Icon = closed ? Folder : FolderOpen;
   return (
-    <div role="group" aria-label={`${folder.name} folder`} data-folder={folder.id}>
+    <div role="group" aria-label={`${folder.name} folder`} data-folder={folder.id} data-pinned={folder.pinned ? "" : undefined}>
       <div className="group relative mt-1">
         <button
           type="button"
@@ -42,7 +42,9 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
         >
           <Chevron size={13} className="shrink-0" />
           <Icon size={15} strokeWidth={1.8} className="shrink-0 text-accent-icon" />
-          <span className="min-w-0 flex-1 truncate">{folder.name}</span>
+          <span className="min-w-0 truncate">{folder.name}</span>
+          {folder.pinned && <Pin size={12} strokeWidth={1.8} className="shrink-0 text-faint" aria-label="Pinned" />}
+          <span className="flex-1" />
           {closed && unread > 0 && (
             <span className="min-w-[18px] rounded-full bg-accent px-1.5 text-center text-[11px] leading-[18px] font-semibold text-surface">
               {unread > 9 ? "9+" : unread}
