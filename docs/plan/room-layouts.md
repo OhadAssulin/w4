@@ -133,6 +133,9 @@ locked for viewers.
 ## As built (where it differs from, or adds to, the plan)
 
 - Split sizes are whole thousandths (Matrix events allow integers only).
+- No separate w4.layout.nav: an editor's navigation is a new w4.layout.site, and the
+  area's ref moves to it (a state change everyone follows; late joiners load the
+  current page, not a replay of moves).
 - A topic starts with a notice ("Topic: Budget"), so agents don't answer it.
 - Room version 12 creators count as editors without being listed (they're not in
   the power levels); `creatorsOf()` reads them from the create event.
