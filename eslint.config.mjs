@@ -3,7 +3,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/node_modules/**", "**/dist/**", "**/out/**", "demo-tabs/**", "**/*.d.ts", "apps/mobile/ios/**"] },
+  { ignores: ["**/node_modules/**", "**/dist/**", "**/out/**", "demo-tabs/**", "**/*.d.ts", "apps/mobile/ios/**", "apps/mobile/android/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
