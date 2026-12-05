@@ -152,9 +152,11 @@ async function dragSidebar(width: number): Promise<string> {
 export async function uiStep(verb: string, arg: string): Promise<string | null> {
   switch (verb) {
     case "mouse": {
-      // mouse:<x>,<y>: the cursor moves there (e.g. to the window's left edge).
+      // mouse:<x>,<y>: the cursor moves there (e.g. to the window's left edge). As in the real
+      // window, a drag region (-webkit-app-region: drag) gets no mouse events: the OS takes them.
       const [x = 0, y = 0] = arg.split(",").map(Number);
       const target = document.elementFromPoint(x, y) ?? document.body;
+      if (getComputedStyle(target).getPropertyValue("-webkit-app-region") === "drag") return `failed: ${x},${y} is in a drag region, which gets no mouse events in the real window`;
       target.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: x, clientY: y }));
       return "ok";
     }

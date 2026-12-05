@@ -29,6 +29,9 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const SITE = `http://127.0.0.1:${server.address().port}/`;
 
 const PANEL = "[aria-label='Sidebar (undocked)']";
+/** Points on the window's left wall (x = 0) in the 1440×900 harness window. */
+const WALL = ["0,6", "0,450", "0,880"];
+const atWall = (p) => [`mouse:${p}`, `wait-el:${PANEL}[data-open]`, `mouseleave:${PANEL}`, "sleep:800", `gone-el:${PANEL}[data-open]`];
 const onboarding = SIGNIN_STEPS.filter((s) => !s.startsWith("shot:")).map((s) => (s.startsWith("{EMAIL_SIGNIN") ? "click:Continue" : s));
 const steps = [
   ...onboarding,
@@ -53,6 +56,9 @@ const steps = [
   `gone-el:${PANEL}[data-open]`,
   "sleep:400",
   "shot:04-tucked-in",
+  // Anywhere on the wall, right at the edge: top, middle, bottom. (In the real window a
+  // drag region there would get no mouse events; the mouse step checks that too.)
+  ...WALL.flatMap(atWall),
   // 3. Over a website: the page moves aside while it's out.
   `open-url:${SITE}`,
   "wait:Wide page",
@@ -65,6 +71,7 @@ const steps = [
   `mouseleave:${PANEL}`,
   "sleep:800",
   `gone-el:${PANEL}[data-open]`,
+  ...WALL.flatMap(atWall),
   // 4. Dock it again.
   "room:Noa",
   "sleep:600",

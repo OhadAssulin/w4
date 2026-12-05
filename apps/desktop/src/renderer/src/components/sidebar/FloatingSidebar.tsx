@@ -2,7 +2,9 @@
 // the whole window. Move the cursor to the window's left edge and it slides out
 // over the content; move away and it tucks back in. A thin strip at the edge is
 // part of the layout, so it's reachable even over a website (whose native view
-// would swallow the cursor otherwise).
+// would swallow the cursor otherwise). The strip must not be a window drag
+// region: those get no mouse events at all (the OS takes them), so the cursor
+// on the wall would never reach W4. The window drags by its headers instead.
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { bridge } from "@/core/config";
@@ -88,7 +90,7 @@ export function FloatingSidebar() {
 
   return (
     <>
-      <div aria-hidden="true" data-sidebar-edge="" className="drag h-full shrink-0 bg-sidebar" style={{ width: EDGE_PX }} />
+      <div aria-hidden="true" data-sidebar-edge="" className="no-drag h-full shrink-0 bg-sidebar" style={{ width: EDGE_PX }} />
       <div
         ref={panel}
         data-open={open ? "" : undefined}
