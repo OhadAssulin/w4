@@ -1,6 +1,8 @@
 // One area of a room layout: its name, what it shows, and (while you edit the
-// layout) the controls to change it, split it or take it out.
-import { removeArea, splitArea, updateArea, type LayoutArea } from "@w4/events";
+// layout) the controls to change it, split it, hide its header or take it out.
+// The name bar is for topics and apps (unless an editor hid it): the conversation
+// needs none, and a website's header is its address bar (WebsiteArea).
+import { removeArea, showsHeader, splitArea, updateArea, type LayoutArea } from "@w4/events";
 import { AppWindow, Columns2, Globe, Hash, MessageCircle, Pencil, Rows2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/common/Button";
@@ -8,6 +10,7 @@ import { areaTitle } from "@/core/layout/layout-model";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { updateDraft } from "@/stores/layout-edit";
 import { AreaPicker, type AreaChoice } from "./AreaPicker";
+import { HeaderToggle } from "./HeaderToggle";
 import { AppArea } from "./areas/AppArea";
 import { ChatArea } from "./areas/ChatArea";
 import { WebsiteArea } from "./areas/WebsiteArea";
@@ -36,7 +39,7 @@ export function AreaFrame({ room, timeline, area, editing, single, pickNow, onPi
   };
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg" aria-label={`${title} area`} data-area={area.id}>
-      {(editing || !single) && (
+      {(editing || (!single && showsHeader(area) && area.kind !== "website")) && (
         <div ref={bar} className={`flex h-9 shrink-0 items-center gap-2 border-b border-line-soft px-3 ${editing ? "bg-lavender-card" : "bg-header"}`}>
           <Icon size={14} className="shrink-0 text-accent-icon" />
           <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">{title}</span>
@@ -51,6 +54,7 @@ export function AreaFrame({ room, timeline, area, editing, single, pickNow, onPi
               <IconButton label={`Split ${title} down`} onClick={() => split("column")}>
                 <Rows2 size={14} />
               </IconButton>
+              <HeaderToggle roomId={room.roomId} area={area} title={title} />
               {!single && (
                 <IconButton label={`Remove ${title}`} onClick={() => updateDraft(room.roomId, (l) => removeArea(l, area.id))}>
                   <Trash2 size={14} />

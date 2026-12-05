@@ -9,6 +9,7 @@ import { areaTitle } from "@/core/layout/layout-model";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { updateDraft } from "@/stores/layout-edit";
 import { AreaFrame } from "./AreaFrame";
+import { HeaderToggle } from "./HeaderToggle";
 import { AreaPicker, type AreaChoice } from "./AreaPicker";
 import { EditBar } from "./EditBar";
 
@@ -56,6 +57,7 @@ function ListEditor({ room, timeline, layout }: { room: RoomSummary; timeline: R
             <IconButton label={`Change what ${title} shows`} onClick={(e) => setPicker({ anchor: e.currentTarget.getBoundingClientRect(), area: a, id: a.id })}>
               <Pencil size={15} />
             </IconButton>
+            {a.kind === "website" && <HeaderToggle roomId={room.roomId} area={a} title={title} size={15} />}
             {areas.length > 1 && (
               <IconButton label={`Remove ${title}`} onClick={() => updateDraft(room.roomId, (l) => removeArea(l, a.id))}>
                 <Trash2 size={15} />

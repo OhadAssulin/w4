@@ -2,6 +2,7 @@
 //   room-layout:<room name>             what the room's layout is: its areas, and whether you may edit it
 //   wait-layout:<room name>=<kinds>     until its areas are those, in order (e.g. chat,website,chat)
 //   wait-editor:<room name>=<yes|no>    until you may (or may not) change its layout
+//   wait-hidden:<room name>=<kinds>     until the areas with their header hidden are those (e.g. website; "none")
 //   drag-divider:<n>=<px>               drags the n-th divider between areas by px (right / down)
 import { layoutAreas } from "@w4/events";
 import { useRooms } from "@/stores/rooms";
@@ -9,11 +10,13 @@ import { waitUntil } from "./dom";
 
 const roomNamed = (name: string) => Object.values(useRooms.getState().rooms).find((r) => r.name === name);
 
+const hiddenOf = (name: string) => layoutAreas(roomNamed(name)?.layout).filter((a) => a.header === false).map((a) => a.kind).join(",") || "none";
+
 function describe(name: string): string {
   const r = roomNamed(name);
   if (!r) return `no room ${name}`;
   const kinds = layoutAreas(r.layout).map((a) => a.kind).join(",") || "none";
-  return `areas=${kinds} edit=${r.canEditLayout ? "yes" : "no"} grant=${r.canGrantLayout ? "yes" : "no"} editors=${r.layoutEditors.length}`;
+  return `areas=${kinds} hidden=${hiddenOf(name)} edit=${r.canEditLayout ? "yes" : "no"} grant=${r.canGrantLayout ? "yes" : "no"} editors=${r.layoutEditors.length}`;
 }
 
 export async function layoutStep(verb: string, arg: string): Promise<string | null> {
@@ -25,6 +28,10 @@ export async function layoutStep(verb: string, arg: string): Promise<string | nu
     case "wait-layout": {
       // An agent's app can take a minute or two to arrive.
       const ok = await waitUntil(() => layoutAreas(roomNamed(name)?.layout).map((a) => a.kind).join(",") === want, 180_000);
+      return ok ? `ok (${describe(name)})` : `timeout: ${describe(name)}`;
+    }
+    case "wait-hidden": {
+      const ok = await waitUntil(() => hiddenOf(name) === want, 180_000);
       return ok ? `ok (${describe(name)})` : `timeout: ${describe(name)}`;
     }
     case "wait-editor": {

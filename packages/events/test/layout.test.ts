@@ -12,7 +12,9 @@ import {
   mayGrantLayout,
   removeArea,
   RoomLayout,
+  setAreaHeader,
   setSplitSizes,
+  showsHeader,
   singleChatLayout,
   splitArea,
   swapAreas,
@@ -146,5 +148,34 @@ describe("room layouts: room version 12 creators", () => {
     expect(creatorsOf(create("10"))).toEqual([]);
     expect(creatorsOf(create("org.matrix.hydra.11"))).toEqual(["@alex:w4"]);
     expect(creatorsOf(null)).toEqual([]);
+  });
+});
+
+describe("room layouts: headers", () => {
+  const three = () => splitArea(splitArea(singleChatLayout(), "main", "row", { id: "web", kind: "website", ref: "$site" }), "web", "column", { id: "t", kind: "chat", ref: "$topic" });
+
+  it("the conversation never has one; the rest do until an editor hides it, for everyone", () => {
+    let l = three();
+    expect(layoutAreas(l).map(showsHeader)).toEqual([false, true, true]);
+    l = setAreaHeader(l, "web", false);
+    expect(findArea(l, "web")?.header).toBe(false);
+    expect(RoomLayout.parse(JSON.parse(JSON.stringify(l))).root).toEqual(l.root);
+    expect(layoutAreas(l).map(showsHeader)).toEqual([false, false, true]);
+    l = setAreaHeader(l, "web", true);
+    expect(findArea(l, "web")).not.toHaveProperty("header");
+  });
+
+  it("stays when the area shows something else, and moves with what it shows", () => {
+    let l = setAreaHeader(three(), "web", false);
+    l = updateArea(l, "web", { kind: "website", ref: "$next" });
+    expect(findArea(l, "web")).toMatchObject({ ref: "$next", header: false });
+    l = swapAreas(l, "web", "t");
+    expect(findArea(l, "t")).toMatchObject({ kind: "website", header: false });
+    expect(findArea(l, "web")).not.toHaveProperty("header");
+  });
+
+  it("can be off from the start (agents placing an app)", () => {
+    const l = addArea(three(), { kind: "app", ref: "$app", header: false });
+    expect(layoutAreas(l).at(-1)).toMatchObject({ kind: "app", header: false });
   });
 });

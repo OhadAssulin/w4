@@ -26,6 +26,11 @@ export interface LayoutArea {
   kind: AreaKind;
   /** chat: a topic's root event (none: the conversation); app: the app card; website: its latest w4.layout.site. */
   ref?: string;
+  /**
+   * false: no header, set by an editor for everyone (a topic's or app's name, a website's
+   * address bar), the area is all content. The conversation itself never has one.
+   */
+  header?: boolean;
 }
 export interface LayoutSplit {
   type: "split";
@@ -38,7 +43,7 @@ export interface LayoutSplit {
 }
 export type LayoutNode = LayoutArea | LayoutSplit;
 
-const AreaSchema = z.object({ type: z.literal("area"), id: Id, kind: AreaKind, ref: z.string().min(1).max(255).optional() });
+const AreaSchema = z.object({ type: z.literal("area"), id: Id, kind: AreaKind, ref: z.string().min(1).max(255).optional(), header: z.boolean().optional() });
 export const LayoutNodeSchema: z.ZodType<LayoutNode> = z.lazy(() =>
   z.union([AreaSchema, z.object({ type: z.literal("split"), id: Id, dir: SplitDir, sizes: z.array(z.number().int().positive()).min(2).max(6), children: z.array(LayoutNodeSchema).min(2).max(6) })]),
 );
@@ -74,6 +79,9 @@ export function layoutAreas(l: RoomLayout | null | undefined): LayoutArea[] {
 }
 
 export const findArea = (l: RoomLayout, id: string) => layoutAreas(l).find((a) => a.id === id) ?? null;
+
+/** Whether an area shows its header: the conversation never; the rest unless an editor hid it. */
+export const showsHeader = (a: LayoutArea) => !(a.kind === "chat" && !a.ref) && a.header !== false;
 
 function depth(n: LayoutNode): number {
   return n.type === "area" ? 0 : 1 + Math.max(...n.children.map(depth));
@@ -128,6 +136,9 @@ export function normalizeSizes(sizes: number[]): number[] {
 
 const bump = (l: RoomLayout, root: LayoutNode): RoomLayout => ({ ...l, rev: (l.rev ?? 0) + 1, root });
 
+type AreaInput = Omit<LayoutArea, "type" | "id"> & { id?: string };
+const areaNode = (id: string, a: Pick<LayoutArea, "kind" | "ref" | "header">): LayoutArea => ({ type: "area", id, kind: a.kind, ...(a.ref ? { ref: a.ref } : {}), ...(a.header === false ? { header: false } : {}) });
+
 /** Children first, then the node itself; what `fn` returns isn't walked again. */
 function mapNode(n: LayoutNode, fn: (n: LayoutNode) => LayoutNode): LayoutNode {
   if (n.type === "area") return fn(n);
@@ -135,8 +146,8 @@ function mapNode(n: LayoutNode, fn: (n: LayoutNode) => LayoutNode): LayoutNode {
 }
 
 /** Puts `area` next to `areaId`: beside it (row) or below it (column), taking half its room. */
-export function splitArea(l: RoomLayout, areaId: string, dir: SplitDir, area: Omit<LayoutArea, "type" | "id"> & { id?: string }, place: "after" | "before" = "after"): RoomLayout {
-  const added: LayoutArea = { type: "area", id: area.id ?? newPartId(), kind: area.kind, ...(area.ref ? { ref: area.ref } : {}) };
+export function splitArea(l: RoomLayout, areaId: string, dir: SplitDir, area: AreaInput, place: "after" | "before" = "after"): RoomLayout {
+  const added = areaNode(area.id ?? newPartId(), area);
   const pair = (old: LayoutNode) => (place === "after" ? [old, added] : [added, old]);
   // Same direction as its split: a new sibling (sharing its slot), not a nested split.
   const root = mapNode(l.root, (n) => {
@@ -170,12 +181,14 @@ export function removeArea(l: RoomLayout, areaId: string): RoomLayout {
   return bump(l, prune(l.root) ?? singleChatLayout().root);
 }
 
-/** What an area shows (a topic, another app, a website's page…). */
+/** What an area shows (a topic, another app, a website's page…); its header setting stays. */
 export function updateArea(l: RoomLayout, areaId: string, patch: { kind: AreaKind; ref?: string }): RoomLayout {
-  return bump(
-    l,
-    mapNode(l.root, (n) => (n.type === "area" && n.id === areaId ? { type: "area", id: n.id, kind: patch.kind, ...(patch.ref ? { ref: patch.ref } : {}) } : n)),
-  );
+  return bump(l, mapNode(l.root, (n) => (n.type === "area" && n.id === areaId ? areaNode(n.id, { ...patch, header: n.header }) : n)));
+}
+
+/** Shows or hides an area's header, for everyone. */
+export function setAreaHeader(l: RoomLayout, areaId: string, on: boolean): RoomLayout {
+  return bump(l, mapNode(l.root, (n) => (n.type === "area" && n.id === areaId ? areaNode(n.id, { ...n, header: on }) : n)));
 }
 
 /** The starting sizes of one split (any positive weights; each part gets at least a tenth). */
@@ -188,8 +201,8 @@ export function setSplitSizes(l: RoomLayout, splitId: string, sizes: number[]): 
 }
 
 /** Adds an area without saying where (agents, the phone editor): beside the others, sharing the room evenly. */
-export function addArea(l: RoomLayout, area: Omit<LayoutArea, "type" | "id"> & { id?: string }): RoomLayout {
-  const added: LayoutArea = { type: "area", id: area.id ?? newPartId(), kind: area.kind, ...(area.ref ? { ref: area.ref } : {}) };
+export function addArea(l: RoomLayout, area: AreaInput): RoomLayout {
+  const added = areaNode(area.id ?? newPartId(), area);
   const root = l.root;
   if (root.type === "split" && root.dir === "row" && root.children.length < 4) {
     const children = [...root.children, added];
@@ -203,7 +216,8 @@ export function swapAreas(l: RoomLayout, a: string, b: string): RoomLayout {
   const A = findArea(l, a);
   const B = findArea(l, b);
   if (!A || !B || a === b) return l;
-  const as = (x: LayoutArea, from: LayoutArea): LayoutArea => ({ type: "area", id: x.id, kind: from.kind, ...(from.ref ? { ref: from.ref } : {}) });
+  // The header setting goes with what's shown.
+  const as = (x: LayoutArea, from: LayoutArea): LayoutArea => areaNode(x.id, from);
   return bump(l, mapNode(l.root, (n) => (n.type !== "area" ? n : n.id === a ? as(n, B) : n.id === b ? as(n, A) : n)));
 }
 

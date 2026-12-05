@@ -2,7 +2,7 @@
 // address bar, links, back and forward) and everyone's view of it follows; the
 // others can scroll and read but not navigate it (a link offers a tab of their
 // own). Each person loads it with their own logins (their profile's session).
-import { findArea, updateArea, type LayoutArea } from "@w4/events";
+import { findArea, showsHeader, updateArea, type LayoutArea } from "@w4/events";
 import { ArrowLeft, ArrowRight, ExternalLink, Globe, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/common/Button";
@@ -67,7 +67,8 @@ export function WebsiteArea({ room, timeline, area, title }: { room: RoomSummary
   }
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-      {leads ? <LeadBar areaKey={key} title={title} url={page?.url || site?.url || ""} page={page} /> : <FollowBar site={site} url={page?.url || site?.url || ""} />}
+      {/* Its header (unless an editor hid it): the address bar for editors, whom you follow for the rest. */}
+      {showsHeader(area) && (leads ? <LeadBar areaKey={key} title={title} url={page?.url || site?.url || ""} page={page} /> : <FollowBar site={site} url={page?.url || site?.url || ""} />)}
       <div ref={box} className="min-h-0 flex-1" aria-label={`${title} page`}>
         {!site && <p className="pt-10 text-center text-[13px] text-muted">{area.ref ? "Loading the page…" : "No page yet."}</p>}
       </div>
