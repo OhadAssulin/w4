@@ -2,7 +2,8 @@
 // Room layouts, two people and an agent, in the real app (docs/plan/room-layouts.md):
 //  1. Ava starts a group with Ben and her Noa, and splits it: the conversation,
 //     a "Budget" topic below it, a website beside them. Done: everyone sees it.
-//  2. Ben sees the same layout and can't edit it (no Edit layout). The website
+//  2. Ben sees the same layout and can't edit it (no Edit layout; who can, on hover),
+//     resizes it for himself only (Reset sizes). The website
 //     follows Ava: she moves it to another page and his view goes there; his own
 //     click on a link doesn't move it (he's offered a tab of his own).
 //  3. Ava lets Ben edit the layout (members list); he turns the topic area into
@@ -112,6 +113,14 @@ const benSteps = [
   "area-wait:1|Layout site",
   "sleep:1500",
   "shot:ben-1-same-layout",
+  // Who can change it, on hover; and his own sizes (the room's stay as Ava set them).
+  `wait-el:[aria-label='Only ${ava.name} can change the layout']`,
+  "drag-divider:1=-140",
+  "wait-el:[aria-label='Reset sizes']",
+  "sleep:600",
+  "shot:ben-1b-his-own-sizes",
+  "click:Reset sizes",
+  "gone-el:[aria-label='Reset sizes']",
   // Ava moved it: his view follows.
   "area-wait:1|Page two",
   "sleep:1200",

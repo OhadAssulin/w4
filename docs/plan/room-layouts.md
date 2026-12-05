@@ -146,6 +146,10 @@ locked for viewers.
   while you were editing.
 - Website areas on phones are WebTabs pages (ids from 1,000,000) placed one at a
   time; the native plugins lock them for viewers.
+- Apps not in the layout stay inline in the chat (no full-screen view); one that
+  is in the layout shows there as "In the layout", so it isn't drawn twice.
+- "Reset sizes" is in the header (an area's corner may be under a native page);
+  people who can't edit see who can on hover of the layout mark there.
 - Agents: the API is on the room handle (`ctx.layout()`, `ctx.addToLayout()`,
   `ctx.setLayout()`, `ctx.removeFromLayout()`, `sendApp(…, { inLayout: true })`), and
   the crew asks for `inLayout` on every app it makes.

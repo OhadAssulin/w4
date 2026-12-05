@@ -4,10 +4,11 @@
 import { layoutAreas, setSplitSizes, type LayoutNode, type LayoutSplit, type RoomLayout } from "@w4/events";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { pruneLocalSizes, readLocalSizes, sizesFor, writeLocalSizes, type LocalSizes } from "@/core/layout/local-sizes";
+import { pruneLocalSizes, sizesFor, type LocalSizes } from "@/core/layout/local-sizes";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { usePhone } from "@/hooks/usePhone";
 import { updateDraft, useLayoutEdit } from "@/stores/layout-edit";
+import { localSizesOf, setLocalSizes, useLayoutSizes } from "@/stores/layout-sizes";
 import { AreaFrame } from "./AreaFrame";
 import { EditBar } from "./EditBar";
 import { PhoneLayout } from "./PhoneLayout";
@@ -30,18 +31,13 @@ interface Ctx {
 
 /** Your sizes for this room, pruned to the splits it still has. */
 function useLocalSizes(roomId: string, layout: RoomLayout) {
-  const [mine, setMine] = useState<LocalSizes>(() => readLocalSizes(roomId));
-  useEffect(() => setMine(pruneLocalSizes(readLocalSizes(roomId), layout)), [roomId, layout]);
-  const save = useCallback(
-    (splitId: string, sizes: number[]) =>
-      setMine((m) => {
-        const next = { ...m, [splitId]: sizes };
-        writeLocalSizes(roomId, next);
-        return next;
-      }),
-    [roomId],
-  );
-  return { mine, save };
+  const stored = useLayoutSizes((s) => s.byRoom[roomId]);
+  useEffect(() => {
+    const pruned = pruneLocalSizes(localSizesOf(roomId), layout);
+    if (JSON.stringify(pruned) !== JSON.stringify(localSizesOf(roomId))) setLocalSizes(roomId, pruned);
+  }, [roomId, layout]);
+  const save = useCallback((splitId: string, sizes: number[]) => setLocalSizes(roomId, { ...localSizesOf(roomId), [splitId]: sizes }), [roomId]);
+  return { mine: stored ?? {}, save };
 }
 
 /** Between parts i-1 and i of a split: dragging trades room between them, measured from where the drag started. */

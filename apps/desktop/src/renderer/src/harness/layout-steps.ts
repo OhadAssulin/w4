@@ -2,6 +2,7 @@
 //   room-layout:<room name>             what the room's layout is: its areas, and whether you may edit it
 //   wait-layout:<room name>=<kinds>     until its areas are those, in order (e.g. chat,website,chat)
 //   wait-editor:<room name>=<yes|no>    until you may (or may not) change its layout
+//   drag-divider:<n>=<px>               drags the n-th divider between areas by px (right / down)
 import { layoutAreas } from "@w4/events";
 import { useRooms } from "@/stores/rooms";
 import { waitUntil } from "./dom";
@@ -29,6 +30,20 @@ export async function layoutStep(verb: string, arg: string): Promise<string | nu
     case "wait-editor": {
       const ok = await waitUntil(() => Boolean(roomNamed(name)?.canEditLayout) === (want === "yes"), 60_000);
       return ok ? `ok (${describe(name)})` : `timeout: ${describe(name)}`;
+    }
+    case "drag-divider": {
+      const el = [...document.querySelectorAll<HTMLElement>("[role='separator'][aria-label='Resize areas']")][Number(name) - 1];
+      if (!el) return `not found: divider ${name}`;
+      const r = el.getBoundingClientRect();
+      const row = el.getAttribute("aria-orientation") === "vertical";
+      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      const by = Number(want) || 0;
+      el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, clientX: x, clientY: y }));
+      await new Promise((res) => setTimeout(res, 50));
+      window.dispatchEvent(new MouseEvent("mousemove", { clientX: row ? x + by : x, clientY: row ? y : y + by }));
+      await new Promise((res) => setTimeout(res, 50));
+      window.dispatchEvent(new MouseEvent("mouseup", {}));
+      return "ok";
     }
     default:
       return null;
