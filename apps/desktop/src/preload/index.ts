@@ -72,6 +72,16 @@ const bridge: W4Bridge = {
     searchHistory: (query) => ipcRenderer.invoke(IPC.oldWebHistory, query),
     onShortcut: (cb) => subscribe(IPC.oldWebShortcut, cb),
   },
+  areaViews: {
+    open: (key, url, workspace, locked) => ipcRenderer.send(IPC.areaViewOpen, { key, url, workspace, locked }),
+    load: (key, url) => ipcRenderer.send(IPC.areaViewLoad, { key, url }),
+    setLocked: (key, locked) => ipcRenderer.send(IPC.areaViewLock, { key, locked }),
+    setBounds: (key, rect) => ipcRenderer.send(IPC.areaViewBounds, { key, rect }),
+    command: (key, cmd) => ipcRenderer.send(IPC.areaViewCommand, { key, cmd }),
+    close: (key) => ipcRenderer.send(IPC.areaViewClose, key),
+    onUpdate: (cb) => subscribe(IPC.areaViewUpdate, cb),
+    onBlocked: (cb) => subscribe(IPC.areaViewBlocked, cb),
+  },
 };
 
 contextBridge.exposeInMainWorld("w4", bridge);

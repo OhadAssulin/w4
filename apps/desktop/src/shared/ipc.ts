@@ -71,6 +71,16 @@ export interface HistoryHit {
 
 export type OldWebCommand = "back" | "forward" | "reload" | "stop";
 
+/** A room layout's website area, as its page reports. */
+export interface AreaViewUpdate {
+  key: string;
+  url: string;
+  title: string;
+  loading: boolean;
+  canGoBack: boolean;
+  canGoForward: boolean;
+}
+
 export interface AppDocument {
   html: string;
   connectDomains: string[];
@@ -146,6 +156,14 @@ export const IPC = {
   apiEventsClose: "api:events-close",
   apiEvent: "api:event",
   serverSet: "server:set",
+  areaViewOpen: "areaview:open",
+  areaViewLoad: "areaview:load",
+  areaViewLock: "areaview:lock",
+  areaViewBounds: "areaview:bounds",
+  areaViewCommand: "areaview:command",
+  areaViewClose: "areaview:close",
+  areaViewUpdate: "areaview:update",
+  areaViewBlocked: "areaview:blocked",
 } as const;
 
 export type ServerSetResult = { ok: true; restart: "auto" | "manual" } | { ok: false; error: string };
@@ -219,5 +237,21 @@ export interface W4Bridge {
     searchHistory(query: string): Promise<HistoryHit[]>;
     /** A W4 shortcut (⌘T, ⌘K, ⌘L…) pressed while a website had focus. */
     onShortcut(cb: (shortcut: { key: string; shift: boolean }) => void): () => void;
+  };
+  /**
+   * Room layouts' website areas: one page per area (key), drawn where the area is.
+   * Locked (you follow the editors): the page can't be navigated from inside it.
+   * Missing on builds without native support (the area offers to open the site instead).
+   */
+  areaViews?: {
+    open(key: string, url: string, workspace: string, locked: boolean): void;
+    load(key: string, url: string): void;
+    setLocked(key: string, locked: boolean): void;
+    setBounds(key: string, rect: Rect | null): void;
+    command(key: string, cmd: OldWebCommand): void;
+    close(key: string): void;
+    onUpdate(cb: (u: AreaViewUpdate) => void): () => void;
+    /** A locked page tried to go somewhere (a link, a new window). */
+    onBlocked(cb: (b: { key: string; url: string }) => void): () => void;
   };
 }

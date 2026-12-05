@@ -10,6 +10,7 @@ import { registerIpc } from "./ipc";
 import { installMenu } from "./menu";
 import { installQuitFlush } from "./quit";
 import { TabManager } from "./oldweb/tabs";
+import { AreaViews } from "./oldweb/area-views";
 import { handleAppProtocol, handleW4AppProtocol, registerSchemes } from "./protocols";
 import { uiCsp } from "./security";
 import { installMediaPermissions, useFakeMediaIfAsked } from "./media";
@@ -66,7 +67,8 @@ function start(): void {
   const tabs = new TabManager(win);
   // Restored tabs (pinned sites) appear in the sidebar as soon as the UI is up.
   win.webContents.on("did-finish-load", () => tabs.emit());
-  registerIpc(win, tabs);
+  const areas = new AreaViews(win);
+  registerIpc(win, tabs, areas);
   ipcMain.on(IPC.deepLinkReady, (e) => {
     if (!win || e.sender !== win.webContents) return;
     rendererReady = true;
@@ -79,7 +81,7 @@ function start(): void {
     win = null;
   });
   deliver(findDeepLinkArg(process.argv));
-  if (config.harness && process.env.W4_SCREENSHOT) void runHarness(win, tabs, process.env.W4_SCREENSHOT);
+  if (config.harness && process.env.W4_SCREENSHOT) void runHarness(win, tabs, process.env.W4_SCREENSHOT, areas);
 }
 
 app.on("window-all-closed", () => {

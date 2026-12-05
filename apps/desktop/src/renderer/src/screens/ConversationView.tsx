@@ -18,6 +18,8 @@ import { useUi, type Layout } from "@/stores/ui";
 import { ReadOnlyContext, type ReadOnlyView } from "@/components/conversation/read-only";
 import type { RoomTimeline } from "@/core/types";
 import { Eye } from "lucide-react";
+import { RoomLayoutView } from "@/components/layout/RoomLayoutView";
+import { useRoomLayout } from "@/core/layout/layout-model";
 
 /** The timeline as the agent sees it: its own messages are "mine". */
 function asSeenBy(t: RoomTimeline, agentMxid: string): RoomTimeline {
@@ -90,6 +92,8 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
   const agentMxid = perspective?.agentMxid;
   const timeline = useMemo(() => (agentMxid ? asSeenBy(raw, agentMxid) : raw), [raw, agentMxid]);
   const layoutPref = useUi((s) => s.layoutByRoom[roomId] ?? "chat");
+  // The room split into areas (or being split, while you edit it): it replaces the chat and side panel.
+  const { layout: roomLayout, editing } = useRoomLayout(room);
   const permissionsOpen = useUi((s) => s.permissionsOpen);
   const threadId = useUi((s) => s.openThread[roomId] ?? null);
   const apps = useMemo(() => timeline.items.filter((i): i is AppItem => i.kind === "app"), [timeline.items]);
@@ -119,6 +123,7 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
 
   const onLayout = (l: Layout) => {
     const ui = useUi.getState();
+    if (roomLayout) return;
     if (l === "chat") return ui.setLayout(roomId, "chat");
     const places = ui.appPlaces;
     const target = current ?? tabs.at(-1) ?? apps.filter((a) => placeOf(a.card, places[a.id]) === "panel").at(-1) ?? apps.at(-1);
@@ -132,6 +137,16 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
       <LayoutShortcut onLayout={onLayout} />
       <ConversationHeader room={room} layout={layout} hasApp={apps.length > 0} onLayout={onLayout} />
       <DelegationNotice room={room} />
+      {roomLayout ? (
+        <div className="relative flex min-h-0 flex-1">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {inThisCall && <CallStrip room={room} />}
+            <RoomLayoutView room={room} timeline={timeline} layout={roomLayout} editing={editing} />
+          </div>
+          {threadId && <ThreadPanel room={room} timeline={timeline} rootId={threadId} />}
+          {permissionsOpen && !perspective && <PermissionsPanel room={room} timeline={timeline} />}
+        </div>
+      ) : (
       <div ref={splitRef} className="relative flex min-h-0 flex-1">
         <div
           className={`flex min-h-0 min-w-0 flex-col bg-bg ${layout === "chat" ? "flex-1" : layout === "split" ? "shrink-0" : "hidden"}`}
@@ -156,6 +171,7 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
         {threadId && <ThreadPanel room={room} timeline={timeline} rootId={threadId} />}
         {permissionsOpen && !perspective && <PermissionsPanel room={room} timeline={timeline} />}
       </div>
+      )}
     </div>
     </ReadOnlyContext.Provider>
   );

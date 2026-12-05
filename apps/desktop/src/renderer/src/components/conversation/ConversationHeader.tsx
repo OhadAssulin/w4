@@ -13,6 +13,7 @@ import { MembersPopover } from "./MembersPopover";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
 import { useTheme } from "@/core/theme";
 import { useReadOnly } from "./read-only";
+import { EditLayoutButton } from "@/components/layout/EditLayoutButton";
 
 interface Props {
   room: RoomSummary;
@@ -39,6 +40,7 @@ function ModernHeader({ room }: { room: RoomSummary }) {
         <h1 className="truncate text-[19px] leading-[24px] font-semibold tracking-[-0.01em] text-ink">{room.name}</h1>
       </button>
       <span className="flex-1" />
+      <EditLayoutButton room={room} />
       {!readOnly && <CallButtons room={room} />}
       {anchor && <MembersPopover room={room} anchor={anchor} onClose={() => setAnchor(null)} />}
     </header>
@@ -78,8 +80,10 @@ function ClassicHeader({ room, layout, hasApp, onLayout }: Props) {
           <ChevronDown size={13} />
         </button>
       </div>
+      <EditLayoutButton room={room} />
       {!readOnly && <CallButtons room={room} />}
-      {(!phone || hasApp) && (
+      {/* With a layout, the room's areas replace the side panel (and its views). */}
+      {(!phone || hasApp) && !room.layout && (
         <Segmented<Layout>
           value={hasApp ? layout : "chat"}
           onChange={onLayout}

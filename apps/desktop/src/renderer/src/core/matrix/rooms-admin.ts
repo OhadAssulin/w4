@@ -1,5 +1,5 @@
 // Creating conversations (always encrypted), inviting, leaving and room state.
-import { agentStateKey, W4, type AgentMode, type RoomMeta } from "@w4/events";
+import { agentStateKey, LAYOUT_EDIT_LEVEL, W4, type AgentMode, type RoomMeta } from "@w4/events";
 import { EventType, Preset, Visibility, type ICreateRoomOpts } from "matrix-js-sdk";
 import { isAgent } from "../identity";
 import { mx } from "./client";
@@ -20,6 +20,8 @@ const W4_STATE_PL = {
   // An agent records whose it is here (keyed by its own id, so only it can write its own).
   [W4.AGENT_OWNER]: 0,
   [W4.MANDATE]: 0,
+  // The room's layout: its creator, and whoever they let (room layouts, below moderator).
+  [W4.LAYOUT]: LAYOUT_EDIT_LEVEL,
   "m.room.name": 0,
   "m.room.topic": 0,
   "m.room.avatar": 0,

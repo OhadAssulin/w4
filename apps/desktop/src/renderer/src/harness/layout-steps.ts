@@ -1,0 +1,35 @@
+// Harness steps for room layouts:
+//   room-layout:<room name>             what the room's layout is: its areas, and whether you may edit it
+//   wait-layout:<room name>=<kinds>     until its areas are those, in order (e.g. chat,website,chat)
+//   wait-editor:<room name>=<yes|no>    until you may (or may not) change its layout
+import { layoutAreas } from "@w4/events";
+import { useRooms } from "@/stores/rooms";
+import { waitUntil } from "./dom";
+
+const roomNamed = (name: string) => Object.values(useRooms.getState().rooms).find((r) => r.name === name);
+
+function describe(name: string): string {
+  const r = roomNamed(name);
+  if (!r) return `no room ${name}`;
+  const kinds = layoutAreas(r.layout).map((a) => a.kind).join(",") || "none";
+  return `areas=${kinds} edit=${r.canEditLayout ? "yes" : "no"} grant=${r.canGrantLayout ? "yes" : "no"} editors=${r.layoutEditors.length}`;
+}
+
+export async function layoutStep(verb: string, arg: string): Promise<string | null> {
+  const at = arg.lastIndexOf("=");
+  const [name, want] = at < 0 ? [arg, ""] : [arg.slice(0, at), arg.slice(at + 1)];
+  switch (verb) {
+    case "room-layout":
+      return describe(arg);
+    case "wait-layout": {
+      const ok = await waitUntil(() => layoutAreas(roomNamed(name)?.layout).map((a) => a.kind).join(",") === want, 60_000);
+      return ok ? `ok (${describe(name)})` : `timeout: ${describe(name)}`;
+    }
+    case "wait-editor": {
+      const ok = await waitUntil(() => Boolean(roomNamed(name)?.canEditLayout) === (want === "yes"), 60_000);
+      return ok ? `ok (${describe(name)})` : `timeout: ${describe(name)}`;
+    }
+    default:
+      return null;
+  }
+}

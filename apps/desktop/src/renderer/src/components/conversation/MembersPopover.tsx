@@ -1,5 +1,5 @@
 import { Bot, Pencil, UserPlus } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
 import { Avatar } from "@/components/common/Avatar";
@@ -8,6 +8,7 @@ import { AgentBadge } from "@/components/common/Badge";
 import type { RoomSummary } from "@/core/types";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
+import { LayoutEditorToggle } from "@/components/layout/LayoutEditorToggle";
 
 export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; anchor: DOMRect; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -45,9 +46,9 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
       style={{ left: anchor.left - 4, top: anchor.bottom + 6 }}
     >
       <p className="px-2 pt-1 pb-2 text-[12px] font-medium text-muted">{room.members.length + 1} in this conversation</p>
-      <Row userId={me.id} name={`${me.name || "You"} (you)`} avatar={me.avatar} />
+      <Row userId={me.id} name={`${me.name || "You"} (you)`} avatar={me.avatar} extra={<LayoutEditorToggle room={room} userId={me.id} name="You" />} />
       {people.map((m) => (
-        <Row key={m.userId} userId={m.userId} name={m.name} realName={m.realName} avatar={m.avatarUrl} note={m.membership === "invite" ? "Invited" : undefined} onEdit={() => personalize(m.userId)} onOpen={() => profile(m.userId)} />
+        <Row key={m.userId} userId={m.userId} name={m.name} realName={m.realName} avatar={m.avatarUrl} note={m.membership === "invite" ? "Invited" : undefined} onEdit={() => personalize(m.userId)} onOpen={() => profile(m.userId)} extra={<LayoutEditorToggle room={room} userId={m.userId} name={m.name} />} />
       ))}
       {agents.map((m) => (
         <Row
@@ -61,6 +62,7 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
           note={m.membership === "invite" ? "Joining…" : ownerNote(room, m.userId, me.id)}
           onEdit={() => personalize(m.userId)}
           onOpen={() => profile(m.userId)}
+          extra={<LayoutEditorToggle room={room} userId={m.userId} name={m.name} />}
         />
       ))}
       <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-line-soft pt-2">
@@ -83,8 +85,8 @@ function ownerNote(room: RoomSummary, agent: string, me: string): string | undef
   return owner === me ? "Yours" : `${room.members.find((m) => m.userId === owner)?.name ?? "Someone"}'s`;
 }
 
-function Row(props: { userId: string; name: string; realName?: string; avatar: string | null; agent?: boolean; note?: string; roomId?: string; onEdit?: () => void; onOpen?: () => void }) {
-  const { userId, name, realName, avatar, agent, note, roomId, onEdit, onOpen } = props;
+function Row(props: { userId: string; name: string; realName?: string; avatar: string | null; agent?: boolean; note?: string; roomId?: string; onEdit?: () => void; onOpen?: () => void; extra?: ReactNode }) {
+  const { userId, name, realName, avatar, agent, note, roomId, onEdit, onOpen, extra } = props;
   return (
     <div className="group flex h-10 items-center gap-2.5 rounded-[8px] px-2 hover:bg-hover">
       <button type="button" onClick={onOpen} disabled={!onOpen} aria-label={`${name}'s profile`} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
@@ -96,6 +98,7 @@ function Row(props: { userId: string; name: string; realName?: string; avatar: s
       </button>
       {agent && <AgentBadge small />}
       {note && <span className="text-[12px] text-faint">{note}</span>}
+      {extra}
       {onEdit && (
         <button type="button" onClick={onEdit} aria-label={`Name and picture for ${name}`} title="Your name and picture for them" className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted opacity-0 group-hover:opacity-100 hover:bg-surface hover:text-ink focus:opacity-100">
           <Pencil size={13} />

@@ -3,10 +3,12 @@
 // "shot:<name>" steps. The window stays hidden but keeps painting
 // (paintWhenInitiallyHidden). "mail-code:<email>" reads a sign-in code from
 // Mailpit (dev only) and pastes it into the code input.
-import { app, nativeImage, type BrowserWindow, type NativeImage } from "electron";
+import { app, nativeImage, type BrowserWindow, type NativeImage, type WebContentsView } from "electron";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TabManager } from "./oldweb/tabs";
+import type { AreaViews } from "./oldweb/area-views";
+import type { Rect } from "../shared/ipc";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -15,7 +17,7 @@ function loadSteps(): string[] {
   return (process.env.W4_HARNESS_STEPS ?? "ready|shot:welcome").split("|").filter(Boolean);
 }
 
-export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: string): Promise<void> {
+export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: string, areas?: AreaViews): Promise<void> {
   mkdirSync(dir, { recursive: true });
   const exec = <T>(js: string) => win.webContents.executeJavaScript(js, true) as Promise<T>;
   const run = (step: string) => exec<string>(`window.__w4harness.run(${JSON.stringify(step)})`);
@@ -50,6 +52,10 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
         result = view ? "ok" : "no web page";
       } else if (step.startsWith("web-js:")) {
         result = await inWebPage(tabs, step.slice("web-js:".length));
+      } else if (step.startsWith("area-web-js:")) {
+        // area-web-js:<n>|<code>: in the n-th website area showing (1 = the first), e.g. its location.
+        const [n = "1", ...code] = step.slice("area-web-js:".length).split("|");
+        result = await inAreaPage(areas, Number(n), code.join("|"));
       } else {
         result = await run(step);
       }
@@ -58,7 +64,7 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
         try {
           // "shot:name@selector" crops to one element (e.g. @main: the conversation without the sidebar).
           const [name = "shot", selector] = step.slice(5).split("@");
-          const full = await capture(win, tabs);
+          const full = await capture(win, tabs, areas);
           const image = selector ? await cropTo(win, full, selector) : full;
           writeFileSync(join(dir, `${name}.png`), image.toPNG());
         } catch (err) {
@@ -73,6 +79,23 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
   } finally {
     if (!process.env.W4_HARNESS_KEEP_OPEN) app.quit();
   }
+}
+
+/** Runs code in a room layout's website area (the n-th showing, left to right) and returns its result. */
+async function inAreaPage(areas: AreaViews | undefined, n: number, code: string): Promise<string> {
+  for (let i = 0; i < 40; i++) {
+    const shown = (areas?.visible() ?? []).sort((a, b) => a.bounds.x - b.bounds.x || a.bounds.y - b.bounds.y);
+    const view = shown[n - 1]?.view;
+    if (view && !view.webContents.isLoading()) {
+      try {
+        return String(await view.webContents.executeJavaScript(`(() => { ${code} })()`, true)).slice(0, 400);
+      } catch (err) {
+        return `error: ${(err as Error).message}`;
+      }
+    }
+    await sleep(250);
+  }
+  return "no website area";
 }
 
 /** Runs code in the open Old Web page and returns its result as text. */
@@ -157,17 +180,22 @@ async function cropTo(win: BrowserWindow, image: NativeImage, selector: string):
   return image.crop({ x: Math.round(box.x * scale), y: Math.round(box.y * scale), width: Math.round(box.width * scale), height: Math.round(box.height * scale) });
 }
 
-/** Captures the UI at 1440 px wide and, when Old Web is visible, pastes the active tab in place. */
-async function capture(win: BrowserWindow, tabs: TabManager): Promise<NativeImage> {
+/** Captures the UI at 1440 px wide and pastes the web pages showing (Old Web's tab, layouts' website areas) in place. */
+async function capture(win: BrowserWindow, tabs: TabManager, areas?: AreaViews): Promise<NativeImage> {
   const [width = 1440] = win.getContentSize();
   const scale = 1440 / width;
-  const base = (await win.webContents.capturePage()).resize({ width: 1440, quality: "best" });
+  let image = (await win.webContents.capturePage()).resize({ width: 1440, quality: "best" });
+  const pages: { view: WebContentsView; bounds: Rect }[] = [...(areas?.visible() ?? [])];
   const rect = tabs.activeBounds();
   const view = tabs.activeView();
-  if (!rect || !view) return base;
-  const target = { x: Math.round(rect.x * scale), y: Math.round(rect.y * scale), width: Math.round(rect.width * scale), height: Math.round(rect.height * scale) };
-  const page = (await view.webContents.capturePage()).resize({ width: target.width, height: target.height, quality: "best" });
-  return composite(base, page, target);
+  if (rect && view) pages.push({ view, bounds: rect });
+  for (const p of pages) {
+    const target = { x: Math.round(p.bounds.x * scale), y: Math.round(p.bounds.y * scale), width: Math.round(p.bounds.width * scale), height: Math.round(p.bounds.height * scale) };
+    if (target.width < 1 || target.height < 1) continue;
+    const page = (await p.view.webContents.capturePage()).resize({ width: target.width, height: target.height, quality: "best" });
+    image = composite(image, page, target);
+  }
+  return image;
 }
 
 function composite(base: NativeImage, overlay: NativeImage, at: { x: number; y: number }): NativeImage {

@@ -37,6 +37,12 @@ export const W4 = {
   AGENT_REFRESH: "w4.agent.refresh",
   /** State event (state_key = ""): an agent started this room on someone's behalf. */
   DELEGATION: "w4.delegation",
+  /** State event (state_key = ""): the room split into areas (layout.ts). Changed by layout editors only. */
+  LAYOUT: "w4.layout",
+  /** Message event (encrypted): the page a website area shows; its area's ref points at the latest. */
+  LAYOUT_SITE: "w4.layout.site",
+  /** Content key on a message: it starts a topic (a named thread a chat area can show). */
+  TOPIC_KEY: "w4.topic",
   /** Account data: names and pictures you gave people and agents (private to you). */
   CONTACTS: "w4.contacts",
   /** Account data: per-user sidebar organisation (pins, workspaces). */

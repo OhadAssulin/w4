@@ -6,6 +6,7 @@ import { apiRequest, ApiRequestSchema, SocialStream } from "./api-proxy";
 import { desktopConfig, isRendererUrl } from "./config";
 import { clearNotifications, setBadge, showNotification } from "./notifications";
 import type { TabManager } from "./oldweb/tabs";
+import type { AreaViews } from "./oldweb/area-views";
 import { searchHistory } from "./oldweb/history";
 import { registerAppDocument, releaseAppDocument } from "./protocols";
 import { isWebUrl } from "./security";
@@ -39,7 +40,11 @@ const Workspace = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
 
 type Sender = IpcMainEvent | IpcMainInvokeEvent;
 
-export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
+/** A room layout's area: "<room id>/<area id>". */
+const AreaKey = z.string().min(3).max(400);
+const WebUrl = z.string().max(4096).refine((u) => isWebUrl(u), "not a web page");
+
+export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaViews): void {
   const trusted = (e: Sender) => e.sender === win.webContents && isRendererUrl(e.senderFrame?.url ?? "");
   const handle = (channel: string, fn: (e: IpcMainInvokeEvent, arg: unknown) => unknown) =>
     ipcMain.handle(channel, (e, arg) => {
@@ -117,4 +122,25 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
   });
   on(IPC.oldWebCommand, (arg) => tabs.command(Command.parse(arg)));
   on(IPC.oldWebBounds, (arg) => tabs.setBounds(RectSchema.parse(arg)));
+  on(IPC.areaViewOpen, (arg) => {
+    const a = z.object({ key: AreaKey, url: WebUrl, workspace: Workspace, locked: z.boolean() }).parse(arg);
+    areas.open(a.key, a.url, a.workspace, a.locked);
+  });
+  on(IPC.areaViewLoad, (arg) => {
+    const a = z.object({ key: AreaKey, url: WebUrl }).parse(arg);
+    areas.load(a.key, a.url);
+  });
+  on(IPC.areaViewLock, (arg) => {
+    const a = z.object({ key: AreaKey, locked: z.boolean() }).parse(arg);
+    areas.setLocked(a.key, a.locked);
+  });
+  on(IPC.areaViewBounds, (arg) => {
+    const a = z.object({ key: AreaKey, rect: RectSchema }).parse(arg);
+    areas.setBounds(a.key, a.rect);
+  });
+  on(IPC.areaViewCommand, (arg) => {
+    const a = z.object({ key: AreaKey, cmd: Command }).parse(arg);
+    areas.command(a.key, a.cmd);
+  });
+  on(IPC.areaViewClose, (arg) => areas.close(AreaKey.parse(arg)));
 }

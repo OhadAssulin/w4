@@ -1,6 +1,6 @@
 // Plain data the UI renders. Built from matrix-js-sdk objects by the adapters,
 // so components never touch the SDK.
-import type { AppCard, ApprovalRequest, Delegation, Mandate, RoomMeta, Spend, Suggestion, ToolResult, Workspace, AgentOwner, AgentMode } from "@w4/events";
+import type { AppCard, ApprovalRequest, Delegation, Mandate, RoomLayout, RoomMeta, Spend, Suggestion, ToolResult, Workspace, AgentOwner, AgentMode } from "@w4/events";
 
 export type RoomKind = RoomMeta["kind"];
 
@@ -49,6 +49,13 @@ export interface RoomSnapshot {
   agentOwners: Record<string, AgentOwner>;
   /** How each agent here takes part (w4.agent.mode). */
   agentModes: Record<string, AgentMode["mode"]>;
+  /** The room split into areas (w4.layout), or null: just the conversation. */
+  layout: RoomLayout | null;
+  /** Who may change the layout (people and agents here, you included). */
+  layoutEditors: string[];
+  /** You may change the layout / give others the permission. */
+  canEditLayout: boolean;
+  canGrantLayout: boolean;
   membership: "join" | "invite";
   inviterName: string | null;
   members: MemberSummary[];
@@ -151,6 +158,8 @@ export interface MessageItem extends ItemBase {
   suggestions: Suggestion[];
   attachment: Attachment | null;
   mentionsMe: boolean;
+  /** It starts a topic (w4.topic): a named thread a chat area can show. */
+  topic?: string;
 }
 
 export interface AppItem extends ItemBase {
@@ -230,5 +239,17 @@ export interface RoomTimeline {
   agentCapabilities: Record<string, string[]>;
   /** Thread replies by root event id, oldest first. They stay out of `items`. */
   threads: Record<string, TimelineItem[]>;
+  /** Website areas' pages (w4.layout.site) by event id, from people who could change the layout. */
+  sites: Record<string, SiteEvent>;
   loaded: boolean;
+}
+
+/** A website area's page, as an editor last moved it. */
+export interface SiteEvent {
+  area: string;
+  url: string;
+  title?: string;
+  sender: string;
+  senderName: string;
+  ts: number;
 }

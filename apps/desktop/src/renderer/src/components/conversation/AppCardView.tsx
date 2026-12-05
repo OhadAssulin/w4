@@ -1,4 +1,4 @@
-import { ArrowUpRight, PanelRightClose, SquareArrowOutUpRight } from "lucide-react";
+import { ArrowUpRight, LayoutDashboard, PanelRightClose, SquareArrowOutUpRight } from "lucide-react";
 import { memo } from "react";
 import { NamedIcon } from "@/components/common/Icon";
 import { placeOf } from "@/core/app-tabs";
@@ -12,6 +12,7 @@ import { useMessageSheet } from "./MessageSheet";
 import { ReactionPill } from "./reactions/ReactionPill";
 import { revealInTimeline } from "./reveal";
 import { SenderName } from "./SenderName";
+import { useAppInLayout } from "@/components/layout/useAppInLayout";
 
 /** The card of an app that lives in the side panel: "Open app" shows it there. */
 function AppTile({ roomId, item, rounded, onOpen }: { roomId: string; item: AppItem; rounded: string; onOpen: () => void }) {
@@ -39,9 +40,25 @@ function AppTile({ roomId, item, rounded, onOpen }: { roomId: string; item: AppI
   );
 }
 
+/** An app the room's layout shows: one live copy is enough, so the chat names it. */
+function InLayoutTile({ item, rounded }: { item: AppItem; rounded: string }) {
+  return (
+    <div className={`flex w-full items-center gap-3 border border-lavender-card-line bg-lavender-card px-4 py-3 ${rounded}`} aria-label={`${item.card.title}, in the layout`}>
+      <NamedIcon name={item.card.icon} size={18} className="shrink-0 text-accent-icon" />
+      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">{item.card.title}</span>
+      <span className="flex shrink-0 items-center gap-1.5 text-[12.5px] text-muted">
+        <LayoutDashboard size={14} /> In the layout
+      </span>
+    </div>
+  );
+}
+
 export const AppCardView = memo(function AppCardView({ roomId, item, showHeader }: { roomId: string; item: AppItem; showHeader: boolean }) {
   // In the conversation or in the side panel (the agent's pick until you move it), never both.
-  const inline = useUi((s) => placeOf(item.card, s.appPlaces[item.id]) === "inline");
+  // With a room layout there's no side panel: in the chat, or "In the layout".
+  const placedInline = useUi((s) => placeOf(item.card, s.appPlaces[item.id]) === "inline");
+  const { layoutRoom, placed, add } = useAppInLayout(roomId, item.id);
+  const inline = layoutRoom || placedInline;
   const { modern } = useTheme();
   const { group } = useBubbleContext();
   const card = item.card;
@@ -51,7 +68,11 @@ export const AppCardView = memo(function AppCardView({ roomId, item, showHeader 
     eventId: item.id,
     reactions: item.reactions,
     own: item.isMine,
-    items: inline
+    items: layoutRoom
+      ? add
+        ? [{ label: "Add to the layout", icon: <LayoutDashboard size={15} />, onSelect: add }]
+        : []
+      : inline
       ? [{ label: "Open in the side panel", icon: <SquareArrowOutUpRight size={15} />, onSelect: launch }]
       : [
           { label: "Open app", icon: <SquareArrowOutUpRight size={15} />, onSelect: launch },
@@ -70,7 +91,13 @@ export const AppCardView = memo(function AppCardView({ roomId, item, showHeader 
       {!modern && showHeader && <ItemHeader senderId={item.senderId} name={item.senderName} avatar={item.senderAvatar} isAgent={item.isAgent} isMine={own} ts={item.ts} roomId={roomId} />}
       {modern && group && showHeader && !own && <SenderName userId={item.senderId} name={item.senderName} isAgent={item.isAgent} roomId={roomId} />}
       <div {...bind} data-event={item.id} className={`relative ${width}`}>
-        {inline ? <InlineApp roomId={roomId} item={item} rounded={rounded} /> : <AppTile roomId={roomId} item={item} rounded={rounded} onOpen={launch} />}
+        {placed ? (
+          <InLayoutTile item={item} rounded={rounded} />
+        ) : inline ? (
+          <InlineApp roomId={roomId} item={item} rounded={rounded} onAddToLayout={layoutRoom ? add : undefined} />
+        ) : (
+          <AppTile roomId={roomId} item={item} rounded={rounded} onOpen={launch} />
+        )}
         <ReactionPill roomId={roomId} eventId={item.id} reactions={item.reactions} own={own} />
       </div>
       {sheet}

@@ -1,5 +1,5 @@
 // Room (matrix-js-sdk) → RoomSnapshot (plain data for the room list).
-import { agentFromStateKey, W4, type AgentMode, type AgentOwner } from "@w4/events";
+import { agentFromStateKey, creatorsOf, mayEditLayout, mayGrantLayout, W4, type AgentMode, type AgentOwner, type PowerLevelsContent, type RoomLayout } from "@w4/events";
 import { EventType, type MatrixEvent, type Room, type RoomMember } from "matrix-js-sdk";
 import { displayName, nickname } from "../contacts";
 import { personPicture } from "../faces";
@@ -8,7 +8,7 @@ import { nameAfterAgent } from "../room-model";
 import type { LastEvent, MemberSummary, PreviewKind, RoomSnapshot } from "../types";
 import { formatDuration } from "../media/waveform";
 import { attachmentOf } from "./attachment-content";
-import { HIDDEN_TYPES, parseAgentMode, parseAgentOwner, parseAppMessage, parseApprovalRequest, parseDelegation, parseRoomMeta, parseSpend, stripReplyFallback } from "./content";
+import { HIDDEN_TYPES, parseAgentMode, parseAgentOwner, parseAppMessage, parseApprovalRequest, parseDelegation, parseRoomLayout, parseRoomMeta, parseSpend, stripReplyFallback } from "./content";
 
 /** Their own display name (what everyone else sees). */
 export function realMemberName(room: Room, userId: string): string {
@@ -128,6 +128,26 @@ function agentModesOf(room: Room): Record<string, AgentMode["mode"]> {
   return out;
 }
 
+/** Room version 12+: its creators hold every power without being listed in the power levels. */
+export function roomCreators(room: Room): string[] {
+  const create = room.currentState.getStateEvents("m.room.create", "");
+  return create ? creatorsOf({ sender: create.getSender(), content: create.getContent() }) : [];
+}
+
+/** The room's layout (w4.layout), who may change it, and whether you may / may give others the permission. */
+function layoutOf(room: Room, me: string): { layout: RoomLayout | null; layoutEditors: string[]; canEditLayout: boolean; canGrantLayout: boolean } {
+  const layout = parseRoomLayout(room.currentState.getStateEvents(W4.LAYOUT, "")?.getContent() ?? null);
+  const pl = (room.currentState.getStateEvents("m.room.power_levels", "")?.getContent() ?? null) as PowerLevelsContent | null;
+  const joined = room.getMembers().filter((m) => m.membership === "join" || m.membership === "invite").map((m) => m.userId);
+  const creators = roomCreators(room);
+  return {
+    layout,
+    layoutEditors: joined.filter((id) => mayEditLayout(pl, id, creators)),
+    canEditLayout: mayEditLayout(pl, me, creators),
+    canGrantLayout: mayGrantLayout(pl, me, creators),
+  };
+}
+
 /** w4.delegation, trusted only when the agent it names created the room. */
 function delegationOf(room: Room) {
   const ev = room.currentState.getStateEvents(W4.DELEGATION, "");
@@ -162,6 +182,7 @@ export function snapshotRoom(room: Room, me: string, dmUserId: string | null): R
     delegation: delegationOf(room),
     agentOwners: agentOwnersOf(room),
     agentModes: agentModesOf(room),
+    ...layoutOf(room, me),
     membership,
     inviterName: inviter ? memberName(room, inviter) : null,
     members,

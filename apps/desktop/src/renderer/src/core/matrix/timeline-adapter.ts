@@ -1,5 +1,5 @@
 // Room timeline (matrix-js-sdk events) → RoomTimeline (plain data).
-import { agentFromStateKey, W4, type AppUpdate, type Mandate, type Spend } from "@w4/events";
+import { agentFromStateKey, mayEditLayout, W4, type AppUpdate, type Mandate, type PowerLevelsContent, type Spend } from "@w4/events";
 import { EventStatus, EventTimeline, EventType, type MatrixEvent, type Room } from "matrix-js-sdk";
 import { callResults, type CallDecline, type CallPresence } from "../call-history";
 import { sanitize } from "../markdown";
@@ -7,7 +7,7 @@ import { mentionsUser } from "../mentions";
 import { isAgent } from "../identity";
 import { reduceAppStates, splitThreads } from "../timeline-model";
 import { applyReplacements } from "../convert";
-import type { AppState, ApprovalItem, CallItem, Reaction, RoomTimeline, SendStatus, TimelineItem } from "../types";
+import type { AppState, ApprovalItem, CallItem, Reaction, RoomTimeline, SendStatus, SiteEvent, TimelineItem } from "../types";
 import { attachmentOf } from "./attachment-content";
 import {
   parseAgentCapabilities,
@@ -16,13 +16,15 @@ import {
   parseAppUpdate,
   parseApprovalRequest,
   parseApprovalResponse,
+  parseLayoutSite,
   parseMandate,
   parseSpend,
   parseSuggestions,
+  parseTopic,
   stripHtmlReplyFallback,
   stripReplyFallback,
 } from "./content";
-import { memberName } from "./room-adapter";
+import { memberName, roomCreators } from "./room-adapter";
 
 function status(ev: MatrixEvent): SendStatus {
   if (ev.status === EventStatus.NOT_SENT || ev.status === EventStatus.CANCELLED) return "failed";
@@ -107,7 +109,14 @@ function messageItem(room: Room, ev: MatrixEvent, me: string): TimelineItem {
     suggestions: parseSuggestions(content),
     attachment: attachmentOf(content),
     mentionsMe: b.senderId !== me && mentionsUser(content, me),
+    ...topicOf(content),
   };
+}
+
+/** A message that starts a topic (w4.topic). */
+function topicOf(content: Record<string, unknown>): { topic?: string } {
+  const t = parseTopic(content[W4.TOPIC_KEY]);
+  return t ? { topic: t.title } : {};
 }
 
 function membershipText(room: Room, ev: MatrixEvent, me: string): string | null {
@@ -125,6 +134,7 @@ function membershipText(room: Room, ev: MatrixEvent, me: string): string | null 
 }
 
 interface Collected {
+  sites: Record<string, SiteEvent>;
   updates: AppUpdate[];
   spends: Spend[];
   responses: Map<string, ApprovalItem["response"]>;
@@ -197,6 +207,14 @@ function convert(room: Room, ev: MatrixEvent, me: string, acc: Collected, lastMa
     if (u) acc.updates.push(u);
     return null;
   }
+  if (type === W4.LAYOUT_SITE) {
+    // Only from someone who may change the layout (the server checks the layout itself; this is the encrypted part).
+    const site = parseLayoutSite(content);
+    const sender = ev.getSender() ?? "";
+    const pl = room.currentState.getStateEvents("m.room.power_levels", "")?.getContent() as PowerLevelsContent | undefined;
+    if (site && mayEditLayout(pl, sender, roomCreators(room))) acc.sites[ev.getId() ?? ""] = { ...site, sender, senderName: memberName(room, sender), ts: ev.getTs() };
+    return null;
+  }
   if (type === W4.APPROVAL_RESPONSE) {
     const r = parseApprovalResponse(content);
     const sender = ev.getSender() ?? "";
@@ -229,7 +247,7 @@ function roomStateList<T>(room: Room, type: string, parse: (c: unknown) => T | n
 
 export function buildTimeline(room: Room, me: string, paginating: boolean): RoomTimeline {
   const events = room.getLiveTimeline().getEvents();
-  const acc: Collected = { updates: [], spends: [], responses: new Map(), callPresence: [], callDeclines: [] };
+  const acc: Collected = { sites: {}, updates: [], spends: [], responses: new Map(), callPresence: [], callDeclines: [] };
   const lastMandateEvent = new Map<string, string>();
   for (const ev of events) {
     if (ev.getType() === W4.MANDATE) lastMandateEvent.set(ev.getStateKey() ?? "", ev.getId() ?? "");
@@ -261,6 +279,7 @@ export function buildTimeline(room: Room, me: string, paginating: boolean): Room
     // Keys may be the agent mxid (written by the agent) or agentStateKey() (written by people).
     agentModes: Object.fromEntries(roomStateList(room, W4.AGENT_MODE, parseAgentMode).map(([k, v]) => [agentFromStateKey(k), v.mode])),
     threads,
+    sites: acc.sites,
     agentCapabilities: Object.fromEntries(
       roomStateList(room, W4.AGENT_CAPABILITIES, parseAgentCapabilities).map(([k, v]) => [agentFromStateKey(k), v.capabilities]),
     ),

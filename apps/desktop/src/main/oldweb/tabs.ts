@@ -32,7 +32,7 @@ export function normalizeUrl(input: string): string {
  */
 const sessions = new Map<string, Session>();
 export const partitionFor = (profile = "personal") => (profile === "personal" ? "persist:oldweb" : `persist:oldweb-${profile.replace(/[^a-z0-9-]/g, "")}`);
-function webSession(profile?: string): Session {
+export function webSession(profile?: string): Session {
   const partition = partitionFor(profile);
   const known = sessions.get(partition);
   if (known) return known;
