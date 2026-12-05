@@ -28,6 +28,7 @@ Based on: "Web 4.0: The Next Browser Will Be a Messenger" (The Hacker News, Nov 
 - [design-system.md](design-system.md) — visual tokens extracted from W4
 - [roadmap.md](roadmap.md) — phases, milestones, team, risks
 - [okta-sso.md](okta-sso.md) — Okta sign-in: research, chosen design and build plan
+- [room-layouts.md](room-layouts.md) — split a conversation into areas (chats, websites, agents' apps), edited by the people you allow
 
 ## One-paragraph architecture
 
