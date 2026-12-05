@@ -52,6 +52,12 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
         result = view ? "ok" : "no web page";
       } else if (step.startsWith("web-js:")) {
         result = await inWebPage(tabs, step.slice("web-js:".length));
+      } else if (step === "close-window" || step === "dock-click") {
+        // The red button (on a Mac the window hides, W4 keeps running), then the Dock icon.
+        if (step === "close-window") win.close();
+        else app.emit("activate");
+        await sleep(600);
+        result = win.isDestroyed() ? "failed: the window is gone" : `ok (visible=${win.isVisible()})`;
       } else if (step.startsWith("area-wait:")) {
         // area-wait:<n>|<title>: until the n-th website area's page has that title (it followed, or didn't move).
         const [n = "1", ...title] = step.slice("area-wait:".length).split("|");

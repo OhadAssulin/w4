@@ -15,6 +15,7 @@ import { handleAppProtocol, handleW4AppProtocol, registerSchemes } from "./proto
 import { uiCsp } from "./security";
 import { installMediaPermissions, useFakeMediaIfAsked } from "./media";
 import { createMainWindow } from "./window";
+import { bringBack, hideOnClose } from "./window-keep";
 
 
 if (process.env.W4_USER_DATA) app.setPath("userData", resolve(process.env.W4_USER_DATA));
@@ -31,10 +32,7 @@ function deliver(raw: string | undefined): void {
   if (!link) return;
   if (win && rendererReady) win.webContents.send(IPC.deepLink, link);
   else pendingLinks.push(link);
-  if (win) {
-    if (win.isMinimized()) win.restore();
-    win.focus();
-  }
+  if (win) bringBack(win);
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -63,6 +61,7 @@ function start(): void {
   handleW4AppProtocol();
   installMenu(config.dev);
   win = createMainWindow();
+  hideOnClose(win);
   installQuitFlush(() => win);
   const tabs = new TabManager(win);
   // Restored tabs (pinned sites) appear in the sidebar as soon as the UI is up.
@@ -88,6 +87,7 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin" || config.harness) app.quit();
 });
 
+// The Dock icon: the window comes back. start() runs once (protocols and IPC can only be set up once).
 app.on("activate", () => {
-  if (BrowserWindow.getAllWindows().length === 0 && app.isReady()) start();
+  if (win && !win.isDestroyed()) bringBack(win);
 });
