@@ -8,6 +8,7 @@ import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useTheme } from "@/core/theme";
 import type { RoomSummary } from "@/core/types";
 import type { OldWebTab } from "../../../../shared/ipc";
+import { FolderSection } from "./FolderSection";
 import { RoomRow } from "./RoomRow";
 import { WebRow } from "./WebRow";
 
@@ -72,7 +73,7 @@ export function RoomSections() {
   const open = useCallback((roomId: string) => go({ type: "room", roomId }), [go]);
   if (!loaded && Object.keys(rooms).length === 0) return <SkeletonRows />;
   const pinnedCount = sections.pinned.length + sites.pinned.length;
-  const empty = pinnedCount + recent.length + sections.invites.length === 0;
+  const empty = pinnedCount + sections.folders.length + recent.length + sections.invites.length === 0;
   return (
     <div className={`scroll-thin min-h-0 flex-1 overflow-y-auto px-[13px] pb-3 ${label ? "" : "space-y-0.5 pt-1"}`}>
       {sections.invites.length > 0 && (
@@ -93,6 +94,14 @@ export function RoomSections() {
             <WebRow key={`site-${t.id}`} tab={t} active={t.id === sites.activeSite} />
           ))}
           <div className={`h-px bg-line ${label ? "mt-[7px] mb-[11px]" : "mx-2 my-2"}`} />
+        </div>
+      )}
+      {sections.folders.length > 0 && (
+        <div className={label ? "mb-2.5" : "mb-2"}>
+          {sections.folders.map((f, i) => (
+            <FolderSection key={f.folder.id} section={f} active={active} onOpen={open} first={i === 0} last={i === sections.folders.length - 1} />
+          ))}
+          {recent.length > 0 && <div className={`h-px bg-line ${label ? "mt-[9px]" : "mx-2 mt-2"}`} />}
         </div>
       )}
       {recent.length > 0 && (

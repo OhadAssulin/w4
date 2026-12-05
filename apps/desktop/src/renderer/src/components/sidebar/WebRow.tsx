@@ -1,7 +1,8 @@
 import { Earth, Ellipsis, Globe, Link, Map as MapIcon, Pin, PinOff, RotateCcw, Share, X } from "lucide-react";
 import { hashTint, tintStyle } from "@/components/common/tints";
 import { useTheme } from "@/core/theme";
-import { memo, useState } from "react";
+import { memo } from "react";
+import { useRowMenu } from "@/hooks/useRowMenu";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { bridge } from "@/core/config";
 import { showSite } from "@/screens/oldweb/oldweb-store";
@@ -94,7 +95,7 @@ export function siteMenuItems(tab: OldWebTab): MenuItem[] {
 
 /** A website in the sidebar, alongside conversations: favicon, page title and site. */
 export const WebRow = memo(function WebRow({ tab, active }: { tab: OldWebTab; active: boolean }) {
-  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const menu = useRowMenu();
   const { modern } = useTheme();
   return (
     <div className="group relative" data-site={siteHost(tab.url)}>
@@ -102,12 +103,9 @@ export const WebRow = memo(function WebRow({ tab, active }: { tab: OldWebTab; ac
         type="button"
         onClick={() => showSite(tab.id)}
         onAuxClick={(e) => e.button === 1 && bridge.oldWeb.close(tab.id)}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          setAnchor(new DOMRect(e.clientX, e.clientY, 0, 0));
-        }}
+        {...menu.bind}
         aria-current={active ? "page" : undefined}
-        className={`relative flex w-full items-center overflow-hidden text-left transition-colors ${
+        className={`relative flex w-full items-center overflow-hidden text-left transition-colors ${menu.phone ? "select-none [-webkit-touch-callout:none]" : ""} ${
           modern ? "h-[64px] gap-3 rounded-[10px] pr-3 pl-[10px]" : "h-[58px] gap-[10px] rounded-[8px] pr-2.5 pl-[11px]"
         } ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
       >
@@ -128,14 +126,14 @@ export const WebRow = memo(function WebRow({ tab, active }: { tab: OldWebTab; ac
         type="button"
         aria-label={`Options for ${tab.title || siteHost(tab.url)}`}
         title="Options"
-        onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
+        onClick={(e) => menu.openAt(e.currentTarget)}
         className={`absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-ink ${
-          anchor ? "flex" : "invisible group-hover:visible"
+          menu.anchor ? "flex" : "invisible group-hover:visible"
         }`}
       >
         <Ellipsis size={16} />
       </button>
-      {anchor && <Menu anchor={anchor} items={siteMenuItems(tab)} onClose={() => setAnchor(null)} align="end" width={230} />}
+      {menu.anchor && <Menu anchor={menu.anchor} items={siteMenuItems(tab)} onClose={menu.close} align="end" width={230} />}
     </div>
   );
 });

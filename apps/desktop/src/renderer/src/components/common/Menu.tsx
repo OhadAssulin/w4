@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { usePhone } from "@/hooks/usePhone";
 
 export interface MenuItem {
   label: string;
@@ -19,8 +20,11 @@ interface Props {
 }
 
 /** A small anchored menu with keyboard navigation. */
-export function Menu({ anchor, items, onClose, align = "start", width = 220 }: Props) {
+export function Menu({ anchor, items, onClose, align = "start", width: asked = 220 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const phone = usePhone();
+  // A finger's larger text needs a wider menu ("Move to Community").
+  const width = phone ? Math.max(asked, 270) : asked;
   const [index, setIndex] = useState(0);
   const [pos, setPos] = useState({ left: anchor.left, top: anchor.bottom + 4 });
   useLayoutEffect(() => {
@@ -54,10 +58,10 @@ export function Menu({ anchor, items, onClose, align = "start", width = 220 }: P
       role="menu"
       onKeyDown={onKey}
       className="animate-pop fixed z-[60] rounded-[10px] border border-line bg-surface p-1 shadow-[0_14px_36px_-14px_rgba(37,25,52,0.3)] outline-none"
-      style={{ left: pos.left, top: pos.top, width }}
+      style={{ left: pos.left, top: pos.top, width, maxHeight: window.innerHeight - 16, overflowY: "auto" }}
     >
       {items.map((item, i) => (
-        <div key={item.label}>
+        <div key={`${i}:${item.label}`}>
           {item.divider && <div className="my-1 h-px bg-line-soft" />}
           <button
             type="button"
@@ -67,12 +71,12 @@ export function Menu({ anchor, items, onClose, align = "start", width = 220 }: P
               item.onSelect();
               onClose();
             }}
-            className={`flex w-full items-center gap-2.5 rounded-[7px] px-2.5 py-[7px] text-left text-[14px] ${
+            className={`flex w-full items-center gap-2.5 rounded-[7px] px-2.5 text-left ${phone ? "py-[11px] text-[16px]" : "py-[7px] text-[14px]"} ${
               i === index ? "bg-lavender-card" : ""
             } ${item.danger ? "text-danger" : "text-ink"}`}
           >
             {item.icon && <span className={item.danger ? "text-danger" : "text-muted"}>{item.icon}</span>}
-            <span className="flex-1">{item.label}</span>
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
             {item.checked && <span className="text-accent">✓</span>}
           </button>
         </div>

@@ -74,6 +74,22 @@ export function profileOfRoom(sidebar: { profiles?: SidebarProfile[]; workspaces
   return id && profilesOf(sidebar).some((p) => p.id === id) ? id : HOME_PROFILE;
 }
 
+/** A folder of conversations in one profile's sidebar. A conversation is in one folder at most. */
+export const SidebarFolder = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/),
+  name: z.string().trim().min(1).max(40),
+  /** The profile whose sidebar shows it (gone: Personal's). */
+  profile: z.string().max(40).default(HOME_PROFILE),
+  /** Its conversations (room ids). */
+  rooms: z.array(z.string()).default([]),
+});
+export type SidebarFolder = z.infer<typeof SidebarFolder>;
+
+/** Which profile a folder is in: its own if that profile still exists, else Personal. */
+export function profileOfFolder(sidebar: { profiles?: SidebarProfile[] }, folder: Pick<SidebarFolder, "profile">): string {
+  return profilesOf(sidebar).some((p) => p.id === folder.profile) ? folder.profile : HOME_PROFILE;
+}
+
 /** w4.sidebar account data: the user's own organisation of conversations. */
 export const Sidebar = z.object({
   pinned: z.array(z.string()).default([]),
@@ -85,6 +101,8 @@ export const Sidebar = z.object({
   archived: z.array(z.string()).default([]),
   /** Rooms whose new messages don't notify (on every device). */
   muted: z.array(z.string()).default([]),
+  /** Your folders, in the order they're shown. */
+  folders: z.array(SidebarFolder).max(100).default([]),
 });
 export type Sidebar = z.infer<typeof Sidebar>;
 

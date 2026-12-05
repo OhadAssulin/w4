@@ -12,6 +12,7 @@ import {
   Mandate,
   RoomMeta,
   Sidebar,
+  SidebarFolder,
   Spend,
   Suggestion,
   W4, AgentOwner, LayoutSite, RoomLayout, Topic } from "@w4/events";
@@ -38,7 +39,14 @@ export const parseRoomLayout = (c: unknown) => parse(RoomLayout, c);
 export const parseLayoutSite = (c: unknown) => parse(LayoutSite, c);
 export const parseTopic = (c: unknown) => parse(Topic, c);
 export const parseContacts = (c: unknown) => parse(Contacts, c ?? {}) ?? {};
-export const parseSidebar = (c: unknown) => parse(Sidebar, c ?? {}) ?? { pinned: [], workspaces: {}, archived: [], muted: [] };
+/** w4.sidebar; a folder that doesn't parse is dropped rather than costing you your pins and profiles. */
+export function parseSidebar(c: unknown): Sidebar {
+  const whole = parse(Sidebar, c ?? {});
+  if (whole) return whole;
+  const raw = (c && typeof c === "object" ? c : {}) as Record<string, unknown>;
+  const folders = Array.isArray(raw.folders) ? raw.folders.map((f) => parse(SidebarFolder, f)).filter((f) => f !== null).slice(0, 100) : [];
+  return parse(Sidebar, { ...raw, folders }) ?? { pinned: [], workspaces: {}, archived: [], muted: [], folders: [] };
+}
 
 export function parseSuggestions(content: Record<string, unknown>): Suggestion[] {
   const raw = content[W4.SUGGESTIONS_KEY];

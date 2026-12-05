@@ -1,5 +1,6 @@
 // Room list model: previews, ordering, sections. Pure functions (unit tested).
-import { profileOfRoom, type Sidebar, type Workspace } from "@w4/events";
+import { profileOfRoom, type Sidebar, type SidebarFolder, type Workspace } from "@w4/events";
+import { foldersIn, foldersToPersonal, removeFromFolder } from "./folders";
 import { plainText, truncate } from "./format";
 import type { LastEvent, MemberSummary, RoomKind, RoomSnapshot, RoomSummary } from "./types";
 
@@ -100,27 +101,39 @@ export function byRecency(a: RoomSummary, b: RoomSummary): number {
   return b.lastTs - a.lastTs || a.name.localeCompare(b.name);
 }
 
+export interface FolderSection {
+  folder: SidebarFolder;
+  /** Its conversations, most recent first. */
+  rooms: RoomSummary[];
+}
+
 export interface Sections {
   invites: RoomSummary[];
   pinned: RoomSummary[];
+  folders: FolderSection[];
   recent: RoomSummary[];
   archived: RoomSummary[];
 }
 
-/** Splits rooms into sidebar sections for the selected workspace. */
+/** Splits rooms into sidebar sections for the selected workspace (straight from the account data, so edits show at once). */
 export function buildSections(rooms: RoomSummary[], sidebar: Sidebar, workspace: Workspace): Sections {
   const inWorkspace = rooms.filter((r) => r.workspace === workspace);
   const pinnedOrder = new Map(sidebar.pinned.map((id, i) => [id, i]));
+  const archivedIds = new Set(sidebar.archived);
+  const folders = foldersIn(sidebar, workspace);
+  const folderOfRoom = new Map(folders.flatMap((f) => f.rooms.map((id) => [id, f.id] as const)));
   const invites = inWorkspace.filter((r) => r.membership === "invite").sort(byRecency);
   const joined = inWorkspace.filter((r) => r.membership === "join");
   const pinned = joined
-    .filter((r) => r.pinned)
+    .filter((r) => pinnedOrder.has(r.roomId))
     .sort((a, b) => (pinnedOrder.get(a.roomId) ?? 0) - (pinnedOrder.get(b.roomId) ?? 0));
-  // An archived room comes back to Recent when something new arrives after it was archived
-  // is handled by the caller un-archiving; here archived rooms simply stay out of Recent.
-  const recent = joined.filter((r) => !r.pinned && !r.archived).sort(byRecency);
-  const archived = joined.filter((r) => !r.pinned && r.archived).sort(byRecency);
-  return { invites, pinned, recent, archived };
+  const loose = joined.filter((r) => !pinnedOrder.has(r.roomId));
+  const byFolder = folders.map((folder) => ({ folder, rooms: loose.filter((r) => folderOfRoom.get(r.roomId) === folder.id).sort(byRecency) }));
+  const rest = loose.filter((r) => !folderOfRoom.has(r.roomId));
+  // Archived rooms stay out of Recent (a new message after archiving un-archives them, in the caller).
+  const recent = rest.filter((r) => !archivedIds.has(r.roomId)).sort(byRecency);
+  const archived = rest.filter((r) => archivedIds.has(r.roomId)).sort(byRecency);
+  return { invites, pinned, folders: byFolder, recent, archived };
 }
 
 export function totalUnread(rooms: RoomSummary[]): number {
@@ -129,24 +142,26 @@ export function totalUnread(rooms: RoomSummary[]): number {
 
 // ---- Sidebar account data edits (pure) ----
 
+/** Pinning takes a conversation out of its folder (it lives in one place). */
 export function togglePin(sidebar: Sidebar, roomId: string): Sidebar {
-  const pinned = sidebar.pinned.includes(roomId)
-    ? sidebar.pinned.filter((id) => id !== roomId)
-    : [...sidebar.pinned, roomId];
-  return { ...sidebar, pinned, archived: sidebar.archived.filter((id) => id !== roomId) };
+  const pinning = !sidebar.pinned.includes(roomId);
+  const pinned = pinning ? [...sidebar.pinned, roomId] : sidebar.pinned.filter((id) => id !== roomId);
+  const next = { ...sidebar, pinned, archived: sidebar.archived.filter((id) => id !== roomId) };
+  return pinning ? removeFromFolder(next, roomId) : next;
 }
 
 export function moveToWorkspace(sidebar: Sidebar, roomId: string, workspace: Workspace): Sidebar {
   const workspaces = { ...sidebar.workspaces };
   if (workspace === "personal") delete workspaces[roomId];
   else workspaces[roomId] = workspace;
-  return { ...sidebar, workspaces };
+  // Its folder stays in the profile it left.
+  return removeFromFolder({ ...sidebar, workspaces }, roomId);
 }
 
-/** Pure: a profile is gone: its rooms go back to Personal, and it leaves the list. */
+/** Pure: a profile is gone: its rooms (and their folders) go back to Personal, and it leaves the list. */
 export function removeProfile(sidebar: Sidebar, profiles: Sidebar["profiles"] & object, id: string): Sidebar {
   const workspaces = Object.fromEntries(Object.entries(sidebar.workspaces).filter(([, w]) => w !== id));
-  return { ...sidebar, workspaces, profiles: profiles.filter((p) => p.id !== id) };
+  return foldersToPersonal({ ...sidebar, workspaces, profiles: profiles.filter((p) => p.id !== id) }, id);
 }
 
 export function setMuted(sidebar: Sidebar, roomId: string, muted: boolean): Sidebar {
@@ -156,9 +171,10 @@ export function setMuted(sidebar: Sidebar, roomId: string, muted: boolean): Side
 
 export function setArchived(sidebar: Sidebar, roomId: string, archived: boolean): Sidebar {
   const rest = sidebar.archived.filter((id) => id !== roomId);
-  return {
+  const next = {
     ...sidebar,
     archived: archived ? [...rest, roomId] : rest,
     pinned: archived ? sidebar.pinned.filter((id) => id !== roomId) : sidebar.pinned,
   };
+  return archived ? removeFromFolder(next, roomId) : next;
 }

@@ -2,26 +2,35 @@ import { Archive, ArchiveRestore, Bell, BellOff, Check, Ellipsis, LogOut, Pin, P
 import { memo, useState } from "react";
 import { NamedIcon } from "@/components/common/Icon";
 import { Menu, type MenuItem } from "@/components/common/Menu";
+import { folderOf, foldersIn } from "@/core/folders";
 import { listTime } from "@/core/format";
 import { leave } from "@/core/matrix/rooms-admin";
 import { markRead, sidebarActions } from "@/core/matrix/sidebar";
 import type { RoomSummary } from "@/core/types";
+import { useRowMenu } from "@/hooks/useRowMenu";
+import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 import { currentProfiles } from "@/core/profiles";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
 import { useTheme } from "@/core/theme";
+import { folderPickerItems, roomFolderItems, runEdit as run } from "./folder-menus";
 
+/** Its folder, and the folders of its profile (read when a menu opens). */
+function folderState(room: RoomSummary) {
+  const { sidebar } = useRooms.getState();
+  return { folders: foldersIn(sidebar, room.workspace), current: folderOf(sidebar, room.roomId) };
+}
 
-function menuItems(room: RoomSummary): MenuItem[] {
-  const toast = useUi.getState().toast;
-  const run = (p: Promise<unknown>, done?: string) =>
-    void p.then(() => done && toast(done)).catch(() => toast("That didn't work. Try again.", "error"));
+function menuItems(room: RoomSummary, openPicker: () => void): MenuItem[] {
+  const pinned = useRooms.getState().sidebar.pinned.includes(room.roomId);
+  const { folders, current } = folderState(room);
   const items: MenuItem[] = [
     {
-      label: room.pinned ? "Unpin" : "Pin to top",
-      icon: room.pinned ? <PinOff size={15} /> : <Pin size={15} />,
+      label: pinned ? "Unpin" : "Pin to top",
+      icon: pinned ? <PinOff size={15} /> : <Pin size={15} />,
       onSelect: () => run(sidebarActions.togglePin(room.roomId)),
     },
+    ...roomFolderItems(room, folders, current, openPicker),
     ...currentProfiles()
       .filter((p) => p.id !== room.workspace)
       .map((p, i) => ({
@@ -62,6 +71,12 @@ interface Props {
   onOpen: (roomId: string) => void;
 }
 
+/** The folder picker, opened from "Add to folder" / "Move to another folder". */
+function FolderPicker({ room, anchor, onClose }: { room: RoomSummary; anchor: DOMRect; onClose: () => void }) {
+  const { folders, current } = folderState(room);
+  return <Menu anchor={anchor} items={folderPickerItems(room, folders, current)} onClose={onClose} align="end" width={230} />;
+}
+
 /** Right side of a row: unread count, else a pin (pinned) or the time (W4 / Dark). */
 function RowEnd({ room, active, unread, modern }: { room: RoomSummary; active: boolean; unread: boolean; modern: boolean }) {
   const showTime = room.lastEvent && (modern ? !room.pinned || unread : active || unread);
@@ -81,7 +96,8 @@ function RowEnd({ room, active, unread, modern }: { room: RoomSummary; active: b
 }
 
 export const RoomRow = memo(function RoomRow({ room, active, onOpen }: Props) {
-  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const menu = useRowMenu();
+  const [picker, setPicker] = useState<DOMRect | null>(null);
   const { modern } = useTheme();
   const unread = room.unread > 0 && !active;
   return (
@@ -89,12 +105,9 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen }: Props) {
       <button
         type="button"
         onClick={() => onOpen(room.roomId)}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          setAnchor(new DOMRect(e.clientX, e.clientY, 0, 0));
-        }}
+        {...menu.bind}
         aria-current={active ? "page" : undefined}
-        className={`relative flex w-full items-center overflow-hidden text-left transition-colors ${
+        className={`relative flex w-full items-center overflow-hidden text-left transition-colors ${menu.phone ? "select-none [-webkit-touch-callout:none]" : ""} ${
           modern ? "h-[64px] gap-3 rounded-[10px] pr-3 pl-[10px]" : "h-[58px] gap-[10px] rounded-[8px] pr-2.5 pl-[11px]"
         } ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
       >
@@ -120,14 +133,15 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen }: Props) {
         type="button"
         aria-label={`Options for ${room.name}`}
         title="Options"
-        onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
+        onClick={(e) => menu.openAt(e.currentTarget)}
         className={`absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-ink ${
-          anchor ? "flex" : "invisible group-hover:visible"
+          menu.anchor || picker ? "flex" : "invisible group-hover:visible"
         }`}
       >
         <Ellipsis size={16} />
       </button>
-      {anchor && <Menu anchor={anchor} items={menuItems(room)} onClose={() => setAnchor(null)} align="end" />}
+      {menu.anchor && <Menu anchor={menu.anchor} items={menuItems(room, () => setPicker(menu.anchor))} onClose={menu.close} align="end" />}
+      {picker && <FolderPicker room={room} anchor={picker} onClose={() => setPicker(null)} />}
     </div>
   );
 });

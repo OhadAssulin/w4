@@ -35,6 +35,8 @@ export type Modal =
   | { type: "member"; userId: string; roomId?: string }
   /** A new profile, or editing one (its id). */
   | { type: "profile"; id?: string }
+  /** A new sidebar folder (with `roomId` in it), or renaming one (its id). */
+  | { type: "folder"; roomId?: string; id?: string }
   | { type: "share-url"; url: string; title?: string }
   | { type: "invite-link"; token: string }
   | { type: "sign-out" }

@@ -18,6 +18,7 @@ import { mediaStep } from "./media-steps";
 import { uiStep } from "./ui-steps";
 import { deadInWindow } from "./app-region";
 import { layoutStep } from "./layout-steps";
+import { folderStep } from "./folder-steps";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -273,6 +274,6 @@ export async function runStep(step: string): Promise<string> {
         rooms: Object.values(useRooms.getState().rooms).map((r) => r.name),
       });
     default:
-      return (await inspectStep(verb, arg)) ?? (await uiStep(verb, arg)) ?? (await mediaStep(verb, arg)) ?? (await layoutStep(verb, arg)) ?? `unknown step ${step}`;
+      return (await inspectStep(verb, arg)) ?? (await uiStep(verb, arg)) ?? (await mediaStep(verb, arg)) ?? (await layoutStep(verb, arg)) ?? (await folderStep(verb, arg)) ?? `unknown step ${step}`;
   }
 }

@@ -2,13 +2,13 @@
 // switch, right-click to edit, + to add one. ⌃1…⌃9 switch from anywhere.
 import { HOME_PROFILE, type SidebarProfile } from "@w4/events";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
 import { Menu } from "@/components/common/Menu";
+import { useRowMenu } from "@/hooks/useRowMenu";
 import { deleteProfile, switchProfile, useActiveProfile, useProfiles } from "@/core/profiles";
 import { useUi } from "@/stores/ui";
 
 function ProfileButton({ p, active, index }: { p: SidebarProfile; active: boolean; index: number }) {
-  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const { anchor, close, bind } = useRowMenu();
   return (
     <>
       <button
@@ -19,11 +19,8 @@ function ProfileButton({ p, active, index }: { p: SidebarProfile; active: boolea
         title={`${p.name}${index < 9 ? ` · ⌃${index + 1}` : ""}`}
         onClick={() => switchProfile(p.id)}
         onDoubleClick={() => useUi.getState().set({ modal: { type: "profile", id: p.id } })}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          setAnchor(new DOMRect(e.clientX, e.clientY, 0, 0));
-        }}
-        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[18px] transition-all ${active ? "scale-100" : "opacity-60 grayscale-[35%] hover:opacity-100 hover:grayscale-0"}`}
+        {...bind}
+        className={`relative flex h-9 w-9 select-none [-webkit-touch-callout:none] shrink-0 items-center justify-center rounded-[10px] text-[18px] transition-all ${active ? "scale-100" : "opacity-60 grayscale-[35%] hover:opacity-100 hover:grayscale-0"}`}
         style={active ? { background: `color-mix(in srgb, ${p.color} 18%, transparent)`, boxShadow: `inset 0 0 0 1.5px ${p.color}` } : undefined}
       >
         {p.emoji ?? p.name.slice(0, 1).toUpperCase()}
@@ -31,7 +28,7 @@ function ProfileButton({ p, active, index }: { p: SidebarProfile; active: boolea
       {anchor && (
         <Menu
           anchor={anchor}
-          onClose={() => setAnchor(null)}
+          onClose={close}
           width={200}
           items={[
             { label: `Edit ${p.name}…`, icon: <Pencil size={15} />, onSelect: () => useUi.getState().set({ modal: { type: "profile", id: p.id } }) },

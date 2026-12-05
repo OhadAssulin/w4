@@ -4,7 +4,7 @@ import type { MemberSummary } from "../types";
 import { last, snapshot } from "./fixtures";
 
 const noAgents = () => false;
-const sidebar = { pinned: [] as string[], workspaces: {}, archived: [] as string[], muted: [] as string[] };
+const sidebar = { pinned: [] as string[], workspaces: {}, archived: [] as string[], muted: [] as string[], folders: [] };
 
 describe("previewText", () => {
   it("uses 'Name: text' for others and 'You · text' for me", () => {
@@ -49,7 +49,7 @@ describe("summaries and sections", () => {
     summarize(snapshot({ roomId: "!f", name: "Invite", membership: "invite", inviterName: "Leo" }), sidebar, noAgents),
   ];
   it("keeps pinned order from account data and sorts recent by recency", () => {
-    const s = buildSections(rooms, { pinned: ["!b", "!a"], workspaces: { "!d": "community" }, archived: ["!e"], muted: [] }, "personal");
+    const s = buildSections(rooms, { pinned: ["!b", "!a"], workspaces: { "!d": "community" }, archived: ["!e"], muted: [], folders: [] }, "personal");
     expect(s.pinned.map((r) => r.roomId)).toEqual(["!b", "!a"]);
     expect(s.recent.map((r) => r.roomId)).toEqual(["!c"]);
     expect(s.archived.map((r) => r.roomId)).toEqual(["!e"]);

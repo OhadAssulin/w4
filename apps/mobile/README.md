@@ -20,7 +20,9 @@ shared by both phones) and two native plugins per phone:
 | — | — | the system back gesture: closes what's on top (dialogs, menus, the long-press sheet, the open box), then a thread, a full-screen app, a website's history, the conversation; at the list W4 goes to the background (`core/system-back.ts`) |
 
 Everything else is the shared UI, so features land on all three at once; below 700 px
-the layout adapts: apps in the side panel open full screen (with their tabs), a
+the layout adapts: press and hold a conversation, a folder, a website or a profile for
+the menu the Mac shows on ⋯ or a right-click (phones have no hover, and iOS sends no
+right-click); apps in the side panel open full screen (with their tabs), a
 thread takes the screen with a back arrow, and "W4 as <agent>" is one screen at a time.
 
 ## Moving between your Mac, iPhone and Android phone
@@ -28,8 +30,9 @@ thread takes the screen with a back arrow, and "W4 as <agent>" is one screen at 
 Sign in on a phone with the same account (confirm it's you with your recovery
 key, or approve it from another device). Then:
 
-- your conversations, sidebar, profiles, names and pictures you gave people, and
-  agents you added are the same everywhere
+- your conversations, sidebar (pins, folders, archive), profiles, names and pictures
+  you gave people, and agents you added are the same everywhere (which folders you
+  closed stays per device)
 - where you put each app (inline or side panel), your saved apps and your pinned
   websites follow you (account data `w4.apps`, `w4.sites`; website logins stay
   per device)
@@ -117,6 +120,9 @@ More tours (each takes `iphone` or `android`, default iPhone):
   areas as tabs (a website's page drawn in its tab), editing them as a list
 - `node apps/mobile/scripts/layout-devices-test.mjs`: one room's layout, set on the Mac,
   as tabs on the iPhone and Android (same account, new devices)
+- `node apps/mobile/scripts/folders-devices-test.mjs`: sidebar folders made on the Mac show on
+  the iPhone and Android; each phone changes them (press and hold a conversation or a folder)
+  and the Mac shows the result
 
 Not yet: push notifications when the app is closed (APNs / FCM + a push gateway),
 screen sharing (WebKit on iOS and Android's WebView can't capture the screen). Emoji

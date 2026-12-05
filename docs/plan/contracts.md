@@ -15,6 +15,9 @@ Postgres `5433`, Mailpit UI `8025` / SMTP `1025`. Secrets live in `/.env`
   `sub=<localpart>`) for Synapse's `org.matrix.login.jwt`. Synapse
   creates the account on first login. Password login and registration are off.
 - **Workspaces** are per-user account data (`w4.sidebar`), not shared spaces.
+  So are **folders** (`w4.sidebar.folders`: id, name, profile, room ids). A
+  conversation lives in one place: Pinned, one folder, or Recent. Which folders
+  are closed is kept per device.
 
 ## API service (`services/api`, Fastify, Postgres db `w4`)
 

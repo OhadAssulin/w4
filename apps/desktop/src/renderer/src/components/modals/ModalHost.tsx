@@ -1,6 +1,7 @@
 import { useUi } from "@/stores/ui";
 import { CheckoutModal } from "@/screens/store/Checkout";
 import { AddAgentToRoomModal } from "./AddAgentToRoomModal";
+import { FolderModal } from "./FolderModal";
 import { InviteLinkModal } from "./InviteLinkModal";
 import { PersonalizeModal } from "./PersonalizeModal";
 import { MemberProfileModal } from "@/components/member/MemberProfileModal";
@@ -32,6 +33,8 @@ export function ModalHost() {
       return <PersonalizeModal userId={modal.userId} onClose={close} />;
     case "member":
       return <MemberProfileModal userId={modal.userId} roomId={modal.roomId} onClose={close} />;
+    case "folder":
+      return <FolderModal roomId={modal.roomId} id={modal.id} onClose={close} />;
     case "share-url":
       return <ShareUrlModal url={modal.url} title={modal.title} onClose={close} />;
     case "invite-link":

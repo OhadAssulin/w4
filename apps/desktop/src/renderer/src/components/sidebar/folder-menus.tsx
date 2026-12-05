@@ -1,0 +1,68 @@
+// Menus for sidebar folders: a conversation's "Add to folder" (an existing
+// folder or a new one), and a folder's own options.
+import type { SidebarFolder } from "@w4/events";
+import { ArrowDown, ArrowUp, Check, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Trash2 } from "lucide-react";
+import type { MenuItem } from "@/components/common/Menu";
+import { markRead, sidebarActions } from "@/core/matrix/sidebar";
+import type { RoomSummary } from "@/core/types";
+import { useUi } from "@/stores/ui";
+
+/** Runs an edit; a toast says it's done (or that it failed). */
+export function runEdit(p: Promise<unknown>, done?: string): void {
+  const toast = useUi.getState().toast;
+  void p.then(() => done && toast(done)).catch(() => toast("That didn't work. Try again.", "error"));
+}
+
+const newFolder = (room: RoomSummary) => useUi.getState().set({ modal: { type: "folder", roomId: room.roomId } });
+
+/** In a conversation's menu: put it in a folder (the picker, or straight to a new one), or take it out. */
+export function roomFolderItems(room: RoomSummary, folders: SidebarFolder[], current: SidebarFolder | undefined, openPicker: () => void): MenuItem[] {
+  const others = folders.filter((f) => f.id !== current?.id);
+  return [
+    {
+      label: current ? "Move to another folder" : "Add to folder",
+      icon: current ? <FolderInput size={15} /> : <FolderPlus size={15} />,
+      divider: true,
+      onSelect: () => (others.length ? openPicker() : newFolder(room)),
+    },
+    ...(current
+      ? [{ label: `Remove from ${current.name}`, icon: <FolderMinus size={15} />, onSelect: () => runEdit(sidebarActions.removeFromFolder(room.roomId), `Removed from ${current.name}`) }]
+      : []),
+  ];
+}
+
+/** The folder picker: this profile's folders, then a new one. */
+export function folderPickerItems(room: RoomSummary, folders: SidebarFolder[], current: SidebarFolder | undefined): MenuItem[] {
+  return [
+    ...folders.map((f) => ({
+      label: f.name,
+      icon: <Folder size={15} />,
+      checked: f.id === current?.id,
+      onSelect: () => f.id !== current?.id && runEdit(sidebarActions.addToFolder(room.roomId, f.id), `Added to ${f.name}`),
+    })),
+    { label: "New folder…", icon: <FolderPlus size={15} />, divider: folders.length > 0, onSelect: () => newFolder(room) },
+  ];
+}
+
+/** A folder's own menu (its ⋯, right-click, or press and hold on a phone). */
+export function folderItems(folder: SidebarFolder, rooms: RoomSummary[], at: { first: boolean; last: boolean }): MenuItem[] {
+  const unread = rooms.filter((r) => r.unread > 0);
+  return [
+    { label: "Rename folder…", icon: <Pencil size={15} />, onSelect: () => useUi.getState().set({ modal: { type: "folder", id: folder.id } }) },
+    ...(at.first ? [] : [{ label: "Move up", icon: <ArrowUp size={15} />, onSelect: () => runEdit(sidebarActions.moveFolder(folder.id, -1)) }]),
+    ...(at.last ? [] : [{ label: "Move down", icon: <ArrowDown size={15} />, onSelect: () => runEdit(sidebarActions.moveFolder(folder.id, 1)) }]),
+    ...(unread.length
+      ? [{ label: "Mark all as read", icon: <Check size={15} />, divider: true, onSelect: () => runEdit(Promise.all(unread.map((r) => markRead(r.roomId)))) }]
+      : []),
+    {
+      label: "Delete folder",
+      icon: <Trash2 size={15} />,
+      danger: true,
+      divider: true,
+      onSelect: () => {
+        const what = rooms.length ? " Its conversations go back to Recent." : "";
+        if (confirm(`Delete the folder “${folder.name}”?${what}`)) runEdit(sidebarActions.deleteFolder(folder.id), `Deleted ${folder.name}`);
+      },
+    },
+  ];
+}

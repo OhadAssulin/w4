@@ -5,7 +5,7 @@ import { removeProfile } from "../room-model";
 
 describe("profiles", () => {
   it("send a deleted profile's rooms back to Personal", () => {
-    const sidebar = { pinned: [], archived: [], muted: [], workspaces: { "!a": "work", "!b": "community" } };
+    const sidebar = { pinned: [], archived: [], muted: [], folders: [], workspaces: { "!a": "work", "!b": "community" } };
     const next = removeProfile(sidebar, DEFAULT_PROFILES, "work");
     expect(next.workspaces).toEqual({ "!b": "community" });
     expect(next.profiles?.map((p) => p.id)).toEqual(["personal", "community"]);

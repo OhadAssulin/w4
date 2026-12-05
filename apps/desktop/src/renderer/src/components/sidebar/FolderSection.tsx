@@ -1,0 +1,79 @@
+// A folder in the sidebar: its name (click to open or close it, on this device)
+// and its conversations, most recent first. Closed, it still shows the
+// conversation you're in, and how many of its conversations are unread.
+import { ChevronDown, ChevronRight, Ellipsis, Folder, FolderOpen } from "lucide-react";
+import { memo } from "react";
+import { Menu } from "@/components/common/Menu";
+import type { FolderSection as Section } from "@/core/room-model";
+import { useRowMenu } from "@/hooks/useRowMenu";
+import { useFolderCollapse } from "@/stores/folder-collapse";
+import { folderItems } from "./folder-menus";
+import { RoomRow } from "./RoomRow";
+
+interface Props {
+  section: Section;
+  active: string | null;
+  onOpen: (roomId: string) => void;
+  first: boolean;
+  last: boolean;
+}
+
+export const FolderSection = memo(function FolderSection({ section, active, onOpen, first, last }: Props) {
+  const { folder, rooms } = section;
+  const closed = useFolderCollapse((s) => s.collapsed.includes(folder.id));
+  const toggle = useFolderCollapse((s) => s.toggle);
+  const menu = useRowMenu();
+  const unread = rooms.filter((r) => r.unread > 0 && r.roomId !== active).length;
+  const shown = closed ? rooms.filter((r) => r.roomId === active) : rooms;
+  const Chevron = closed ? ChevronRight : ChevronDown;
+  const Icon = closed ? Folder : FolderOpen;
+  return (
+    <div role="group" aria-label={`${folder.name} folder`} data-folder={folder.id}>
+      <div className="group relative mt-1">
+        <button
+          type="button"
+          onClick={() => toggle(folder.id)}
+          {...menu.bind}
+          aria-expanded={!closed}
+          aria-label={`${folder.name} folder, ${closed ? "closed" : "open"}${unread ? `, ${unread} unread` : ""}`}
+          className={`flex h-9 w-full items-center gap-1.5 rounded-[8px] pr-10 pl-[8px] text-left text-[13px] font-semibold text-muted transition-colors hover:bg-hover hover:text-ink ${
+            menu.phone ? "select-none [-webkit-touch-callout:none]" : ""
+          }`}
+        >
+          <Chevron size={13} className="shrink-0" />
+          <Icon size={15} strokeWidth={1.8} className="shrink-0 text-accent-icon" />
+          <span className="min-w-0 flex-1 truncate">{folder.name}</span>
+          {closed && unread > 0 && (
+            <span className="min-w-[18px] rounded-full bg-accent px-1.5 text-center text-[11px] leading-[18px] font-semibold text-surface">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          aria-label={`Options for the ${folder.name} folder`}
+          title="Folder options"
+          onClick={(e) => menu.openAt(e.currentTarget)}
+          className={`absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-ink ${
+            menu.anchor || menu.phone ? "flex" : "invisible group-hover:visible"
+          }`}
+        >
+          <Ellipsis size={16} />
+        </button>
+        {menu.anchor && <Menu anchor={menu.anchor} items={folderItems(folder, rooms, { first, last })} onClose={menu.close} align="end" />}
+      </div>
+      {shown.length > 0 && (
+        <div className="ml-[15px] border-l border-line-soft pl-[6px]">
+          {shown.map((r) => (
+            <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={onOpen} />
+          ))}
+        </div>
+      )}
+      {!closed && rooms.length === 0 && (
+        <p className="ml-[15px] border-l border-line-soft py-1.5 pl-[16px] text-[12px] leading-[17px] text-faint">
+          Empty. Add a conversation from its ⋯ menu{menu.phone ? " (press and hold it)" : ""}.
+        </p>
+      )}
+    </div>
+  );
+});

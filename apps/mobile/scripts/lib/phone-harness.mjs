@@ -68,7 +68,7 @@ export function loadSteps(file, SITE, tour) {
   return file ? JSON.parse(readFileSync(file, "utf8").replaceAll("{SITE}", SITE)) : tour;
 }
 
-const FAILED = /→ (not found|no input|timeout|no room|phase is|error:|FAIL|unknown step|still there)/;
+const FAILED = /→ (not found|no input|timeout|no room|phase is|error:|FAIL|failed:|unknown step|still there)/;
 
 /**
  * Serves `steps` to the app; `shoot(name)` takes a screenshot, `host(action)` does

@@ -1,6 +1,7 @@
-// w4.sidebar account data: pins, workspaces, archive, muted rooms (private to the user).
+// w4.sidebar account data: pins, workspaces, folders, archive, muted rooms (private to the user).
 import { W4, type Sidebar, type SidebarProfile, type Workspace } from "@w4/events";
 import { useRooms } from "@/stores/rooms";
+import { addToFolder, createFolder, deleteFolder, moveFolder, newFolderId, removeFromFolder, renameFolder } from "../folders";
 import { moveToWorkspace, removeProfile, setArchived, setMuted, togglePin } from "../room-model";
 import { mx } from "./client";
 
@@ -20,6 +21,17 @@ export const sidebarActions = {
   /** Saves your profiles (order, names, emoji, colours). */
   setProfiles: (profiles: SidebarProfile[]) => write({ ...current(), profiles }),
   removeProfile: (profiles: SidebarProfile[], id: string) => write(removeProfile(current(), profiles, id)),
+  /** A new folder in `profile`'s sidebar (with `roomId` in it); resolves with its id. */
+  createFolder: async (name: string, profile: string, roomId?: string): Promise<string> => {
+    const id = newFolderId();
+    await write(createFolder(current(), { id, name, profile }, roomId));
+    return id;
+  },
+  addToFolder: (roomId: string, folderId: string) => write(addToFolder(current(), roomId, folderId)),
+  removeFromFolder: (roomId: string) => write(removeFromFolder(current(), roomId)),
+  renameFolder: (id: string, name: string) => write(renameFolder(current(), id, name)),
+  deleteFolder: (id: string) => write(deleteFolder(current(), id)),
+  moveFolder: (id: string, by: -1 | 1) => write(moveFolder(current(), id, by)),
 };
 
 export async function markRead(roomId: string): Promise<void> {

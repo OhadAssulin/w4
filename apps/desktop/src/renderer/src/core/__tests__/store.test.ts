@@ -6,7 +6,7 @@ import { buildManifest, EMPTY_FORM, formFromAgent, newField, toCents } from "../
 import { addLabel, planLine } from "../../screens/store/pricing";
 import { snapshot } from "./fixtures";
 
-const SIDEBAR = { pinned: [], workspaces: {}, archived: [], muted: [] };
+const SIDEBAR = { pinned: [], workspaces: {}, archived: [], muted: [], folders: [] };
 const agent = "@agent-yael:w4.test";
 const member = (userId: string, name: string, isAgent = false) => ({ userId, name, avatarUrl: null, isAgent, membership: "join" as const, powerLevel: 0 });
 const room = (roomId: string, members: ReturnType<typeof member>[], extra = {}) =>
