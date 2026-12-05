@@ -18,6 +18,8 @@ export function fakeRoom(opts: { history?: HistoryEntry[]; room?: Partial<RoomIn
     name: "My next guitar",
     isDirect: true,
     isEncrypted: true,
+    layout: null,
+    canEditLayout: false,
     members: [
       { userId: "@maya:w4.local", displayName: "Maya", isAgent: false },
       { userId: "@agent-scout:w4.local", displayName: "Scout", isAgent: true },

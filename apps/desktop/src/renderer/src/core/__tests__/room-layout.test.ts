@@ -1,7 +1,7 @@
 import { addArea, singleChatLayout, splitArea, type LayoutSplit } from "@w4/events";
 import { describe, expect, it } from "vitest";
 import { pruneLocalSizes, sizesFor } from "../layout/local-sizes";
-import { areaTitle, hostOf, inLayout, toWebUrl, topicsOf } from "../layout/layout-names";
+import { acceptedSite, areaTitle, hostOf, inLayout, toWebUrl, topicsOf } from "../layout/layout-names";
 import type { RoomTimeline } from "../types";
 import { msg } from "./fixtures";
 
@@ -62,5 +62,17 @@ describe("room layouts: names", () => {
     expect(toWebUrl("http://a.test/")).toBe("http://a.test/");
     expect(toWebUrl("best pizza")).toMatch(/^https:\/\/duckduckgo\.com\/\?q=best%20pizza$/);
     expect(hostOf("https://www.w4.example/x")).toBe("w4.example");
+  });
+});
+
+describe("room layouts: website pages", () => {
+  const pl = { users: { "@ben:w4": 25 }, events: { "w4.layout": 25 } };
+  const page = { area: "web", url: "https://example.com/" };
+
+  it("count only from someone who may change the layout", () => {
+    expect(acceptedSite(page, "@ben:w4", pl, [])).toEqual(page);
+    expect(acceptedSite(page, "@alex:w4", pl, ["@alex:w4"])).toEqual(page);
+    expect(acceptedSite(page, "@mallory:w4", pl, [])).toBeNull();
+    expect(acceptedSite({ area: "web", url: "javascript:alert(1)" }, "@ben:w4", pl, [])).toBeNull();
   });
 });

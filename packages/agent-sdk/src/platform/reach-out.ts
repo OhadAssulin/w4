@@ -1,7 +1,7 @@
 // Contacting people, groups and other agents on someone's behalf. W4 asks the
 // person's permissions first (POST /agent-api/outreach); the homeserver
 // refuses invites no grant covers, so skipping the check doesn't help.
-import { agentStateKey, isAgentMxid, W4, type AgentMode, type Delegation, type OutreachDecision, type OutreachTarget, type RoomMeta } from "@w4/events";
+import { agentStateKey, isAgentMxid, LAYOUT_EDIT_LEVEL, W4, withLayoutEditor, type AgentMode, type Delegation, type OutreachDecision, type OutreachTarget, type PowerLevelsContent, type RoomMeta } from "@w4/events";
 import type { AgentCore } from "../core.js";
 import { RoomHandle } from "../room/handle.js";
 import { applyPersona } from "../room/persona.js";
@@ -46,6 +46,8 @@ const STATE_PL = {
   [W4.AGENT_CAPABILITIES]: 0,
   [W4.AGENT_OWNER]: 0,
   [W4.MANDATE]: 0,
+  // Room layouts: changed by the person it acts for (granted below) and whoever they let.
+  [W4.LAYOUT]: LAYOUT_EDIT_LEVEL,
   "m.room.name": 0,
   "m.room.topic": 0,
   "m.room.avatar": 0,
@@ -101,6 +103,8 @@ export async function reachOut(core: AgentCore, api: PlatformApi, input: ReachOu
     core.rooms.invalidate(roomId);
     // It acts for them here: their agent, under the name they gave it.
     await applyPersona(core, roomId, input.onBehalfOf);
+    // They started it, in effect: they may change its layout (and let others).
+    await grantLayout(core, roomId, input.onBehalfOf);
     core.log.info("reached out", { room: roomId, for: input.onBehalfOf, to: direct });
     await new RoomHandle(core, roomId).reply(input.text, { mentions: direct.filter((d) => !isAgentMxid(d)) });
   }
@@ -116,4 +120,14 @@ export async function reachOut(core: AgentCore, api: PlatformApi, input: ReachOu
     posted.push(group);
   }
   return { decision, roomId, posted, denied };
+}
+
+/** The person an agent acts for can change the layout of the room it started for them (best effort). */
+async function grantLayout(core: AgentCore, roomId: string, userId: string): Promise<void> {
+  try {
+    const pl = (await core.client.getRoomStateEvent(roomId, "m.room.power_levels", "")) as PowerLevelsContent;
+    await core.client.sendStateEvent(roomId, "m.room.power_levels", "", withLayoutEditor(pl, userId, true) as Record<string, unknown>);
+  } catch (err) {
+    core.log.warn("couldn't let them edit the layout", { room: roomId, error: String((err as Error)?.message ?? err) });
+  }
 }

@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/common/Button";
 import { NamedIcon } from "@/components/common/Icon";
 import { Popover } from "@/components/common/Popover";
-import { createTopic, shareSite } from "@/core/layout/actions";
+import { createTopic, renameTopic, shareSite } from "@/core/layout/actions";
 import { appsOf, toWebUrl, topicsOf } from "@/core/layout/layout-model";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useUi } from "@/stores/ui";
@@ -34,6 +34,9 @@ export function AreaPicker(props: { room: RoomSummary; timeline: RoomTimeline; a
   const { room, timeline, areaId, current, anchor, onPick, onClose } = props;
   const [topic, setTopic] = useState("");
   const [address, setAddress] = useState("");
+  // The topic this area shows, if you started it: you can rename it here.
+  const ownTopic = current.kind === "chat" && current.ref ? timeline.items.find((i) => i.id === current.ref && i.kind === "message" && i.isMine && i.topic) : undefined;
+  const [rename, setRename] = useState("");
   const [busy, setBusy] = useState(false);
   const topics = topicsOf(timeline);
   const apps = appsOf(timeline);
@@ -69,6 +72,21 @@ export function AreaPicker(props: { room: RoomSummary; timeline: RoomTimeline; a
             Create topic
           </Button>
         </form>
+        {ownTopic && (
+          <form
+            className="flex items-center gap-1.5 px-2 py-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (rename.trim()) void run(async () => (await renameTopic(room.roomId, ownTopic.id, rename), current));
+            }}
+          >
+            <Hash size={14} className="shrink-0 text-accent-icon" />
+            <input aria-label="New name for this topic" placeholder="Rename this topic…" value={rename} maxLength={60} onChange={(e) => setRename(e.target.value)} className="h-7 min-w-0 flex-1 rounded-[6px] border border-line bg-surface px-2 text-[13px] outline-none focus:border-lavender-card-line" />
+            <Button size="sm" type="submit" disabled={!rename.trim() || busy}>
+              Rename topic
+            </Button>
+          </form>
+        )}
         <Heading>Apps</Heading>
         {apps.length === 0 && <p className="px-2 pb-1 text-[12.5px] text-muted">No apps here yet. Ask an agent to make one.</p>}
         {apps.map((a) => (

@@ -1,5 +1,5 @@
 // Public types of @w4/agent-sdk.
-import type { AppCall, AppCard, Mandate, Money, Spend, Suggestion, ToolResult } from "@w4/events";
+import type { AppCall, AppCard, Mandate, Money, RoomLayout, Spend, Suggestion, ToolResult } from "@w4/events";
 import type { TemplateName } from "@w4/app-kit";
 
 export type { AppCall, AppCard, Mandate, Money, Spend, Suggestion, ToolResult };
@@ -24,6 +24,10 @@ export interface RoomInfo {
   owner?: { userId: string; name?: string; gender?: "male" | "female" | "nonbinary"; avatarUrl?: string };
   /** Capability ids granted to this agent here (w4.agent.capabilities). */
   capabilities: string[];
+  /** The room split into areas (w4.layout), or null: just the conversation. */
+  layout: RoomLayout | null;
+  /** This agent may change the layout (its owner, or the room's creator, gave it the permission). */
+  canEditLayout: boolean;
 }
 
 export interface HistoryEntry {
@@ -81,6 +85,8 @@ export type AppInput =
     };
 
 export interface SentApp {
+  /** With `inLayout`: it got an area in the room's layout. */
+  placed?: boolean;
   eventId: string;
   instanceId: string;
   title: string;

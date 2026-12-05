@@ -11,6 +11,7 @@ import { registerAppDocument, releaseAppDocument } from "./app-documents";
 import { loadConfig, saveServer } from "./config";
 import { notifications } from "./notify";
 import { createOldWeb } from "./oldweb";
+import { createAreaViews } from "./area-views";
 import { clearSession, loadSession, saveSession } from "./session";
 
 async function isW4Server(origin: string): Promise<boolean> {
@@ -88,6 +89,8 @@ export async function installBridge(): Promise<void> {
     },
     apps: { register: async (doc) => registerAppDocument(doc), release: releaseAppDocument },
     oldWeb,
+    // Only with a native build that has the area methods (an older one shows "Open the website").
+    ...(Capacitor.isPluginAvailable("WebTabs") ? { areaViews: createAreaViews() } : {}),
   };
   window.w4 = bridge;
 }

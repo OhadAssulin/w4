@@ -2,7 +2,7 @@
 // join, approval) extend this, so `ctx.reply(...)`, `ctx.sendApp(...)` etc.
 // always target the right room.
 import type { AppParticipant } from "@w4/app-kit";
-import { W4, type AppCard, type Mandate, type Spend } from "@w4/events";
+import { W4, type AppCard, type LayoutArea, type Mandate, type RoomLayout, type Spend } from "@w4/events";
 import type { AgentCore } from "../core.js";
 import type {
   AppInput,
@@ -25,6 +25,7 @@ import { isTransientError, sleep, withRetry } from "../util/async.js";
 import { editContent, relatesTo, textContent, type Relation } from "./content.js";
 import { StreamingReply, type StreamingOptions } from "./streaming.js";
 import { listMandates, proposeMandate, recordSpend, requestApproval } from "../mandates/actions.js";
+import { addToRoomLayout, removeFromRoomLayout, setRoomLayout } from "./layout.js";
 
 export class RoomHandle {
   constructor(
@@ -132,8 +133,9 @@ export class RoomHandle {
   /**
    * Post an interactive app: a template with data, generated HTML, or a full card.
    * `replaces`: one of your own messages this app takes the place of (W4 shows the app there instead of the text).
+   * `inLayout`: if the room has a layout and you may change it, the app gets an area there too (`placed`).
    */
-  async sendApp(input: AppInput, opts: { replaces?: string } = {}): Promise<SentApp> {
+  async sendApp(input: AppInput, opts: { replaces?: string; inLayout?: boolean } = {}): Promise<SentApp> {
     const participants = await this.participants();
     const prepared = prepareApp(input, this.core.userId, participants);
     const card = await this.deliverable(prepared.card);
@@ -154,7 +156,33 @@ export class RoomHandle {
       capabilityId: prepared.capabilityId,
     });
     this.core.log.info("app posted", { room: this.roomId, app: card.title, eventId });
-    return { eventId, instanceId: card.instanceId, title: card.title };
+    let placed = false;
+    if (opts.inLayout) {
+      placed = await this.addToLayout({ kind: "app", ref: eventId }).catch((err: unknown) => {
+        this.core.log.debug("app not placed in the layout", { room: this.roomId, error: String((err as Error)?.message ?? err) });
+        return false;
+      });
+    }
+    return { eventId, instanceId: card.instanceId, title: card.title, ...(opts.inLayout ? { placed } : {}) };
+  }
+
+  /** The room's layout (null: just the conversation) and whether you may change it. */
+  async layout(): Promise<{ layout: RoomLayout | null; canEdit: boolean }> {
+    const info = await this.info();
+    return { layout: info.layout, canEdit: info.canEditLayout };
+  }
+
+  /** An area for a chat, an app or a website page, beside the others (rooms with a layout only). */
+  addToLayout(area: Pick<LayoutArea, "kind" | "ref">): Promise<boolean> {
+    return addToRoomLayout(this.core, this.roomId, area);
+  }
+
+  setLayout(layout: RoomLayout): Promise<void> {
+    return setRoomLayout(this.core, this.roomId, layout);
+  }
+
+  removeFromLayout(areaId: string): Promise<void> {
+    return removeFromRoomLayout(this.core, this.roomId, areaId);
   }
 
   /** Inline small documents; upload big ones as (encrypted) media. */

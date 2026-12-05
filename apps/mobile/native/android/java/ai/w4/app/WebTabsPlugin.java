@@ -2,6 +2,9 @@
 // Electron's WebContentsView on desktop and WKWebView on iPhone). Cookies and
 // storage persist, so logins survive restarts; each profile has its own
 // (WebView profiles, on system WebViews that support them).
+// Room layouts' website areas are pages here too (ids from AREA_BASE up): placed
+// one by one, and locked for people who follow the editors (no link clicks,
+// form posts or new windows; what was refused is reported as "blocked").
 package ai.w4.app;
 
 import android.annotation.SuppressLint;
@@ -40,6 +43,9 @@ public class WebTabsPlugin extends Plugin {
     private static final List<String> WEB = Arrays.asList("http", "https", "about", "blob", "data");
     private static final List<String> HANDED_OFF = Arrays.asList("mailto", "tel", "sms", "geo");
     private static final String DEFAULT_PROFILE = "Default";
+    /** Room layouts' website areas; below it, Old Web's tabs. */
+    private static final int AREA_BASE = 1_000_000;
+    private final Set<Integer> locked = new HashSet<>();
 
     private final Map<Integer, WebView> tabs = new HashMap<>();
     /** Each tab's profile and last address (to bring a tab back if its page crashes). */
@@ -135,7 +141,10 @@ public class WebTabsPlugin extends Plugin {
             return;
         }
         String profile = call.getString("profile", "personal");
+        boolean lock = Boolean.TRUE.equals(call.getBoolean("locked", false));
         getActivity().runOnUiThread(() -> {
+            if (lock) locked.add(id);
+            else locked.remove(id);
             WebView view = tabs.get(id);
             if (view == null) view = create(id, profile);
             view.loadUrl(url);
@@ -153,6 +162,7 @@ public class WebTabsPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             remove(id);
             profiles.remove(id);
+            locked.remove(id);
             call.resolve();
         });
     }
@@ -172,6 +182,8 @@ public class WebTabsPlugin extends Plugin {
             WebView main = bridge.getWebView();
             for (Map.Entry<Integer, WebView> e : tabs.entrySet()) {
                 WebView view = e.getValue();
+                // Old Web's tabs only: a room layout's website areas are placed on their own.
+                if (e.getKey() >= AREA_BASE && e.getKey().intValue() != id) continue;
                 if (e.getKey().intValue() != id) {
                     view.setVisibility(View.GONE);
                     continue;
@@ -192,9 +204,64 @@ public class WebTabsPlugin extends Plugin {
     @PluginMethod
     public void hide(PluginCall call) {
         getActivity().runOnUiThread(() -> {
-            for (WebView view : tabs.values()) view.setVisibility(View.GONE);
+            for (Map.Entry<Integer, WebView> e : tabs.entrySet()) if (e.getKey() < AREA_BASE) e.getValue().setVisibility(View.GONE);
             call.resolve();
         });
+    }
+
+    /** One page, shown in a rectangle (CSS px, dp here) or hidden, without touching the others. */
+    @PluginMethod
+    public void place(PluginCall call) {
+        Integer id = call.getInt("id");
+        if (id == null) {
+            call.reject("id is required");
+            return;
+        }
+        double x = call.getDouble("x", 0.0), y = call.getDouble("y", 0.0);
+        double width = call.getDouble("width", 0.0), height = call.getDouble("height", 0.0);
+        boolean visible = !Boolean.FALSE.equals(call.getBoolean("visible", true));
+        getActivity().runOnUiThread(() -> {
+            WebView view = tabs.get(id);
+            if (view != null) {
+                if (visible) {
+                    float d = density();
+                    WebView main = bridge.getWebView();
+                    ViewGroup.LayoutParams lp = view.getLayoutParams();
+                    lp.width = Math.max(1, (int) Math.round(width * d));
+                    lp.height = Math.max(1, (int) Math.round(height * d));
+                    view.setLayoutParams(lp);
+                    view.setX(main.getX() + (float) (x * d));
+                    view.setY(main.getY() + (float) (y * d));
+                    view.setVisibility(View.VISIBLE);
+                    view.bringToFront();
+                } else {
+                    view.setVisibility(View.GONE);
+                }
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void setLocked(PluginCall call) {
+        Integer id = call.getInt("id");
+        if (id == null) {
+            call.reject("id is required");
+            return;
+        }
+        boolean lock = Boolean.TRUE.equals(call.getBoolean("locked", false));
+        getActivity().runOnUiThread(() -> {
+            if (lock) locked.add(id);
+            else locked.remove(id);
+            call.resolve();
+        });
+    }
+
+    private void blocked(int id, String url) {
+        JSObject data = new JSObject();
+        data.put("id", id);
+        data.put("url", url);
+        notifyListeners("blocked", data);
     }
 
     @PluginMethod
@@ -222,13 +289,14 @@ public class WebTabsPlugin extends Plugin {
         }
         getActivity().runOnUiThread(() -> {
             WebView view = tabs.get(id);
+            boolean following = locked.contains(id);
             if (view != null) {
                 switch (command) {
                     case "back":
-                        if (view.canGoBack()) view.goBack();
+                        if (view.canGoBack() && !following) view.goBack();
                         break;
                     case "forward":
-                        if (view.canGoForward()) view.goForward();
+                        if (view.canGoForward() && !following) view.goForward();
                         break;
                     case "reload":
                         view.reload();
@@ -272,6 +340,12 @@ public class WebTabsPlugin extends Plugin {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             String scheme = request.getUrl().getScheme() == null ? "" : request.getUrl().getScheme().toLowerCase();
+            // A followed page moves only when W4 loads it (the editors' page), not from inside.
+            // (W4's own loads don't come through here; server redirects are allowed.)
+            if (locked.contains(id) && request.isForMainFrame() && !request.isRedirect()) {
+                blocked(id, request.getUrl().toString());
+                return true;
+            }
             if (WEB.contains(scheme)) return false;
             if (HANDED_OFF.contains(scheme) && request.hasGesture()) Outside.open(getActivity(), request.getUrl().toString());
             return true;
@@ -339,6 +413,12 @@ public class WebTabsPlugin extends Plugin {
         /** A link that opens a new window becomes a new W4 tab (its address, caught on the first load). */
         @Override
         public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+            if (locked.contains(id)) {
+                // Where it wanted to go isn't known yet: the hit link, if any.
+                WebView.HitTestResult hit = view.getHitTestResult();
+                if (hit.getExtra() != null) blocked(id, hit.getExtra());
+                return false;
+            }
             WebView probe = new WebView(getActivity());
             useProfile(probe, profiles.get(id));
             final boolean[] taken = { false };

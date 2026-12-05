@@ -44,7 +44,10 @@ export async function createRoom(input: CreateRoomInput): Promise<string> {
   const client = mx();
   const opts: ICreateRoomOpts = {
     visibility: Visibility.Private,
-    preset: input.direct ? Preset.TrustedPrivateChat : Preset.PrivateChat,
+    // Not the "trusted" preset for one-to-one chats: that makes the other side an
+    // admin too (an agent included), and only whoever starts a chat may change its
+    // layout until they let others (room layouts).
+    preset: Preset.PrivateChat,
     is_direct: Boolean(input.direct),
     invite: input.invite,
     ...(input.name ? { name: input.name } : {}),

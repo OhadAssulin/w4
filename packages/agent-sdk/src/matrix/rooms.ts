@@ -2,7 +2,7 @@
 // capabilities. Built from one /state call per room, invalidated whenever a
 // state event arrives in the timeline.
 import type { MatrixClient } from "@vector-im/matrix-bot-sdk";
-import { AgentCapabilities, AgentMode, W4, agentFromStateKey, isAgentMxid, AgentOwner } from "@w4/events";
+import { AgentCapabilities, AgentMode, W4, agentFromStateKey, isAgentMxid, AgentOwner, creatorsOf, mayEditLayout, RoomLayout, type PowerLevelsContent } from "@w4/events";
 import type { Member, RoomInfo } from "../types.js";
 
 interface StateEvent {
@@ -43,6 +43,9 @@ export function roomInfoFromState(roomId: string, myUserId: string, state: State
   let modeKey: string | undefined;
   let capsKey: string | undefined;
   let owner: RoomInfo["owner"];
+  let layout: RoomLayout | null = null;
+  let pl: PowerLevelsContent | null = null;
+  let creators: string[] = [];
   for (const ev of state) {
     const c = ev.content ?? {};
     if (ev.type === "m.room.member" && ev.state_key) {
@@ -60,14 +63,30 @@ export function roomInfoFromState(roomId: string, myUserId: string, state: State
       // Only what this agent wrote about itself.
       const parsed = AgentOwner.safeParse(c);
       if (parsed.success) owner = { userId: parsed.data.owner, name: parsed.data.name, gender: parsed.data.gender, avatarUrl: parsed.data.avatarUrl };
-    } else if (ev.type === W4.AGENT_CAPABILITIES && isMine(ev.state_key, myUserId)) {
+    } else if (ev.type === W4.LAYOUT && ev.state_key === "") {
+      const parsed = RoomLayout.safeParse(c);
+      layout = parsed.success ? parsed.data : null;
+    } else if (ev.type === "m.room.power_levels" && ev.state_key === "") pl = c as PowerLevelsContent;
+    else if (ev.type === "m.room.create" && ev.state_key === "") creators = creatorsOf({ sender: ev.sender, content: c });
+    else if (ev.type === W4.AGENT_CAPABILITIES && isMine(ev.state_key, myUserId)) {
       const parsed = AgentCapabilities.safeParse(c);
       if (parsed.success && preferPersonForm(ev.state_key, capsKey)) [capabilities, capsKey] = [parsed.data.capabilities, ev.state_key];
     }
   }
   const others = members.filter((m) => m.userId !== myUserId);
   if (!name) name = alias || others.map((m) => m.displayName).slice(0, 4).join(", ") || "Empty room";
-  return { id: roomId, name, isDirect: members.length === 2, isEncrypted, members, mode, capabilities, ...(owner ? { owner } : {}) };
+  return {
+    id: roomId,
+    name,
+    isDirect: members.length === 2,
+    isEncrypted,
+    members,
+    mode,
+    capabilities,
+    layout,
+    canEditLayout: mayEditLayout(pl, myUserId, creators),
+    ...(owner ? { owner } : {}),
+  };
 }
 
 export class RoomDirectory {

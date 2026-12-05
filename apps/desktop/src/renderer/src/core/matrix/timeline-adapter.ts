@@ -1,5 +1,5 @@
 // Room timeline (matrix-js-sdk events) → RoomTimeline (plain data).
-import { agentFromStateKey, mayEditLayout, W4, type AppUpdate, type Mandate, type PowerLevelsContent, type Spend } from "@w4/events";
+import { agentFromStateKey, W4, type AppUpdate, type Mandate, type PowerLevelsContent, type Spend } from "@w4/events";
 import { EventStatus, EventTimeline, EventType, type MatrixEvent, type Room } from "matrix-js-sdk";
 import { callResults, type CallDecline, type CallPresence } from "../call-history";
 import { sanitize } from "../markdown";
@@ -16,7 +16,6 @@ import {
   parseAppUpdate,
   parseApprovalRequest,
   parseApprovalResponse,
-  parseLayoutSite,
   parseMandate,
   parseSpend,
   parseSuggestions,
@@ -25,6 +24,7 @@ import {
   stripReplyFallback,
 } from "./content";
 import { memberName, roomCreators } from "./room-adapter";
+import { acceptedSite } from "../layout/layout-names";
 
 function status(ev: MatrixEvent): SendStatus {
   if (ev.status === EventStatus.NOT_SENT || ev.status === EventStatus.CANCELLED) return "failed";
@@ -209,10 +209,10 @@ function convert(room: Room, ev: MatrixEvent, me: string, acc: Collected, lastMa
   }
   if (type === W4.LAYOUT_SITE) {
     // Only from someone who may change the layout (the server checks the layout itself; this is the encrypted part).
-    const site = parseLayoutSite(content);
     const sender = ev.getSender() ?? "";
     const pl = room.currentState.getStateEvents("m.room.power_levels", "")?.getContent() as PowerLevelsContent | undefined;
-    if (site && mayEditLayout(pl, sender, roomCreators(room))) acc.sites[ev.getId() ?? ""] = { ...site, sender, senderName: memberName(room, sender), ts: ev.getTs() };
+    const site = acceptedSite(content, sender, pl, roomCreators(room));
+    if (site) acc.sites[ev.getId() ?? ""] = { ...site, sender, senderName: memberName(room, sender), ts: ev.getTs() };
     return null;
   }
   if (type === W4.APPROVAL_RESPONSE) {

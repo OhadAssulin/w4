@@ -5,7 +5,11 @@ or an app an agent made, in any mix (two chats and a website, three apps…).
 Everyone in the room sees the same layout. Only people (and agents) with edit
 permission change it: the room's creator by default, who can give it to others.
 
-Status: planned (2026-12-05). Decisions below are the product owner's.
+Status: built (2026-12-05), all six phases; the decisions below are the product owner's.
+Tests: `apps/desktop/scripts/room-layout-test.mjs` (two people and an agent),
+`apps/mobile/scripts/layout-phone-test.mjs [iphone|android]`, unit tests in
+`packages/events/test/layout.test.ts`, `packages/agent-sdk/test/layout.test.ts` and
+`apps/desktop/src/renderer/src/core/__tests__/room-layout.test.ts`.
 
 ## Decisions
 
@@ -126,9 +130,30 @@ locked for viewers.
   follows; revoke; an agent with permission adds its app to the layout; the same
   room on the iPhone and Android harnesses shows the areas as tabs.
 
-## Open points (to settle while building)
+## As built (where it differs from, or adds to, the plan)
+
+- Split sizes are whole thousandths (Matrix events allow integers only).
+- A topic starts with a notice ("Topic: Budget"), so agents don't answer it.
+- Room version 12 creators count as editors without being listed (they're not in
+  the power levels); `creatorsOf()` reads them from the create event.
+- One-to-one chats are now created with Matrix's private preset, like groups: only
+  whoever started one may edit its layout until they let the other side (the
+  "trusted" preset made the other side, an agent too, an admin). Chats started
+  before keep that: both sides can edit there.
+- People who join later can't decrypt the page events from before they joined:
+  the editor who last shared a website page shares it again when someone joins.
+- Two editors at once: Done asks before replacing a layout someone else changed
+  while you were editing.
+- Website areas on phones are WebTabs pages (ids from 1,000,000) placed one at a
+  time; the native plugins lock them for viewers.
+- Agents: the API is on the room handle (`ctx.layout()`, `ctx.addToLayout()`,
+  `ctx.setLayout()`, `ctx.removeFromLayout()`, `sendApp(…, { inLayout: true })`), and
+  the crew asks for `inLayout` on every app it makes.
+
+## Open points
 
 - Scroll position in followed websites (v1: navigation only).
-- What a viewer sees when an app area's agent leaves the room (a placeholder).
+- What a viewer sees when an app area's agent leaves the room (today: "This app is
+  further back in the conversation").
 - Undo for editors (v1: Cancel before Done; the previous layout is in the room's
   state history).

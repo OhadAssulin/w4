@@ -1,5 +1,5 @@
 // What a room's layout shows, in words (pure: no client, no stores).
-import { layoutAreas, type LayoutArea, type RoomLayout } from "@w4/events";
+import { LayoutSite, layoutAreas, mayEditLayout, type LayoutArea, type PowerLevelsContent, type RoomLayout } from "@w4/events";
 import type { AppItem, RoomTimeline } from "../types";
 
 export const hostOf = (url: string) => {
@@ -34,4 +34,13 @@ export function toWebUrl(input: string): string {
   if (/^localhost(:\d+)?(\/|$)/i.test(text) || /^127\.0\.0\.1(:\d+)?(\/|$)/.test(text)) return `http://${text}`;
   if (/^[^\s]+\.[^\s]{2,}$/.test(text)) return `https://${text}`;
   return `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;
+}
+
+/**
+ * A website area's page (w4.layout.site, encrypted, so the server can't check who
+ * sent it): only from someone who may change the layout, else ignored.
+ */
+export function acceptedSite(content: unknown, sender: string, pl: PowerLevelsContent | null | undefined, creators: readonly string[]): LayoutSite | null {
+  const site = LayoutSite.safeParse(content);
+  return site.success && mayEditLayout(pl, sender, creators) ? site.data : null;
 }

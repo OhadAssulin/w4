@@ -72,6 +72,7 @@ node apps/desktop/scripts/threads-sites-test.mjs  # threads, websites in the sid
 node apps/desktop/scripts/profiles-test.mjs       # profiles, sidebar width, icon-only Agent Store
 node apps/desktop/scripts/sidebar-modes-test.mjs  # sidebar docked, or undocked (slides out at the left edge)
 node apps/desktop/scripts/profile-edit-test.mjs   # edit a profile from Home, its menu and the undocked sidebar: every control answers
+node apps/desktop/scripts/room-layout-test.mjs http://localhost:8080  # room layouts: areas for everyone, follow-along websites, editors, an agent's app
 node apps/desktop/scripts/persona-test.mjs        # name your Artist (gender, picture), his profile, rename him
 node apps/desktop/scripts/owner-duo-test.mjs http://localhost:8080  # someone else's agent: whose it is, its store page; shared chats
 node apps/desktop/scripts/haring-test.mjs         # Haring: emoji first, Final Art's own views and buttons
@@ -82,6 +83,7 @@ node apps/mobile/scripts/parity-tour.mjs [android]      # iPhone / Android: the 
 node apps/mobile/scripts/continuity-test.mjs [android]  # Mac ⇄ phone: sync, "Continue from your Mac/iPhone" with your draft
 node apps/mobile/scripts/three-devices-test.mjs         # Mac, iPhone and Android: sync and handoff all the way round
 node apps/mobile/scripts/android-system-test.mjs        # Android: back gesture, background, notifications, w4:// links
+node apps/mobile/scripts/layout-phone-test.mjs [android] # room layouts on a phone: areas as tabs, the list editor
 ```
 
 ## Privacy model

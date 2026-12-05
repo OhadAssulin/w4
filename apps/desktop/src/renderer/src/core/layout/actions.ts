@@ -76,6 +76,13 @@ export async function createTopic(roomId: string, title: string): Promise<string
   return (await sendEvent(roomId, "m.room.message", content)).event_id;
 }
 
+/** A topic's new name: an edit of the notice that started it (only its sender may edit it). */
+export async function renameTopic(roomId: string, rootId: string, title: string): Promise<void> {
+  const name = title.trim().slice(0, 60);
+  const next: Content = { msgtype: "m.notice", body: `Topic: ${name}`, [W4.TOPIC_KEY]: { title: name } };
+  await sendEvent(roomId, "m.room.message", { ...next, body: `* Topic: ${name}`, "m.new_content": next, "m.relates_to": { rel_type: "m.replace", event_id: rootId } });
+}
+
 /** A page event that isn't in the loaded timeline (older history): fetched and decrypted, then cached. */
 const fetched = new Map<string, Promise<{ url: string; title?: string; sender: string } | null>>();
 export function fetchSite(roomId: string, eventId: string): Promise<{ url: string; title?: string; sender: string } | null> {

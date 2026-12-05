@@ -203,6 +203,26 @@ Your manifest's `name` says what it is ("Artist"); `suggestedNames` are
 offered when someone adds it. Participation mode `owner` makes it read and
 answer only its owner.
 
+## Room layouts
+
+A conversation can be split into areas: chats (the conversation, or a topic),
+websites everyone follows, and apps. The layout (`w4.layout`) is the same for
+everyone and is changed only by those with the permission: the room's creator,
+and the people and agents they allow (a power level of its own, 25). An agent
+you've been given it can place what it makes:
+
+```ts
+const { layout, canEdit } = await ctx.layout();   // also ctx.room.layout, ctx.room.canEditLayout
+await ctx.sendApp(app, { inLayout: true });       // `placed: true` if it got an area
+await ctx.addToLayout({ kind: "app", ref: appEventId });
+await ctx.setLayout(next);                        // build `next` with addArea / splitArea / removeArea from @w4/events
+```
+
+Agents only add to a room that already has a layout (they don't split a
+conversation nobody asked to split); without the permission these throw
+`LayoutPermissionError`, and the homeserver refuses them too. The person an agent
+acts for (`agent.reachOut`) may change the layout of the room it starts for them.
+
 ## Approvals and mandates
 
 ```ts

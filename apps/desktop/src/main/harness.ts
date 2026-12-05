@@ -52,6 +52,10 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
         result = view ? "ok" : "no web page";
       } else if (step.startsWith("web-js:")) {
         result = await inWebPage(tabs, step.slice("web-js:".length));
+      } else if (step.startsWith("area-wait:")) {
+        // area-wait:<n>|<title>: until the n-th website area's page has that title (it followed, or didn't move).
+        const [n = "1", ...title] = step.slice("area-wait:".length).split("|");
+        result = await areaTitle(areas, Number(n), title.join("|"));
       } else if (step.startsWith("area-web-js:")) {
         // area-web-js:<n>|<code>: in the n-th website area showing (1 = the first), e.g. its location.
         const [n = "1", ...code] = step.slice("area-web-js:".length).split("|");
@@ -79,6 +83,17 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
   } finally {
     if (!process.env.W4_HARNESS_KEEP_OPEN) app.quit();
   }
+}
+
+async function areaTitle(areas: AreaViews | undefined, n: number, want: string): Promise<string> {
+  let seen = "";
+  for (let i = 0; i < 240; i++) {
+    const shown = (areas?.visible() ?? []).sort((a, b) => a.bounds.x - b.bounds.x || a.bounds.y - b.bounds.y);
+    seen = shown[n - 1]?.view.webContents.getTitle() ?? "";
+    if (seen === want) return "ok";
+    await sleep(250);
+  }
+  return `timeout: the page is "${seen}"`;
 }
 
 /** Runs code in a room layout's website area (the n-th showing, left to right) and returns its result. */

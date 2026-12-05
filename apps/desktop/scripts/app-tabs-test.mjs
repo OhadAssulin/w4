@@ -31,7 +31,8 @@ const steps = [
   "go:agent=haring",
   "wait:Your guide to Final Art",
   "click:Show Another look",
-  "wait:now shows with another look",
+  // (The store's persona form: the picture is chosen for when you add him.)
+  "wait-el:[aria-label='Show Another look'][aria-pressed='true']",
   "dialog-click:Start a conversation",
   "wait:I'm Haring",
   "sleep:1500",

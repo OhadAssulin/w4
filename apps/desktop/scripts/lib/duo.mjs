@@ -76,7 +76,7 @@ export async function runDuo({ out, args, benSteps, avaSteps, success }) {
       for (const line of d.toString().split("\n")) {
         if (!/\[harness\]|\[renderer:error\]/.test(line)) continue;
         console.log(`${person.key} ${line}`);
-        if (/→ (not found|no input|timeout|no room|phase is|messages still|no app frame|error:|FAIL)/.test(line)) failures.push(line);
+        if (/→ (not found|no input|timeout|no room|phase is|messages still|no app frame|no website area|failed|error:|FAIL)/.test(line)) failures.push(line);
         onLine?.(line);
         if (line.includes("[harness] state →")) onDone.get(person.key)?.();
       }

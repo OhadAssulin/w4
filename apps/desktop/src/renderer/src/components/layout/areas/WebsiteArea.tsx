@@ -15,9 +15,10 @@ import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useOverlayOpen } from "@/hooks/useOverlayOpen";
 import { useLayoutEdit } from "@/stores/layout-edit";
 import { useRooms } from "@/stores/rooms";
+import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 
-type Site = { url: string; title?: string; senderName?: string };
+type Site = { url: string; title?: string; sender?: string; senderName?: string };
 
 /** The page the area shows: from the loaded conversation, else fetched (older history). */
 function useSite(room: RoomSummary, timeline: RoomTimeline, ref: string | undefined): Site | null {
@@ -28,7 +29,7 @@ function useSite(room: RoomSummary, timeline: RoomTimeline, ref: string | undefi
     let live = true;
     void fetchSite(room.roomId, ref).then((s) => {
       // Only from someone who may change the layout (the same rule as for the loaded ones).
-      if (live && s && room.layoutEditors.includes(s.sender)) setFetched({ url: s.url, ...(s.title ? { title: s.title } : {}), senderName: room.members.find((m) => m.userId === s.sender)?.name });
+      if (live && s && room.layoutEditors.includes(s.sender)) setFetched({ url: s.url, ...(s.title ? { title: s.title } : {}), sender: s.sender, senderName: room.members.find((m) => m.userId === s.sender)?.name });
     });
     return () => {
       live = false;
@@ -92,6 +93,18 @@ export function WebsiteArea({ room, timeline, area, title }: { room: RoomSummary
  */
 function useLead({ room, area, site, page, leads }: { room: RoomSummary; area: LayoutArea; site: Site | null; page: { url: string; title: string; loading: boolean } | null; leads: boolean }) {
   const quietUntil = useRef(0);
+  const me = useSession((s) => s.userId);
+  // Someone joined: what they missed is encrypted to keys they don't have, so the
+  // one who last shared the page shares it again (they can read that one).
+  const joined = room.members.filter((m) => m.membership === "join").length;
+  const seen = useRef(joined);
+  useEffect(() => {
+    const grew = joined > seen.current;
+    seen.current = joined;
+    if (!grew || !leads || !site || site.sender !== me) return;
+    const t = setTimeout(() => void share(room.roomId, area.id, site.url, site.title).catch(() => undefined), 2500);
+    return () => clearTimeout(t);
+  }, [joined, leads, site, me, room.roomId, area.id]);
   useEffect(() => {
     quietUntil.current = Date.now() + 3000;
   }, [site?.url]);
@@ -99,14 +112,17 @@ function useLead({ room, area, site, page, leads }: { room: RoomSummary; area: L
     if (!leads || !page || !site || page.loading || !/^https?:\/\//i.test(page.url) || page.url === site.url) return;
     if (Date.now() < quietUntil.current) return;
     const t = setTimeout(() => {
-      void (async () => {
-        const ref = await shareSite(room.roomId, area.id, page.url, page.title || undefined);
-        const latest = useRooms.getState().rooms[room.roomId]?.layout;
-        if (latest && findArea(latest, area.id)) await publishLayout(room.roomId, updateArea(latest, area.id, { kind: "website", ref }));
-      })().catch(() => useUi.getState().toast("Couldn't share the page with the room.", "error"));
+      void share(room.roomId, area.id, page.url, page.title || undefined).catch(() => useUi.getState().toast("Couldn't share the page with the room.", "error"));
     }, 700);
     return () => clearTimeout(t);
   }, [leads, page, site, room.roomId, area.id]);
+}
+
+/** Shares a page (encrypted) and points the area at it: everyone loads it. */
+async function share(roomId: string, areaId: string, url: string, title?: string): Promise<void> {
+  const ref = await shareSite(roomId, areaId, url, title);
+  const latest = useRooms.getState().rooms[roomId]?.layout;
+  if (latest && findArea(latest, areaId)) await publishLayout(roomId, updateArea(latest, areaId, { kind: "website", ref }));
 }
 
 function LeadBar({ areaKey, title, url, page }: { areaKey: string; title: string; url: string; page: { canGoBack: boolean; canGoForward: boolean; loading: boolean } | null }) {

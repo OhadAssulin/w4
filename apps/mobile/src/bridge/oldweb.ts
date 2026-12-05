@@ -3,9 +3,10 @@
 // (WKWebView on iPhone, Android's WebView) drawn where the UI reports. State and
 // history persist in Preferences; website logins persist per profile on the phone.
 import { Preferences } from "@capacitor/preferences";
-import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+import type { PluginListenerHandle } from "@capacitor/core";
 import type { OldWebCommand, OldWebState, OldWebTab, Rect, W4Bridge } from "../../../desktop/src/shared/ipc";
 import { normalizeUrl, searchVisits, type Visit } from "./web-history";
+import { AREA_BASE, webTabs } from "./webtabs";
 
 type Update = { id: number; url?: string; title?: string; loading?: boolean; canGoBack?: boolean; canGoForward?: boolean; favicon?: string };
 interface WebTabsPlugin {
@@ -19,7 +20,7 @@ interface WebTabsPlugin {
   addListener(event: "update", cb: (u: Update) => void): Promise<PluginListenerHandle>;
   addListener(event: "newWindow", cb: (u: { id: number; url: string }) => void): Promise<PluginListenerHandle>;
 }
-const WebTabs = registerPlugin<WebTabsPlugin>("WebTabs");
+const WebTabs = webTabs<WebTabsPlugin>();
 
 const ARCHIVE_AFTER_MS = 12 * 60 * 60 * 1000;
 const TABS_KEY = "w4.oldweb.tabs";
@@ -46,7 +47,8 @@ class Tabs {
     this.nextId = saved?.nextId ?? 1;
     for (const v of await readJson<Visit[]>(HISTORY_KEY, [])) this.visits.set(v.url, v);
     await WebTabs.addListener("update", (u) => this.onUpdate(u));
-    await WebTabs.addListener("newWindow", ({ id, url }) => this.create(url, this.tabs.get(id)?.workspace ?? "personal"));
+    // Room layouts' website areas (ids from AREA_BASE) handle their own new windows.
+    await WebTabs.addListener("newWindow", ({ id, url }) => id < AREA_BASE && this.create(url, this.tabs.get(id)?.workspace ?? "personal"));
   }
 
   changed(): void {

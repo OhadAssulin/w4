@@ -22,7 +22,8 @@ export async function layoutStep(verb: string, arg: string): Promise<string | nu
     case "room-layout":
       return describe(arg);
     case "wait-layout": {
-      const ok = await waitUntil(() => layoutAreas(roomNamed(name)?.layout).map((a) => a.kind).join(",") === want, 60_000);
+      // An agent's app can take a minute or two to arrive.
+      const ok = await waitUntil(() => layoutAreas(roomNamed(name)?.layout).map((a) => a.kind).join(",") === want, 180_000);
       return ok ? `ok (${describe(name)})` : `timeout: ${describe(name)}`;
     }
     case "wait-editor": {

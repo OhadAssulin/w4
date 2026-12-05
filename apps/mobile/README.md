@@ -113,6 +113,8 @@ More tours (each takes `iphone` or `android`, default iPhone):
   Android: what you set up follows you to each, and handoff goes Android → Mac → iPhone → Android
 - `node apps/mobile/scripts/android-system-test.mjs`: Android's back gesture, going to the
   background and back, notifications (tap to open, cleared when read) and `w4://` links
+- `node apps/mobile/scripts/layout-phone-test.mjs [android]`: room layouts on a phone: the
+  areas as tabs (a website's page drawn in its tab), editing them as a list
 
 Not yet: push notifications when the app is closed (APNs / FCM + a push gateway),
 screen sharing (WebKit on iOS and Android's WebView can't capture the screen). Emoji

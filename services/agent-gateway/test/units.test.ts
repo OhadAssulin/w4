@@ -45,7 +45,7 @@ describe("renderTurnContext", () => {
     const text = renderTurnContext({
       agentName: "Scout",
       agentId: "scout",
-      room: { id: "!r", name: "Weekend crew", isDirect: false, isEncrypted: true, capabilities: [], members: [
+      room: { id: "!r", name: "Weekend crew", isDirect: false, isEncrypted: true, capabilities: [], layout: null, canEditLayout: false, members: [
         { userId: "@maya:w4.local", displayName: "Maya", isAgent: false },
         { userId: "@agent-scout:w4.local", displayName: "Scout", isAgent: true },
       ] },

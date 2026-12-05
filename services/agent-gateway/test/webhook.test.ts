@@ -7,7 +7,7 @@ import { buildPayload } from "../src/webhook/runtime.js";
 const payload = buildPayload(
   "message",
   { id: "pyhook", mxid: "@agent-pyhook:w4.local" },
-  { id: "!r", name: "Room", isDirect: true, isEncrypted: true, capabilities: [], members: [{ userId: "@maya:w4.local", displayName: "Maya", isAgent: false }] },
+  { id: "!r", name: "Room", isDirect: true, isEncrypted: true, capabilities: [], layout: null, canEditLayout: false, members: [{ userId: "@maya:w4.local", displayName: "Maya", isAgent: false }] },
   { sender: "@maya:w4.local", senderName: "Maya", body: "hi", eventId: "$1", ts: 1 },
   [{ eventId: "$0", sender: "@maya:w4.local", senderName: "Maya", isAgent: false, isMe: false, ts: 0, kind: "text", body: "earlier" }],
 );

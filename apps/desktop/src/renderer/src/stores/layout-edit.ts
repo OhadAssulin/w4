@@ -5,14 +5,16 @@ import { create } from "zustand";
 interface LayoutEditState {
   /** Per room: the layout being edited (absent: not editing there). */
   drafts: Record<string, RoomLayout>;
+  /** Per room: the room's layout version when you started (to notice someone else's change meanwhile). */
+  bases: Record<string, number>;
   /** A divider is being dragged: website areas step aside (a native page would swallow the mouse). */
   dragging: boolean;
 }
 
-export const useLayoutEdit = create<LayoutEditState>(() => ({ drafts: {}, dragging: false }));
+export const useLayoutEdit = create<LayoutEditState>(() => ({ drafts: {}, bases: {}, dragging: false }));
 
 export function startEditing(roomId: string, from: RoomLayout | null): void {
-  useLayoutEdit.setState((s) => ({ drafts: { ...s.drafts, [roomId]: from ?? singleChatLayout() } }));
+  useLayoutEdit.setState((s) => ({ drafts: { ...s.drafts, [roomId]: from ?? singleChatLayout() }, bases: { ...s.bases, [roomId]: from?.rev ?? -1 } }));
 }
 
 export function updateDraft(roomId: string, fn: (l: RoomLayout) => RoomLayout): void {

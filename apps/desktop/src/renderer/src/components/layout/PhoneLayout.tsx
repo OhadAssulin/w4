@@ -35,11 +35,10 @@ function ListEditor({ room, timeline, layout }: { room: RoomSummary; timeline: R
   const areas = layoutAreas(layout);
   // `id`: the new area's, decided when the picker opens (a website's page names its area).
   const [picker, setPicker] = useState<{ anchor: DOMRect; area: LayoutArea | null; id: string } | null>(null);
-  const pick = (c: AreaChoice) => {
-    const target = picker?.area;
-    const id = picker?.id;
-    updateDraft(room.roomId, (l) => (target ? updateArea(l, target.id, c) : addArea(l, { ...c, ...(id ? { id } : {}) })));
-    setPicker(null);
+  // A choice can take a moment (a new topic, a website's page): it closes only the picker it came from.
+  const pick = (c: AreaChoice, from: { area: LayoutArea | null; id: string }) => {
+    updateDraft(room.roomId, (l) => (from.area ? updateArea(l, from.area.id, c) : addArea(l, { ...c, id: from.id })));
+    setPicker((p) => (p?.id === from.id ? null : p));
   };
   return (
     <div className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-bg px-3 py-3" aria-label="Areas in this layout">
@@ -75,7 +74,7 @@ function ListEditor({ room, timeline, layout }: { room: RoomSummary; timeline: R
           areaId={picker.id}
           current={picker.area ? { kind: picker.area.kind, ...(picker.area.ref ? { ref: picker.area.ref } : {}) } : { kind: "chat", ref: "-" }}
           anchor={picker.anchor}
-          onPick={pick}
+          onPick={(c) => pick(c, picker)}
           onClose={() => setPicker(null)}
         />
       )}

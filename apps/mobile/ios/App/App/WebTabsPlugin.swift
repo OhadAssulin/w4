@@ -1,6 +1,9 @@
 // Old Web tabs on iPhone: real WKWebViews drawn where the W4 UI reports
 // (like Electron's WebContentsView on desktop). Cookies and storage persist, so
 // logins survive restarts; each profile has its own store (iOS 17+).
+// Room layouts' website areas are pages here too (ids from areaBase up): placed
+// one by one, and locked for people who follow the editors (no link clicks,
+// form posts or new windows; what was refused is reported as "blocked").
 import Capacitor
 import WebKit
 
@@ -15,7 +18,13 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
         CAPPluginMethod(name: "hide", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "load", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "command", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "place", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setLocked", returnType: CAPPluginReturnPromise),
     ]
+
+    /** Room layouts' website areas; below it, Old Web's tabs. */
+    private static let areaBase = 1_000_000
+    private var locked: Set<Int> = []
 
     private var tabs: [Int: WKWebView] = [:]
     private var observers: [Int: [NSKeyValueObservation]] = [:]
@@ -42,7 +51,9 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
 
     @objc func open(_ call: CAPPluginCall) {
         guard let id = call.getInt("id"), let raw = call.getString("url"), let url = URL(string: raw) else { return call.reject("id and url are required") }
+        let lock = call.getBool("locked") == true
         DispatchQueue.main.async {
+            if lock { self.locked.insert(id) } else { self.locked.remove(id) }
             if self.tabs[id] == nil {
                 let config = WKWebViewConfiguration()
                 config.websiteDataStore = self.dataStore(for: call.getString("profile"))
@@ -89,6 +100,7 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
             self.observers[id] = nil
             self.tabs[id]?.removeFromSuperview()
             self.tabs[id] = nil
+            self.locked.remove(id)
             call.resolve()
         }
     }
@@ -99,7 +111,7 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
         let rect = CGRect(x: call.getDouble("x") ?? 0, y: call.getDouble("y") ?? 0, width: call.getDouble("width") ?? 0, height: call.getDouble("height") ?? 0)
         DispatchQueue.main.async {
             let origin = self.bridge?.webView?.frame.origin ?? .zero
-            for (tabId, view) in self.tabs {
+            for (tabId, view) in self.tabs where tabId < WebTabsPlugin.areaBase || tabId == id {
                 view.isHidden = tabId != id
                 if tabId == id {
                     view.frame = rect.offsetBy(dx: origin.x, dy: origin.y)
@@ -112,7 +124,34 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
 
     @objc func hide(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            self.tabs.values.forEach { $0.isHidden = true }
+            // Old Web's tabs; a room layout's website areas are placed on their own.
+            self.tabs.filter { $0.key < WebTabsPlugin.areaBase }.values.forEach { $0.isHidden = true }
+            call.resolve()
+        }
+    }
+
+    /// One page, shown in a rectangle (CSS px == points) or hidden, without touching the others.
+    @objc func place(_ call: CAPPluginCall) {
+        guard let id = call.getInt("id") else { return call.reject("id is required") }
+        let rect = CGRect(x: call.getDouble("x") ?? 0, y: call.getDouble("y") ?? 0, width: call.getDouble("width") ?? 0, height: call.getDouble("height") ?? 0)
+        let visible = call.getBool("visible") ?? true
+        DispatchQueue.main.async {
+            guard let view = self.tabs[id] else { return call.resolve() }
+            let origin = self.bridge?.webView?.frame.origin ?? .zero
+            view.isHidden = !visible
+            if visible {
+                view.frame = rect.offsetBy(dx: origin.x, dy: origin.y)
+                self.host()?.bringSubviewToFront(view)
+            }
+            call.resolve()
+        }
+    }
+
+    @objc func setLocked(_ call: CAPPluginCall) {
+        guard let id = call.getInt("id") else { return call.reject("id is required") }
+        let lock = call.getBool("locked") == true
+        DispatchQueue.main.async {
+            if lock { self.locked.insert(id) } else { self.locked.remove(id) }
             call.resolve()
         }
     }
@@ -129,9 +168,10 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
         guard let id = call.getInt("id"), let command = call.getString("command") else { return call.reject("id and command are required") }
         DispatchQueue.main.async {
             guard let view = self.tabs[id] else { return call.resolve() }
+            let following = self.locked.contains(id)
             switch command {
-            case "back": if view.canGoBack { view.goBack() }
-            case "forward": if view.canGoForward { view.goForward() }
+            case "back": if view.canGoBack && !following { view.goBack() }
+            case "forward": if view.canGoForward && !following { view.goForward() }
             case "reload": view.reload()
             case "stop": view.stopLoading()
             default: break
@@ -143,11 +183,17 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
     // Only web pages; links that open a new window become a new W4 tab.
     public func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let scheme = action.request.url?.scheme?.lowercased() ?? ""
+        // A followed page moves only when W4 loads it (the editors' page), not from inside.
+        let fromPage: [WKNavigationType] = [.linkActivated, .formSubmitted, .formResubmitted, .backForward]
+        if locked.contains(webView.tag), action.targetFrame?.isMainFrame != false, fromPage.contains(action.navigationType) {
+            if let url = action.request.url?.absoluteString { notifyListeners("blocked", data: ["id": webView.tag, "url": url]) }
+            return decisionHandler(.cancel)
+        }
         decisionHandler(["http", "https", "about", "blob", "data"].contains(scheme) ? .allow : .cancel)
     }
 
     public func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = action.request.url?.absoluteString { notifyListeners("newWindow", data: ["id": webView.tag, "url": url]) }
+        if let url = action.request.url?.absoluteString { notifyListeners(locked.contains(webView.tag) ? "blocked" : "newWindow", data: ["id": webView.tag, "url": url]) }
         return nil
     }
 
