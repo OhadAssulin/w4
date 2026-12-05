@@ -24,7 +24,7 @@ export function HandoffBanner() {
   };
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+12px)] z-40 flex justify-center px-3">
-      <div role="status" aria-label="Continue from your other device" className="pointer-events-auto flex max-w-[460px] min-w-0 items-center gap-3 rounded-[16px] border border-line bg-surface py-2 pr-2 pl-3.5 shadow-[0_8px_30px_rgba(30,20,50,0.14)]">
+      <div role="status" aria-label="Continue from your other device" className="no-drag pointer-events-auto flex max-w-[460px] min-w-0 items-center gap-3 rounded-[16px] border border-line bg-surface py-2 pr-2 pl-3.5 shadow-[0_8px_30px_rgba(30,20,50,0.14)]">
         <Icon size={20} className="shrink-0 text-accent-icon" />
         <button type="button" onClick={open} className="min-w-0 flex-1 text-left">
           <span className="block truncate text-[13px] text-muted">Continue from {deviceLabel(offer.platform)}</span>

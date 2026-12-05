@@ -1,4 +1,6 @@
 // DOM helpers for the screenshot harness: find by visible text / label, type into React inputs.
+import { deadInWindow } from "./app-region";
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function waitUntil(check: () => boolean, timeout = 20_000): Promise<boolean> {
@@ -40,6 +42,8 @@ export async function click(text: string, scope?: string): Promise<string> {
   }, 30_000);
   const el = find();
   if (!ok || !el) return `not found: ${text}`;
+  const dead = deadInWindow(el, `"${text}"`);
+  if (dead) return dead;
   el.click();
   return "ok";
 }

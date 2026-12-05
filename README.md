@@ -71,6 +71,7 @@ node apps/desktop/scripts/personalize-test.mjs    # your names and pictures, cro
 node apps/desktop/scripts/threads-sites-test.mjs  # threads, websites in the sidebar, full screen
 node apps/desktop/scripts/profiles-test.mjs       # profiles, sidebar width, icon-only Agent Store
 node apps/desktop/scripts/sidebar-modes-test.mjs  # sidebar docked, or undocked (slides out at the left edge)
+node apps/desktop/scripts/profile-edit-test.mjs   # edit a profile from Home, its menu and the undocked sidebar: every control answers
 node apps/desktop/scripts/persona-test.mjs        # name your Artist (gender, picture), his profile, rename him
 node apps/desktop/scripts/owner-duo-test.mjs http://localhost:8080  # someone else's agent: whose it is, its store page; shared chats
 node apps/desktop/scripts/haring-test.mjs         # Haring: emoji first, Final Art's own views and buttons

@@ -16,6 +16,7 @@ import { useUi, type Layout } from "@/stores/ui";
 import { click, pasteCode, press, select, type, waitText, waitUntil } from "./dom";
 import { mediaStep } from "./media-steps";
 import { uiStep } from "./ui-steps";
+import { deadInWindow } from "./app-region";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -136,6 +137,8 @@ async function inspectStep(verb: string, arg: string): Promise<string | null> {
       await waitUntil(() => Boolean(document.querySelector(arg)), 30_000);
       const el = document.querySelector<HTMLElement>(arg);
       if (!el) return `not found: ${arg}`;
+      const dead = deadInWindow(el, arg);
+      if (dead) return dead;
       el.click();
       return "ok";
     }

@@ -6,6 +6,7 @@
 // region: those get no mouse events at all (the OS takes them), so the cursor
 // on the wall would never reach W4. The window drags by its headers instead.
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { create } from "zustand";
 import { bridge } from "@/core/config";
 import { useUi } from "@/stores/ui";
@@ -91,7 +92,9 @@ export function FloatingSidebar() {
   return (
     <>
       <div aria-hidden="true" data-sidebar-edge="" className="no-drag h-full shrink-0 bg-sidebar" style={{ width: EDGE_PX }} />
-      <div
+      {/* In <body>, after the page: the window's drag regions (headers) are laid down in
+          document order, so drawn over them from inside the page it would be dead up there. */}
+      {createPortal(<div
         ref={panel}
         data-open={open ? "" : undefined}
         aria-label="Sidebar (undocked)"
@@ -101,7 +104,7 @@ export function FloatingSidebar() {
         style={{ top: INSET, bottom: INSET, left: INSET }}
       >
         <Sidebar floating />
-      </div>
+      </div>, document.body)}
     </>
   );
 }

@@ -18,7 +18,7 @@ export function IncomingCall() {
     joinCall(room, video);
   };
   return (
-    <div role="alertdialog" aria-label={`Incoming call from ${name}`} className="animate-fade-up fixed right-6 bottom-6 z-50 w-[320px] rounded-[16px] bg-stage p-4 text-white shadow-[0_24px_60px_-20px_rgba(20,10,40,0.6)]">
+    <div role="alertdialog" aria-label={`Incoming call from ${name}`} className="no-drag animate-fade-up fixed right-6 bottom-6 z-50 w-[320px] rounded-[16px] bg-stage p-4 text-white shadow-[0_24px_60px_-20px_rgba(20,10,40,0.6)]">
       <div className="flex items-center gap-3">
         <span className="animate-pulse rounded-full ring-2 ring-call-soft">
           <Avatar userId={ring.senderId} name={name} url={caller?.avatarUrl ?? null} size={44} />

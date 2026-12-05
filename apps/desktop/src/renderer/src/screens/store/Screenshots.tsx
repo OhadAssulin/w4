@@ -30,7 +30,7 @@ function Lightbox({ shots, index, onIndex, onClose }: { shots: Screenshot[]; ind
     return () => window.removeEventListener("keydown", onKey, true);
   }, [index, shots.length, onIndex, onClose]);
   return (
-    <div role="dialog" aria-label="Screenshot" data-lightbox className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-black/80" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div role="dialog" aria-label="Screenshot" data-lightbox className="no-drag fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-black/80" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <IconButton label="Close" onClick={onClose} className="absolute top-4 right-4 text-white hover:bg-white/10">
         <X size={20} />
       </IconButton>

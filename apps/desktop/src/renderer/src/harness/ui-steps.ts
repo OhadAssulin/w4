@@ -8,6 +8,7 @@ import type { TimelineItem } from "@/core/types";
 import { useTimeline } from "@/stores/timeline";
 import { useUi } from "@/stores/ui";
 import { findClickable, waitUntil } from "./dom";
+import { deadInWindow, regionAt } from "./app-region";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -156,10 +157,14 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
       // window, a drag region (-webkit-app-region: drag) gets no mouse events: the OS takes them.
       const [x = 0, y = 0] = arg.split(",").map(Number);
       const target = document.elementFromPoint(x, y) ?? document.body;
-      if (getComputedStyle(target).getPropertyValue("-webkit-app-region") === "drag") return `failed: ${x},${y} is in a drag region, which gets no mouse events in the real window`;
+      if (regionAt(x, y) === "drag") return `failed: ${x},${y} is in a window drag region, which gets no mouse events in the real window`;
       target.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: x, clientY: y }));
       return "ok";
     }
+    case "confirm":
+      // confirm:yes / confirm:no: how the next "Are you sure?" (window.confirm) is answered.
+      window.confirm = () => arg !== "no";
+      return "ok";
     case "mouseleave": {
       // mouseleave:<css selector>: the cursor leaves that element.
       const el = document.querySelector(arg);
@@ -188,6 +193,8 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
     case "context": {
       const el = findClickable(arg);
       if (!el) return `not found: ${arg}`;
+      const dead = deadInWindow(el, `"${arg}"`);
+      if (dead) return dead;
       const r = el.getBoundingClientRect();
       el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.top + r.height / 2 }));
       await sleep(100);

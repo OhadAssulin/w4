@@ -102,14 +102,32 @@ button {
   box-shadow: var(--w4-focus);
 }
 
+/* The window drags by .drag areas (headers, the welcome screen, Home). Electron builds
+   the drag area from every element marked drag or no-drag, in document order and
+   whatever is drawn on top, and a drag area gets no clicks or mouse moves at all. So
+   anything you click inside one is no-drag, and so is every overlay: one drawn over a
+   drag area would be dead otherwise (the profile editor over Home was). Overlays
+   rendered outside #root (modals, menus, popovers, the palette) are covered here;
+   ones inside it carry .no-drag. */
 .drag {
   -webkit-app-region: drag;
 }
 .no-drag,
+body > :not(#root),
 .drag button,
 .drag input,
+.drag textarea,
+.drag select,
 .drag a,
-.drag [role="button"] {
+.drag label,
+.drag [role="button"],
+.drag [role="radio"],
+.drag [role="checkbox"],
+.drag [role="switch"],
+.drag [role="tab"],
+.drag [role="option"],
+.drag [role="menuitem"],
+.drag [contenteditable="true"] {
   -webkit-app-region: no-drag;
 }
 

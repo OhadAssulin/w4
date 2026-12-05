@@ -10,7 +10,7 @@ export function Toasts() {
           key={t.id}
           type="button"
           onClick={() => dismiss(t.id)}
-          className={`animate-fade-up pointer-events-auto rounded-full px-4 py-2 text-[14px] shadow-[0_10px_28px_-12px_rgba(23,19,31,0.5)] ${
+          className={`no-drag animate-fade-up pointer-events-auto rounded-full px-4 py-2 text-[14px] shadow-[0_10px_28px_-12px_rgba(23,19,31,0.5)] ${
             t.tone === "error" ? "bg-danger text-white" : "bg-dark text-white"
           }`}
         >
