@@ -2,7 +2,7 @@
 //   click:<text>  type:<label>=<value>  wait:<text>  sent  sleep:<ms>  go:<view>  room:<name>
 //   layout:<chat|split|app>  open-app  palette:<query>  escape  key:<key>  scroll-top  scroll-bottom
 //   join-invites  pin:<room name>  workspace:<id>  hover:<text>  dialog-click:<text> (inside the open dialog)
-//   wait-el:<css>  gone-el:<css>  activity-log:<ms>  completion (⌘T box autocomplete)  view  select:<label>=<option text>  timeline-calls[:answered]  call-media[:audio] (waits until someone else's audio, and video, decrypt and decode)  call-state
+//   wait-el:<css>  gone-el:<css>  gone:<text>  activity-log:<ms>  completion (⌘T box autocomplete)  view  select:<label>=<option text>  timeline-calls[:answered]  call-media[:audio] (waits until someone else's audio, and video, decrypt and decode)  call-state
 import { activeDevice, callStats } from "@/core/calls/controller";
 import { useCalls } from "@/core/calls/store";
 import { flushPendingSends } from "@/core/matrix/pending";
@@ -153,6 +153,9 @@ async function inspectStep(verb: string, arg: string): Promise<string | null> {
     }
     case "gone-el":
       return (await waitUntil(() => !document.querySelector(arg), 30_000)) ? "ok" : `still there: ${arg}`;
+    case "gone":
+      // gone:<text>: until no visible text on screen contains it (e.g. a deleted message).
+      return (await waitUntil(() => !document.body.innerText.toLowerCase().includes(arg.toLowerCase()), 30_000)) ? "ok" : `still there: "${arg}"`;
     case "activity-log":
       return activityLog(Number(arg) || 30_000);
     case "js": {

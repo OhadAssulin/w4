@@ -187,6 +187,9 @@ function convert(room: Room, ev: MatrixEvent, me: string, acc: Collected, lastMa
   const content = ev.getContent();
   if (ev.isRelation("m.replace")) return null;
   if (type.startsWith("org.matrix.msc")) return convertCall(room, ev, me, acc);
+  // Deleting strips an encrypted event to nothing (its type and content are gone): it was a
+  // message, the only encrypted thing people delete (reactions are sent in the clear).
+  if (type === "m.room.encrypted" && ev.isRedacted()) return messageItem(room, ev, me);
   if (type === "m.room.encrypted") return { ...base(room, ev, me), kind: "undecryptable" };
   // A failed decryption looks like a message ("** Unable to decrypt **"): show it as locked instead.
   if (ev.isDecryptionFailure()) return { ...base(room, ev, me), kind: "undecryptable", historical: String(ev.decryptionFailureReason ?? "").startsWith("HISTORICAL_MESSAGE") };

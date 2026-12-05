@@ -46,7 +46,7 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
       style={{ left: anchor.left - 4, top: anchor.bottom + 6 }}
     >
       <p className="px-2 pt-1 pb-2 text-[12px] font-medium text-muted">{room.members.length + 1} in this conversation</p>
-      <Row userId={me.id} name={`${me.name || "You"} (you)`} avatar={me.avatar} extra={<LayoutEditorToggle room={room} userId={me.id} name="You" />} />
+      <Row userId={me.id} name={`${me.name || "You"} (you)`} label="Your profile" avatar={me.avatar} onOpen={() => profile(me.id)} extra={<LayoutEditorToggle room={room} userId={me.id} name="You" />} />
       {people.map((m) => (
         <Row key={m.userId} userId={m.userId} name={m.name} realName={m.realName} avatar={m.avatarUrl} note={m.membership === "invite" ? "Invited" : undefined} onEdit={() => personalize(m.userId)} onOpen={() => profile(m.userId)} extra={<LayoutEditorToggle room={room} userId={m.userId} name={m.name} />} />
       ))}
@@ -85,11 +85,19 @@ function ownerNote(room: RoomSummary, agent: string, me: string): string | undef
   return owner === me ? "Yours" : `${room.members.find((m) => m.userId === owner)?.name ?? "Someone"}'s`;
 }
 
-function Row(props: { userId: string; name: string; realName?: string; avatar: string | null; agent?: boolean; note?: string; roomId?: string; onEdit?: () => void; onOpen?: () => void; extra?: ReactNode }) {
-  const { userId, name, realName, avatar, agent, note, roomId, onEdit, onOpen, extra } = props;
+/** A member: click (or right-click anywhere on the row) shows their profile in a popup. */
+function Row(props: { userId: string; name: string; label?: string; realName?: string; avatar: string | null; agent?: boolean; note?: string; roomId?: string; onEdit?: () => void; onOpen?: () => void; extra?: ReactNode }) {
+  const { userId, name, label, realName, avatar, agent, note, roomId, onEdit, onOpen, extra } = props;
   return (
-    <div className="group flex h-10 items-center gap-2.5 rounded-[8px] px-2 hover:bg-hover">
-      <button type="button" onClick={onOpen} disabled={!onOpen} aria-label={`${name}'s profile`} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+    <div
+      className="group flex h-10 items-center gap-2.5 rounded-[8px] px-2 hover:bg-hover"
+      onContextMenu={(e) => {
+        if (!onOpen) return;
+        e.preventDefault();
+        onOpen();
+      }}
+    >
+      <button type="button" onClick={onOpen} disabled={!onOpen} aria-label={label ?? `${name}'s profile`} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
         <Avatar userId={userId} name={name} url={avatar} size={26} isAgent={agent} roomId={roomId} />
         <span className="min-w-0 flex-1 truncate text-[14px] text-ink">
           {name}

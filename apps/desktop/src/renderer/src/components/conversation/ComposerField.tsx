@@ -91,6 +91,7 @@ export function ComposerField({ room, s, onFiles, onSubmit, className, textareaC
               }}
               onKeyDown={(e) => {
                 if (s.mentionKey(e)) return;
+                if (e.key === "ArrowUp" && !e.shiftKey && s.editLast()) return e.preventDefault();
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   onSubmit();

@@ -1,8 +1,9 @@
 // Someone's profile, from a conversation: a person or an agent, at a glance.
 // A person: the chats you're both in, and the agents they own there. An agent:
 // its type, owner, gender (see AgentProfile).
-import { MessageCircle, Pencil } from "lucide-react";
+import { MessageCircle, Pencil, UserRound } from "lucide-react";
 import { useMemo } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { Avatar } from "@/components/common/Avatar";
 import { AgentBadge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
@@ -63,23 +64,45 @@ function PersonProfile({ userId }: { userId: string }) {
   );
 }
 
+/** Your own row in a members list: your profile as others see it, and where to change it. */
+function SelfProfile({ userId }: { userId: string }) {
+  const edit = () => {
+    useUi.getState().set({ modal: null });
+    useUi.getState().go({ type: "settings", tab: "profile" });
+  };
+  return (
+    <div>
+      <p className="text-[13px] text-muted">{userId}</p>
+      <p className="mt-3 text-[14px] text-ink-2">This is how others in the conversation see you.</p>
+      <div className="mt-5">
+        <Button size="sm" variant="secondary" icon={<UserRound size={14} />} onClick={edit}>
+          Edit your profile
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function MemberProfileModal({ userId, roomId, onClose }: { userId: string; roomId?: string; onClose: () => void }) {
   const room = useRooms((s) => (roomId ? s.rooms[roomId] : undefined));
   const me = useSession((s) => s.userId);
+  const mine = useSession(useShallow((s) => ({ name: s.displayName, avatar: s.avatarUrl })));
+  const self = userId === me;
   const agent = isAgent(userId);
   const member = room?.members.find((m) => m.userId === userId);
-  const name = member?.name ?? displayName(userId, agentRecord(userId)?.name ?? userId);
+  const name = (self ? mine.name : member?.name) || displayName(userId, agentRecord(userId)?.name ?? userId);
+  const avatar = self ? mine.avatar : member?.avatarUrl;
   return (
     <Modal label={`${name}'s profile`} onClose={onClose} width={440}>
       <div className="px-6 pt-6 pb-6">
         <div className="flex items-center gap-4">
-          <Avatar userId={userId} name={name} url={member?.avatarUrl} size={64} isAgent={agent} roomId={roomId} />
+          <Avatar userId={userId} name={name} url={avatar} size={64} isAgent={agent} roomId={roomId} />
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[21px] font-semibold tracking-[-0.02em] text-ink">{userId === me ? `${name} (you)` : name}</h2>
+            <h2 className="truncate text-[21px] font-semibold tracking-[-0.02em] text-ink">{self ? `${name} (you)` : name}</h2>
             <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted">{agent ? <AgentBadge /> : "Person"}</p>
           </div>
         </div>
-        <div className="mt-4">{agent ? <AgentProfile agent={userId} room={room} /> : <PersonProfile userId={userId} />}</div>
+        <div className="mt-4">{self ? <SelfProfile userId={userId} /> : agent ? <AgentProfile agent={userId} room={room} /> : <PersonProfile userId={userId} />}</div>
       </div>
     </Modal>
   );

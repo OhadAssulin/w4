@@ -2,12 +2,32 @@ import { Copy, Download, MessagesSquare, Pencil, Reply, Trash2 } from "lucide-re
 import type { MenuItem } from "@/components/common/Menu";
 import { redact } from "@/core/matrix/messages";
 import type { MessageItem } from "@/core/types";
+import { useTimeline } from "@/stores/timeline";
 import { useUi } from "@/stores/ui";
 import { saveAttachment } from "./attachments/media-src";
 import { composerScope, useComposerBus } from "./composer-bus";
 import { convertMenuItems } from "./convert-ui";
 
-/** Reply, copy, convert to UI, edit and delete: the hover menu on desktop, the long-press sheet on a phone. */
+/** Your own sent text: not a file, a notice or a topic's opening line (renamed from the layout, not edited as text). */
+export const canEdit = (item: MessageItem) => item.isMine && item.status === "sent" && !item.redacted && !item.attachment && !item.notice && !item.topic;
+
+/** Starts editing your last message in the conversation (or that thread): ↑ in an empty composer. False: none. */
+export function editLastMessage(roomId: string, threadRoot?: string): boolean {
+  const t = useTimeline.getState().byRoom[roomId];
+  const list = (threadRoot ? t?.threads[threadRoot] : t?.items) ?? [];
+  const last = list.findLast((i): i is MessageItem => i.kind === "message" && canEdit(i));
+  if (last) useComposerBus.getState().edit(composerScope(roomId, threadRoot), last);
+  return Boolean(last);
+}
+
+/** Deleting removes it for everyone in the room, so it asks first. */
+function remove(roomId: string, item: MessageItem) {
+  const what = item.attachment ? item.attachment.name : "this message";
+  if (!confirm(`Delete ${what} for everyone?`)) return;
+  redact(roomId, item.id).catch(() => useUi.getState().toast("Couldn't delete the message. Check your connection.", "error"));
+}
+
+/** Reply, copy, convert to UI, edit and delete: the hover menu and right-click on desktop, the long-press sheet on a phone. */
 export function messageMenuItems(roomId: string, item: MessageItem): MenuItem[] {
   // Replies inside a thread go to the thread's composer.
   const scope = composerScope(roomId, item.threadRoot);
@@ -41,11 +61,11 @@ export function messageMenuItems(roomId: string, item: MessageItem): MenuItem[] 
           },
         ]),
     ...convertMenuItems(roomId, item),
-    ...(item.isMine && !item.attachment
+    ...(canEdit(item)
       ? [{ label: "Edit", icon: <Pencil size={15} />, onSelect: () => useComposerBus.getState().edit(scope, item) }]
       : []),
     ...(item.isMine
-      ? [{ label: "Delete", icon: <Trash2 size={15} />, danger: true, divider: true, onSelect: () => void redact(roomId, item.id) }]
+      ? [{ label: "Delete", icon: <Trash2 size={15} />, danger: true, divider: true, onSelect: () => remove(roomId, item) }]
       : []),
   ];
 }

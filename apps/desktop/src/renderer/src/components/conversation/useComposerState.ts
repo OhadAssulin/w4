@@ -7,6 +7,7 @@ import type { RoomSummary } from "@/core/types";
 import { useTimeline } from "@/stores/timeline";
 import { useUi } from "@/stores/ui";
 import { composerScope, useComposerBus } from "./composer-bus";
+import { editLastMessage } from "./message-menu";
 
 /** `thread`: compose in a thread (its root and latest message) instead of the conversation. */
 export function useComposerState(room: RoomSummary, thread?: { root: string; latest: string }) {
@@ -94,6 +95,7 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
     if (!value) return;
     const mentions = picked.current;
     clearField();
+    if (editing && value === editing.body.trim()) return;
     try {
       if (editing) await editText(room.roomId, editing.id, value);
       else await sendText(room.roomId, value, mentions, reply?.id, thread);
@@ -125,7 +127,8 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
 
   const startMention = () => insertAt(inputRef.current, text, change);
 
-  return { text, change, send, takeCaption, inputRef, matches, index, setIndex, pick, mentionKey, startMention, editing, reply, bus };
+  // editLast: ↑ in an empty field edits your last message here (this conversation, or this thread).
+  return { text, change, send, takeCaption, inputRef, matches, index, setIndex, pick, mentionKey, editLast: () => !text && !editing && editLastMessage(room.roomId, thread?.root), startMention, editing, reply, bus };
 }
 
 /** The "@" button: puts an @ at the caret (with a space before it if needed) and opens the menu. */

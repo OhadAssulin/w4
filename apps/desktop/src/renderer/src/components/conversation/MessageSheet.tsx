@@ -2,11 +2,12 @@
 // dims, the reaction bar sits above it and its actions below.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import type { MenuItem } from "@/components/common/Menu";
+import { Menu, type MenuItem } from "@/components/common/Menu";
 import { useLongPress } from "@/hooks/useLongPress";
 import { usePhone } from "@/hooks/usePhone";
 import { summarizeReactions } from "@/core/reactions";
 import type { Reaction } from "@/core/types";
+import { useReadOnly } from "./read-only";
 import { EmojiPicker } from "./reactions/EmojiPicker";
 import { ReactionBar } from "./reactions/ReactionBar";
 import { react } from "./reactions/ReactionPicker";
@@ -91,14 +92,34 @@ export function MessageSheet({ roomId, eventId, reactions, rect, own, items, onC
   );
 }
 
-/** Long-press (phones) opens the sheet for the pressed bubble. */
+/** Text selected inside this message, if any (right-click then copies just that). */
+function selectionIn(el: HTMLElement): string {
+  const sel = window.getSelection();
+  const text = sel?.toString() ?? "";
+  return text && sel?.anchorNode && el.contains(sel.anchorNode) ? text : "";
+}
+
+/** Long-press (phones) opens the sheet for the pressed bubble; right-click (desktop) the same actions at the cursor. */
 export function useMessageSheet(opts: Omit<Props, "rect" | "onClose"> & { enabled: boolean }) {
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const [menu, setMenu] = useState<{ at: DOMRect; selected: string } | null>(null);
   const phone = usePhone();
+  const readOnly = useReadOnly();
   const press = useLongPress((el) => setRect(el.getBoundingClientRect()));
   const { enabled, ...rest } = opts;
+  const on = enabled && !readOnly;
+  const onContextMenu = (e: React.MouseEvent<HTMLElement>) => {
+    if (rest.items.length === 0) return;
+    e.preventDefault();
+    setMenu({ at: new DOMRect(e.clientX, e.clientY, 0, 0), selected: selectionIn(e.currentTarget) });
+  };
+  const copy = (text: string): MenuItem => ({ label: "Copy", onSelect: () => void navigator.clipboard.writeText(text) });
   return {
-    bind: phone && enabled ? press : {},
-    sheet: rect ? <MessageSheet {...rest} rect={rect} onClose={() => setRect(null)} /> : null,
+    bind: on ? (phone ? press : { onContextMenu }) : {},
+    sheet: rect ? (
+      <MessageSheet {...rest} rect={rect} onClose={() => setRect(null)} />
+    ) : menu ? (
+      <Menu anchor={menu.at} items={menu.selected ? [copy(menu.selected), ...rest.items] : rest.items} onClose={() => setMenu(null)} width={200} />
+    ) : null,
   };
 }

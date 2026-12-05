@@ -3,6 +3,7 @@
 //   reactors:<message text> (opens the who-reacted list)  press:<message text> (phone long-press sheet)
 //   drag-split:<x px from the conversation's left edge>  split-width  split-key:<key>  split-reset
 //   context:<text> (right-click, e.g. a site tab's menu)
+//   msg-context:<message text> (right-click a message)  msg-more:<message text> (its hover "More actions")
 import { setTheme, type ThemeId } from "@/core/theme";
 import type { TimelineItem } from "@/core/types";
 import { useTimeline } from "@/stores/timeline";
@@ -101,6 +102,23 @@ async function longPress(text: string): Promise<string> {
   await sleep(600);
   el.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: [touch], bubbles: true }));
   return document.querySelector("[aria-label='React'][role='toolbar']") ? "ok" : "not found: sheet";
+}
+
+/** The last message on screen showing that text: in the conversation or an open thread. */
+const shownWith = (text: string) => [...document.querySelectorAll<HTMLElement>("[data-event]")].findLast((el) => el.textContent?.includes(text));
+
+function messageContext(text: string): string {
+  const el = shownWith(text);
+  if (!el) return `not found: message "${text}"`;
+  const r = el.getBoundingClientRect();
+  el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+  return "ok";
+}
+
+function messageMore(text: string): string {
+  const el = shownWith(text);
+  if (!el) return `not found: message "${text}"`;
+  return clickIn(el, "[aria-label='More actions']") ? "ok" : `not found: More actions on "${text}"`;
 }
 
 const separator = () => document.querySelector<HTMLElement>("[role='separator'][aria-label='Resize chat and app']");
@@ -229,6 +247,10 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
       return dragSidebar(Number(arg));
     case "press":
       return longPress(arg);
+    case "msg-context":
+      return messageContext(arg);
+    case "msg-more":
+      return messageMore(arg);
     default:
       return null;
   }
