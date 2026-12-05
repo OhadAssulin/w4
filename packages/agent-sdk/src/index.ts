@@ -23,4 +23,6 @@ export { agentTokenSource, AuthError, type LoginToken, type LoginTokenSource, ty
 export { PlatformApi, PlatformError } from "./platform/api.js";
 export { reachOut, type ReachOutInput, type ReachOutResult } from "./platform/reach-out.js";
 export type * from "./types.js";
-export { LayoutPermissionError } from "./room/layout.js";
+export { LayoutPermissionError, LayoutChangeError, type PlaceOptions } from "./room/layout.js";
+export type { DescribedArea, DescribedLayout } from "./room/layout-describe.js";
+export { layoutTools, LAYOUT_TOOLS_GUIDE, type LayoutTool } from "./tools/layout-tools.js";

@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { TEMPLATES, TEMPLATE_NAMES, templateJsonSchema } from "@w4/app-kit";
 import type { AgentScope } from "@w4/events";
-import { SpendRejectedError, type Logger, type RoomHandle, type StreamingReply } from "@w4/agent-sdk";
+import { layoutTools, SpendRejectedError, type Logger, type RoomHandle, type StreamingReply } from "@w4/agent-sdk";
 import type { ServerToolSpec, ToolCall, ToolSpec } from "../llm/types.js";
 import { TOOL_SEP, type Capability, type CapabilityTool } from "../capabilities/types.js";
 import { postUiResourceApp } from "../capabilities/mcp-apps.js";
@@ -67,6 +67,9 @@ const schema = (s: z.ZodType) => {
 };
 
 const cents = (major: number) => Math.round(major * 100);
+
+/** The room layout tools (from the SDK): every agent has them; the room decides whether it may use them. */
+const LAYOUT_TOOLS = new Map(layoutTools().map((t) => [t.name, t]));
 
 export function templateCatalog(): string {
   return TEMPLATE_NAMES.map((name) => {
@@ -133,6 +136,7 @@ function builtinSpecs(env: TurnEnv): ToolSpec[] {
   if (env.scopes.includes("request_approvals") || env.scopes.includes("spend")) {
     specs.push({ name: "request_approval", description: "Ask a person to approve something (shows an approval card).", inputSchema: schema(RequestApprovalArgs) });
   }
+  for (const t of LAYOUT_TOOLS.values()) specs.push({ name: t.name, description: t.description, inputSchema: schema(z.object(t.shape)) });
   return specs;
 }
 
@@ -196,6 +200,8 @@ async function execute(env: TurnEnv, capTools: Map<string, { cap: Capability; to
       case "record_spend":
         return await recordSpend(env, call.input);
     }
+    const layoutTool = LAYOUT_TOOLS.get(call.name);
+    if (layoutTool) return { content: await layoutTool.run(h, call.input) };
     const capTool = capTools.get(call.name);
     if (capTool) return await callCapability(env, capTool, call.input);
     return { content: `Unknown tool ${call.name}`, isError: true };

@@ -25,7 +25,20 @@ import { isTransientError, sleep, withRetry } from "../util/async.js";
 import { editContent, relatesTo, textContent, type Relation } from "./content.js";
 import { StreamingReply, type StreamingOptions } from "./streaming.js";
 import { listMandates, proposeMandate, recordSpend, requestApproval } from "../mandates/actions.js";
-import { addToRoomLayout, removeFromRoomLayout, setRoomLayout } from "./layout.js";
+import {
+  addToRoomLayout,
+  addTopic,
+  addWebsite,
+  clearRoomLayout,
+  navigateWebsite,
+  placeArea,
+  removeFromRoomLayout,
+  setAreaHeaderIn,
+  setRoomLayout,
+  showInArea,
+  type PlaceOptions,
+} from "./layout.js";
+import { describeLayout, type DescribedLayout } from "./layout-describe.js";
 
 export class RoomHandle {
   constructor(
@@ -183,6 +196,46 @@ export class RoomHandle {
 
   removeFromLayout(areaId: string): Promise<void> {
     return removeFromRoomLayout(this.core, this.roomId, areaId);
+  }
+
+  /** The layout in words and as data: each area's id and what it shows (what the calls below take). */
+  describeLayout(): Promise<DescribedLayout> {
+    return describeLayout(this.core, this.roomId);
+  }
+
+  /** Like addToLayout, but where you say (`beside` an area, `dir`), with or without a header, starting a layout if asked (`create`). The new area's id, or null if it's already there. */
+  placeInLayout(area: Pick<LayoutArea, "kind" | "ref">, opts?: PlaceOptions): Promise<string | null> {
+    return placeArea(this.core, this.roomId, area, opts);
+  }
+
+  /** A website everyone here follows: you (and others who may edit the layout) move it. The area's id. */
+  addWebsite(url: string, opts?: PlaceOptions & { title?: string }): Promise<string> {
+    return addWebsite(this.core, this.roomId, url, opts);
+  }
+
+  /** Takes a website area to another page; everyone's view follows. */
+  navigateWebsite(areaId: string, url: string, title?: string): Promise<void> {
+    return navigateWebsite(this.core, this.roomId, areaId, url, title);
+  }
+
+  /** Starts a topic (a named thread of this room) in an area of its own. */
+  addTopic(title: string, opts?: PlaceOptions): Promise<{ areaId: string; topicEventId: string }> {
+    return addTopic(this.core, this.roomId, title, opts);
+  }
+
+  /** What an area shows instead (the conversation, a topic, an app, a page event); it stays where it is. */
+  showInArea(areaId: string, what: Pick<LayoutArea, "kind" | "ref">): Promise<void> {
+    return showInArea(this.core, this.roomId, areaId, what);
+  }
+
+  /** Shows or hides an area's header (its name; a website's address bar), for everyone. */
+  setAreaHeader(areaId: string, on: boolean): Promise<void> {
+    return setAreaHeaderIn(this.core, this.roomId, areaId, on);
+  }
+
+  /** Back to just the conversation, for everyone. */
+  clearLayout(): Promise<void> {
+    return clearRoomLayout(this.core, this.roomId);
   }
 
   /** Inline small documents; upload big ones as (encrypted) media. */

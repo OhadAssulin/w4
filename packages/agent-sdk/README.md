@@ -218,10 +218,50 @@ await ctx.addToLayout({ kind: "app", ref: appEventId });
 await ctx.setLayout(next);                        // build `next` with addArea / splitArea / removeArea from @w4/events
 ```
 
-Agents only add to a room that already has a layout (they don't split a
-conversation nobody asked to split); without the permission these throw
-`LayoutPermissionError`, and the homeserver refuses them too. The person an agent
-acts for (`agent.reachOut`) may change the layout of the room it starts for them.
+Without the permission these throw `LayoutPermissionError` (its message says how
+to get it), and the homeserver refuses them too; a change that doesn't fit (at most
+6 areas, 3 websites, splits 3 deep) throws `LayoutChangeError`. `inLayout` and
+`addToLayout` only add to a room that already has a layout (an agent doesn't split a
+conversation nobody asked to split). The person an agent acts for (`agent.reachOut`)
+may change the layout of the room it starts for them.
+
+When someone asks, the rest does the whole job in one call: websites and topics are
+encrypted events the layout points to, and these send them.
+
+```ts
+const d = await ctx.describeLayout();     // d.text: the tree in words, each area's id; d.areas
+const web = await ctx.addWebsite("https://www.nba.com", { create: true, header: false });
+await ctx.navigateWebsite(web, "https://www.nba.com/schedule");   // everyone's view follows
+const { areaId } = await ctx.addTopic("Budget", { beside: web, dir: "column" });
+await ctx.placeInLayout({ kind: "app", ref: appEventId }, { beside: "main" });
+await ctx.setAreaHeader(areaId, false);   // no name bar (a website: no address bar)
+await ctx.showInArea(areaId, { kind: "chat" });   // the conversation there instead
+await ctx.clearLayout();                  // back to just the conversation
+```
+
+Placement (`PlaceOptions`): `beside` an area id and `dir` ("row": to its right,
+"column": below it), else beside the others; `header: false`; `create: true` starts
+a layout in a room without one.
+
+### Layout tools for a model
+
+`layoutTools()` are the same operations as tools a model calls (zod arguments,
+text results with the layout after the change): `get_layout`,
+`add_website_to_layout`, `navigate_website`, `add_topic_to_layout`,
+`add_app_to_layout`, `change_area`, `set_area_header`, `remove_from_layout`,
+`clear_layout`. `LAYOUT_TOOLS_GUIDE` is a paragraph for the system prompt. The crew,
+the gateway's hosted agents and the W4 MCP server (as `w4_get_layout`, … with a
+`room_id`) all serve them; with your own model loop:
+
+```ts
+import { layoutTools, LAYOUT_TOOLS_GUIDE } from "@w4/agent-sdk";
+import { z } from "zod";
+
+const tools = layoutTools();
+const specs = tools.map((t) => ({ name: t.name, description: t.description, input_schema: z.toJSONSchema(z.object(t.shape)) }));
+// …when the model calls one:
+const text = await tools.find((t) => t.name === call.name)!.run(ctx, call.input);
+```
 
 ## Approvals and mandates
 

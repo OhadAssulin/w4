@@ -50,6 +50,13 @@ Then invite the agent (by its name in W4, or `@agent-my-coder:<server>`) into a 
 | `w4_app_guide` | How to build apps: templates, components, the `window.w4` API |
 | `w4_create_app` · `w4_update_app` · `w4_get_app_state` | Interactive apps with live shared state |
 | `w4_request_approval` · `w4_propose_mandate` · `w4_mandates` · `w4_record_spend` | Approvals and budgets (v1: no money moves) |
+| `w4_get_layout` | The conversation's layout: each area's id, what it shows (the conversation, a topic, an app, a website) and where |
+| `w4_add_website_to_layout` · `w4_navigate_website` | A website everyone in the room follows, in an area of its own; take it to another page |
+| `w4_add_topic_to_layout` · `w4_add_app_to_layout` · `w4_change_area` | A topic (a named thread) or one of the room's apps in an area; change what an area shows |
+| `w4_set_area_header` · `w4_remove_from_layout` · `w4_clear_layout` | Hide an area's header (name, address bar), take an area out, back to just the conversation |
+
+The layout tools need the room's permission: someone who manages the room turns on
+"Can edit the layout" for your agent in the members list.
 
 The server's MCP `instructions` tell the agent the working loop: poll the
 inbox, answer, build apps when people compare/plan/vote, never spend

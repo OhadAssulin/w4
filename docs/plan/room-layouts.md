@@ -9,7 +9,7 @@ Status: built (2026-12-05), all six phases; the decisions below are the product 
 Tests: `apps/desktop/scripts/room-layout-test.mjs` (two people and an agent),
 `apps/mobile/scripts/layout-phone-test.mjs [iphone|android]`,
 `apps/mobile/scripts/layout-devices-test.mjs` (one room's layout on the Mac, the iPhone and
-Android), unit tests in
+Android), `apps/desktop/scripts/layout-agent-test.mjs` (Noa arranges a layout when asked), unit tests in
 `packages/events/test/layout.test.ts`, `packages/agent-sdk/test/layout.test.ts` and
 `apps/desktop/src/renderer/src/core/__tests__/room-layout.test.ts`.
 
@@ -158,6 +158,15 @@ locked for viewers.
 - Agents: the API is on the room handle (`ctx.layout()`, `ctx.addToLayout()`,
   `ctx.setLayout()`, `ctx.removeFromLayout()`, `sendApp(…, { inLayout: true })`), and
   the crew asks for `inLayout` on every app it makes.
+- Agents arrange a layout when asked: `ctx.describeLayout()`, `addWebsite`,
+  `navigateWebsite`, `addTopic`, `placeInLayout` (beside an area, a direction,
+  starting a layout), `showInArea`, `setAreaHeader`, `clearLayout`. The same as model
+  tools, defined once (`layoutTools()` in the SDK) and served by the crew, the
+  gateway's hosted agents and the W4 MCP server (`w4_get_layout`, …).
+- Headers: the conversation has no title bar; a website's header is its address bar
+  (or "Following …"), with no name bar above it; topics and apps keep their name bar.
+  An editor hides any of them for everyone (`header: false` on the area; "Hide the
+  header of …" while editing; on phones, for websites).
 
 ## Open points
 
