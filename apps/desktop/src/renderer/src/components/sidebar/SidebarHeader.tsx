@@ -4,6 +4,7 @@ import { IconButton } from "@/components/common/Button";
 import { usePhone } from "@/hooks/usePhone";
 import { useUi } from "@/stores/ui";
 import { useTheme } from "@/core/theme";
+import { StoreButton } from "./StoreButton";
 
 /** Docked: hide it (it slides out when you move to the left edge). Undocked: keep it open. */
 function DockButton({ floating }: { floating: boolean }) {
@@ -26,7 +27,11 @@ export function SidebarHeader({ floating = false }: { floating?: boolean }) {
   return (
     <div className={`drag shrink-0 px-[13px] ${phone ? "pt-3" : modern ? "pt-[40px]" : "pt-[34px]"}`}>
       <div className={`flex items-center justify-between pr-[7px] pl-[7px] ${modern ? "h-11" : "h-9"}`}>
-        <Logo size={modern ? 30 : 28} />
+        {/* The Agent Store, next to the logo. */}
+        <div className="flex items-center gap-1.5">
+          <Logo size={modern ? 30 : 28} />
+          <StoreButton modern={modern} />
+        </div>
         {modern && phone && (
           <button
             type="button"
