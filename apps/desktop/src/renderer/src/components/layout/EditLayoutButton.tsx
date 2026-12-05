@@ -50,7 +50,7 @@ function LayoutControl({ room }: { room: RoomSummary }) {
     );
   }
   return (
-    <IconButton label="Edit layout" onClick={() => editLayout(room)}>
+    <IconButton label="Edit layout" title={`Edit layout · ${editorNames(room, me)} can change it`} onClick={() => editLayout(room)}>
       <LayoutDashboard size={18} strokeWidth={1.7} />
     </IconButton>
   );

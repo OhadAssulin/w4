@@ -7,7 +7,9 @@ permission change it: the room's creator by default, who can give it to others.
 
 Status: built (2026-12-05), all six phases; the decisions below are the product owner's.
 Tests: `apps/desktop/scripts/room-layout-test.mjs` (two people and an agent),
-`apps/mobile/scripts/layout-phone-test.mjs [iphone|android]`, unit tests in
+`apps/mobile/scripts/layout-phone-test.mjs [iphone|android]`,
+`apps/mobile/scripts/layout-devices-test.mjs` (one room's layout on the Mac, the iPhone and
+Android), unit tests in
 `packages/events/test/layout.test.ts`, `packages/agent-sdk/test/layout.test.ts` and
 `apps/desktop/src/renderer/src/core/__tests__/room-layout.test.ts`.
 

@@ -84,6 +84,7 @@ node apps/mobile/scripts/continuity-test.mjs [android]  # Mac ⇄ phone: sync, "
 node apps/mobile/scripts/three-devices-test.mjs         # Mac, iPhone and Android: sync and handoff all the way round
 node apps/mobile/scripts/android-system-test.mjs        # Android: back gesture, background, notifications, w4:// links
 node apps/mobile/scripts/layout-phone-test.mjs [android] # room layouts on a phone: areas as tabs, the list editor
+node apps/mobile/scripts/layout-devices-test.mjs        # one room's layout on the Mac, the iPhone and Android
 ```
 
 ## Privacy model

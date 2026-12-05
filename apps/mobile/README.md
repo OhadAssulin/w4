@@ -115,6 +115,8 @@ More tours (each takes `iphone` or `android`, default iPhone):
   background and back, notifications (tap to open, cleared when read) and `w4://` links
 - `node apps/mobile/scripts/layout-phone-test.mjs [android]`: room layouts on a phone: the
   areas as tabs (a website's page drawn in its tab), editing them as a list
+- `node apps/mobile/scripts/layout-devices-test.mjs`: one room's layout, set on the Mac,
+  as tabs on the iPhone and Android (same account, new devices)
 
 Not yet: push notifications when the app is closed (APNs / FCM + a push gateway),
 screen sharing (WebKit on iOS and Android's WebView can't capture the screen). Emoji
