@@ -8,9 +8,11 @@ import { openPerspective } from "@/screens/perspective/actions";
 import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
 import { Panel } from "./Panel";
+import { useMyNameFor } from "@/core/agents";
 
 /** Every conversation the agent is in that you can see, opening in "W4 as <agent>". */
 export function ConversationsPanel({ agent }: { agent: AgentRecord }) {
+  const name = useMyNameFor(agent);
   const rooms = useRooms((s) => s.rooms);
   const me = { id: useSession((s) => s.userId), name: useSession((s) => s.displayName) || "You" };
   const list = useMemo(() => agentRooms(Object.values(rooms), agent.mxid), [rooms, agent.mxid]);
@@ -18,15 +20,15 @@ export function ConversationsPanel({ agent }: { agent: AgentRecord }) {
     <Panel
       title="Conversations"
       icon={<MessagesSquare size={16} />}
-      hint={`What ${agent.name} is part of, with you or for you.`}
+      hint={`What ${name} is part of, with you or for you.`}
       action={
         <Button size="sm" variant="secondary" icon={<Eye size={14} />} onClick={() => openPerspective(agent)}>
-          Open W4 as {agent.name}
+          Open W4 as {name}
         </Button>
       }
     >
       {list.length === 0 ? (
-        <p className="text-[13px] text-muted">No conversations yet. Start one, or let {agent.name} reach out for you.</p>
+        <p className="text-[13px] text-muted">No conversations yet. Start one, or let {name} reach out for you.</p>
       ) : (
         <ul className="-mx-2">
           {list.slice(0, 8).map((r) => (
@@ -48,7 +50,7 @@ export function ConversationsPanel({ agent }: { agent: AgentRecord }) {
               </button>
             </li>
           ))}
-          {list.length > 8 && <li className="px-2 pt-1 text-[12px] text-muted">and {list.length - 8} more in W4 as {agent.name}</li>}
+          {list.length > 8 && <li className="px-2 pt-1 text-[12px] text-muted">and {list.length - 8} more in W4 as {name}</li>}
         </ul>
       )}
     </Panel>

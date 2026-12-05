@@ -6,7 +6,7 @@
 //  - messages from other agents only when they explicitly address this agent
 //    (prevents agent ↔ agent loops)
 
-export type AgentModeName = "mention" | "active" | "direct";
+export type AgentModeName = "mention" | "active" | "owner" | "direct";
 
 export interface RespondInput {
   myUserId: string;
@@ -23,13 +23,15 @@ export interface RespondInput {
   /** Sender of the event this message replies to, if any. */
   replyToSender?: string | null;
   isEdit?: boolean;
+  /** Who added it here (w4.agent.owner): in "owner" mode, the only person it answers. */
+  owner?: string;
 }
 
 export interface RespondDecision {
   mentionsMe: boolean;
   isReplyToMe: boolean;
   shouldRespond: boolean;
-  reason: "own" | "ignored-type" | "edit" | "agent" | "direct" | "mention" | "reply" | "active" | "not-addressed";
+  reason: "own" | "ignored-type" | "edit" | "agent" | "direct" | "mention" | "reply" | "active" | "owner" | "not-owner" | "not-addressed";
 }
 
 const RESPONDABLE_TYPES = new Set(["m.text", "m.emote", "m.image", "m.file"]);
@@ -68,6 +70,11 @@ export function decideResponse(input: RespondInput): RespondDecision {
     return { ...base, shouldRespond: addressed, reason: addressed ? "mention" : "agent" };
   }
   if (input.isDirect) return { ...base, shouldRespond: true, reason: "direct" };
+  // Only its owner: everyone else is ignored, mentions included.
+  if (input.mode === "owner") {
+    const mine = Boolean(input.owner) && input.sender === input.owner;
+    return { ...base, shouldRespond: mine, reason: mine ? "owner" : "not-owner" };
+  }
   if (mentionsMe) return { ...base, shouldRespond: true, reason: "mention" };
   if (isReplyToMe) return { ...base, shouldRespond: true, reason: "reply" };
   if (input.mode === "active") return { ...base, shouldRespond: true, reason: "active" };

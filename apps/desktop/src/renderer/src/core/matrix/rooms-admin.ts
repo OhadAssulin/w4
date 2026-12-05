@@ -17,6 +17,8 @@ const W4_STATE_PL = {
   [W4.ROOM]: 0,
   [W4.AGENT_MODE]: 0,
   [W4.AGENT_CAPABILITIES]: 0,
+  // An agent records whose it is here (keyed by its own id, so only it can write its own).
+  [W4.AGENT_OWNER]: 0,
   [W4.MANDATE]: 0,
   "m.room.name": 0,
   "m.room.topic": 0,

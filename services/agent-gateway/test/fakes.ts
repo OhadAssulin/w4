@@ -77,6 +77,7 @@ export const scoutRecord = (over: Partial<InternalAgent> = {}): InternalAgent =>
   config: [],
   visibility: "public",
   features: [],
+  suggestedNames: [],
   ownerId: null,
   firstParty: true,
   installs: 0,

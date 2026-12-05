@@ -61,7 +61,8 @@ export async function handleMessage(deps: MessageDeps, roomId: string, ev: RawEv
   const body = typeof c.body === "string" ? c.body : "";
   const decision = decideResponse({
     myUserId: core.userId,
-    myNames: namesFor(core.userId, core.displayName),
+    // The name its owner gave it here ("Leo") counts as a mention too.
+    myNames: [...namesFor(core.userId, core.displayName), ...(info.owner?.name ? [info.owner.name] : [])],
     sender: ev.sender,
     senderIsAgent: sender.isAgent || c[W4.AGENT_KEY] === true,
     isDirect: info.isDirect,
@@ -72,6 +73,7 @@ export async function handleMessage(deps: MessageDeps, roomId: string, ev: RawEv
     mentions: c["m.mentions"] as { user_ids?: string[] } | undefined,
     replyToSender,
     isEdit,
+    owner: info.owner?.userId,
   });
   let shouldRespond = decision.shouldRespond;
   if (shouldRespond && sender.isAgent && !deps.loopGuard.allow(roomId)) {

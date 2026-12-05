@@ -146,6 +146,28 @@ describe("settings", () => {
   });
 });
 
+describe("your name for your agent", () => {
+  it("is given when adding it, changed later, and read by the agent", async () => {
+    const token = await publish("artist", { suggestedNames: ["Haring", "Leo"] });
+    const added = await call(h.app, "POST", "/me/agents/artist/install", { token: alex.token, body: { persona: { name: "  Leo ", gender: "male" } } });
+    expect(added.status, JSON.stringify(added.body)).toBe(200);
+    expect(MyInstall.parse(added.body.install).persona).toEqual({ name: "Leo", gender: "male" });
+    expect((added.body.agent as { suggestedNames: string[] }).suggestedNames).toEqual(["Haring", "Leo"]);
+
+    const renamed = await call(h.app, "PUT", "/me/agents/artist/persona", { token: alex.token, body: { name: "Haring", avatarUrl: "mxc://w4.local/abc" } });
+    expect(renamed.body.persona).toEqual({ name: "Haring", avatarUrl: "mxc://w4.local/abc" });
+    // Not a picture URL, a name too long: refused.
+    expect((await call(h.app, "PUT", "/me/agents/artist/persona", { token: alex.token, body: { avatarUrl: "javascript:alert(1)" } })).status).toBe(400);
+    expect((await call(h.app, "PUT", "/me/agents/artist/persona", { token: alex.token, body: { name: "x".repeat(41) } })).status).toBe(400);
+    // Only for an agent you added.
+    expect((await call(h.app, "PUT", "/me/agents/artist/persona", { token: maya.token, body: { name: "Mine" } })).status).toBe(404);
+
+    const session = await agentSession(token);
+    const seen = await call(h.app, "GET", `/agent-api/installs/${encodeURIComponent(alex.userId)}`, { token: session });
+    expect(AgentInstallation.parse(seen.body).persona).toEqual({ name: "Haring", avatarUrl: "mxc://w4.local/abc" });
+  });
+});
+
 describe("permissions and outreach", () => {
   async function setup() {
     const token = await publish("yael");

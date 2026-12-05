@@ -12,6 +12,7 @@ import { useUi } from "@/stores/ui";
 import type { HistoryHit, OldWebTab } from "../../../../shared/ipc";
 import { askGoToAgent, goToAgent } from "@/core/go-to-agent";
 import { displayName } from "@/core/contacts";
+import { myNameFor, myNameForMxid } from "@/core/agents";
 
 export type LauncherKind = "tab" | "site" | "room" | "person" | "agent" | "url" | "search" | "ask";
 
@@ -83,7 +84,7 @@ export function launcherItems(query: string, tabs: OldWebTab[], history: History
     found.push({ id: `person:${p.userId}`, kind: "person", group: "People", label: name, sub: p.handle ? `@${p.handle}` : undefined, complete: name, score, userId: p.userId, avatarUrl: p.avatarUrl, run: () => openDm(p.userId) });
   }
   for (const a of useAgents.getState().catalog) {
-    const name = displayName(a.mxid, a.name);
+    const name = displayName(a.mxid, myNameFor(a));
     const score = Math.max(fuzzyScore(name, q), fuzzyScore(a.name, q), q.length >= 3 && a.tagline.toLowerCase().includes(q.toLowerCase()) ? 30 : 0);
     found.push({ id: `agent:${a.id}`, kind: "agent", group: "Agents", label: name, sub: a.tagline, complete: name, score, userId: a.mxid, run: () => openDm(a.mxid) });
   }
@@ -99,7 +100,7 @@ export function launcherItems(query: string, tabs: OldWebTab[], history: History
   if (looksLikeUrl(q)) tail.push({ id: "url", kind: "url", group: "Web", label: `Open ${q}`, score: 0, run: () => openSite(q) });
   tail.push({ id: "search", kind: "search", group: "Web", label: `Search the web for “${q}”`, score: 0, run: () => openSite(q) });
   const agent = goToAgent();
-  if (agent) tail.push({ id: "ask", kind: "ask", group: "Web", label: `Ask ${agent.name}: ${q}`, score: 0, run: () => void askGoToAgent(q) });
+  if (agent) tail.push({ id: "ask", kind: "ask", group: "Web", label: `Ask ${myNameForMxid(agent.mxid, agent.name)}: ${q}`, score: 0, run: () => void askGoToAgent(q) });
 
   // A typed address beats everything except an exact site/person match.
   const top = shown[0];

@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
 import { Avatar } from "@/components/common/Avatar";
+import { ownerOf } from "@/core/ownership";
 import { AgentBadge } from "@/components/common/Badge";
 import type { RoomSummary } from "@/core/types";
 import { useSession } from "@/stores/session";
@@ -29,6 +30,10 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
     onClose();
     useUi.getState().set({ modal: { type: "personalize", userId } });
   };
+  const profile = (userId: string) => {
+    onClose();
+    useUi.getState().set({ modal: { type: "member", userId, roomId: room.roomId } });
+  };
   const people = room.members.filter((m) => !m.isAgent);
   const agents = room.members.filter((m) => m.isAgent);
   return createPortal(
@@ -42,10 +47,21 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
       <p className="px-2 pt-1 pb-2 text-[12px] font-medium text-muted">{room.members.length + 1} in this conversation</p>
       <Row userId={me.id} name={`${me.name || "You"} (you)`} avatar={me.avatar} />
       {people.map((m) => (
-        <Row key={m.userId} userId={m.userId} name={m.name} realName={m.realName} avatar={m.avatarUrl} note={m.membership === "invite" ? "Invited" : undefined} onEdit={() => personalize(m.userId)} />
+        <Row key={m.userId} userId={m.userId} name={m.name} realName={m.realName} avatar={m.avatarUrl} note={m.membership === "invite" ? "Invited" : undefined} onEdit={() => personalize(m.userId)} onOpen={() => profile(m.userId)} />
       ))}
       {agents.map((m) => (
-        <Row key={m.userId} userId={m.userId} name={m.name} realName={m.realName} avatar={m.avatarUrl} agent note={m.membership === "invite" ? "Joining…" : undefined} onEdit={() => personalize(m.userId)} />
+        <Row
+          key={m.userId}
+          userId={m.userId}
+          name={m.name}
+          realName={m.realName}
+          avatar={m.avatarUrl}
+          agent
+          roomId={room.roomId}
+          note={m.membership === "invite" ? "Joining…" : ownerNote(room, m.userId, me.id)}
+          onEdit={() => personalize(m.userId)}
+          onOpen={() => profile(m.userId)}
+        />
       ))}
       <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-line-soft pt-2">
         <button type="button" onClick={() => invite("people")} className="flex h-9 items-center justify-center gap-2 rounded-[8px] text-[13px] font-medium text-accent-link hover:bg-lavender-card">
@@ -60,15 +76,24 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
   );
 }
 
-function Row(props: { userId: string; name: string; realName?: string; avatar: string | null; agent?: boolean; note?: string; onEdit?: () => void }) {
-  const { userId, name, realName, avatar, agent, note, onEdit } = props;
+/** "Yours" / "Maya's": whose agent it is here. */
+function ownerNote(room: RoomSummary, agent: string, me: string): string | undefined {
+  const owner = ownerOf(room, agent, me);
+  if (!owner) return undefined;
+  return owner === me ? "Yours" : `${room.members.find((m) => m.userId === owner)?.name ?? "Someone"}'s`;
+}
+
+function Row(props: { userId: string; name: string; realName?: string; avatar: string | null; agent?: boolean; note?: string; roomId?: string; onEdit?: () => void; onOpen?: () => void }) {
+  const { userId, name, realName, avatar, agent, note, roomId, onEdit, onOpen } = props;
   return (
     <div className="group flex h-10 items-center gap-2.5 rounded-[8px] px-2 hover:bg-hover">
-      <Avatar userId={userId} name={name} url={avatar} size={26} isAgent={agent} />
-      <span className="min-w-0 flex-1 truncate text-[14px] text-ink">
-        {name}
-        {realName && <span className="ml-1.5 text-[12px] text-muted">{realName}</span>}
-      </span>
+      <button type="button" onClick={onOpen} disabled={!onOpen} aria-label={`${name}'s profile`} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+        <Avatar userId={userId} name={name} url={avatar} size={26} isAgent={agent} roomId={roomId} />
+        <span className="min-w-0 flex-1 truncate text-[14px] text-ink">
+          {name}
+          {realName && <span className="ml-1.5 text-[12px] text-muted">{realName}</span>}
+        </span>
+      </button>
       {agent && <AgentBadge small />}
       {note && <span className="text-[12px] text-faint">{note}</span>}
       {onEdit && (

@@ -8,6 +8,7 @@ import { ConversationView } from "../ConversationView";
 import { AgentTile } from "../store/AgentTile";
 import { closePerspective } from "./actions";
 import { PerspectiveSidebar } from "./PerspectiveSidebar";
+import { useMyNameFor } from "@/core/agents";
 
 function Banner({ name, color, phone }: { name: string; color: string; phone: boolean }) {
   return (
@@ -27,18 +28,20 @@ function Banner({ name, color, phone }: { name: string; color: string; phone: bo
 /** "W4 as <agent>": the agent's conversations you can see, with its messages on its own side. */
 export function PerspectiveShell({ perspective }: { perspective: Perspective }) {
   const agent = useAgents((s) => s.catalog.find((a) => a.id === perspective.agentId));
+  // Your name for it ("W4 as Yael"), not what it is ("Planner").
+  const name = useMyNameFor(agent);
   const loaded = useAgents((s) => s.loaded);
   const phone = usePhone();
   useEffect(() => {
     if (loaded && !agent) useUi.getState().set({ perspective: null });
   }, [loaded, agent]);
   if (!agent) return null;
-  const view = { agentMxid: agent.mxid, agentName: agent.name };
+  const view = { agentMxid: agent.mxid, agentName: name };
   if (phone) {
     // One screen at a time: the agent's conversations, or one of them (Back returns to the list).
     return (
       <div className="flex h-full flex-col bg-bg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-        <Banner name={agent.name} color={agent.color} phone />
+        <Banner name={name} color={agent.color} phone />
         {perspective.roomId ? (
           <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
             <ConversationView key={perspective.roomId} roomId={perspective.roomId} perspective={view} />
@@ -51,7 +54,7 @@ export function PerspectiveShell({ perspective }: { perspective: Perspective }) 
   }
   return (
     <div className="flex h-full flex-col bg-bg">
-      <Banner name={agent.name} color={agent.color} phone={false} />
+      <Banner name={name} color={agent.color} phone={false} />
       <div className="flex min-h-0 flex-1">
         <PerspectiveSidebar agent={agent} roomId={perspective.roomId} />
         <main className="relative flex min-w-0 flex-1 flex-col">

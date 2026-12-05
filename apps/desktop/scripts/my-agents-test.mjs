@@ -118,7 +118,10 @@ const steps = [
   "shot:05-yael-reached-out@main",
   "room:Yael for Alex Rivera",
   // We were invited by our own agent, so we're in already (no "Join" step).
-  "wait:only contacts people you allowed",
+  // Everyone sees our names for our agents: Yael started it, and the Noa she brought in for us is our Noa.
+  "wait:Yael started this conversation for you",
+  "wait:Yael only contacts people you allowed",
+  "wait:Hi everyone, I'm Noa",
   "sleep:4000",
   "shot:06-delegated-room",
   // W4 as Yael.

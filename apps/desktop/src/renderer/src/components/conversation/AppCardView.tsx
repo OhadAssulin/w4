@@ -67,8 +67,8 @@ export const AppCardView = memo(function AppCardView({ roomId, item, showHeader 
     : `${own ? "pl-[34px]" : "pr-[16px]"} ${showHeader ? "mt-[18px]" : "mt-1.5"}`;
   return (
     <div className={`${outer} ${item.reactions.length ? "mb-[18px]" : ""}`}>
-      {!modern && showHeader && <ItemHeader senderId={item.senderId} name={item.senderName} avatar={item.senderAvatar} isAgent={item.isAgent} isMine={own} ts={item.ts} />}
-      {modern && group && showHeader && !own && <SenderName userId={item.senderId} name={item.senderName} isAgent={item.isAgent} />}
+      {!modern && showHeader && <ItemHeader senderId={item.senderId} name={item.senderName} avatar={item.senderAvatar} isAgent={item.isAgent} isMine={own} ts={item.ts} roomId={roomId} />}
+      {modern && group && showHeader && !own && <SenderName userId={item.senderId} name={item.senderName} isAgent={item.isAgent} roomId={roomId} />}
       <div {...bind} data-event={item.id} className={`relative ${width}`}>
         {inline ? <InlineApp roomId={roomId} item={item} rounded={rounded} /> : <AppTile roomId={roomId} item={item} rounded={rounded} onOpen={launch} />}
         <ReactionPill roomId={roomId} eventId={item.id} reactions={item.reactions} own={own} />

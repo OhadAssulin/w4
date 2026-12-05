@@ -15,8 +15,7 @@ import {
   type AgentManifest,
   type AgentPermissions,
   type ConfigValue,
-  type InstallRequest,
-} from "@w4/events";
+  type InstallRequest, type AgentPersona } from "@w4/events";
 import type { z } from "zod";
 import { bridge, config } from "./config";
 
@@ -135,6 +134,8 @@ export const api = {
     request<{ agent: AgentRecord; install: MyInstall }>("POST", `/me/agents/${encodeURIComponent(id)}/install`, body),
   saveSettings: (id: string, settings: Record<string, ConfigValue | null>) =>
     request("PUT", `/me/agents/${encodeURIComponent(id)}/settings`, { settings }, MyInstall),
+  /** The name, gender and picture you give your agent. */
+  savePersona: (id: string, persona: AgentPersona) => request("PUT", `/me/agents/${encodeURIComponent(id)}/persona`, persona, MyInstall),
   savePermissions: (id: string, permissions: AgentPermissions) =>
     request("PUT", `/me/agents/${encodeURIComponent(id)}/permissions`, permissions, MyInstall),
   uninstall: (id: string) => request("DELETE", `/me/agents/${encodeURIComponent(id)}/install`),

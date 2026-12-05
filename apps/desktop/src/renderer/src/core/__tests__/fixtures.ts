@@ -8,6 +8,8 @@ export function snapshot(patch: Partial<RoomSnapshot> & { roomId: string }): Roo
     membership: "join",
     inviterName: null,
     members: [],
+    agentOwners: {},
+    agentModes: {},
     lastEvent: null,
     createdTs: 1,
     unread: 0,

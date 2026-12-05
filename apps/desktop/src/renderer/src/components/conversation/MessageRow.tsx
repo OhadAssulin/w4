@@ -74,7 +74,7 @@ function BubbleMessage({ roomId, item, showHeader }: { roomId: string; item: Mes
   return (
     <div className={`flex ${own ? "justify-end pl-[14%]" : "justify-start pr-[14%]"} ${showHeader ? "mt-3" : "mt-1"} ${reacted ? "mb-[18px]" : ""}`}>
       <div className={`flex min-w-0 flex-col ${own ? "items-end" : "items-start"}`}>
-        {group && showHeader && !own && <SenderName userId={item.senderId} name={item.senderName} isAgent={item.isAgent} />}
+        {group && showHeader && !own && <SenderName userId={item.senderId} name={item.senderName} isAgent={item.isAgent} roomId={roomId} />}
         <div {...bind} data-event={item.id} className={`group/msg relative max-w-full ${item.status === "sending" ? "opacity-70" : ""}`}>
           <MessageActions roomId={roomId} item={item} placement="beside" />
           <div
@@ -103,7 +103,7 @@ function CardMessage({ roomId, item, showHeader }: { roomId: string; item: Messa
   const { bind, sheet } = useSheet(roomId, item);
   return (
     <div className={`${own ? "pl-[34px]" : "pr-[16px]"} ${showHeader ? "mt-[18px]" : "mt-1.5"} ${item.reactions.length ? "mb-[18px]" : ""}`}>
-      {showHeader && <ItemHeader senderId={item.senderId} name={item.senderName} avatar={item.senderAvatar} isAgent={item.isAgent} isMine={own} ts={item.ts} />}
+      {showHeader && <ItemHeader senderId={item.senderId} name={item.senderName} avatar={item.senderAvatar} isAgent={item.isAgent} isMine={own} ts={item.ts} roomId={roomId} />}
       <div {...bind} data-event={item.id} className={`group/msg relative ${item.status === "sending" ? "opacity-70" : ""}`}>
         <MessageActions roomId={roomId} item={item} placement="top" />
         <div

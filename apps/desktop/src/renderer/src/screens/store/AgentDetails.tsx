@@ -14,8 +14,9 @@ import { CATEGORY_LABEL, isPersonalAgent, SCOPE_LABEL, trustLine } from "./agent
 import { withAccess } from "./access";
 import { PriceTag } from "./PriceTag";
 import { addLabel, planLine } from "./pricing";
-import { PicturePicker } from "./PicturePicker";
+import { YourAgent } from "./PersonaForm";
 import { Screenshots } from "./Screenshots";
+import { myNameFor } from "@/core/agents";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -133,7 +134,7 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
             Add to a conversation
           </Button>
           <Button variant="primary" icon={<MessageCirclePlus size={15} />} loading={a.busy === "start"} onClick={() => void a.run("start", "start")}>
-            {isPersonalAgent(agent) ? `Open ${agent.name}` : "Start a conversation"}
+            {isPersonalAgent(agent) ? `Open ${myNameFor(agent)}` : "Start a conversation"}
           </Button>
         </>
       }
@@ -147,8 +148,8 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
             <Star size={13} /> Make {agent.name} my go-to agent
           </button>
         )}
-        <Section title="How it looks to you">
-          <PicturePicker agent={agent} />
+        <Section title={added ? `Your ${agent.name}` : `Name your ${agent.name}`}>
+          <YourAgent agent={agent} />
         </Section>
         {agent.screenshots.length > 0 && (
           <Section title="What it makes">

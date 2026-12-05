@@ -2,7 +2,7 @@
 // capabilities. Built from one /state call per room, invalidated whenever a
 // state event arrives in the timeline.
 import type { MatrixClient } from "@vector-im/matrix-bot-sdk";
-import { AgentCapabilities, AgentMode, W4, agentFromStateKey, isAgentMxid } from "@w4/events";
+import { AgentCapabilities, AgentMode, W4, agentFromStateKey, isAgentMxid, AgentOwner } from "@w4/events";
 import type { Member, RoomInfo } from "../types.js";
 
 interface StateEvent {
@@ -42,6 +42,7 @@ export function roomInfoFromState(roomId: string, myUserId: string, state: State
   let capabilities: string[] = [];
   let modeKey: string | undefined;
   let capsKey: string | undefined;
+  let owner: RoomInfo["owner"];
   for (const ev of state) {
     const c = ev.content ?? {};
     if (ev.type === "m.room.member" && ev.state_key) {
@@ -55,6 +56,10 @@ export function roomInfoFromState(roomId: string, myUserId: string, state: State
     else if (ev.type === W4.AGENT_MODE && isMine(ev.state_key, myUserId)) {
       const parsed = AgentMode.safeParse(c);
       if (parsed.success && preferPersonForm(ev.state_key, modeKey)) [mode, modeKey] = [parsed.data.mode, ev.state_key];
+    } else if (ev.type === W4.AGENT_OWNER && ev.state_key === myUserId && ev.sender === myUserId) {
+      // Only what this agent wrote about itself.
+      const parsed = AgentOwner.safeParse(c);
+      if (parsed.success) owner = { userId: parsed.data.owner, name: parsed.data.name, gender: parsed.data.gender, avatarUrl: parsed.data.avatarUrl };
     } else if (ev.type === W4.AGENT_CAPABILITIES && isMine(ev.state_key, myUserId)) {
       const parsed = AgentCapabilities.safeParse(c);
       if (parsed.success && preferPersonForm(ev.state_key, capsKey)) [capabilities, capsKey] = [parsed.data.capabilities, ev.state_key];
@@ -62,7 +67,7 @@ export function roomInfoFromState(roomId: string, myUserId: string, state: State
   }
   const others = members.filter((m) => m.userId !== myUserId);
   if (!name) name = alias || others.map((m) => m.displayName).slice(0, 4).join(", ") || "Empty room";
-  return { id: roomId, name, isDirect: members.length === 2, isEncrypted, members, mode, capabilities };
+  return { id: roomId, name, isDirect: members.length === 2, isEncrypted, members, mode, capabilities, ...(owner ? { owner } : {}) };
 }
 
 export class RoomDirectory {

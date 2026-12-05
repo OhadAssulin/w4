@@ -51,6 +51,20 @@ describe("decideResponse", () => {
   });
 });
 
+describe("only its owner", () => {
+  it("answers its owner and no one else, mentions included", () => {
+    const owner = "@ohad:w4.local";
+    const mode = { ...base, mode: "owner" as const, owner };
+    expect(decideResponse({ ...mode, sender: owner, body: "show me the dashboard" })).toMatchObject({ shouldRespond: true, reason: "owner" });
+    expect(decideResponse({ ...mode, sender: "@maya:w4.local", body: "hey", mentions: { user_ids: ["@agent-scout:w4.local"] } })).toMatchObject({
+      shouldRespond: false,
+      reason: "not-owner",
+    });
+    // No owner known yet: nobody.
+    expect(decideResponse({ ...mode, owner: undefined, sender: owner })).toMatchObject({ shouldRespond: false });
+  });
+});
+
 describe("textMentions", () => {
   it("ignores very short names", () => {
     expect(textMentions("a b c", ["a"])).toBe(false);

@@ -4,6 +4,7 @@ import { pictureOverride } from "@/core/contacts";
 import { agentLook } from "@/core/faces";
 import { agentRecord } from "@/core/identity";
 import { conversationAgent } from "@/core/room-model";
+import { personaIn } from "@/core/ownership";
 import { useContacts } from "@/stores/contacts";
 import type { RoomSummary } from "@/core/types";
 import { AgentAvatar } from "./AgentAvatar";
@@ -41,7 +42,7 @@ export function RoomAvatar({ room, size = 40 }: { room: RoomSummary; size?: numb
   if (agent) {
     // Every agent is drawn from its own Agent Store listing: its emoji on its colour (or its picture).
     const rec = agentRecord(agent);
-    if (agentLook(agent).kind === "image") return <Avatar userId={agent} name={rec?.name ?? ""} isAgent size={size} />;
+    if (agentLook(agent, undefined, personaIn(room, agent)).kind === "image") return <Avatar userId={agent} name={rec?.name ?? ""} isAgent size={size} roomId={room.roomId} />;
     if (pictureOverride(agent) === "emoji" && rec) return <AgentAvatar size={size} color={rec.color} emoji={rec.avatar} />;
     const icon = EMOJI_ICONS[rec?.avatar ?? ""];
     if (icon || !rec?.avatar) return <TintedIcon icon={icon ?? "bot"} tint={hashTint(rec?.id ?? agent)} size={size} />;

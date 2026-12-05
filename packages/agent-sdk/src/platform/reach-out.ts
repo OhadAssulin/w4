@@ -4,6 +4,7 @@
 import { agentStateKey, isAgentMxid, W4, type AgentMode, type Delegation, type OutreachDecision, type OutreachTarget, type RoomMeta } from "@w4/events";
 import type { AgentCore } from "../core.js";
 import { RoomHandle } from "../room/handle.js";
+import { applyPersona } from "../room/persona.js";
 import type { PlatformApi } from "./api.js";
 
 export interface ReachOutInput {
@@ -43,6 +44,7 @@ const STATE_PL = {
   [W4.ROOM]: 0,
   [W4.AGENT_MODE]: 0,
   [W4.AGENT_CAPABILITIES]: 0,
+  [W4.AGENT_OWNER]: 0,
   [W4.MANDATE]: 0,
   "m.room.name": 0,
   "m.room.topic": 0,
@@ -69,7 +71,9 @@ export async function reachOut(core: AgentCore, api: PlatformApi, input: ReachOu
 
   if (direct.length) {
     const owner = await ownerName(core, input.onBehalfOf);
-    const name = input.title ?? `${core.displayName} for ${owner}`;
+    // "Yael for Alex": under the name its owner gave it (else what it is), like everywhere it acts for them.
+    const mine = (await api.installation(input.onBehalfOf).catch(() => null))?.persona?.name;
+    const name = input.title ?? `${mine || core.displayName} for ${owner}`;
     const delegation: Delegation = {
       agent: core.userId,
       onBehalfOf: input.onBehalfOf,
@@ -95,6 +99,8 @@ export async function reachOut(core: AgentCore, api: PlatformApi, input: ReachOu
       power_level_content_override: { events: STATE_PL, invite: 0 },
     });
     core.rooms.invalidate(roomId);
+    // It acts for them here: their agent, under the name they gave it.
+    await applyPersona(core, roomId, input.onBehalfOf);
     core.log.info("reached out", { room: roomId, for: input.onBehalfOf, to: direct });
     await new RoomHandle(core, roomId).reply(input.text, { mentions: direct.filter((d) => !isAgentMxid(d)) });
   }

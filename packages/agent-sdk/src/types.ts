@@ -18,8 +18,10 @@ export interface RoomInfo {
   isDirect: boolean;
   isEncrypted: boolean;
   members: Member[];
-  /** How this agent participates here (w4.agent.mode for the agent). */
-  mode?: "mention" | "active" | "direct";
+  /** How this agent participates here (w4.agent.mode for the agent). "owner": only its owner. */
+  mode?: "mention" | "active" | "owner" | "direct";
+  /** Whose agent it is here, and the name, gender and picture they gave it (w4.agent.owner, written by this agent). */
+  owner?: { userId: string; name?: string; gender?: "male" | "female" | "nonbinary"; avatarUrl?: string };
   /** Capability ids granted to this agent here (w4.agent.capabilities). */
   capabilities: string[];
 }

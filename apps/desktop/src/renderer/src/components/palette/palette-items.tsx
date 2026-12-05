@@ -13,6 +13,7 @@ import { useSavedApps } from "@/components/apps/saved-apps";
 import { askGoToAgent, goToAgent } from "@/core/go-to-agent";
 import { hiddenCommands } from "./hidden-commands";
 import { displayName } from "@/core/contacts";
+import { myNameForMxid } from "@/core/agents";
 
 export interface PaletteItem {
   id: string;
@@ -43,7 +44,7 @@ function actions(q: string): PaletteItem[] {
     list.push({ id: "open-url", group: "Actions", label: `Open ${q}`, hint: "Old Web", icon: <Earth size={16} />, run: () => openSite(q) });
   }
   const agent = goToAgent();
-  if (q && agent) list.push({ id: "ask", group: "Actions", label: `Ask ${agent.name}: ${q}`, icon: <Sparkles size={16} />, run: () => void askGoToAgent(q) });
+  if (q && agent) list.push({ id: "ask", group: "Actions", label: `Ask ${myNameForMxid(agent.mxid, agent.name)}: ${q}`, icon: <Sparkles size={16} />, run: () => void askGoToAgent(q) });
   const { conversation, more } = hiddenCommands();
   const fixed: PaletteItem[] = [
     ...conversation,

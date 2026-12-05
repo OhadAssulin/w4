@@ -2,6 +2,7 @@
 import type { AgentCore } from "../core.js";
 import type { JoinContext } from "../context.js";
 import { RoomHandle } from "../room/handle.js";
+import { applyPersona, inviteOwner } from "../room/persona.js";
 import { isTransientError, sleep, withRetry } from "../util/async.js";
 import type { JsonFile } from "../util/json-file.js";
 import type { RawEvent } from "../matrix/history.js";
@@ -66,6 +67,9 @@ export async function handleInvite(deps: InviteDeps): Promise<void> {
   core.log.info("joined room", { room: roomId, inviter, direct: isDirect });
   // Give the crypto layer a moment to learn the room's encryption settings.
   await sleep(750);
+  // Whoever added it owns it here (if they've added it): their name for it, in this room.
+  // Brought in by an agent acting for someone, it's that person's.
+  const persona = await applyPersona(core, roomId, await inviteOwner(core, roomId, inviter));
   const info = await core.rooms.info(roomId);
   const inviterMember = info.members.find((m) => m.userId === inviter) ?? null;
   const first = !deps.fileState.value.introduced[roomId];
@@ -74,7 +78,7 @@ export async function handleInvite(deps: InviteDeps): Promise<void> {
   });
   const useDefaultIntro = deps.options.intro !== undefined || deps.joinHandlers.length === 0;
   if (first && useDefaultIntro) {
-    const text = await introText(deps.options, core.displayName, info);
+    const text = await introText(deps.options, persona?.name ?? core.displayName, info);
     if (text) {
       const handle = new RoomHandle(core, roomId);
       await handle.reply(text, { suggestions: deps.options.starterPrompts, extra: { "w4.intro": true } });

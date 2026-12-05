@@ -7,6 +7,7 @@ import { useAgents } from "@/stores/agents";
 import { useSocial } from "@/stores/social";
 import { useContacts } from "@/stores/contacts";
 import { displayName } from "@/core/contacts";
+import { myNameFor } from "@/core/agents";
 
 export interface Candidate {
   userId: string;
@@ -28,7 +29,11 @@ export function useCandidates(exclude: string[] = [], filter: "all" | "people" |
       avatarUrl: f.profile.avatarUrl,
       isAgent: false,
     }));
-    const agents = catalog.map<Candidate>((a) => ({ userId: a.mxid, name: displayName(a.mxid, a.name), sub: a.tagline, avatarUrl: null, isAgent: true }));
+    // Your agents by the name you gave them (your Artist "Leo"), with what they are.
+    const agents = catalog.map<Candidate>((a) => {
+      const name = displayName(a.mxid, myNameFor(a));
+      return { userId: a.mxid, name, sub: name === a.name ? a.tagline : `${a.name} · ${a.tagline}`, avatarUrl: null, isAgent: true };
+    });
     const all = filter === "people" ? people : filter === "agents" ? agents : [...people, ...agents];
     return all.filter((c) => !exclude.includes(c.userId));
   }, [contacts, friends, catalog, exclude, filter]);

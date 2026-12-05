@@ -10,6 +10,7 @@ import { loadAgents } from "@/core/agents";
 import { makeGoToAgent } from "@/core/go-to-agent";
 import { useAgents } from "@/stores/agents";
 import { Accent, PreviewStage, StepHeading } from "./OnboardingFrame";
+import { defaultPersona, myNameFor, usePersonaDraft } from "@/core/agents";
 
 /** A few free agents to start with: personal ones first, then the rest of the store. Paid ones wait for the store's checkout. */
 export function useStarterAgents(): { agents: AgentRecord[]; loaded: boolean } {
@@ -32,16 +33,16 @@ export function AgentPreview({ agent }: { agent: AgentRecord | undefined }) {
         <>
           <div className="flex h-6 items-center gap-2">
             <AgentAvatar size={24} color={agent.color} emoji={agent.avatar} />
-            <span className="text-[13px] font-semibold text-ink-2">{agent.name}</span>
+            <span className="text-[13px] font-semibold text-ink-2">{myNameFor(agent)}</span>
             <AgentBadge />
             <span className="flex-1" />
             <span className="text-[13px] text-muted">Now</span>
           </div>
           <div className="mt-[7px] rounded-[10px] border border-line bg-surface px-[15px] py-[10px] text-[16px] leading-[25px] text-ink">
-            Hi! I'm {agent.name}. {agent.tagline}
+            Hi! I'm {myNameFor(agent)}, your {agent.name}. {agent.tagline}
           </div>
           <p className="mt-5 text-[13px] leading-[20px] text-muted">
-            {agent.name} is published by {agent.publisher.name} and runs on its own. Agents only read the conversations you invite them to.
+            {agent.name} agents are published by {agent.publisher.name} and run on their own. Agents only read the conversations you invite them to.
           </p>
         </>
       ) : (
@@ -63,6 +64,8 @@ export function StepAgent({ selected, onSelect, onDone, onSkip }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pick = selected ?? agents[0];
+  // Re-render as you type its name.
+  const drafts = usePersonaDraft((s) => s);
   useEffect(() => {
     if (!selected && agents[0]) onSelect(agents[0]);
   }, [agents, selected, onSelect]);
@@ -74,7 +77,7 @@ export function StepAgent({ selected, onSelect, onDone, onSkip }: Props) {
     try {
       onDone(await makeGoToAgent(pick));
     } catch {
-      setError(`${pick.name} couldn't join right now. Check your connection and try again.`);
+      setError(`${myNameFor(pick)} couldn't join right now. Check your connection and try again.`);
       setBusy(false);
     }
   };
@@ -104,7 +107,10 @@ export function StepAgent({ selected, onSelect, onDone, onSkip }: Props) {
               >
                 <AgentAvatar size={44} rounded="lg" color={a.color} emoji={a.avatar} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold text-ink">{a.name}</span>
+                  <span className="block text-[15px] font-semibold text-ink">
+                    {myNameFor(a)}
+                    {myNameFor(a) !== a.name && <span className="ml-1.5 text-[13px] font-normal text-muted">{a.name}</span>}
+                  </span>
                   <span className="line-clamp-2 text-[13px] leading-[19px] text-muted">{a.tagline}</span>
                 </span>
                 {pick?.id === a.id && <Check size={18} className="shrink-0 text-accent" />}
@@ -115,11 +121,25 @@ export function StepAgent({ selected, onSelect, onDone, onSkip }: Props) {
           )}
         </div>
       )}
+      {pick && (
+        // Yours from the start: call it what you like (you can change it later).
+        <label className="mt-5 flex items-center gap-3 text-[14px] text-ink-2">
+          Call your {pick.name}
+          <input
+            aria-label={`Name for your ${pick.name}`}
+            value={drafts[pick.id]?.name ?? defaultPersona(pick).name ?? ""}
+            maxLength={40}
+            placeholder={pick.name}
+            onChange={(e) => usePersonaDraft.setState({ [pick.id]: { ...drafts[pick.id], name: e.target.value } })}
+            className="h-9 w-[180px] rounded-[9px] border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-accent"
+          />
+        </label>
+      )}
       {error && <p className="mt-4 text-[13px] text-danger">{error}</p>}
       <div className="mt-7 flex items-center gap-4">
         {pick && (
           <Button variant="cta" size="lg" className="min-w-[208px] justify-between" loading={busy} trailing={error ? <RefreshCw size={16} /> : <ArrowRight size={17} />} onClick={() => void start()}>
-            {busy ? `Inviting ${pick.name}…` : error ? "Try again" : `Say hi to ${pick.name}`}
+            {busy ? `Inviting ${myNameFor(pick)}…` : error ? "Try again" : `Say hi to ${myNameFor(pick)}`}
           </Button>
         )}
         <button type="button" onClick={onSkip} className="text-[14px] text-muted underline-offset-2 hover:text-ink hover:underline">

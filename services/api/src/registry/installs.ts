@@ -4,6 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
   AgentPermissions,
+  AgentPersona,
   applySettings,
   defaultSettings,
   InstallRequest,
@@ -24,6 +25,12 @@ import { agentById, toAgentRecord, type AgentRow } from "./repo.js";
 
 const IdParam = z.object({ id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/, "invalid id") });
 
+/** Only what's set is kept (an empty name means "call it by its type"). */
+function checkPersona(p: AgentPersona): AgentPersona {
+  const name = p.name?.trim();
+  return { ...(name ? { name } : {}), ...(p.gender ? { gender: p.gender } : {}), ...(p.avatarUrl ? { avatarUrl: p.avatarUrl } : {}) };
+}
+
 /** People are Matrix user ids, groups are room ids. */
 function checkPermissions(p: AgentPermissions): AgentPermissions {
   const bad = p.people.allow.find((id) => !/^@[^:\s]+:\S+$/.test(id)) ?? p.groups.allow.find((id) => !/^![^\s]+$/.test(id));
@@ -36,7 +43,27 @@ function checkPermissions(p: AgentPermissions): AgentPermissions {
   };
 }
 
+async function writePersona(ctx: AppContext, accountId: string, agentId: string, persona: AgentPersona): Promise<void> {
+  await ctx.sql`
+    update agent_installs set persona = ${ctx.sql.json(checkPersona(persona) as never)}, updated_at = now()
+    where account_id = ${accountId} and agent_id = ${agentId}`;
+}
+
+/** PUT /me/agents/:id/persona: the name, gender and picture you give your agent (others see them where it takes part). */
+function registerPersonaRoute(app: FastifyInstance, ctx: AppContext): void {
+  app.put("/me/agents/:id/persona", { config: { auth: "user" as const, ...limit(120, "1 hour") } }, async (req): Promise<MyInstall> => {
+    const me = userOf(req).accountId;
+    const { id } = parse(IdParam, req.params);
+    const persona = parse(AgentPersona, req.body);
+    if (!(await installOf(ctx.sql, me, id))) throw notFound("Add this agent first.");
+    await writePersona(ctx, me, id, persona);
+    const row = await installOf(ctx.sql, me, id);
+    return toMyInstall(row!);
+  });
+}
+
 export function registerInstallRoutes(app: FastifyInstance, ctx: AppContext): void {
+  registerPersonaRoute(app, ctx);
   const { serverName } = ctx.config;
   const user = { auth: "user" as const };
 
@@ -51,6 +78,7 @@ export function registerInstallRoutes(app: FastifyInstance, ctx: AppContext): vo
     return row;
   };
   const view = async (accountId: string, agentId: string): Promise<MyInstall> => toMyInstall(await loadInstall(accountId, agentId));
+  const savePersona = (accountId: string, agentId: string, persona: AgentPersona) => writePersona(ctx, accountId, agentId, persona);
 
   app.get("/me/installs", { config: user }, async (req): Promise<MyInstall[]> =>
     (await installsOfAccount(ctx.sql, userOf(req).accountId)).map(toMyInstall),
@@ -70,11 +98,14 @@ export function registerInstallRoutes(app: FastifyInstance, ctx: AppContext): vo
       if (paid) checkAcceptedPrice(pricing, body);
       const purchase = paid ? await ctx.billing.purchase({ accountId: me, agentId: id, pricing }) : null;
       const settings = defaultSettings(agent.manifest.config ?? []);
+      const persona = checkPersona(body.persona ?? {});
       await ctx.sql`
-        insert into agent_installs (account_id, agent_id, status, plan, settings)
+        insert into agent_installs (account_id, agent_id, status, plan, settings, persona)
         values (${me}, ${id}, ${purchase?.status ?? "active"}, ${purchase ? ctx.sql.json(purchase.plan as never) : null},
-                ${ctx.sql.json(settings as never)})
+                ${ctx.sql.json(settings as never)}, ${ctx.sql.json(persona as never)})
         on conflict do nothing`;
+    } else if (body.persona) {
+      await savePersona(me, id, body.persona);
     }
     const fresh = (await agentById(ctx.sql, id)) ?? agent;
     return { agent: toAgentRecord(fresh, serverName, own), install: await view(me, id) };

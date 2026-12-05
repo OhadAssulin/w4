@@ -8,26 +8,28 @@ import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
 import { AgentTile } from "../store/AgentTile";
 import { closePerspective, openPerspectiveRoom } from "./actions";
+import { useMyNameFor } from "@/core/agents";
 
 /** The agent's conversations, as its own W4 would list them. */
 export function PerspectiveSidebar({ agent, roomId, phone = false }: { agent: AgentRecord; roomId: string | null; phone?: boolean }) {
+  const name = useMyNameFor(agent);
   const rooms = useRooms((s) => s.rooms);
   const meId = useSession((s) => s.userId);
   const meName = useSession((s) => s.displayName) || "You";
   const list = useMemo(() => agentRooms(Object.values(rooms), agent.mxid), [rooms, agent.mxid]);
   return (
-    <aside className={`flex min-h-0 flex-col bg-sidebar ${phone ? "flex-1" : "h-full w-[288px] shrink-0 border-r border-line"}`} aria-label={`${agent.name}'s conversations`}>
+    <aside className={`flex min-h-0 flex-col bg-sidebar ${phone ? "flex-1" : "h-full w-[288px] shrink-0 border-r border-line"}`} aria-label={`${name}'s conversations`}>
       <div className="flex items-center gap-3 px-4 pt-4 pb-3">
         <AgentTile agent={agent} size={40} />
         <div className="min-w-0">
-          <p className="truncate text-[16px] font-semibold text-ink">W4 as {agent.name}</p>
+          <p className="truncate text-[16px] font-semibold text-ink">W4 as {name}</p>
           <p className="truncate text-[12px] text-muted">
             {list.length} conversation{list.length === 1 ? "" : "s"} you can see
           </p>
         </div>
       </div>
       <nav className="scroll-thin min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-        {list.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-muted">{agent.name} isn't in any conversation with you yet.</p>}
+        {list.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-muted">{name} isn't in any conversation with you yet.</p>}
         {list.map((r) => {
           const active = r.roomId === roomId;
           return (
@@ -55,7 +57,7 @@ export function PerspectiveSidebar({ agent, roomId, phone = false }: { agent: Ag
       <div className="border-t border-line px-3 py-3">
         <button type="button" onClick={closePerspective} className="flex h-9 w-full items-center gap-2 rounded-[8px] px-2 text-[13px] text-ink-2 hover:bg-hover">
           <SlidersHorizontal size={15} className="text-muted" />
-          {agent.name}'s settings & permissions
+          {name}'s settings & permissions
         </button>
       </div>
     </aside>

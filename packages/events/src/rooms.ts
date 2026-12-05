@@ -27,9 +27,10 @@ export const AgentMode = z.object({
   /**
    * mention: only replies when @mentioned or replied to (default in groups).
    * active:  follows the whole conversation and chimes in when useful.
+   * owner:   reads and answers only its owner (whoever added it here).
    * direct:  1:1 conversation, replies to everything.
    */
-  mode: z.enum(["mention", "active", "direct"]).default("mention"),
+  mode: z.enum(["mention", "active", "owner", "direct"]).default("mention"),
   /** Person who set the mode. */
   setBy: z.string().optional(),
 });
@@ -116,3 +117,34 @@ export const agentStateKey = (mxid: string): string => mxid.replace(/^@/, "");
 
 /** Agent mxid for a per-agent state key in either form. */
 export const agentFromStateKey = (stateKey: string): string => (stateKey.startsWith("@") ? stateKey : `@${stateKey}`);
+
+/** A name, gender and picture its owner chose for an agent they added. */
+export const AgentGender = z.enum(["male", "female", "nonbinary"]);
+export type AgentGender = z.infer<typeof AgentGender>;
+export const AGENT_GENDERS: readonly AgentGender[] = AgentGender.options;
+
+export const AgentPersona = z.object({
+  /** What they call it ("Leo"); empty: the agent's type name ("Artist"). */
+  name: z.string().trim().max(40).optional(),
+  gender: AgentGender.optional(),
+  /** https or mxc image (one of the agent's pictures, or their own). */
+  avatarUrl: z.string().max(2048).regex(/^(https?|mxc):\/\//).optional(),
+});
+export type AgentPersona = z.infer<typeof AgentPersona>;
+
+/**
+ * w4.agent.owner state (state_key = the agent's own mxid, written by the agent):
+ * whose agent it is in this room, and the name, gender and picture they gave it.
+ * Trusted only when the sender is the agent it describes.
+ */
+export const AgentOwner = AgentPersona.extend({
+  /** The person who added it here (and has it installed). */
+  owner: z.string(),
+  /** Its Agent Store id ("haring"). */
+  agentId: z.string().optional(),
+});
+export type AgentOwner = z.infer<typeof AgentOwner>;
+
+/** w4.agent.refresh (message event): its owner changed its name or picture; the agent re-reads them. */
+export const AgentRefresh = z.object({ agent: z.string() });
+export type AgentRefresh = z.infer<typeof AgentRefresh>;

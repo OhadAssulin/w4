@@ -2,6 +2,7 @@
 // whom it may talk to for them. People manage it in the Agent Store's
 // "My agents" tab; the agent reads it through the API (/agent-api/*).
 import { z } from "zod";
+import { AgentPersona } from "./rooms.js";
 import { BillingPeriod, ConfigValue, PricingType } from "./store.js";
 
 // ---------- Permissions ----------
@@ -67,6 +68,8 @@ export type InstallPlan = z.infer<typeof InstallPlan>;
 
 /** POST /me/agents/:id/install. Paid agents need `accept`: the exact price shown. */
 export const InstallRequest = z.object({
+  /** The name, gender and picture they give it when adding it. */
+  persona: AgentPersona.optional(),
   accept: z
     .object({
       amount: z.number().int().min(0),
@@ -87,6 +90,8 @@ export const MyInstall = z.object({
   /** Secret settings that have a value (the value stays on the server). */
   secretsSet: z.array(z.string()),
   permissions: AgentPermissions,
+  /** The name, gender and picture you gave it. */
+  persona: AgentPersona.default({}),
   installedAt: z.string(),
   updatedAt: z.string(),
 });
@@ -102,6 +107,8 @@ export type SettingsPatch = z.infer<typeof SettingsPatch>;
 export const AgentInstallation = z.object({
   userId: z.string(),
   displayName: z.string(),
+  /** The name, gender and picture they gave it. */
+  persona: AgentPersona.default({}),
   status: InstallStatus,
   plan: InstallPlan.nullable(),
   /** Everything they filled in, secrets included. */

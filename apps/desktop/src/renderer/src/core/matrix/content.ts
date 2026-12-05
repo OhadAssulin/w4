@@ -14,8 +14,7 @@ import {
   Sidebar,
   Spend,
   Suggestion,
-  W4,
-} from "@w4/events";
+  W4, AgentOwner } from "@w4/events";
 import type { z } from "zod";
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T | null {
@@ -33,6 +32,7 @@ export const parseSpend = (c: unknown) => parse(Spend, c);
 export const parseRoomMeta = (c: unknown) => parse(RoomMeta, c);
 export const parseDelegation = (c: unknown) => parse(Delegation, c);
 export const parseAgentMode = (c: unknown) => parse(AgentMode, c);
+export const parseAgentOwner = (c: unknown) => parse(AgentOwner, c);
 export const parseAgentCapabilities = (c: unknown) => parse(AgentCapabilities, c);
 export const parseContacts = (c: unknown) => parse(Contacts, c ?? {}) ?? {};
 export const parseSidebar = (c: unknown) => parse(Sidebar, c ?? {}) ?? { pinned: [], workspaces: {}, archived: [], muted: [] };
@@ -49,6 +49,7 @@ export const HIDDEN_TYPES = new Set<string>([
   W4.APP_RESULT,
   W4.APP_UPDATE,
   W4.CONVERT_REQUEST,
+  W4.AGENT_REFRESH,
   W4.APPROVAL_RESPONSE,
   "m.reaction",
   "m.room.redaction",

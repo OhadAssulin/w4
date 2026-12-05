@@ -4,6 +4,7 @@ export { Agent, createAgent, type AgentOptions, type ApprovalHandler } from "./a
 export { MessageContext, AppCallContext, ConvertContext, JoinContext, ApprovalContext, StateChangeContext, toToolResult, type AppCallResult } from "./context.js";
 export type { ConvertHandler } from "./dispatch/convert.js";
 export { RoomHandle } from "./room/handle.js";
+export { applyPersona, ownerState, type AppliedPersona } from "./room/persona.js";
 export { StreamingReply, type StreamingOptions } from "./room/streaming.js";
 export { textContent, editContent, normalizeSuggestions } from "./room/content.js";
 export type { MessageHandler } from "./dispatch/messages.js";

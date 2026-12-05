@@ -1,5 +1,5 @@
 // Room (matrix-js-sdk) → RoomSnapshot (plain data for the room list).
-import { W4 } from "@w4/events";
+import { agentFromStateKey, W4, type AgentMode, type AgentOwner } from "@w4/events";
 import { EventType, type MatrixEvent, type Room, type RoomMember } from "matrix-js-sdk";
 import { displayName, nickname } from "../contacts";
 import { personPicture } from "../faces";
@@ -8,7 +8,7 @@ import { nameAfterAgent } from "../room-model";
 import type { LastEvent, MemberSummary, PreviewKind, RoomSnapshot } from "../types";
 import { formatDuration } from "../media/waveform";
 import { attachmentOf } from "./attachment-content";
-import { HIDDEN_TYPES, parseAppMessage, parseApprovalRequest, parseDelegation, parseRoomMeta, parseSpend, stripReplyFallback } from "./content";
+import { HIDDEN_TYPES, parseAgentMode, parseAgentOwner, parseAppMessage, parseApprovalRequest, parseDelegation, parseRoomMeta, parseSpend, stripReplyFallback } from "./content";
 
 /** Their own display name (what everyone else sees). */
 export function realMemberName(room: Room, userId: string): string {
@@ -107,6 +107,27 @@ function roomName(room: Room, dmUserId: string | null): string {
   return room.name || "Conversation";
 }
 
+/** w4.agent.owner, trusted only from the agent it describes (state_key = sender). */
+function agentOwnersOf(room: Room): Record<string, AgentOwner> {
+  const out: Record<string, AgentOwner> = {};
+  for (const ev of room.currentState.getStateEvents(W4.AGENT_OWNER)) {
+    const agent = ev.getStateKey() ?? "";
+    const o = ev.getSender() === agent ? parseAgentOwner(ev.getContent()) : null;
+    if (o) out[agent] = o;
+  }
+  return out;
+}
+
+/** w4.agent.mode per agent (people write it with agentStateKey(), agents with their mxid). */
+function agentModesOf(room: Room): Record<string, AgentMode["mode"]> {
+  const out: Record<string, AgentMode["mode"]> = {};
+  for (const ev of room.currentState.getStateEvents(W4.AGENT_MODE)) {
+    const m = parseAgentMode(ev.getContent());
+    if (m) out[agentFromStateKey(ev.getStateKey() ?? "")] = m.mode;
+  }
+  return out;
+}
+
 /** w4.delegation, trusted only when the agent it names created the room. */
 function delegationOf(room: Room) {
   const ev = room.currentState.getStateEvents(W4.DELEGATION, "");
@@ -139,6 +160,8 @@ export function snapshotRoom(room: Room, me: string, dmUserId: string | null): R
     name: nameAfterAgent(roomName(room, dmUserId), members),
     meta: parseRoomMeta(room.currentState.getStateEvents(W4.ROOM, "")?.getContent() ?? null),
     delegation: delegationOf(room),
+    agentOwners: agentOwnersOf(room),
+    agentModes: agentModesOf(room),
     membership,
     inviterName: inviter ? memberName(room, inviter) : null,
     members,

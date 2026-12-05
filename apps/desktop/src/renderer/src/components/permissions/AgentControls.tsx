@@ -6,7 +6,10 @@ import { NamedIcon } from "@/components/common/Icon";
 import { agentRecord, isFirstPartyAgent } from "@/core/identity";
 import { removeMember, setAgentCapabilities, setAgentMode } from "@/core/matrix/rooms-admin";
 import type { MemberSummary, RoomTimeline } from "@/core/types";
+import { ownerOf } from "@/core/ownership";
 import { useAgents } from "@/stores/agents";
+import { useRooms } from "@/stores/rooms";
+import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 
 export const SCOPE_TEXT: Record<AgentScope, string> = {
@@ -31,6 +34,10 @@ export function AgentControls({ roomId, agent, timeline, direct }: Props) {
   const mode = timeline.agentModes[agent.userId] ?? (direct ? "direct" : (record?.defaultMode ?? "mention"));
   const [busy, setBusy] = useState(false);
   const toast = useUi((s) => s.toast);
+  const room = useRooms((st) => st.rooms[roomId]);
+  const me = useSession((st) => st.userId);
+  const owner = room ? ownerOf(room, agent.userId, me) : null;
+  const ownerName = owner === me ? "you" : owner ? (room?.members.find((m) => m.userId === owner)?.name ?? "its owner") : null;
   const relevant = capabilities.filter((c) => c.suggestedFor.length === 0 || (record && c.suggestedFor.includes(record.id)) || granted.includes(c.id));
   const run = async (p: Promise<unknown>, ok?: string) => {
     setBusy(true);
@@ -49,7 +56,10 @@ export function AgentControls({ roomId, agent, timeline, direct }: Props) {
         <Avatar userId={agent.userId} name={agent.name} url={agent.avatarUrl} size={30} isAgent />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold text-ink">{agent.name}</p>
-          <p className="text-[12px] text-muted">{isFirstPartyAgent(agent.userId) ? "Run by W4" : `By ${record?.publisher.name ?? "an independent developer"}`}</p>
+          <p className="text-[12px] text-muted">
+            {record ? `${record.name} · ` : ""}
+            {ownerName ? (owner === me ? "Yours" : `${ownerName}'s`) : isFirstPartyAgent(agent.userId) ? "Run by W4" : `By ${record?.publisher.name ?? "an independent developer"}`}
+          </p>
         </div>
         {agent.membership === "invite" && <span className="text-[12px] text-faint">Joining…</span>}
       </div>
@@ -57,11 +67,18 @@ export function AgentControls({ roomId, agent, timeline, direct }: Props) {
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="text-[13px] text-ink-2">Participation</span>
           <Segmented
-            value={mode === "active" ? "active" : "mention"}
-            onChange={(m) => void run(setAgentMode(roomId, agent.userId, m), m === "active" ? `${agent.name} will follow along` : `${agent.name} replies when mentioned`)}
+            value={mode === "active" ? "active" : mode === "owner" && ownerName ? "owner" : "mention"}
+            onChange={(m) =>
+              void run(
+                setAgentMode(roomId, agent.userId, m),
+                m === "active" ? `${agent.name} will follow along` : m === "owner" ? `${agent.name} reads and answers only ${ownerName}` : `${agent.name} replies when mentioned`,
+              )
+            }
             options={[
               { value: "mention", label: "When mentioned" },
               { value: "active", label: "Follows along" },
+              // Only its owner: it reads and answers just them.
+              ...(ownerName ? [{ value: "owner" as const, label: `Only ${ownerName}` }] : []),
             ]}
           />
         </div>

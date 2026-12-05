@@ -2,7 +2,7 @@ import { applySettings, type AgentRecord, type ConfigValue } from "@w4/events";
 import { Settings2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/common/Button";
-import { saveAgentSettings } from "@/core/agents";
+import { saveAgentSettings, useMyNameFor } from "@/core/agents";
 import { errorMessage } from "@/core/api";
 import { useAgents } from "@/stores/agents";
 import { useUi } from "@/stores/ui";
@@ -13,6 +13,7 @@ type Draft = Record<string, ConfigValue | null>;
 
 /** The settings the developer asks for, filled in by you, read by the agent through the W4 API. */
 export function SettingsPanel({ agent }: { agent: AgentRecord }) {
+  const name = useMyNameFor(agent);
   const install = useAgents((s) => s.installs[agent.id]);
   const fields = agent.config;
   const saved = install?.settings ?? {};
@@ -27,7 +28,7 @@ export function SettingsPanel({ agent }: { agent: AgentRecord }) {
 
   if (!fields.length) {
     return (
-      <Panel title="Settings" icon={<Settings2 size={16} />} hint={`${agent.name} doesn't ask for any settings.`}>
+      <Panel title="Settings" icon={<Settings2 size={16} />} hint={`${name} doesn't ask for any settings.`}>
         <p className="text-[13px] text-muted">Nothing to set up.</p>
       </Panel>
     );
@@ -46,7 +47,7 @@ export function SettingsPanel({ agent }: { agent: AgentRecord }) {
     setBusy(true);
     try {
       await saveAgentSettings(agent.id, patch);
-      useUi.getState().toast(`${agent.name}'s settings are saved`, "success");
+      useUi.getState().toast(`${name}'s settings are saved`, "success");
     } catch (err) {
       useUi.getState().toast(errorMessage(err), "error");
     } finally {
@@ -57,11 +58,11 @@ export function SettingsPanel({ agent }: { agent: AgentRecord }) {
     <Panel
       title="Settings"
       icon={<Settings2 size={16} />}
-      hint={`${agent.publisher.name} asks for these so ${agent.name} works the way you want. ${agent.name} reads them through the W4 API.`}
+      hint={`${agent.publisher.name} asks for these so ${name} works the way you want. ${name} reads them through the W4 API.`}
     >
       {missing.length > 0 && !dirty && (
         <p className="mb-4 rounded-[8px] bg-warn-soft px-3 py-2 text-[13px] text-warn-ink">
-          {agent.name} needs {missing.map((f) => f.label).join(", ")} to work well.
+          {name} needs {missing.map((f) => f.label).join(", ")} to work well.
         </p>
       )}
       <form

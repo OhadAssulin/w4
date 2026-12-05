@@ -78,6 +78,7 @@ describe("prices and plans", () => {
     const dana = listing({ type: "subscription", amount: 800, trialDays: 7 });
     const trial: MyInstall = {
       agentId: "dana",
+      persona: {},
       status: "trial",
       plan: { type: "subscription", amount: 800, currency: "USD", period: "month", label: "$8/month", provider: "simulated", reference: "sim", acceptedAt: "2026-12-04T00:00:00Z", trialEndsAt: "2026-12-11T12:00:00Z", renewsAt: "2027-01-11T12:00:00Z" },
       settings: {},

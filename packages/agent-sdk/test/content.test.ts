@@ -4,6 +4,7 @@ import { markdownToHtml } from "../src/format/markdown.js";
 import { buildHistory, type RawEvent } from "../src/matrix/history.js";
 import { roomInfoFromState } from "../src/matrix/rooms.js";
 import { StreamingReply } from "../src/room/streaming.js";
+import { ownerFromInvite } from "../src/room/persona.js";
 
 describe("markdownToHtml", () => {
   it("escapes HTML before formatting", () => {
@@ -113,5 +114,37 @@ describe("prepareApp", () => {
     const html = { html: "<p>hi</p>", title: "Glance" };
     expect(prepareApp(html, "@agent-haring:w4.local", []).card.displayMode).toBe("panel");
     expect(prepareApp({ ...html, displayMode: "inline" }, "@agent-haring:w4.local", []).card.displayMode).toBe("inline");
+  });
+});
+
+describe("ownerState", () => {
+  it("records whose agent it is and only what they chose", async () => {
+    const { ownerState } = await import("../src/room/persona.js");
+    expect(ownerState("@ohad:w4.local", { name: "Leo", gender: "male" }, "haring")).toEqual({ owner: "@ohad:w4.local", agentId: "haring", name: "Leo", gender: "male" });
+    expect(ownerState("@ohad:w4.local", {}, null)).toEqual({ owner: "@ohad:w4.local" });
+  });
+});
+
+describe("roomInfoFromState: the owner", () => {
+  it("trusts only what the agent wrote about itself", () => {
+    const me = "@agent-haring:w4.local";
+    const own = { type: "w4.agent.owner", state_key: me, sender: me, content: { owner: "@ohad:w4.local", name: "Leo" } };
+    expect(roomInfoFromState("!r", me, [own]).owner).toEqual({ userId: "@ohad:w4.local", name: "Leo" });
+    const forged = { ...own, sender: "@mallory:w4.local" };
+    expect(roomInfoFromState("!r", me, [forged]).owner).toBeUndefined();
+  });
+});
+
+describe("ownerFromInvite", () => {
+  const delegation = { agent: "@agent-yael:w4.test", onBehalfOf: "@alex:w4.test", onBehalfOfName: "Alex" };
+  it("is whoever invited it", () => {
+    expect(ownerFromInvite("@alex:w4.test", null)).toBe("@alex:w4.test");
+    expect(ownerFromInvite("@maya:w4.test", delegation)).toBe("@maya:w4.test");
+  });
+  it("is the person an agent started the room for, when that agent brings it in", () => {
+    expect(ownerFromInvite("@agent-yael:w4.test", delegation)).toBe("@alex:w4.test");
+  });
+  it("isn't someone another agent claims to act for", () => {
+    expect(ownerFromInvite("@agent-omer:w4.test", delegation)).toBe("@agent-omer:w4.test");
   });
 });

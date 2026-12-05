@@ -31,6 +31,10 @@ export const W4 = {
   AGENT_CAPABILITIES: "w4.agent.capabilities",
   /** State event (state_key = agent mxid): how the agent participates. */
   AGENT_MODE: "w4.agent.mode",
+  /** State event (state_key = agent mxid, by the agent): whose agent it is here, and its name. */
+  AGENT_OWNER: "w4.agent.owner",
+  /** Message event: the owner asks their agent to re-read its name and picture. */
+  AGENT_REFRESH: "w4.agent.refresh",
   /** State event (state_key = ""): an agent started this room on someone's behalf. */
   DELEGATION: "w4.delegation",
   /** Account data: names and pictures you gave people and agents (private to you). */

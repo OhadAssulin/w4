@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/common/Avatar";
 import { Button } from "@/components/common/Button";
 import { NamedIcon } from "@/components/common/Icon";
-import { saveAgentPermissions } from "@/core/agents";
+import { myNameFor, saveAgentPermissions, useMyNameFor } from "@/core/agents";
 import { errorMessage } from "@/core/api";
 import { useAgents } from "@/stores/agents";
 import { useRooms } from "@/stores/rooms";
@@ -33,13 +33,15 @@ function usePickItems(agent: AgentRecord) {
       .map((r) => ({
         id: r.roomId,
         label: r.name,
-        sub: r.members.some((m) => m.userId === agent.mxid) ? `${agent.name} is here` : `${r.members.length + 1} members`,
+        sub: r.members.some((m) => m.userId === agent.mxid) ? `${myNameFor(agent)} is here` : `${r.members.length + 1} members`,
         icon: <NamedIcon name={r.icon} size={16} className="text-accent-icon" />,
       }));
+    // Yours under the names you gave them (and what they are); the rest by what they are.
     const agents: PickItem[] = catalog
       .filter((a) => a.id !== agent.id && a.visibility === "public")
-      .sort((a, b) => Number(Boolean(installs[b.id])) - Number(Boolean(installs[a.id])) || a.name.localeCompare(b.name))
-      .map((a) => ({ id: a.id, label: a.name, sub: installs[a.id] ? "In your agents" : a.publisher.name, icon: <AgentTile agent={a} size={24} /> }));
+      .map((a) => ({ a, label: installs[a.id] ? myNameFor(a) : a.name }))
+      .sort((x, y) => Number(Boolean(installs[y.a.id])) - Number(Boolean(installs[x.a.id])) || x.label.localeCompare(y.label))
+      .map(({ a, label }) => ({ id: a.id, label, sub: installs[a.id] ? `Your ${a.name}` : a.publisher.name, icon: <AgentTile agent={a} size={24} /> }));
     return { people, groups, agents };
   }, [friends, rooms, catalog, installs, agent.id, agent.mxid, agent.name]);
 }
@@ -54,7 +56,7 @@ export function PermissionsPanel({ agent }: { agent: AgentRecord }) {
   const items = usePickItems(agent);
   useEffect(() => setP(saved), [saved]);
   const dirty = !same(p, saved);
-  const n = agent.name;
+  const n = useMyNameFor(agent);
   const save = async () => {
     setBusy(true);
     try {

@@ -46,7 +46,9 @@ describe("PlatformApi", () => {
 describe("reachOut", () => {
   it("asks first, then opens one conversation with the allowed people and the person it acts for", async () => {
     const outreach: unknown[] = [];
-    mockFetch((_url, init) => {
+    mockFetch((url, init) => {
+      // Alex added this Planner and named it Yael.
+      if (url.includes("/agent-api/installs/")) return { status: 200, body: { ...install("@alex:w4.test"), persona: { name: "Yael" } } };
       outreach.push(JSON.parse(String(init.body)));
       return {
         status: 200,
@@ -65,7 +67,7 @@ describe("reachOut", () => {
     const sent: unknown[] = [];
     const core = {
       userId: "@agent-yael:w4.test",
-      displayName: "Yael",
+      displayName: "Planner",
       log,
       rooms: { invalidate: () => undefined },
       sent: { add: () => undefined },

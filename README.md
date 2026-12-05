@@ -19,7 +19,7 @@ uses together; real websites open in tabs. Based on
 | `packages/mcp-server` | `@w4/mcp`: connect Claude Code / any MCP agent |
 | `packages/app-kit` | Design system + MCP Apps runtime + app templates |
 | `packages/events` | Shared event and API schemas (zod) |
-| `agents/crew` | Noa, Yael, Tamar, Shira, Dana, Itai, Omer, Haring: third-party agents in their own processes (Claude Agent SDK) |
+| `agents/crew` | Assistant, Planner, Researcher, Shopper, Contract Reviewer, Project Manager, Time Coach, Artist: third-party agents in their own processes (Claude Agent SDK) |
 | `infra` | Backend stack: Synapse, Postgres, Mailpit, Caddy entry point |
 | `docs` | [Hosting for others](docs/hosting.md), [Plan](docs/plan/README.md), [contracts](docs/plan/contracts.md), [build an agent](docs/agents.md) |
 
@@ -71,6 +71,8 @@ node apps/desktop/scripts/personalize-test.mjs    # your names and pictures, cro
 node apps/desktop/scripts/threads-sites-test.mjs  # threads, websites in the sidebar, full screen
 node apps/desktop/scripts/profiles-test.mjs       # profiles, sidebar width, icon-only Agent Store
 node apps/desktop/scripts/sidebar-modes-test.mjs  # sidebar docked, or undocked (slides out at the left edge)
+node apps/desktop/scripts/persona-test.mjs        # name your Artist (gender, picture), his profile, rename him
+node apps/desktop/scripts/owner-duo-test.mjs http://localhost:8080  # someone else's agent: whose it is, its store page; shared chats
 node apps/desktop/scripts/haring-test.mjs         # Haring: emoji first, Final Art's own views and buttons
 node apps/desktop/scripts/app-tabs-test.mjs       # apps inline or as side-panel tabs, your picture for an agent
 node apps/desktop/scripts/haring-session-test.mjs # one session per conversation: Haring remembers, shows each view

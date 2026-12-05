@@ -187,6 +187,22 @@ agent.onConvert(async (ctx) => {
 });
 ```
 
+## Owners and names
+
+An agent belongs to whoever added it to a conversation. They name it, and can
+give it a gender and a picture (`persona` on their install: `agent.installation(userId)`).
+When it joins, the SDK publishes those in the room: its name and picture there
+(Matrix per-room profile) and `w4.agent.owner` (written by the agent about
+itself, so no one else can claim it). It introduces itself by that name, and
+`ctx.room.owner` tells you whose it is and what it's called. If the owner
+renames it, their app sends `w4.agent.refresh` and the SDK republishes.
+Brought in by another agent that's acting for someone (a room it started with
+`agent.reachOut`, `w4.delegation`), it belongs to that person; rooms an agent starts
+for you are named with your name for it ("Yael for Alex").
+Your manifest's `name` says what it is ("Artist"); `suggestedNames` are
+offered when someone adds it. Participation mode `owner` makes it read and
+answer only its owner.
+
 ## Approvals and mandates
 
 ```ts

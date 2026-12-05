@@ -31,6 +31,8 @@ export type Modal =
   | { type: "checkout"; agentId: string; next: AccessNext; prompt?: string }
   /** Your name and picture for a person or an agent. */
   | { type: "personalize"; userId: string }
+  /** Someone's profile: a person or an agent (its type, owner, gender…), seen from a conversation. */
+  | { type: "member"; userId: string; roomId?: string }
   /** A new profile, or editing one (its id). */
   | { type: "profile"; id?: string }
   | { type: "share-url"; url: string; title?: string }

@@ -2,6 +2,7 @@
 // agent's (everything the person filled in).
 import {
   AgentPermissions,
+  AgentPersona,
   InstallPlan,
   type AgentInstallation,
   type ConfigValue,
@@ -22,6 +23,7 @@ export interface InstallRow {
   /** key → sealed value */
   secrets: Record<string, string>;
   permissions: unknown;
+  persona: unknown;
   created_at: Date;
   updated_at: Date;
 }
@@ -40,6 +42,10 @@ const openSetting = (box: SecretBox, row: InstallRow, key: string, sealed: strin
 };
 
 const permissionsOf = (row: InstallRow) => AgentPermissions.parse(row.permissions ?? {});
+const personaOf = (row: InstallRow) => {
+  const parsed = AgentPersona.safeParse(row.persona ?? {});
+  return parsed.success ? parsed.data : {};
+};
 const planOf = (row: InstallRow) => {
   const parsed = InstallPlan.safeParse(row.plan);
   return parsed.success ? parsed.data : null;
@@ -53,6 +59,7 @@ export function toMyInstall(row: InstallRow): MyInstall {
     settings: row.settings ?? {},
     secretsSet: Object.keys(row.secrets ?? {}).sort(),
     permissions: permissionsOf(row),
+    persona: personaOf(row),
     installedAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -67,6 +74,7 @@ export function toAgentInstallation(row: InstallRow, box: SecretBox): AgentInsta
   return {
     userId: row.user_id,
     displayName: row.display_name || row.user_id,
+    persona: personaOf(row),
     status: row.status,
     plan: planOf(row),
     settings,
@@ -78,7 +86,7 @@ export function toAgentInstallation(row: InstallRow, box: SecretBox): AgentInsta
 
 const installSelect = (sql: Queryable) => sql`
   select i.account_id, i.agent_id, a.user_id, a.display_name, i.status, i.plan, i.settings, i.secrets,
-         i.permissions, i.created_at, i.updated_at
+         i.permissions, i.persona, i.created_at, i.updated_at
   from agent_installs i join accounts a on a.id = i.account_id`;
 
 export async function installOf(sql: Queryable, accountId: string, agentId: string): Promise<InstallRow | null> {

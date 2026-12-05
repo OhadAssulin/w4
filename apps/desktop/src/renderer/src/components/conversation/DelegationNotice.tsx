@@ -10,7 +10,8 @@ export function useDelegationNames(room: RoomSummary): { agent: string; owner: s
   if (!d) return null;
   const member = (id: string) => room.members.find((m) => m.userId === id)?.name;
   return {
-    agent: agentRecord(d.agent)?.name ?? member(d.agent) ?? "An agent",
+    // Its name in this room (its owner's name for it), before what it is.
+    agent: member(d.agent) ?? agentRecord(d.agent)?.name ?? "An agent",
     owner: d.onBehalfOf === me ? "you" : (member(d.onBehalfOf) ?? d.onBehalfOfName ?? "someone"),
     mine: d.onBehalfOf === me,
   };

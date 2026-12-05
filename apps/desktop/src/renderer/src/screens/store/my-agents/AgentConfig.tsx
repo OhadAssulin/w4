@@ -10,7 +10,7 @@ import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { AgentTile } from "../AgentTile";
 import { CATEGORY_LABEL, isPersonalAgent, startWithAgent } from "../agent-actions";
-import { PicturePicker } from "../PicturePicker";
+import { YourAgent } from "../PersonaForm";
 import { PriceTag } from "../PriceTag";
 import { Panel } from "./Panel";
 import { planLine } from "../pricing";
@@ -18,6 +18,7 @@ import { ConversationsPanel } from "./ConversationsPanel";
 import { PermissionsPanel } from "./PermissionsPanel";
 import { PlanPanel } from "./PlanPanel";
 import { SettingsPanel } from "./SettingsPanel";
+import { myNameFor } from "@/core/agents";
 
 function Header({ agent }: { agent: AgentRecord }) {
   useContacts((s) => s.overrides[agent.mxid]);
@@ -39,10 +40,10 @@ function Header({ agent }: { agent: AgentRecord }) {
         </p>
       </div>
       <Button variant="secondary" icon={<MessageCirclePlus size={15} />} onClick={() => void start()}>
-        {isPersonalAgent(agent) ? `Open ${agent.name}` : "Start a conversation"}
+        {isPersonalAgent(agent) ? `Open ${myNameFor(agent)}` : "Start a conversation"}
       </Button>
       <Button variant="primary" icon={<Eye size={15} />} onClick={() => openPerspective(agent)}>
-        Open W4 as {agent.name}
+        Open W4 as {myNameFor(agent)}
       </Button>
     </div>
   );
@@ -57,8 +58,8 @@ export function AgentConfig({ agent, onBack }: { agent: AgentRecord; onBack: () 
       </button>
       <Header agent={agent} />
       <div className="mt-4">
-        <Panel title="How it looks to you" icon={<Palette size={16} />} hint={`Pick one of ${agent.name}'s pictures or your own, and give it a name only you see.`}>
-          <PicturePicker agent={agent} />
+        <Panel title={`Your ${agent.name}: name, gender and picture`} icon={<Palette size={16} />} hint="Everyone in your conversations with it sees these.">
+          <YourAgent agent={agent} />
         </Panel>
       </div>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] items-start gap-4 max-[1180px]:grid-cols-1">

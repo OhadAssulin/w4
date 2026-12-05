@@ -11,6 +11,7 @@ import { AgentTile } from "../AgentTile";
 import { planLine } from "../pricing";
 import { AgentConfig } from "./AgentConfig";
 import { openPerspective } from "@/screens/perspective/actions";
+import { myNameFor, useMyNameFor } from "@/core/agents";
 
 /** "Only where you add it" or "2 people · any agent". */
 export function reachSummary(p: AgentPermissions): string {
@@ -25,6 +26,7 @@ export function reachSummary(p: AgentPermissions): string {
 }
 
 function Row({ agent, onOpen }: { agent: AgentRecord; onOpen: () => void }) {
+  const name = useMyNameFor(agent);
   const install = useAgents((s) => s.installs[agent.id]);
   const me = useSession((s) => s.userId);
   const rooms = useRooms((s) => s.rooms);
@@ -33,17 +35,18 @@ function Row({ agent, onOpen }: { agent: AgentRecord; onOpen: () => void }) {
   return (
     <div className="flex items-center gap-3.5 px-4 py-3.5">
       <AgentTile agent={agent} size={40} />
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left" aria-label={`Configure ${agent.name}`}>
+      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left" aria-label={`Configure ${name}`}>
         <span className="flex items-center gap-2">
-          <span className="truncate text-[15px] font-semibold text-ink">{agent.name}</span>
+          <span className="truncate text-[15px] font-semibold text-ink">{name}</span>
           {status && <span className={`rounded-full px-1.5 py-px text-[11px] font-medium ${status === "Trial" ? "bg-success-soft text-success" : "bg-warn-soft text-warn-ink"}`}>{status}</span>}
         </span>
         <span className="mt-0.5 block truncate text-[13px] text-muted">
+          {name !== agent.name ? `${agent.name} · ` : ""}
           {planLine(install, agent, me)} · {install ? reachSummary(install.permissions) : "Talks only where you add it"} · {count} conversation{count === 1 ? "" : "s"}
         </span>
       </button>
       <Button size="sm" variant="secondary" icon={<Eye size={14} />} onClick={() => openPerspective(agent)}>
-        Open W4 as {agent.name}
+        Open W4 as {name}
       </Button>
       <Button size="sm" variant="ghost" trailing={<ChevronRight size={14} />} onClick={onOpen}>
         Configure
@@ -54,7 +57,7 @@ function Row({ agent, onOpen }: { agent: AgentRecord; onOpen: () => void }) {
 
 export function MyAgentsTab({ selectedId, onSelect }: { selectedId: string | null; onSelect: (id: string | null) => void }) {
   const { catalog, installs, loaded } = useAgents();
-  const mine = useMemo(() => catalog.filter((a) => installs[a.id]).sort((a, b) => a.name.localeCompare(b.name)), [catalog, installs]);
+  const mine = useMemo(() => catalog.filter((a) => installs[a.id]).sort((a, b) => myNameFor(a).localeCompare(myNameFor(b))), [catalog, installs]);
   const selected = selectedId ? mine.find((a) => a.id === selectedId) : undefined;
   if (selected) return <AgentConfig agent={selected} onBack={() => onSelect(null)} />;
   if (!loaded) return <div className="skeleton h-40 max-w-[880px] rounded-[12px]" />;

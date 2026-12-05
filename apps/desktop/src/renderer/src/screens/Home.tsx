@@ -4,6 +4,7 @@ import { LogoMark } from "@/components/common/Logo";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { openGoToAgent, useGoToAgent } from "@/core/go-to-agent";
+import { myNameForMxid } from "@/core/agents";
 
 export function Home() {
   const name = useSession((s) => s.displayName);
@@ -11,7 +12,7 @@ export function Home() {
   const agent = useGoToAgent();
   const actions = [
     { icon: <MessageCirclePlus size={18} />, label: "New conversation", hint: "⌘N", run: () => set({ modal: { type: "new-conversation" } }) },
-    { icon: <Sparkles size={18} />, label: agent ? `Ask ${agent.name}` : "Pick a go-to agent", hint: "", run: () => void openGoToAgent() },
+    { icon: <Sparkles size={18} />, label: agent ? `Ask ${myNameForMxid(agent.mxid, agent.name)}` : "Pick a go-to agent", hint: "", run: () => void openGoToAgent() },
     { icon: <Earth size={18} />, label: "Open a website", hint: "", run: () => newTab() },
     { icon: <ShoppingBag size={18} />, label: "Browse the Agent Store", hint: "", run: () => go({ type: "store" }) },
   ];

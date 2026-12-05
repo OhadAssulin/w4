@@ -4,6 +4,7 @@ import { createRoom, ensureDm } from "@/core/matrix/rooms-admin";
 import { sendText } from "@/core/matrix/messages";
 import { goToAgent } from "@/core/go-to-agent";
 import { useUi } from "@/stores/ui";
+import { myNameFor } from "@/core/agents";
 
 export const CATEGORY_LABEL: Record<AgentRecord["category"], string> = {
   personal: "Personal",
@@ -45,11 +46,12 @@ export function trustLine(agent: AgentRecord): string {
 export async function startWithAgent(agent: AgentRecord, prompt?: string): Promise<string> {
   const roomId = isPersonalAgent(agent)
     ? (await ensureDm(agent.mxid)).roomId
-    : await createRoom({ name: agent.name, meta: { kind: "activity", icon: "sparkles" }, invite: [agent.mxid] });
+    : await createRoom({ name: myNameFor(agent), meta: { kind: "activity", icon: "sparkles" }, invite: [agent.mxid] });
   useUi.getState().go({ type: "room", roomId });
   if (prompt) {
-    const text = isPersonalAgent(agent) ? prompt : `@${agent.name} ${prompt}`;
-    await sendText(roomId, text, isPersonalAgent(agent) ? [] : [{ userId: agent.mxid, name: agent.name, isAgent: true }]);
+    const name = myNameFor(agent);
+    const text = isPersonalAgent(agent) ? prompt : `@${name} ${prompt}`;
+    await sendText(roomId, text, isPersonalAgent(agent) ? [] : [{ userId: agent.mxid, name, isAgent: true }]);
   }
   return roomId;
 }

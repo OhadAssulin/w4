@@ -1,4 +1,8 @@
 import { agentLook, personPicture } from "@/core/faces";
+import { agentRecord } from "@/core/identity";
+import { personaIn } from "@/core/ownership";
+import { useAgents } from "@/stores/agents";
+import { useRooms } from "@/stores/rooms";
 import { initials } from "@/core/format";
 import { useContacts } from "@/stores/contacts";
 import { useMediaUrl } from "@/hooks/useMedia";
@@ -13,12 +17,17 @@ interface Props {
   size?: number;
   isAgent?: boolean;
   className?: string;
+  /** In this conversation: an agent shows the picture its owner gave it there. */
+  roomId?: string;
 }
 
-export function Avatar({ userId, name, url, size = 24, isAgent, className = "" }: Props) {
-  // Re-render when you rename someone or pick their picture.
+export function Avatar({ userId, name, url, size = 24, isAgent, className = "", roomId }: Props) {
+  // Re-render when you rename someone or pick their picture, or an owner changes their agent's.
   useContacts((s) => s.overrides[userId]);
-  const look = isAgent ? agentLook(userId) : null;
+  const owned = useRooms((s) => (isAgent && roomId ? s.rooms[roomId]?.agentOwners[userId] : undefined));
+  const recordId = isAgent ? agentRecord(userId)?.id : undefined;
+  useAgents((s) => (recordId ? s.installs[recordId]?.persona : undefined));
+  const look = isAgent ? agentLook(userId, undefined, owned ? personaIn({ agentOwners: { [userId]: owned } }, userId) : undefined) : null;
   const picture = look ? (look.kind === "image" ? look.url : null) : personPicture(userId, url);
   const src = useMediaUrl(picture, size * 2 > 96 ? 256 : 96);
   if (look) {

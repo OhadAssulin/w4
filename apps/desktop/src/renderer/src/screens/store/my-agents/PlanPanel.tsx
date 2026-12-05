@@ -1,7 +1,7 @@
 import type { AgentRecord } from "@w4/events";
 import { CreditCard } from "lucide-react";
 import { useState } from "react";
-import { removeAgent } from "@/core/agents";
+import { removeAgent, useMyNameFor } from "@/core/agents";
 import { errorMessage } from "@/core/api";
 import { useAgents } from "@/stores/agents";
 import { useSession } from "@/stores/session";
@@ -21,17 +21,18 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 export function PlanPanel({ agent, onRemoved }: { agent: AgentRecord; onRemoved: () => void }) {
+  const name = useMyNameFor(agent);
   const install = useAgents((s) => s.installs[agent.id]);
   const me = useSession((s) => s.userId);
   const [busy, setBusy] = useState(false);
   const plan = install?.plan ?? null;
   const remove = async () => {
-    const what = plan?.type === "subscription" ? `Cancel your ${plan.label} subscription and remove ${agent.name}?` : `Remove ${agent.name} from your agents?`;
+    const what = plan?.type === "subscription" ? `Cancel your ${plan.label} subscription and remove ${name}?` : `Remove ${name} from your agents?`;
     if (!confirm(`${what} Its settings and permissions are deleted; your conversations stay.`)) return;
     setBusy(true);
     try {
       await removeAgent(agent.id);
-      useUi.getState().toast(plan ? `${agent.name} removed. No further charges.` : `${agent.name} removed`, "success");
+      useUi.getState().toast(plan ? `${name} removed. No further charges.` : `${name} removed`, "success");
       onRemoved();
     } catch (err) {
       useUi.getState().toast(errorMessage(err), "error");
@@ -51,11 +52,11 @@ export function PlanPanel({ agent, onRemoved }: { agent: AgentRecord; onRemoved:
           <Fact label="Payment" value={plan.provider === "simulated" ? "Simulated (no money moves)" : plan.provider} />
         </dl>
       ) : (
-        <p className="text-[13px] text-muted">{agent.name} doesn't cost anything.</p>
+        <p className="text-[13px] text-muted">{name} doesn't cost anything.</p>
       )}
       <div className="mt-5 border-t border-line-soft pt-4">
         <button type="button" disabled={busy} onClick={() => void remove()} className="text-[13px] font-medium text-danger hover:underline disabled:opacity-50">
-          {plan?.type === "subscription" ? "Cancel subscription and remove" : `Remove ${agent.name}`}
+          {plan?.type === "subscription" ? "Cancel subscription and remove" : `Remove ${name}`}
         </button>
       </div>
     </Panel>

@@ -3,7 +3,7 @@
 import { ActivityBroadcaster } from "./room/activity.js";
 import { join } from "node:path";
 import { MatrixClient, RustSdkCryptoStorageProvider, SimpleFsStorageProvider, type RustSdkCryptoStoreType } from "@vector-im/matrix-bot-sdk";
-import { W4 } from "@w4/events";
+import { W4, AgentRefresh } from "@w4/events";
 import type { AgentCore } from "./core.js";
 import { ApprovalContext, JoinContext } from "./context.js";
 import { RoomHandle } from "./room/handle.js";
@@ -22,6 +22,7 @@ import { handleMessage, type MessageHandler, type MessageHandlerEntry } from "./
 import { handleAppCall, type AppCallHandler, type StateChangeHandler } from "./dispatch/app-calls.js";
 import { handleInvite, ensureProfile, type InviteDecision, type JoinHandler } from "./dispatch/invites.js";
 import { handleConvert, type ConvertHandler } from "./dispatch/convert.js";
+import { applyPersona } from "./room/persona.js";
 import type { AgentStatus, RoomInfo } from "./types.js";
 import type { AgentInstallation } from "@w4/events";
 import { PlatformApi } from "./platform/api.js";
@@ -316,6 +317,8 @@ export class Agent {
       } else if (ev.type === W4.APP_CALL) {
         this.st.handled.appCalls++;
         void this.lanes.run(`call:${roomId}`, () => this.safely("app call", () => handleAppCall(this.appCallDeps(), roomId, ev)));
+      } else if (ev.type === W4.AGENT_REFRESH) {
+        void this.lanes.run(`persona:${roomId}`, () => this.safely("persona", () => this.refreshPersona(roomId, ev)));
       } else if (ev.type === W4.CONVERT_REQUEST) {
         const deps = { core: this.requireCore(), handlers: this.convertHandlers };
         void this.lanes.run(`convert:${roomId}`, () => this.safely("convert", () => handleConvert(deps, roomId, ev)));
@@ -346,6 +349,17 @@ export class Agent {
       runDetached: (key: string, fn: () => Promise<void>) => void this.lanes.run(key, () => this.safely(key.split(":")[0]!, fn)),
       onError: (err: unknown, where: string) => this.reportError(err, where),
     };
+  }
+
+  /** Its owner renamed it (or changed its picture): re-read and republish. Only the owner may ask. */
+  private async refreshPersona(roomId: string, ev: RawEvent): Promise<void> {
+    const parsed = AgentRefresh.safeParse(ev.content);
+    const core = this.requireCore();
+    if (!parsed.success || parsed.data.agent !== core.userId) return;
+    const info = await core.rooms.info(roomId);
+    const owner = info.owner?.userId ?? (info.isDirect ? ev.sender : null);
+    if (owner && owner !== ev.sender) return;
+    await applyPersona(core, roomId, ev.sender);
   }
 
   private async approvalResponse(roomId: string, ev: RawEvent): Promise<void> {

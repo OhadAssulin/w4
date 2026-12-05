@@ -78,6 +78,11 @@ export const AgentManifest = z.object({
   config: z.array(ConfigField).max(MAX_CONFIG_FIELDS).default([]),
   /** Anyone may invite it (public) or only its owner (private). */
   visibility: z.enum(["public", "private"]).default("public"),
+  /**
+   * Names to offer when someone adds it (the first is the default). Its `name`
+   * says what it is ("Artist"); the person who adds it names their own ("Leo").
+   */
+  suggestedNames: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
   /** What it can do when people ask (e.g. "convert_to_ui"). */
   features: z.array(AgentFeature).default([]),
 });

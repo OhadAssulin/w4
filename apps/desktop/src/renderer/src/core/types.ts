@@ -1,6 +1,6 @@
 // Plain data the UI renders. Built from matrix-js-sdk objects by the adapters,
 // so components never touch the SDK.
-import type { AppCard, ApprovalRequest, Delegation, Mandate, RoomMeta, Spend, Suggestion, ToolResult, Workspace } from "@w4/events";
+import type { AppCard, ApprovalRequest, Delegation, Mandate, RoomMeta, Spend, Suggestion, ToolResult, Workspace, AgentOwner, AgentMode } from "@w4/events";
 
 export type RoomKind = RoomMeta["kind"];
 
@@ -45,6 +45,10 @@ export interface RoomSnapshot {
   meta: RoomMeta | null;
   /** An agent started this conversation on someone's behalf. */
   delegation: Delegation | null;
+  /** Whose agent each agent here is, and the name, gender and picture its owner gave it (w4.agent.owner, by the agent). */
+  agentOwners: Record<string, AgentOwner>;
+  /** How each agent here takes part (w4.agent.mode). */
+  agentModes: Record<string, AgentMode["mode"]>;
   membership: "join" | "invite";
   inviterName: string | null;
   members: MemberSummary[];
@@ -221,7 +225,7 @@ export interface RoomTimeline {
   mandates: Mandate[];
   spends: Spend[];
   /** Agent mode per agent mxid (w4.agent.mode state). */
-  agentModes: Record<string, "mention" | "active" | "direct">;
+  agentModes: Record<string, AgentMode["mode"]>;
   /** Capability ids per agent mxid (w4.agent.capabilities state). */
   agentCapabilities: Record<string, string[]>;
   /** Thread replies by root event id, oldest first. They stay out of `items`. */
