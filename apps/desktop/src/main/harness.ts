@@ -3,6 +3,7 @@
 // "shot:<name>" steps. The window stays hidden but keeps painting
 // (paintWhenInitiallyHidden). "mail-code:<email>" reads a sign-in code from
 // Mailpit (dev only) and pastes it into the code input.
+import { pageMenu } from "./oldweb/context-menu";
 import { app, nativeImage, type BrowserWindow, type NativeImage, type WebContentsView } from "electron";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -50,6 +51,17 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
           view.webContents.sendInputEvent({ type: "keyUp", keyCode, modifiers: ["meta"] });
         }
         result = view ? "ok" : "no web page";
+      } else if (step === "web-menu") {
+        // What right-clicking the website offers (built, not shown), and that the page listens for it.
+        const view = tabs.activeView();
+        const plain = { x: 20, y: 20, linkURL: "", srcURL: "", mediaType: "none", isEditable: false, selectionText: "" } as Electron.ContextMenuParams;
+        const labels = view
+          ? pageMenu(view.webContents, plain, { win, openTab: () => undefined })
+              .filter((i) => i.label)
+              .map((i) => `${i.label}${i.enabled === false ? " (off)" : ""}`)
+              .join(" | ")
+          : "";
+        result = !view ? "no web page" : view.webContents.listenerCount("context-menu") > 0 ? `ok (${labels})` : "failed: the page has no right-click menu";
       } else if (step.startsWith("web-js:")) {
         result = await inWebPage(tabs, step.slice("web-js:".length));
       } else if (step === "close-window" || step === "dock-click") {

@@ -14,7 +14,7 @@ import { useUi } from "@/stores/ui";
 import { currentProfiles } from "@/core/profiles";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
 import { useTheme } from "@/core/theme";
-import { folderPickerItems, roomFolderItems, runEdit as run } from "./folder-menus";
+import { folderPickerItems, recentSortItems, roomFolderItems, runEdit as run } from "./folder-menus";
 import { useCompact } from "./compact";
 
 /** Its folder, and the folders of its profile (read when a menu opens). */
@@ -23,7 +23,7 @@ function folderState(room: RoomSummary) {
   return { folders: foldersIn(sidebar, room.workspace), current: folderOf(sidebar, room.roomId) };
 }
 
-function menuItems(room: RoomSummary, openPicker: () => void): MenuItem[] {
+function menuItems(room: RoomSummary, openPicker: () => void, zone: RowZone): MenuItem[] {
   const pinned = useRooms.getState().sidebar.pinned.includes(room.roomId);
   const { folders, current } = folderState(room);
   const items: MenuItem[] = [
@@ -41,6 +41,7 @@ function menuItems(room: RoomSummary, openPicker: () => void): MenuItem[] {
         divider: i === 0,
         onSelect: () => run(sidebarActions.moveTo(room.roomId, p.id), `Moved to ${p.name}`),
       })),
+    ...recentSortItems(zone),
     { label: "Mark as read", icon: <Check size={15} />, divider: true, onSelect: () => run(markRead(room.roomId)) },
     {
       label: room.muted ? "Unmute notifications" : "Mute notifications",
@@ -143,6 +144,7 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folde
       data-zone={zone}
       data-folder={folderId}
       data-pin-key={zone === "pinned" ? room.roomId : undefined}
+      data-recent-key={zone === "recent" ? room.roomId : undefined}
     >
       {compact ? (
         <CompactRow room={room} active={active} unread={unread} onOpen={onOpen} bind={menu.bind} />
@@ -188,7 +190,7 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folde
       </button>
       </>
       )}
-      {menu.anchor && <Menu anchor={menu.anchor} items={menuItems(room, () => setPicker(menu.anchor))} onClose={menu.close} align={compact ? "start" : "end"} />}
+      {menu.anchor && <Menu anchor={menu.anchor} items={menuItems(room, () => setPicker(menu.anchor), zone)} onClose={menu.close} align={compact ? "start" : "end"} />}
       {picker && <FolderPicker room={room} anchor={picker} onClose={() => setPicker(null)} />}
     </div>
   );

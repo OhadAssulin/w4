@@ -45,10 +45,12 @@ export const sidebarActions = {
     return next === current() ? Promise.resolve() : write(next);
   },
   /** A pinned website's place in Pinned (pinning the site itself is the caller's). */
-  dropSite: (key: string, target: DropTarget, shown?: string[]) => {
-    const next = dropSite(current(), key, target, shown);
+  dropSite: (key: string, target: DropTarget, shown?: string[], recentKey?: string) => {
+    const next = dropSite(current(), key, target, shown, recentKey);
     return next === current() ? Promise.resolve() : write(next);
   },
+  /** Recent by latest activity again (forgets the order you dragged it into). */
+  sortRecent: () => write({ ...current(), recent: [] }),
 };
 
 export async function markRead(roomId: string): Promise<void> {

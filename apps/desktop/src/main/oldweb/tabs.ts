@@ -3,7 +3,8 @@
 // persist across restarts (saved-tabs.ts) and sleep until opened, like Arc.
 // They use their own persistent session, so websites never share cookies or
 // storage with W4 itself, and logins survive restarts.
-import { WebContentsView, session, type BrowserWindow, type Session } from "electron";
+import { app, WebContentsView, session, type BrowserWindow, type Session } from "electron";
+import { attachPageMenu } from "./context-menu";
 import type { OldWebCommand, OldWebState, PageShot, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
 import { recordTitle, recordVisit } from "./history";
@@ -20,7 +21,8 @@ interface Tab extends SavedTab {
 
 /** A page's snapshot, as a JPEG data: URL, with where it's drawn. */
 export async function shotOf(view: WebContentsView, rect: Rect): Promise<PageShot | null> {
-  const image = await view.webContents.capturePage().catch(() => null);
+  // Hidden (covered) pages too: they stay hidden while painted for the snapshot.
+  const image = await view.webContents.capturePage(undefined, { stayHidden: true }).catch(() => null);
   if (!image || image.isEmpty()) return null;
   return { rect, url: `data:image/jpeg;base64,${image.toJPEG(82).toString("base64")}` };
 }
@@ -114,6 +116,7 @@ export class TabManager {
 
   private wire(tab: Tab, view: WebContentsView): void {
     const wc = view.webContents;
+    attachPageMenu(wc, { win: this.win, openTab: (url) => this.create(url, tab.workspace), dev: !app.isPackaged });
     const update = (patch: Partial<Tab>) => {
       if (tab.view !== view) return;
       Object.assign(tab, patch);
@@ -164,6 +167,19 @@ export class TabManager {
     this.wake(tab);
     tab.lastActiveAt = Date.now();
     this.activeId = id;
+    this.layout();
+    this.changed();
+  }
+
+  /** Reloads a tab, shown or not (a sleeping one wakes, at its page, still hidden). */
+  reload(id: number): void {
+    const tab = this.tabs.get(id);
+    if (!tab) return;
+    if (tab.view) {
+      tab.view.webContents.reload();
+      return;
+    }
+    this.wake(tab);
     this.layout();
     this.changed();
   }
@@ -242,11 +258,11 @@ export class TabManager {
     this.layout();
   }
 
-  /** The page as it looks now, and where it's drawn (for that snapshot). */
+  /** The page as it looks now, and where it's drawn (for that snapshot): also while covered (what's under the UI changed). */
   async snapshot(): Promise<PageShot | null> {
     const view = this.active()?.view;
     const rect = this.bounds;
-    if (!view || !rect || this.covered) return null;
+    if (!view || !rect) return null;
     return shotOf(view, rect);
   }
 

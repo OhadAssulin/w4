@@ -21,7 +21,10 @@ Postgres `5433`, Mailpit UI `8025` / SMTP `1025`. Secrets live in `/.env`
   shows its conversations by latest activity until you drag one to a place in
   it (`sort: "manual"`: the room ids' order). Pinned is one order of
   conversations, folders and websites: `pinned` holds room ids, `folder:<id>`
-  and `site:<url>`. Which folders are closed is kept per device.
+  and `site:<url>`. Recent is by latest activity until you drag something
+  in it: then `recent` (room ids, `tab:<id>` for a device's open websites)
+  keeps your order, and what's new shows above it. Which folders are
+  closed is kept per device.
 - **Conversation backgrounds** are per-user account data too (`w4.backgrounds`:
   room id → a preset id or an mxc:// picture). Only you see yours.
 

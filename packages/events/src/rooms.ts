@@ -107,6 +107,12 @@ export const Sidebar = z.object({
   muted: z.array(z.string()).default([]),
   /** Your folders, in the order they're shown. */
   folders: z.array(SidebarFolder).max(100).default([]),
+  /**
+   * Recent in the order you dragged it into (room ids, "tab:<id>" for a device's open
+   * websites); what isn't in it (new) shows above, by latest activity. Empty or missing:
+   * all by latest activity.
+   */
+  recent: z.array(z.string()).max(500).optional(),
 });
 export type Sidebar = z.infer<typeof Sidebar>;
 

@@ -171,6 +171,11 @@ export async function createOldWeb(): Promise<W4Bridge["oldWeb"]> {
       void WebTabs.load({ id: tab.id, url: normalizeUrl(input) });
     },
     command: (cmd) => s.activeId !== null && void WebTabs.command({ id: s.activeId, command: cmd }),
+    reload: (id) => {
+      const tab = s.tabs.get(id);
+      if (tab?.awake) void WebTabs.command({ id, command: "reload" });
+      else if (tab) s.activate(id);
+    },
     setBounds(rect) {
       s.bounds = rect;
       s.layout();

@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Check, Clock, Folder, FolderInput, FolderMinus, Fol
 import type { MenuItem } from "@/components/common/Menu";
 import { markRead, sidebarActions } from "@/core/matrix/sidebar";
 import type { RoomSummary } from "@/core/types";
+import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 
 /** Runs an edit; a toast says it's done (or that it failed). */
@@ -74,4 +75,10 @@ export function folderItems(folder: SidebarFolder, rooms: RoomSummary[], at: { f
       onSelect: () => useUi.getState().set({ modal: { type: "delete-folder", id: folder.id } }),
     },
   ];
+}
+
+/** On a row in Recent once you've dragged Recent into an order: back to latest activity first. */
+export function recentSortItems(zone: string): MenuItem[] {
+  if (zone !== "recent" || !useRooms.getState().sidebar.recent?.length) return [];
+  return [{ label: "Sort Recent by activity", icon: <Clock size={15} />, divider: true, onSelect: () => runEdit(sidebarActions.sortRecent()) }];
 }

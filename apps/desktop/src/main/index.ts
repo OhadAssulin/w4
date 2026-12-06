@@ -66,7 +66,8 @@ function start(): void {
   const tabs = new TabManager(win);
   // Restored tabs (pinned sites) appear in the sidebar as soon as the UI is up.
   win.webContents.on("did-finish-load", () => tabs.emit());
-  const areas = new AreaViews(win);
+  // A link opened from a website area's right-click menu: a tab of its own (in the sidebar).
+  const areas = new AreaViews(win, (url, workspace) => void tabs.create(url, workspace));
   registerIpc(win, tabs, areas);
   ipcMain.on(IPC.deepLinkReady, (e) => {
     if (!win || e.sender !== win.webContents) return;

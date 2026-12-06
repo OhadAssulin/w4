@@ -10,6 +10,7 @@ import { useFullScreenSync } from "@/core/fullscreen";
 import { rememberRoom, useProfileGuard } from "@/core/profiles";
 import { rememberView } from "@/core/last-view";
 import { usePageCover } from "@/core/page-cover";
+import { useAreaViewJanitor } from "@/core/layout/use-area-view";
 import { PageShots } from "@/components/web/PageShots";
 import { useOldWeb } from "./oldweb/oldweb-store";
 import { usePhone } from "@/hooks/usePhone";
@@ -82,6 +83,10 @@ export function Shell() {
   useFullScreenSync();
   useProfileGuard();
   usePageCover();
+  const rooms = useRooms((s) => s.rooms);
+  const roomsLoaded = useRooms((s) => s.loaded);
+  // Website areas' pages stay open while their areas do (no reload when you come back).
+  useAreaViewJanitor(rooms, roomsLoaded);
   if (perspective) {
     return (
       <>

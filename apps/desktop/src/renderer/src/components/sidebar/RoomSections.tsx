@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, Inbox, Pin } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { pinnedEntries } from "@/core/pinned-order";
+import { orderRecent, tabRecentKey } from "@/core/recent-order";
 import { buildSections, type FolderSection as FolderSectionData } from "@/core/room-model";
 import { useRooms } from "@/stores/rooms";
 import { activeRoomId, useUi } from "@/stores/ui";
@@ -91,13 +92,18 @@ export function RoomSections() {
   const sections = useMemo(() => buildSections(Object.values(rooms), sidebar, workspace), [rooms, sidebar, workspace]);
   const sites = useSites(workspace);
   // Open websites sit among recent conversations, by when you last used them.
+  // (Dragged into an order of your own: new ones above, the rest as you placed them.)
   const recent = useMemo<Entry[]>(
     () =>
-      [
-        ...sections.recent.map((room) => ({ kind: "room" as const, room, ts: room.lastTs })),
-        ...sites.open.map((tab) => ({ kind: "site" as const, tab, ts: tab.lastActiveAt })),
-      ].sort((a, b) => b.ts - a.ts),
-    [sections.recent, sites.open],
+      orderRecent(
+        [
+          ...sections.recent.map((room) => ({ kind: "room" as const, room, ts: room.lastTs })),
+          ...sites.open.map((tab) => ({ kind: "site" as const, tab, ts: tab.lastActiveAt })),
+        ].sort((a, b) => b.ts - a.ts),
+        (e) => (e.kind === "room" ? e.room.roomId : tabRecentKey(e.tab.id)),
+        sidebar.recent,
+      ),
+    [sections.recent, sites.open, sidebar.recent],
   );
   const open = useCallback((roomId: string) => go({ type: "room", roomId }), [go]);
   // Pinned, in your order: conversations, websites and folders mixed.

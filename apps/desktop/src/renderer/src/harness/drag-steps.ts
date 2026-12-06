@@ -11,7 +11,12 @@
 //   (a finger) if the list could still scroll under it.
 //   drag-hold:<what>=><where>  the same, but it doesn't let go (for a screenshot); drag-release lets go
 //   pinned-order / wait-pinned:<a+[Folder]+site:Title>   what's in Pinned, in order
+//   recent-order / wait-recent:<a+site:Title>   what's in Recent, in order
+//   wait-recent-sorted   until Recent is by latest activity again (no order of your own)
+//   centered:<css>       the element sits in the middle of its <header> (within 24 px)
 import { sitePinKey } from "@/core/pinned-order";
+import { recentKeys } from "@/core/recent-order";
+import { buildSections } from "@/core/room-model";
 import { isPhone } from "@/hooks/usePhone";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useRooms } from "@/stores/rooms";
@@ -205,6 +210,36 @@ function pinnedOrder(): string {
   return keys.map(name).join("+") || "none";
 }
 
+/** What's in Recent, top to bottom: conversations by name, site:websites. */
+function recentOrder(): string {
+  const zone = q('[data-drop="zone"][data-zone="recent"]');
+  if (!zone) return "none";
+  const { rooms } = useRooms.getState();
+  const tabs = useOldWeb.getState().tabs;
+  const name = (key: string) => (key.startsWith("tab:") ? `site:${tabs.find((t) => `tab:${t.id}` === key)?.title ?? key}` : (rooms[key]?.name ?? key));
+  return [...zone.querySelectorAll<HTMLElement>("[data-recent-key]")].map((el) => name(el.dataset.recentKey ?? "")).join("+") || "none";
+}
+
+function recentSorted(): boolean {
+  const { rooms, sidebar } = useRooms.getState();
+  const workspace = useUi.getState().workspace;
+  if (sidebar.recent?.length) return false;
+  const loose = buildSections(Object.values(rooms), sidebar, workspace).recent;
+  const tabs = useOldWeb.getState().tabs.filter((t) => t.workspace === workspace && !t.pinned);
+  const zone = q('[data-drop="zone"][data-zone="recent"]');
+  const shown = zone ? [...zone.querySelectorAll<HTMLElement>("[data-recent-key]")].map((el) => el.dataset.recentKey ?? "") : [];
+  return shown.join("|") === recentKeys(loose, tabs, undefined).join("|");
+}
+
+function centered(sel: string): string {
+  const el = q(sel);
+  const header = el?.closest("header");
+  if (!el || !header) return `not found: ${sel} in a header`;
+  const [a, b] = [el.getBoundingClientRect(), header.getBoundingClientRect()];
+  const off = Math.round(a.left + a.width / 2 - (b.left + b.width / 2));
+  return Math.abs(off) <= 24 ? `ok (${off}px off the middle)` : `failed: ${off}px off the middle of its header`;
+}
+
 export async function dragStep(verb: string, arg: string): Promise<string | null> {
   switch (verb) {
     case "drag":
@@ -215,6 +250,16 @@ export async function dragStep(verb: string, arg: string): Promise<string | null
       return release();
     case "pinned-order":
       return pinnedOrder();
+    case "recent-order":
+      return recentOrder();
+    case "wait-recent": {
+      const ok = await waitUntil(() => recentOrder() === arg, 60_000);
+      return ok ? `ok (${recentOrder()})` : `timeout: Recent shows ${recentOrder()}`;
+    }
+    case "wait-recent-sorted":
+      return (await waitUntil(recentSorted, 30_000)) ? `ok (${recentOrder()})` : `timeout: Recent shows ${recentOrder()}`;
+    case "centered":
+      return centered(arg);
     case "wait-pinned": {
       const ok = await waitUntil(() => pinnedOrder() === arg, 60_000);
       return ok ? `ok (${pinnedOrder()})` : `timeout: Pinned shows ${pinnedOrder()}`;

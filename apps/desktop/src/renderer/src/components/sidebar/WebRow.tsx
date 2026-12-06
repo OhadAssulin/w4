@@ -1,11 +1,13 @@
-import { Earth, Ellipsis, Globe, Link, Map as MapIcon, Pin, PinOff, RotateCcw, Share, X } from "lucide-react";
+import { Earth, Ellipsis, Globe, Link, Map as MapIcon, Pin, PinOff, RotateCcw, RotateCw, Share, X } from "lucide-react";
 import { hashTint, tintStyle } from "@/components/common/tints";
 import { useTheme } from "@/core/theme";
 import { memo } from "react";
 import { useRowMenu } from "@/hooks/useRowMenu";
 import { sitePinKey } from "@/core/pinned-order";
+import { tabRecentKey } from "@/core/recent-order";
 import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import { useCompact } from "./compact";
+import { recentSortItems } from "./folder-menus";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { bridge } from "@/core/config";
 import { setSitePinned, showSite } from "@/screens/oldweb/oldweb-store";
@@ -57,13 +59,15 @@ export function SiteTile({ tab, size = 40 }: { tab: Pick<OldWebTab, "favicon" | 
   );
 }
 
-export function siteMenuItems(tab: OldWebTab): MenuItem[] {
+export function siteMenuItems(tab: OldWebTab, zone: "pinned" | "recent" = "recent"): MenuItem[] {
   const ui = useUi.getState();
   const awayFromPin = tab.pinned && tab.pinnedUrl !== null && tab.pinnedUrl !== tab.url;
   return [
+    { label: "Reload", icon: <RotateCw size={15} />, onSelect: () => bridge.oldWeb.reload(tab.id) },
     {
       label: tab.pinned ? "Unpin" : "Pin to top",
       icon: tab.pinned ? <PinOff size={15} /> : <Pin size={15} />,
+      divider: true,
       onSelect: () => setSitePinned(tab, !tab.pinned),
     },
     ...(awayFromPin
@@ -80,6 +84,7 @@ export function siteMenuItems(tab: OldWebTab): MenuItem[] {
           ui.toast(`Moved to ${p.name}. It opens with ${p.name}'s logins.`);
         },
       })),
+    ...recentSortItems(zone),
     {
       label: "Copy link",
       icon: <Link size={15} />,
@@ -110,6 +115,7 @@ export const WebRow = memo(function WebRow({ tab, active, zone }: { tab: OldWebT
       data-drop="site"
       data-zone={zone}
       data-pin-key={zone === "pinned" ? key : undefined}
+      data-recent-key={zone === "recent" ? tabRecentKey(tab.id) : undefined}
     >
       {compact ? (
         <button
@@ -162,7 +168,7 @@ export const WebRow = memo(function WebRow({ tab, active, zone }: { tab: OldWebT
       </button>
       </>
       )}
-      {menu.anchor && <Menu anchor={menu.anchor} items={siteMenuItems(tab)} onClose={menu.close} align={compact ? "start" : "end"} width={230} />}
+      {menu.anchor && <Menu anchor={menu.anchor} items={siteMenuItems(tab, zone)} onClose={menu.close} align={compact ? "start" : "end"} width={230} />}
     </div>
   );
 });

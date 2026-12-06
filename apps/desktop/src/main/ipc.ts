@@ -121,6 +121,7 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaVie
     tabs.navigate(input, workspace);
   });
   on(IPC.oldWebCommand, (arg) => tabs.command(Command.parse(arg)));
+  on(IPC.oldWebReload, (arg) => tabs.reload(TabId.parse(arg)));
   on(IPC.oldWebBounds, (arg) => tabs.setBounds(RectSchema.parse(arg)));
   registerPages(on, handle, tabs, areas);
 }

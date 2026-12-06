@@ -5,9 +5,11 @@
 //   [data-drop="folder"][data-folder]     a folder's name (and its empty line)
 //   [data-folder-group]                   a whole folder
 //   [data-pin-key]                        anything in Pinned: its key in the pinned order
+//   [data-recent-key]                     anything in Recent: its key in your Recent order
 //   [data-drop="zone"][data-zone="pinned|folders|recent|archived"]
 import { folderOf } from "@/core/folders";
 import { folderPinKey } from "@/core/pinned-order";
+import { tabRecentKey } from "@/core/recent-order";
 import type { DragItem } from "@/core/sidebar-drop";
 import type { DropTarget } from "@/core/sidebar-drop";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
@@ -37,6 +39,16 @@ function nextToPinned(el: HTMLElement, item: DragItem, y: number): Resolved | nu
 
 const endOfPinned = (zone: HTMLElement): Resolved => ({ target: { kind: "pinned" }, mark: box(zone.getBoundingClientRect()) });
 
+/** Next to something in Recent: Recent keeps the order you set from then on. */
+function nextInRecent(el: HTMLElement, item: DragItem, y: number): Resolved | null {
+  const at = el.dataset.recentKey;
+  const own = item.kind === "room" ? item.roomId : item.kind === "site" ? tabRecentKey(item.tabId) : null;
+  if (!at || at === own) return null;
+  const r = el.getBoundingClientRect();
+  const after = lowerHalf(r, y);
+  return { target: { kind: "recent", at, after }, mark: line(r, after) };
+}
+
 /** Back to Recent, unless it's there already (then the drop does nothing). */
 function toRecent(item: DragItem): Resolved | null {
   const zone = zoneEl("recent");
@@ -61,14 +73,14 @@ function forRoom(item: Extract<DragItem, { kind: "room" }>, under: Element, y: n
       return { target: { kind: "folder", folderId: folder, at: room, after }, mark: line(el.getBoundingClientRect(), after) };
     }
     if (zone === "pinned") return nextToPinned(el, item, y);
-    return zone === "recent" ? toRecent(item) : null;
+    return zone === "recent" ? nextInRecent(el, item, y) : null;
   }
   if (drop === "folder" && folder) {
     // Its name (or empty line): into it, where its order puts it.
     const header = document.querySelector<HTMLElement>(`[data-drop="folder"][data-folder="${CSS.escape(folder)}"]`) ?? el;
     return { target: { kind: "folder", folderId: folder }, mark: box(header.getBoundingClientRect()) };
   }
-  if (drop === "site") return zone === "pinned" ? nextToPinned(el, item, y) : toRecent(item);
+  if (drop === "site") return zone === "pinned" ? nextToPinned(el, item, y) : nextInRecent(el, item, y);
   if (zone === "pinned") return endOfPinned(el);
   return zone === "recent" ? toRecent(item) : null;
 }
@@ -91,6 +103,8 @@ function forFolder(item: Extract<DragItem, { kind: "folder" }>, under: Element, 
 function forSite(item: Extract<DragItem, { kind: "site" }>, under: Element, y: number): Resolved | null {
   const pinnedEl = under.closest<HTMLElement>("[data-pin-key]");
   if (pinnedEl) return nextToPinned(pinnedEl, item, y);
+  const recentEl = under.closest<HTMLElement>("[data-recent-key]");
+  if (recentEl) return nextInRecent(recentEl, item, y);
   const zone = under.closest<HTMLElement>('[data-drop="zone"]');
   if (zone?.dataset.zone === "pinned") return endOfPinned(zone);
   return zone?.dataset.zone === "recent" ? toRecent(item) : null;

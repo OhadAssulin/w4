@@ -4,7 +4,8 @@
 // change the layout an area is locked: link clicks, form posts and new windows
 // don't navigate it (the UI offers to open them in a tab of their own); only the
 // page editors move it to loads (programmatically, which a lock doesn't stop).
-import { WebContentsView, type BrowserWindow } from "electron";
+import { app, WebContentsView, type BrowserWindow } from "electron";
+import { attachPageMenu } from "./context-menu";
 import type { AreaViewUpdate, OldWebCommand, PageShot, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
 import { shotOf, webSession } from "./tabs";
@@ -13,6 +14,7 @@ interface AreaView {
   view: WebContentsView;
   locked: boolean;
   bounds: Rect | null;
+  workspace: string;
 }
 
 export class AreaViews {
@@ -20,7 +22,11 @@ export class AreaViews {
   /** The UI draws over the pages (see Tabs.setCovered): they step aside. */
   private covered = false;
 
-  constructor(private win: BrowserWindow) {}
+  /** `openTab`: a link opened from an area's right-click menu goes to a tab of its own. */
+  constructor(
+    private win: BrowserWindow,
+    private openTab: (url: string, workspace: string) => void = () => undefined,
+  ) {}
 
   /** Opens (or re-targets) an area's page. */
   open(key: string, url: string, workspace: string, locked: boolean): void {
@@ -35,7 +41,7 @@ export class AreaViews {
     });
     view.setBackgroundColor("#ffffff");
     view.setVisible(false);
-    const area: AreaView = { view, locked, bounds: null };
+    const area: AreaView = { view, locked, bounds: null, workspace };
     this.views.set(key, area);
     this.win.contentView.addChildView(view);
     this.wire(key, area);
@@ -66,7 +72,6 @@ export class AreaViews {
 
   /** The pages showing now, as they look, and where (for the UI's snapshots while covered). */
   async snapshots(): Promise<PageShot[]> {
-    if (this.covered) return [];
     const shown = [...this.views.values()].filter((a) => a.bounds);
     const shots = await Promise.all(shown.map((a) => shotOf(a.view, a.bounds as Rect)));
     return shots.filter((s): s is PageShot => s !== null);
@@ -106,6 +111,7 @@ export class AreaViews {
 
   private wire(key: string, area: AreaView): void {
     const wc = area.view.webContents;
+    attachPageMenu(wc, { win: this.win, openTab: (url) => this.openTab(url, area.workspace), locked: () => area.locked, dev: !app.isPackaged });
     const send = (patch: Partial<AreaViewUpdate> = {}) => {
       if (this.win.isDestroyed() || !this.views.has(key)) return;
       const update: AreaViewUpdate = {

@@ -5,6 +5,7 @@
 //  2. Pinned in your order: a folder pinned, then dragged with a finger above Noa
 //  3. People (by the Agent Store): find someone by their email
 //  4. the open box (the search field on a phone): Google for a plain keyword, + for a conversation
+//  5. Recent in your order (finger drags); the conversation's name in the middle of its header
 //   node apps/mobile/scripts/sidebar-phone-test.mjs [iphone|android|both]
 // Needs the stack, API, the crew, EMAIL_SIGNIN=direct, a booted Simulator and/or emulator.
 import { mkdirSync } from "node:fs";
@@ -48,6 +49,8 @@ const tour = (k) => [
   "key:Escape",
   "sleep:800",
   `shot:${k}-2-background`,
+  // The conversation's name in the middle of its header (back on the left, calls on the right).
+  "centered:header [aria-label$='members and details']",
   "go:home",
   "wait-view:home",
   // 2. A folder, pinned, then dragged above Noa with a finger (hold, then move).
@@ -81,6 +84,20 @@ const tour = (k) => [
   "click-in:[role='dialog'][aria-label='Open']|New conversation",
   "wait-el:[role='dialog'][aria-label='New conversation']",
   "escape",
+  // 5. Recent in your order, with a finger: new ones above it.
+  "new-room:Lisbon",
+  "sleep:300",
+  "new-room:Rome",
+  "sleep:1200",
+  "go:home",
+  "wait-view:home",
+  "drag:Paris trip=>Rome:after",
+  "drag:Lisbon=>Paris trip:after",
+  "wait-recent:Rome+Paris trip+Lisbon",
+  "drag:Rome=>Lisbon:after",
+  "wait-recent:Paris trip+Lisbon+Rome",
+  "sleep:600",
+  `shot:${k}-6-recent-your-order`,
   "state",
 ];
 

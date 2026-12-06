@@ -4,6 +4,7 @@
 import { sidebarActions } from "@/core/matrix/sidebar";
 import { bridge } from "@/core/config";
 import { pinnedEntries } from "@/core/pinned-order";
+import { recentKeys, tabRecentKey } from "@/core/recent-order";
 import { buildSections } from "@/core/room-model";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import type { DragItem, DropTarget } from "@/core/sidebar-drop";
@@ -73,15 +74,25 @@ function shownInFolder(folderId: string): string[] {
   return [...s.pinnedFolders, ...s.folders].find((f) => f.folder.id === folderId)?.rooms.map((r) => r.roomId) ?? [];
 }
 
+/** Recent as the sidebar shows it now: its keys, in order. */
+function shownRecent(): string[] {
+  const { rooms, sidebar } = useRooms.getState();
+  const workspace = useUi.getState().workspace;
+  const s = buildSections(Object.values(rooms), sidebar, workspace);
+  const tabs = useOldWeb.getState().tabs.filter((t) => t.workspace === workspace && !t.pinned);
+  return recentKeys(s.recent, tabs, sidebar.recent);
+}
+
 function apply(item: DragItem, target: DropTarget): void {
-  const shown = target.kind === "pinned" ? shownPinned() : target.kind === "folder" ? shownInFolder(target.folderId) : [];
+  const shown =
+    target.kind === "pinned" ? shownPinned() : target.kind === "folder" ? shownInFolder(target.folderId) : target.kind === "recent" && target.at ? shownRecent() : [];
   if (item.kind === "folder") return runEdit(sidebarActions.dropFolder(item.folderId, target, shown));
   if (item.kind === "room") return runEdit(sidebarActions.dropRoom(item.roomId, target, shown));
   // A website: its pin is on this device (and syncs as w4.sites); its place is in the pinned order.
   const tab = useOldWeb.getState().tabs.find((t) => t.id === item.tabId);
   if (tab && target.kind === "pinned" && !tab.pinned) bridge.oldWeb.setPinned(tab.id, true);
   if (tab && target.kind === "recent" && tab.pinned) bridge.oldWeb.setPinned(tab.id, false);
-  runEdit(sidebarActions.dropSite(item.key, target, shown));
+  runEdit(sidebarActions.dropSite(item.key, target, shown, tabRecentKey(item.tabId)));
 }
 
 /** The click that ends a mouse drag isn't also a click on the row. */

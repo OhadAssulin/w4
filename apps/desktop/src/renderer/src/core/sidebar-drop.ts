@@ -4,6 +4,7 @@
 import type { Sidebar } from "@w4/events";
 import { addToFolder, removeFromFolder } from "./folders";
 import { folderPinKey, place, placePinned } from "./pinned-order";
+import { placeRecent } from "./recent-order";
 
 export type DragItem = { kind: "room"; roomId: string } | { kind: "folder"; folderId: string } | { kind: "site"; tabId: number; key: string };
 
@@ -12,8 +13,12 @@ export type DropTarget =
   | { kind: "pinned"; at?: string; after?: boolean }
   /** Into a folder: next to one of its conversations (it then keeps the order you set), or onto its name. */
   | { kind: "folder"; folderId: string; at?: string; after?: boolean }
-  /** Out of Pinned, its folder and Archived: back to Recent (a folder: back among the other folders). */
-  | { kind: "recent" }
+  /**
+   * Out of Pinned, its folder and Archived: back to Recent (a folder: back among the
+   * other folders); next to something in Recent (`at`: a room id or "tab:<id>"),
+   * Recent keeps the order you set.
+   */
+  | { kind: "recent"; at?: string; after?: boolean }
   /** For a folder: out of Pinned, next to another folder (`at`) or last among them. */
   | { kind: "folder-slot"; at?: string; after?: boolean };
 
@@ -46,7 +51,10 @@ export function dropRoom(sidebar: Sidebar, roomId: string, target: DropTarget, s
     }
     case "recent": {
       const pinned = sidebar.pinned.filter((id) => id !== roomId);
-      return removeFromFolder(pinned.length === sidebar.pinned.length ? unarchived : { ...unarchived, pinned }, roomId);
+      const out = removeFromFolder(pinned.length === sidebar.pinned.length ? unarchived : { ...unarchived, pinned }, roomId);
+      if (target.at) return { ...out, recent: placeRecent(sidebar.recent, roomId, shown, target.at, target.after) };
+      // Back from Pinned or a folder, with no place given: it shows as new (at the top).
+      return out.recent?.includes(roomId) ? { ...out, recent: out.recent.filter((k) => k !== roomId) } : out;
     }
     case "folder-slot":
       return sidebar;
@@ -73,12 +81,16 @@ export function dropFolder(sidebar: Sidebar, folderId: string, target: DropTarge
   return { ...sidebar, folders: rest, pinned: sidebar.pinned.filter((k) => k !== key) };
 }
 
-/** A pinned website's place in Pinned (its pin itself is on each device). Recent: it leaves the order. */
-export function dropSite(sidebar: Sidebar, key: string, target: DropTarget, shown: string[] = []): Sidebar {
+/**
+ * A website's place: in Pinned (`key`, "site:<url>"; its pin itself is on each device),
+ * or in Recent (`recentKey`, "tab:<id>", when dropped next to something there).
+ */
+export function dropSite(sidebar: Sidebar, key: string, target: DropTarget, shown: string[] = [], recentKey?: string): Sidebar {
   if (target.kind === "pinned") {
     const pinned = placePinned(sidebar.pinned, key, shown, target.at, target.after);
     return same(pinned, sidebar.pinned) ? sidebar : { ...sidebar, pinned };
   }
-  if (target.kind === "recent") return sidebar.pinned.includes(key) ? { ...sidebar, pinned: sidebar.pinned.filter((k) => k !== key) } : sidebar;
-  return sidebar;
+  if (target.kind !== "recent") return sidebar;
+  const out = sidebar.pinned.includes(key) ? { ...sidebar, pinned: sidebar.pinned.filter((k) => k !== key) } : sidebar;
+  return target.at && recentKey ? { ...out, recent: placeRecent(sidebar.recent, recentKey, shown, target.at, target.after) } : out;
 }

@@ -9,7 +9,6 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { create } from "zustand";
 import { bridge } from "@/core/config";
-import { useUi } from "@/stores/ui";
 import { Sidebar } from "./Sidebar";
 
 /** Showing, and how far it reaches into the window (websites move aside by that much). */
@@ -78,16 +77,7 @@ export function FloatingSidebar() {
   }, [open]);
   useEffect(() => () => bridge.window.setTrafficLights(true), []);
 
-  // Opening a conversation from it: tuck it away (you went where you wanted).
-  const view = useUi((s) => s.view);
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    if (useSidebarPeek.getState().open && !busy(panel.current)) useSidebarPeek.setState({ open: false, right: 0 });
-  }, [view]);
+  // Opening something from it keeps it out: it tucks in when the cursor leaves it.
 
   return (
     <>

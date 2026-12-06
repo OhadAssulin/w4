@@ -8,6 +8,8 @@ import { create } from "zustand";
 import type { PageShot } from "../../../shared/ipc";
 import { useSidebarPeek } from "@/components/sidebar/FloatingSidebar";
 import { useOverlayOpen } from "@/hooks/useOverlayOpen";
+import { useOldWeb } from "@/screens/oldweb/oldweb-store";
+import { useUi } from "@/stores/ui";
 import { bridge } from "./config";
 
 export const usePageShots = create<{ shots: PageShot[] }>(() => ({ shots: [] }));
@@ -30,6 +32,15 @@ export async function coverPages(): Promise<void> {
   pages.setCovered(true);
 }
 
+/** While covered, what's under the UI changed (you opened something from the undocked sidebar): fresh snapshots. */
+export async function refreshCover(): Promise<void> {
+  const pages = bridge.pages;
+  if (!pages || !covered) return;
+  const mine = round;
+  const shots = await pages.snapshot().catch(() => null);
+  if (shots && covered && mine === round) usePageShots.setState({ shots });
+}
+
 export function uncoverPages(): void {
   const pages = bridge.pages;
   if (!pages || !covered) return;
@@ -50,4 +61,17 @@ export function usePageCover(): void {
     else uncoverPages();
   }, [want]);
   useEffect(() => () => uncoverPages(), []);
+  // Something else opened under the cover (a conversation, another website): once it's
+  // placed, and again once it has loaded a little, its snapshot replaces the old one.
+  const view = useUi((s) => s.view);
+  const site = useOldWeb((s) => (s.draft ? null : s.activeId));
+  useEffect(() => {
+    if (!covered) return;
+    const soon = setTimeout(() => void refreshCover(), 180);
+    const later = setTimeout(() => void refreshCover(), 900);
+    return () => {
+      clearTimeout(soon);
+      clearTimeout(later);
+    };
+  }, [view, site]);
 }

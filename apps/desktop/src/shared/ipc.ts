@@ -156,6 +156,7 @@ export const IPC = {
   oldWebNavigate: "oldweb:navigate",
   oldWebCommand: "oldweb:command",
   oldWebBounds: "oldweb:bounds",
+  oldWebReload: "oldweb:reload",
   pagesSnapshot: "pages:snapshot",
   pagesCover: "pages:cover",
   oldWebUpdate: "oldweb:update",
@@ -238,6 +239,8 @@ export interface W4Bridge {
     /** Navigates the active tab (or opens one in `workspace` if there is none). */
     navigate(input: string, workspace: string): void;
     command(cmd: OldWebCommand): void;
+    /** Reloads a tab (shown or not); a sleeping one loads, still hidden. */
+    reload(id: number): void;
     /** Where the web page should be drawn (CSS px), or null to hide it. */
     setBounds(rect: Rect | null): void;
     onUpdate(cb: (state: OldWebState) => void): () => void;
