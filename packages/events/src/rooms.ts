@@ -110,6 +110,13 @@ export const Sidebar = z.object({
 });
 export type Sidebar = z.infer<typeof Sidebar>;
 
+/**
+ * w4.backgrounds account data: room id → the background you chose for it: a
+ * preset's id ("dots", "dawn"…) or your own picture (mxc://). Only you see it.
+ */
+export const RoomBackgrounds = z.record(z.string(), z.string().min(1).max(500));
+export type RoomBackgrounds = z.infer<typeof RoomBackgrounds>;
+
 /** What you call someone and the picture you chose for them. Only you see it. */
 export const ContactOverride = z.object({
   name: z.string().trim().min(1).max(60).optional(),

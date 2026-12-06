@@ -10,6 +10,7 @@ import { Timeline } from "@/components/conversation/Timeline";
 import { PermissionsPanel } from "@/components/permissions/PermissionsPanel";
 import { useCalls } from "@/core/calls/store";
 import { usePhone } from "@/hooks/usePhone";
+import { useRoomBackground } from "@/hooks/useRoomBackground";
 import { placeOf, visibleTabs } from "@/core/app-tabs";
 import type { AppItem } from "@/core/types";
 import { useRoom, useRoomTimeline } from "@/hooks/useRoom";
@@ -109,6 +110,7 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
   const wide: Layout = showCall ? (layoutPref === "app" ? "app" : "split") : current ? layoutPref : "chat";
   // No room for split view on a phone: an app or call takes the whole screen.
   const layout: Layout = phone && wide === "split" ? "app" : wide;
+  const background = useRoomBackground(roomId);
 
   if (!room) {
     return (
@@ -150,7 +152,8 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
       <div ref={splitRef} className="relative flex min-h-0 flex-1">
         <div
           className={`flex min-h-0 min-w-0 flex-col bg-bg ${layout === "chat" ? "flex-1" : layout === "split" ? "shrink-0" : "hidden"}`}
-          style={layout === "split" ? { width: chatWidthStyle(chatWidth) } : undefined}
+          style={{ ...(layout === "split" ? { width: chatWidthStyle(chatWidth) } : {}), ...background }}
+          data-background={background ? "" : undefined}
         >
           <Timeline room={room} timeline={timeline} narrow={layout !== "chat"} />
           {perspective ? <ReadOnlyBar view={perspective} /> : <Composer room={room} timeline={timeline} narrow={layout !== "chat"} />}

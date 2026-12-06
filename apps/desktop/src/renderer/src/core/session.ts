@@ -8,6 +8,7 @@ import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
 import { useSocial } from "@/stores/social";
 import { useTimeline } from "@/stores/timeline";
+import { useBackgrounds } from "./backgrounds";
 import { useUi } from "@/stores/ui";
 import { loadAgents } from "./agents";
 import { api, setApiToken } from "./api";
@@ -131,6 +132,7 @@ export async function signOut(local = false): Promise<void> {
   bridge.setBadge(0);
   useRooms.getState().reset();
   useTimeline.getState().reset();
+  useBackgrounds.getState().set({});
   useSocial.getState().set({ friends: [], incoming: [], outgoing: [], blocked: [], loaded: false });
   useAgents.getState().set({ installed: [] });
   useUi.getState().go({ type: "home" });

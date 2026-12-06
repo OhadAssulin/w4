@@ -9,6 +9,7 @@ import type { RoomSummary } from "@/core/types";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { LayoutEditorToggle } from "@/components/layout/LayoutEditorToggle";
+import { BackgroundPicker } from "./BackgroundPicker";
 
 export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; anchor: DOMRect; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -65,6 +66,9 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
           extra={<LayoutEditorToggle room={room} userId={m.userId} name={m.name} />}
         />
       ))}
+      <div className="mt-2 border-t border-line-soft pt-2.5">
+        <BackgroundPicker roomId={room.roomId} />
+      </div>
       <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-line-soft pt-2">
         <button type="button" onClick={() => invite("people")} className="flex h-9 items-center justify-center gap-2 rounded-[8px] text-[13px] font-medium text-accent-link hover:bg-lavender-card">
           <UserPlus size={15} /> Invite people

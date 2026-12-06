@@ -51,6 +51,8 @@ export const W4 = {
   APPS: "w4.apps",
   /** Account data: your pinned websites. */
   SITES: "w4.sites",
+  /** Account data: the background you chose for each conversation (yours only, on all your devices). */
+  BACKGROUNDS: "w4.backgrounds",
   /** To-device, encrypted to your own verified devices: the conversation you're in and its draft. */
   HANDOFF: "w4.handoff",
   /**

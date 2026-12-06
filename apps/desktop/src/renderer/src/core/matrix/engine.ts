@@ -28,6 +28,7 @@ import { summarize, totalUnread } from "../room-model";
 import type { RoomSummary } from "../types";
 import { autoJoinFriendInvites, watchFriendInvites } from "./auto-join";
 import { setContacts } from "../contacts";
+import { setBackgrounds } from "../backgrounds";
 import { parseAppResult, parseSidebar } from "./content";
 import { onIncomingVerification } from "./incoming-verification";
 import { notifyIfNeeded } from "./notify";
@@ -176,6 +177,7 @@ export function attachEngine(c: MatrixClient): void {
   readDirectMap(c);
   useRooms.getState().setSidebar(parseSidebar(c.getAccountData(W4.SIDEBAR as never)?.getContent()));
   setContacts(c.getAccountData(W4.CONTACTS as never)?.getContent());
+  setBackgrounds(c.getAccountData(W4.BACKGROUNDS as never)?.getContent());
   c.on(ClientEvent.Sync, (state) => {
     const sync = state === SyncState.Error ? "offline" : state === SyncState.Reconnecting ? "offline" : "live";
     if (state === SyncState.Prepared || state === SyncState.Syncing) {
@@ -221,6 +223,7 @@ export function attachEngine(c: MatrixClient): void {
   c.on(ClientEvent.AccountData, (ev) => {
     if (ev.getType() === W4.SIDEBAR) useRooms.getState().setSidebar(parseSidebar(ev.getContent()));
     if (ev.getType() === W4.CONTACTS) setContacts(ev.getContent());
+    if (ev.getType() === W4.BACKGROUNDS) setBackgrounds(ev.getContent());
     onContinuityAccountData(ev.getType(), ev.getContent());
     if (ev.getType() === "m.direct") readDirectMap(c);
     markAll();
