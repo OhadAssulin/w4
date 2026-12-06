@@ -63,12 +63,17 @@ function useOldWebShortcuts(address: React.RefObject<HTMLInputElement | null>): 
       if (!e.metaKey && !e.ctrlKey) return;
       const s = useOldWeb.getState();
       const tab = activeTab(s);
-      if (e.key === "l") address.current?.focus();
+      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+      // ⌘L shows the address bar if it's hidden, then puts you in it.
+      if (e.key === "l") {
+        if (!useUi.getState().addressBar) useUi.getState().setAddressBar(true);
+        setTimeout(() => address.current?.focus(), 0);
+      }
       else if (e.key === "d" && tab && !s.draft) setSitePinned(tab, !tab.pinned);
       else if (e.key === "w" && tab && !s.draft) bridge.oldWeb.close(tab.id);
       else if (e.key === "r" && tab) bridge.oldWeb.command("reload");
-      else if (e.key === "[") bridge.oldWeb.command("back");
-      else if (e.key === "]") bridge.oldWeb.command("forward");
+      else if (e.key === "[" || (e.key === "ArrowLeft" && e.metaKey && !typing)) bridge.oldWeb.command("back");
+      else if (e.key === "]" || (e.key === "ArrowRight" && e.metaKey && !typing)) bridge.oldWeb.command("forward");
       else return;
       e.preventDefault();
     };
@@ -101,6 +106,8 @@ export function OldWeb() {
   useViewBounds(content, showPage && (cover || !overlay));
   useOldWebShortcuts(address);
   const immersive = useUi((s) => s.immersive);
+  // The address bar, shown or hidden (on this device; a page's right-click menu toggles it, see Shell).
+  const addressBar = useUi((s) => s.addressBar);
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-header">
       {immersive ? (
@@ -108,7 +115,7 @@ export function OldWeb() {
       ) : (
         <>
           <OldWebHeader />
-          <AddressBar ref={address} />
+          {addressBar && <AddressBar ref={address} />}
         </>
       )}
       <div ref={content} className="relative min-h-0 flex-1 bg-surface">

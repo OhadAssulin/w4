@@ -122,6 +122,11 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaVie
   });
   on(IPC.oldWebCommand, (arg) => tabs.command(Command.parse(arg)));
   on(IPC.oldWebReload, (arg) => tabs.reload(TabId.parse(arg)));
+  on(IPC.oldWebAddressBar, (arg) => {
+    const shown = z.boolean().parse(arg);
+    tabs.setAddressBarShown(shown);
+    areas.setAddressBarShown(shown);
+  });
   on(IPC.oldWebBounds, (arg) => tabs.setBounds(RectSchema.parse(arg)));
   registerPages(on, handle, tabs, areas);
 }

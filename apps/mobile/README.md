@@ -123,8 +123,9 @@ More tours (each takes `iphone` or `android`, default iPhone):
 - `node apps/mobile/scripts/layout-devices-test.mjs`: one room's layout, set on the Mac,
   as tabs on the iPhone and Android (same account, new devices)
 - `node apps/mobile/scripts/sidebar-phone-test.mjs [iphone|android|both]`: a conversation's
-  background, Pinned in your order (a finger drag), People (find someone by email), the open
-  box (Google for a keyword, + for a conversation)
+  background and its title bar's pin, Pinned and Recent in your order (finger drags), People
+  (find someone by email), the open box (Google for a keyword, + for a conversation), renaming
+  a group (press and hold it)
 - `node apps/mobile/scripts/folders-devices-test.mjs`: sidebar folders made on the Mac show on
   the iPhone and Android; each phone changes them (press and hold a conversation or a folder:
   add, move, rename, pin, unpin, delete; hold and move to drag) and the Mac shows the result

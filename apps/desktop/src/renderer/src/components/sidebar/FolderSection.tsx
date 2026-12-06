@@ -11,6 +11,7 @@ import { useFolderCollapse } from "@/stores/folder-collapse";
 import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import { folderItems } from "./folder-menus";
 import { useCompact } from "./compact";
+import { useTooltip } from "@/components/common/Tooltip";
 import { RoomRow } from "./RoomRow";
 
 interface Props {
@@ -29,6 +30,7 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
   const toggle = useFolderCollapse((s) => s.toggle);
   const menu = useRowMenu(() => ({ item: { kind: "folder", folderId: folder.id }, label: folder.name }));
   const compact = useCompact();
+  const tooltip = useTooltip(compact ? `${folder.name}${closed ? " (closed)" : ""}` : null);
   const dragged = useSidebarDrag((s) => isDragged(s, "folder", folder.id));
   const unread = rooms.filter((r) => r.unread > 0 && r.roomId !== active).length;
   const shown = closed ? rooms.filter((r) => r.roomId === active) : rooms;
@@ -51,12 +53,13 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
             {...menu.bind}
             aria-expanded={!closed}
             aria-label={`${folder.name} folder, ${closed ? "closed" : "open"}${unread ? `, ${unread} unread` : ""}`}
-            title={`${folder.name}${closed ? " (closed)" : ""}`}
+            {...tooltip.bind}
             className="relative mx-auto flex h-9 w-[52px] items-center justify-center gap-0.5 rounded-[9px] text-muted hover:bg-hover hover:text-ink"
           >
             <Chevron size={11} className="shrink-0" />
             <Icon size={17} strokeWidth={1.8} className="shrink-0 text-accent-icon" />
             {closed && unread > 0 && <span className="absolute top-0.5 right-1 h-2 w-2 rounded-full bg-accent" />}
+            {tooltip.tip}
           </button>
         ) : (
         <>

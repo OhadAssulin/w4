@@ -3,8 +3,9 @@
 // persist across restarts (saved-tabs.ts) and sleep until opened, like Arc.
 // They use their own persistent session, so websites never share cookies or
 // storage with W4 itself, and logins survive restarts.
-import { app, WebContentsView, session, type BrowserWindow, type Session } from "electron";
-import { attachPageMenu } from "./context-menu";
+import { app, WebContentsView, session, type BrowserWindow, type MenuItemConstructorOptions, type Session } from "electron";
+import { attachHistoryKeys, attachPageMenu, pageMenu, type PageMenuOptions } from "./context-menu";
+import { IPC } from "../../shared/ipc";
 import type { OldWebCommand, OldWebState, PageShot, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
 import { recordTitle, recordVisit } from "./history";
@@ -65,6 +66,8 @@ export class TabManager {
   private nextId: number;
   private bounds: Rect | null = null;
   private covered = false;
+  /** The UI shows websites' address bar (so a page's menu offers "Hide Address Bar"). */
+  private addressBar = true;
 
   constructor(private win: BrowserWindow) {
     const saved = loadTabs();
@@ -116,7 +119,8 @@ export class TabManager {
 
   private wire(tab: Tab, view: WebContentsView): void {
     const wc = view.webContents;
-    attachPageMenu(wc, { win: this.win, openTab: (url) => this.create(url, tab.workspace), dev: !app.isPackaged });
+    attachPageMenu(wc, this.menuOptions(tab));
+    attachHistoryKeys(wc);
     const update = (patch: Partial<Tab>) => {
       if (tab.view !== view) return;
       Object.assign(tab, patch);
@@ -169,6 +173,25 @@ export class TabManager {
     this.activeId = id;
     this.layout();
     this.changed();
+  }
+
+  private menuOptions(tab: Tab): PageMenuOptions {
+    return {
+      win: this.win,
+      openTab: (url) => this.create(url, tab.workspace),
+      addressBar: { shown: () => this.addressBar, toggle: () => !this.win.isDestroyed() && this.win.webContents.send(IPC.oldWebAddressBarToggle) },
+      dev: !app.isPackaged,
+    };
+  }
+
+  /** The active page's right-click menu for `params`, as it would show (for the screenshot harness). */
+  activeMenu(params: Electron.ContextMenuParams): MenuItemConstructorOptions[] | null {
+    const tab = this.active();
+    return tab?.view ? pageMenu(tab.view.webContents, params, this.menuOptions(tab)) : null;
+  }
+
+  setAddressBarShown(shown: boolean): void {
+    this.addressBar = shown;
   }
 
   /** Reloads a tab, shown or not (a sleeping one wakes, at its page, still hidden). */

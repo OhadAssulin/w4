@@ -4,6 +4,7 @@ import type { SidebarFolder } from "@w4/events";
 import { ArrowDown, ArrowUp, Check, Clock, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import type { MenuItem } from "@/components/common/Menu";
 import { markRead, sidebarActions } from "@/core/matrix/sidebar";
+import { canSetState } from "@/core/matrix/rooms-admin";
 import type { RoomSummary } from "@/core/types";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
@@ -81,4 +82,10 @@ export function folderItems(folder: SidebarFolder, rooms: RoomSummary[], at: { f
 export function recentSortItems(zone: string): MenuItem[] {
   if (zone !== "recent" || !useRooms.getState().sidebar.recent?.length) return [];
   return [{ label: "Sort Recent by activity", icon: <Clock size={15} />, divider: true, onSelect: () => runEdit(sidebarActions.sortRecent()) }];
+}
+
+/** "Rename…" on a group conversation you may rename (one-to-one chats go by the person or agent). */
+export function renameItems(room: RoomSummary): MenuItem[] {
+  if ((room.kind !== "group" && room.kind !== "activity") || room.membership !== "join" || !canSetState(room.roomId, "m.room.name")) return [];
+  return [{ label: "Rename…", icon: <Pencil size={15} />, onSelect: () => useUi.getState().set({ modal: { type: "rename-room", roomId: room.roomId } }) }];
 }

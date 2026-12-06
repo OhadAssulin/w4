@@ -23,6 +23,8 @@ export type SettingsTab = "profile" | "account" | "security" | "notifications" |
 export type Layout = "chat" | "split" | "app";
 export type SidebarMode = "docked" | "undocked";
 const SIDEBAR_MODE_KEY = "w4.sidebarMode";
+const ADDRESS_BAR_KEY = "w4.addressBar";
+const TITLE_BAR_KEY = "w4.titleBar";
 
 export type Modal =
   | { type: "new-conversation"; agentMxid?: string; userId?: string }
@@ -37,6 +39,8 @@ export type Modal =
   | { type: "profile"; id?: string }
   /** A new sidebar folder (with `roomId` in it), or renaming one (its id). */
   | { type: "folder"; roomId?: string; id?: string }
+  /** Naming a group conversation (everyone sees it). */
+  | { type: "rename-room"; roomId: string }
   /** Deleting a folder: keep its conversations (back to Recent) or delete them too. */
   | { type: "delete-folder"; id: string }
   | { type: "share-url"; url: string; title?: string }
@@ -79,6 +83,15 @@ interface UiState {
    * Remembered on this device.
    */
   sidebarMode: SidebarMode;
+  /** Websites show their address bar (back, forward, the address…); hidden: the page gets that room. On this device. */
+  addressBar: boolean;
+  setAddressBar: (shown: boolean) => void;
+  /**
+   * A conversation's title bar, like the sidebar: docked (always there), or undocked
+   * (hidden; it slides down when the cursor reaches the top of the conversation). On this device.
+   */
+  titleBar: SidebarMode;
+  setTitleBar: (mode: SidebarMode) => void;
   workspace: Workspace;
   modal: Modal | null;
   perspective: Perspective | null;
@@ -115,6 +128,8 @@ export const useUi = create<UiState>((set, get) => ({
   launcherOpen: false,
   permissionsOpen: false,
   sidebarMode: localStorage.getItem(SIDEBAR_MODE_KEY) === "undocked" ? "undocked" : "docked",
+  addressBar: localStorage.getItem(ADDRESS_BAR_KEY) !== "hidden",
+  titleBar: localStorage.getItem(TITLE_BAR_KEY) === "undocked" ? "undocked" : "docked",
   // The profile this device opened last (core/profiles.ts writes it).
   workspace: localStorage.getItem("w4.profile") || "personal",
   modal: null,
@@ -149,6 +164,14 @@ export const useUi = create<UiState>((set, get) => ({
   setSidebarMode: (mode) => {
     localStorage.setItem(SIDEBAR_MODE_KEY, mode);
     set({ sidebarMode: mode });
+  },
+  setAddressBar: (shown) => {
+    localStorage.setItem(ADDRESS_BAR_KEY, shown ? "shown" : "hidden");
+    set({ addressBar: shown });
+  },
+  setTitleBar: (mode) => {
+    localStorage.setItem(TITLE_BAR_KEY, mode);
+    set({ titleBar: mode });
   },
   moveAppInline: (roomId, appEventId) => {
     set((s) => ({ appPlaces: savePlaces(withPlace(s.appPlaces, appEventId, "inline")) }));

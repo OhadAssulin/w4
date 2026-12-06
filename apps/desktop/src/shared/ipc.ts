@@ -157,6 +157,8 @@ export const IPC = {
   oldWebCommand: "oldweb:command",
   oldWebBounds: "oldweb:bounds",
   oldWebReload: "oldweb:reload",
+  oldWebAddressBar: "oldweb:address-bar",
+  oldWebAddressBarToggle: "oldweb:address-bar-toggle",
   pagesSnapshot: "pages:snapshot",
   pagesCover: "pages:cover",
   oldWebUpdate: "oldweb:update",
@@ -241,6 +243,10 @@ export interface W4Bridge {
     command(cmd: OldWebCommand): void;
     /** Reloads a tab (shown or not); a sleeping one loads, still hidden. */
     reload(id: number): void;
+    /** Whether websites show their address bar here (so a page's right-click menu offers to hide or show it). */
+    setAddressBarShown(shown: boolean): void;
+    /** "Hide / Show Address Bar" from a page's right-click menu. */
+    onAddressBarToggle(cb: () => void): () => void;
     /** Where the web page should be drawn (CSS px), or null to hide it. */
     setBounds(rect: Rect | null): void;
     onUpdate(cb: (state: OldWebState) => void): () => void;

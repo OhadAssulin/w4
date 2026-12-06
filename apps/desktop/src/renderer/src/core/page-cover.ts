@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import type { PageShot } from "../../../shared/ipc";
 import { useSidebarPeek } from "@/components/sidebar/FloatingSidebar";
+import { useTitlePeek } from "@/components/conversation/TitleBarFrame";
 import { useOverlayOpen } from "@/hooks/useOverlayOpen";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useUi } from "@/stores/ui";
@@ -51,11 +52,12 @@ export function uncoverPages(): void {
   setTimeout(() => mine === round && usePageShots.setState({ shots: [] }), 120);
 }
 
-/** Shell: the undocked sidebar out, or anything drawn over the pages (a menu, a dialog, a drag): cover them. */
+/** Shell: the undocked sidebar or title bar out, or anything drawn over the pages (a menu, a dialog, a drag): cover them. */
 export function usePageCover(): void {
   const peek = useSidebarPeek((s) => s.open);
+  const title = useTitlePeek((s) => s.open);
   const overlay = useOverlayOpen();
-  const want = peek || overlay;
+  const want = peek || title || overlay;
   useEffect(() => {
     if (want) void coverPages();
     else uncoverPages();

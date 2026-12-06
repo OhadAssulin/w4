@@ -25,6 +25,7 @@ import { PerspectiveShell } from "./perspective/PerspectiveShell";
 import { buildSections } from "@/core/room-model";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
+import { bridge } from "@/core/config";
 import { HandoffBanner } from "@/components/continuity/HandoffBanner";
 
 /** On launch, pick up where you left off: open the most recent conversation. */
@@ -87,6 +88,10 @@ export function Shell() {
   const roomsLoaded = useRooms((s) => s.loaded);
   // Website areas' pages stay open while their areas do (no reload when you come back).
   useAreaViewJanitor(rooms, roomsLoaded);
+  // Websites' and website areas' address bar: the main process offers to hide or show it in their menus.
+  const addressBar = useUi((s) => s.addressBar);
+  useEffect(() => bridge.oldWeb.setAddressBarShown(addressBar), [addressBar]);
+  useEffect(() => bridge.oldWeb.onAddressBarToggle(() => useUi.getState().setAddressBar(!useUi.getState().addressBar)), []);
   if (perspective) {
     return (
       <>

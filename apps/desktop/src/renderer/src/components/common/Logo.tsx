@@ -1,5 +1,6 @@
 // The W4 mark: one monoline stroke (the W runs on into the 4's diagonal), round
 // caps. Coloured by the theme (navy on light themes, light blue on dark).
+import { useTooltip } from "./Tooltip";
 
 export function LogoMark({ size = 30, className = "" }: { size?: number; className?: string }) {
   return (
@@ -17,9 +18,12 @@ export function LogoMark({ size = 30, className = "" }: { size?: number; classNa
 export const TAGLINE = "Unfucking The Browsing Experience";
 
 export function Logo({ size = 28 }: { size?: number }) {
+  const { bind, tip } = useTooltip(TAGLINE, "bottom", 150);
+  // no-drag: it sits in the window's drag area (the sidebar's header), which gets no hover at all.
   return (
-    <div className="flex items-center select-none" aria-label="W4" role="img" title={TAGLINE}>
+    <div className="no-drag flex items-center select-none" aria-label="W4" role="img" data-tagline={TAGLINE} {...bind}>
       <LogoMark size={size} />
+      {tip}
     </div>
   );
 }

@@ -6,14 +6,15 @@ import { NamedIcon } from "@/components/common/Icon";
 import { firstName, participantLine } from "@/core/format";
 import type { RoomSummary } from "@/core/types";
 import { useUi, type Layout } from "@/stores/ui";
-import { CallButtons } from "@/components/calls/CallButtons";
 import { BackButton } from "@/components/common/BackButton";
 import { usePhone } from "@/hooks/usePhone";
 import { MembersPopover } from "./MembersPopover";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
 import { useTheme } from "@/core/theme";
 import { useReadOnly } from "./read-only";
-import { EditLayoutButton } from "@/components/layout/EditLayoutButton";
+import { TitleBarFrame } from "./TitleBarFrame";
+import { HeaderActions } from "./HeaderActions";
+import { renameItems } from "@/components/sidebar/folder-menus";
 
 interface Props {
   room: RoomSummary;
@@ -22,30 +23,35 @@ interface Props {
   onLayout: (l: Layout) => void;
 }
 
-/** W4 / Dark: the conversation's face and name (members on click), calls on the right. */
+/** W4 / Dark: the conversation's face and name (members on click) on the left; pin, full screen, calls on the right. */
 function ModernHeader({ room }: { room: RoomSummary }) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
-  const readOnly = useReadOnly();
+  const group = room.kind === "group" || room.kind === "activity";
+  const who = participants(room);
+  const line = !group ? null : room.typingNames.length > 0 ? room.previewPlain : who && who !== room.name ? who : null;
   return (
-    // The name in the middle (back on the left, calls on the right), however wide each side is.
-    <header className="drag grid h-[72px] shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-3 border-b border-line bg-header pr-6 pl-6 max-[700px]:h-[64px] max-[700px]:gap-2 max-[700px]:pr-3 max-[700px]:pl-3">
-      <div className="flex min-w-0 items-center">
-        <BackButton />
-      </div>
+    <header className="drag flex h-[72px] shrink-0 items-center gap-3 border-b border-line bg-header pr-6 pl-6 max-[700px]:h-[64px] max-[700px]:gap-2 max-[700px]:pr-3 max-[700px]:pl-3">
+      <BackButton />
       <button
         type="button"
         onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
         aria-haspopup="dialog"
         aria-label={`${room.name}: members and details`}
-        className="flex min-w-0 items-center justify-center gap-3 rounded-[12px] py-1 pr-2 pl-1 hover:bg-hover"
+        className="-ml-1 flex min-w-0 items-center gap-3 rounded-[12px] py-1 pr-2 pl-1 hover:bg-hover"
       >
         <RoomAvatar room={room} size={42} />
-        <h1 className="truncate text-[19px] leading-[24px] font-semibold tracking-[-0.01em] text-ink">{room.name}</h1>
+        <span className="min-w-0 text-left">
+          <h1 className="truncate text-[19px] leading-[24px] font-semibold tracking-[-0.01em] text-ink">{room.name}</h1>
+          {/* A named group: who's in it, smaller, under its name (or who's typing). */}
+          {line && (
+            <span className={`block truncate text-[13px] leading-[17px] ${room.typingNames.length > 0 ? "text-accent" : "text-muted"}`} data-participants="">
+              {line}
+            </span>
+          )}
+        </span>
       </button>
-      <div className="flex min-w-0 items-center justify-end gap-3 max-[700px]:gap-2">
-        <EditLayoutButton room={room} />
-        {!readOnly && <CallButtons room={room} />}
-      </div>
+      <span className="flex-1" />
+      <HeaderActions room={room} />
       {anchor && <MembersPopover room={room} anchor={anchor} onClose={() => setAnchor(null)} />}
     </header>
   );
@@ -53,7 +59,17 @@ function ModernHeader({ room }: { room: RoomSummary }) {
 
 export function ConversationHeader(props: Props) {
   const { modern } = useTheme();
-  return modern ? <ModernHeader room={props.room} /> : <ClassicHeader {...props} />;
+  // Docked or undocked (right-click it to choose).
+  return <TitleBarFrame items={renameItems(props.room)}>{modern ? <ModernHeader room={props.room} /> : <ClassicHeader {...props} />}</TitleBarFrame>;
+}
+
+/** Who's in it, people first, then agents ("Maya, Ben, Noa"), and how many are invited. */
+function participants(room: RoomSummary): string {
+  const joined = room.members.filter((m) => m.membership === "join").sort((a, b) => Number(a.isAgent) - Number(b.isAgent));
+  const names = joined.map((m) => (m.isAgent ? m.name : firstName(m.name)));
+  const invited = room.members.length - joined.length;
+  if (!names.length) return invited > 0 ? `${invited} invited` : "Just you";
+  return participantLine(names) + (invited > 0 && names.length < 3 ? ` · ${invited} invited` : "");
 }
 
 function ClassicHeader({ room, layout, hasApp, onLayout }: Props) {
@@ -62,36 +78,26 @@ function ClassicHeader({ room, layout, hasApp, onLayout }: Props) {
   const permissionsOpen = useUi((s) => s.permissionsOpen);
   const set = useUi((s) => s.set);
   const phone = usePhone();
-  // People first, then agents (as in "Maya, Noa").
-  const joined = room.members.filter((m) => m.membership === "join").sort((a, b) => Number(a.isAgent) - Number(b.isAgent));
-  const names = joined.map((m) => (m.isAgent ? m.name : firstName(m.name)));
-  const invited = room.members.length - joined.length;
-  const line = participantLine(names) + (invited > 0 && names.length < 3 ? ` · ${invited} invited` : "");
+  const joined = room.members.filter((m) => m.membership === "join");
+  const line = participants(room);
   return (
-    // The name in the middle, as in the W4 header.
-    <header className="drag grid h-[68px] shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-3 border-b border-line-soft bg-header pr-[30px] pl-[26px] max-[700px]:gap-2 max-[700px]:pr-3 max-[700px]:pl-4">
-      <div className="flex min-w-0 items-center">
-        <BackButton />
+    <header className="drag flex h-[68px] shrink-0 items-center gap-3 border-b border-line-soft bg-header pr-[30px] pl-[26px] max-[700px]:gap-2 max-[700px]:pr-3 max-[700px]:pl-4">
+      <BackButton />
+      <NamedIcon name={room.icon} size={20} className="shrink-0 text-muted max-[700px]:hidden" />
+      <div className="min-w-0 flex-1 pl-0.5">
+        <h1 className="truncate text-[17px] leading-[22px] font-semibold tracking-[-0.01em] text-ink">{room.name}</h1>
+        <button
+          type="button"
+          onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
+          className="-ml-1 mt-px flex max-w-full items-center gap-1.5 rounded-[5px] px-1 text-[13px] leading-[18px] text-muted hover:bg-hover hover:text-ink"
+          aria-haspopup="dialog"
+        >
+          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${joined.length > 0 ? "bg-online" : "bg-faint"}`} />
+          <span className="truncate">{room.typingNames.length > 0 ? <span className="text-accent">{room.preview}</span> : line}</span>
+          <ChevronDown size={13} className="shrink-0" />
+        </button>
       </div>
-      <div className="flex min-w-0 items-center justify-center gap-2.5">
-        <NamedIcon name={room.icon} size={20} className="shrink-0 text-muted max-[700px]:hidden" />
-        <div className="flex min-w-0 flex-col items-center">
-          <h1 className="max-w-full truncate text-[17px] leading-[22px] font-semibold tracking-[-0.01em] text-ink">{room.name}</h1>
-          <button
-            type="button"
-            onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
-            className="mt-px flex max-w-full items-center gap-1.5 rounded-[5px] px-1 text-[13px] leading-[18px] text-muted hover:bg-hover hover:text-ink"
-            aria-haspopup="dialog"
-          >
-            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${joined.length > 0 ? "bg-online" : "bg-faint"}`} />
-            <span className="truncate">{room.typingNames.length > 0 ? <span className="text-accent">{room.preview}</span> : line}</span>
-            <ChevronDown size={13} className="shrink-0" />
-          </button>
-        </div>
-      </div>
-      <div className="flex min-w-0 items-center justify-end gap-3 max-[700px]:gap-2">
-      <EditLayoutButton room={room} />
-      {!readOnly && <CallButtons room={room} />}
+      <HeaderActions room={room} />
       {/* With a layout, the room's areas replace the side panel (and its views). */}
       {(!phone || hasApp) && !room.layout && (
         <Segmented<Layout>
@@ -112,7 +118,6 @@ function ClassicHeader({ room, layout, hasApp, onLayout }: Props) {
       >
         <ShieldCheck size={21} strokeWidth={1.6} />
       </IconButton>}
-      </div>
       {anchor && <MembersPopover room={room} anchor={anchor} onClose={() => setAnchor(null)} />}
     </header>
   );

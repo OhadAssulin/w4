@@ -69,6 +69,8 @@ const bridge: W4Bridge = {
     command: (cmd) => ipcRenderer.send(IPC.oldWebCommand, cmd),
     setBounds: (rect) => ipcRenderer.send(IPC.oldWebBounds, rect),
     reload: (id) => ipcRenderer.send(IPC.oldWebReload, id),
+    setAddressBarShown: (shown) => ipcRenderer.send(IPC.oldWebAddressBar, shown),
+    onAddressBarToggle: (cb) => subscribe(IPC.oldWebAddressBarToggle, () => cb()),
     onUpdate: (cb) => subscribe(IPC.oldWebUpdate, cb),
     searchHistory: (query) => ipcRenderer.invoke(IPC.oldWebHistory, query),
     onShortcut: (cb) => subscribe(IPC.oldWebShortcut, cb),

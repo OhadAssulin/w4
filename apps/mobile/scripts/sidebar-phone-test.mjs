@@ -5,7 +5,8 @@
 //  2. Pinned in your order: a folder pinned, then dragged with a finger above Noa
 //  3. People (by the Agent Store): find someone by their email
 //  4. the open box (the search field on a phone): Google for a plain keyword, + for a conversation
-//  5. Recent in your order (finger drags); the conversation's name in the middle of its header
+//  5. Recent in your order (finger drags); pinning from a conversation's title bar
+//  6. renaming a group (press and hold it)
 //   node apps/mobile/scripts/sidebar-phone-test.mjs [iphone|android|both]
 // Needs the stack, API, the crew, EMAIL_SIGNIN=direct, a booted Simulator and/or emulator.
 import { mkdirSync } from "node:fs";
@@ -49,8 +50,15 @@ const tour = (k) => [
   "key:Escape",
   "sleep:800",
   `shot:${k}-2-background`,
-  // The conversation's name in the middle of its header (back on the left, calls on the right).
-  "centered:header [aria-label$='members and details']",
+  // Its title bar pins it (as a website's does): the list shows it pinned (a phone shows one screen at a time).
+  "click:Pin this conversation (to the top of the sidebar)",
+  "go:home",
+  "wait-pinned:Noa+Paris trip",
+  "room:Paris trip",
+  "click:Unpin this conversation",
+  "go:home",
+  "wait-pinned:Noa",
+  "room:Paris trip",
   "go:home",
   "wait-view:home",
   // 2. A folder, pinned, then dragged above Noa with a finger (hold, then move).
@@ -98,6 +106,13 @@ const tour = (k) => [
   "wait-recent:Paris trip+Lisbon+Rome",
   "sleep:600",
   `shot:${k}-6-recent-your-order`,
+  // 6. Renaming a group: press and hold it in the list.
+  "hold:Lisbon",
+  `click-in:${MENU}|Rename…`,
+  "type:Conversation name=Lisboa",
+  "dialog-click:Save",
+  "wait:Renamed to Lisboa",
+  "wait-recent:Paris trip+Lisboa+Rome",
   "state",
 ];
 

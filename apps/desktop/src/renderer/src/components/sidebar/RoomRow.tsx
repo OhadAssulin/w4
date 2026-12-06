@@ -14,8 +14,9 @@ import { useUi } from "@/stores/ui";
 import { currentProfiles } from "@/core/profiles";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
 import { useTheme } from "@/core/theme";
-import { folderPickerItems, recentSortItems, roomFolderItems, runEdit as run } from "./folder-menus";
+import { folderPickerItems, recentSortItems, renameItems, roomFolderItems, runEdit as run } from "./folder-menus";
 import { useCompact } from "./compact";
+import { useTooltip } from "@/components/common/Tooltip";
 
 /** Its folder, and the folders of its profile (read when a menu opens). */
 function folderState(room: RoomSummary) {
@@ -27,6 +28,7 @@ function menuItems(room: RoomSummary, openPicker: () => void, zone: RowZone): Me
   const pinned = useRooms.getState().sidebar.pinned.includes(room.roomId);
   const { folders, current } = folderState(room);
   const items: MenuItem[] = [
+    ...renameItems(room),
     {
       label: pinned ? "Unpin" : "Pin to top",
       icon: pinned ? <PinOff size={15} /> : <Pin size={15} />,
@@ -107,14 +109,16 @@ function RowEnd({ room, active, unread, modern }: { room: RoomSummary; active: b
 /** A narrow sidebar's row: the conversation's picture, its name in the tooltip, unread on the corner. */
 function CompactRow({ room, active, unread, onOpen, bind }: { room: RoomSummary; active: boolean; unread: boolean; onOpen: (roomId: string) => void; bind: object }) {
   const count = room.membership === "invite" ? "!" : room.unread > 9 ? "9+" : String(room.unread);
+  const tooltip = useTooltip(unread ? `${room.name} · ${room.unread} unread` : room.name);
   return (
     <button
       type="button"
       onClick={() => onOpen(room.roomId)}
       {...bind}
+      {...tooltip.bind}
       aria-current={active ? "page" : undefined}
       aria-label={unread ? `${room.name}, ${room.unread} unread` : room.name}
-      title={room.name}
+      data-name={room.name}
       className={`relative mx-auto flex h-[52px] w-[52px] items-center justify-center rounded-[12px] transition-colors ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
     >
       {active && <span className="absolute inset-y-2 -left-[6px] w-[3px] rounded-full bg-accent-bar" />}
@@ -125,6 +129,7 @@ function CompactRow({ room, active, unread, onOpen, bind }: { room: RoomSummary;
         </span>
       )}
       {room.muted && <BellOff size={11} className="absolute right-1 bottom-1 text-faint" aria-hidden="true" />}
+      {tooltip.tip}
     </button>
   );
 }
@@ -155,6 +160,7 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folde
         onClick={() => onOpen(room.roomId)}
         {...menu.bind}
         aria-current={active ? "page" : undefined}
+        title={room.name}
         className={`relative flex w-full items-center overflow-hidden text-left transition-colors ${menu.phone ? "select-none [-webkit-touch-callout:none]" : ""} ${
           modern ? "h-[64px] gap-3 rounded-[10px] pr-3 pl-[10px]" : "h-[58px] gap-[10px] rounded-[8px] pr-2.5 pl-[11px]"
         } ${active ? "bg-lavender-row" : "hover:bg-hover"}`}

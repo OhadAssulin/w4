@@ -3,7 +3,6 @@
 // "shot:<name>" steps. The window stays hidden but keeps painting
 // (paintWhenInitiallyHidden). "mail-code:<email>" reads a sign-in code from
 // Mailpit (dev only) and pastes it into the code input.
-import { pageMenu } from "./oldweb/context-menu";
 import { app, nativeImage, type BrowserWindow, type NativeImage, type WebContentsView } from "electron";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -51,17 +50,31 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
           view.webContents.sendInputEvent({ type: "keyUp", keyCode, modifiers: ["meta"] });
         }
         result = view ? "ok" : "no web page";
-      } else if (step === "web-menu") {
-        // What right-clicking the website offers (built, not shown), and that the page listens for it.
+      } else if (step === "web-menu" || step.startsWith("web-menu:")) {
+        // What right-clicking the website offers (built as it would show, not shown), and that the page
+        // listens for it; web-menu:<label> clicks that item.
         const view = tabs.activeView();
         const plain = { x: 20, y: 20, linkURL: "", srcURL: "", mediaType: "none", isEditable: false, selectionText: "" } as Electron.ContextMenuParams;
-        const labels = view
-          ? pageMenu(view.webContents, plain, { win, openTab: () => undefined })
-              .filter((i) => i.label)
-              .map((i) => `${i.label}${i.enabled === false ? " (off)" : ""}`)
-              .join(" | ")
-          : "";
-        result = !view ? "no web page" : view.webContents.listenerCount("context-menu") > 0 ? `ok (${labels})` : "failed: the page has no right-click menu";
+        const items = (tabs.activeMenu(plain) ?? []).filter((i) => i.label);
+        const labels = items.map((i) => `${i.label}${i.enabled === false ? " (off)" : ""}`).join(" | ");
+        const pick = step.startsWith("web-menu:") ? items.find((i) => i.label === step.slice("web-menu:".length)) : undefined;
+        if (pick) (pick.click as (() => void) | undefined)?.();
+        result = !view
+          ? "no web page"
+          : view.webContents.listenerCount("context-menu") === 0
+            ? "failed: the page has no right-click menu"
+            : step.startsWith("web-menu:") && !pick
+              ? `not found: "${step.slice(9)}" in ${labels}`
+              : `ok (${labels})`;
+      } else if (step.startsWith("area-menu:")) {
+        // area-menu:<n>|<label>: the n-th website area's right-click menu (built as it would show); clicks that item.
+        const [n = "1", label = ""] = step.slice("area-menu:".length).split("|");
+        const plain = { x: 20, y: 20, linkURL: "", srcURL: "", mediaType: "none", isEditable: false, selectionText: "" } as Electron.ContextMenuParams;
+        const items = (areas?.menuFor(Number(n), plain) ?? []).filter((i) => i.label);
+        const labels = items.map((i) => `${i.label}${i.enabled === false ? " (off)" : ""}`).join(" | ");
+        const pick = label ? items.find((i) => i.label === label) : undefined;
+        if (pick) (pick.click as (() => void) | undefined)?.();
+        result = !items.length ? "not found: no website area" : label && !pick ? `not found: "${label}" in ${labels}` : `ok (${labels})`;
       } else if (step.startsWith("web-js:")) {
         result = await inWebPage(tabs, step.slice("web-js:".length));
       } else if (step === "close-window" || step === "dock-click") {

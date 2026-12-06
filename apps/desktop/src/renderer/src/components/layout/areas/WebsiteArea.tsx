@@ -52,6 +52,8 @@ export function WebsiteArea({ room, timeline, area, title }: { room: RoomSummary
   const overlay = useOverlayOpen();
   const dragging = useLayoutEdit((s) => s.dragging);
   const box = useRef<HTMLDivElement>(null);
+  // Your own choice (this device), like websites': hide the address bar (an editor may hide the whole header for everyone).
+  const addressBar = useUi((s) => s.addressBar);
   const page = useAreaView({ key, url: site?.url ?? null, workspace: room.workspace, locked: !leads, show: (canCoverPages() || !overlay) && !dragging, el: box });
   useLead({ room, area, site, page, leads });
   const [blocked, setBlocked] = useState<string | null>(null);
@@ -69,7 +71,7 @@ export function WebsiteArea({ room, timeline, area, title }: { room: RoomSummary
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
       {/* Its header (unless an editor hid it): the address bar for editors, whom you follow for the rest. */}
-      {showsHeader(area) && (leads ? <LeadBar areaKey={key} title={title} url={page?.url || site?.url || ""} page={page} /> : <FollowBar site={site} url={page?.url || site?.url || ""} />)}
+      {showsHeader(area) && addressBar && (leads ? <LeadBar areaKey={key} title={title} url={page?.url || site?.url || ""} page={page} /> : <FollowBar site={site} url={page?.url || site?.url || ""} />)}
       <div ref={box} className="min-h-0 flex-1" aria-label={`${title} page`}>
         {!site && <p className="pt-10 text-center text-[13px] text-muted">{area.ref ? "Loading the page…" : "No page yet."}</p>}
       </div>

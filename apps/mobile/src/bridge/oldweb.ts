@@ -171,6 +171,9 @@ export async function createOldWeb(): Promise<W4Bridge["oldWeb"]> {
       void WebTabs.load({ id: tab.id, url: normalizeUrl(input) });
     },
     command: (cmd) => s.activeId !== null && void WebTabs.command({ id: s.activeId, command: cmd }),
+    // The address bar is the UI's own on a phone; pages have their native menus.
+    setAddressBarShown: () => undefined,
+    onAddressBarToggle: () => () => undefined,
     reload: (id) => {
       const tab = s.tabs.get(id);
       if (tab?.awake) void WebTabs.command({ id, command: "reload" });

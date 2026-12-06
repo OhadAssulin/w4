@@ -6,6 +6,8 @@ import { useUi } from "@/stores/ui";
 import { useTheme } from "@/core/theme";
 import { StoreButton } from "./StoreButton";
 import { PeopleButton } from "./PeopleButton";
+import { AppMenuButton } from "./AppMenuButton";
+import { bridge } from "@/core/config";
 import { useCompact } from "./compact";
 
 /** Docked: hide it (it slides out when you move to the left edge). Undocked: keep it open. */
@@ -29,6 +31,7 @@ function CompactHeader({ floating }: { floating: boolean }) {
   return (
     <div className={`drag flex shrink-0 flex-col items-center gap-1 px-2 ${modern ? "pt-[40px]" : "pt-[34px]"}`}>
       <Logo size={22} />
+      <AppMenuButton />
       <StoreButton modern={modern} />
       <PeopleButton />
       {/* The search field, as its icon: */}
@@ -50,8 +53,15 @@ export function SidebarHeader({ floating = false }: { floating?: boolean }) {
   const { modern } = useTheme();
   const compact = useCompact();
   if (compact) return <CompactHeader floating={floating} />;
+  // On a Mac, just right of the window's buttons (they sit at x 20 in the window; the undocked sidebar is inset by 8).
+  const mac = bridge.config.platform === "darwin";
   return (
-    <div className={`drag shrink-0 px-[13px] ${phone ? "pt-3" : modern ? "pt-[40px]" : "pt-[34px]"}`}>
+    <div className={`drag relative shrink-0 px-[13px] ${phone ? "pt-3" : modern ? "pt-[40px]" : "pt-[34px]"}`}>
+      {!phone && (
+        <div className="absolute top-[8px]" style={{ left: mac ? (floating ? 70 : 78) : 12 }}>
+          <AppMenuButton />
+        </div>
+      )}
       <div className={`flex items-center justify-between pr-[7px] pl-[7px] ${modern ? "h-11" : "h-9"}`}>
         {/* The Agent Store, next to the logo. */}
         <div className="flex items-center gap-1.5">

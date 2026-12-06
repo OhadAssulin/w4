@@ -9,6 +9,8 @@ export interface MenuItem {
   danger?: boolean;
   checked?: boolean;
   divider?: boolean;
+  /** Its keyboard shortcut, shown on the right ("⌘N"). */
+  hint?: string;
 }
 
 interface Props {
@@ -77,6 +79,7 @@ export function Menu({ anchor, items, onClose, align = "start", width: asked = 2
           >
             {item.icon && <span className={item.danger ? "text-danger" : "text-muted"}>{item.icon}</span>}
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            {item.hint && <span className="ml-3 shrink-0 text-[12px] text-faint">{item.hint}</span>}
             {item.checked && <span className="text-accent">✓</span>}
           </button>
         </div>

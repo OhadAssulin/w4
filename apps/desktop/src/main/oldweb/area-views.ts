@@ -4,8 +4,9 @@
 // change the layout an area is locked: link clicks, form posts and new windows
 // don't navigate it (the UI offers to open them in a tab of their own); only the
 // page editors move it to loads (programmatically, which a lock doesn't stop).
-import { app, WebContentsView, type BrowserWindow } from "electron";
-import { attachPageMenu } from "./context-menu";
+import { app, WebContentsView, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
+import { attachHistoryKeys, attachPageMenu, pageMenu, type PageMenuOptions } from "./context-menu";
+import { IPC } from "../../shared/ipc";
 import type { AreaViewUpdate, OldWebCommand, PageShot, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
 import { shotOf, webSession } from "./tabs";
@@ -21,6 +22,8 @@ export class AreaViews {
   private views = new Map<string, AreaView>();
   /** The UI draws over the pages (see Tabs.setCovered): they step aside. */
   private covered = false;
+  /** Areas show their address bar (yours, on this device; the same setting as websites'). */
+  private addressBar = true;
 
   /** `openTab`: a link opened from an area's right-click menu goes to a tab of its own. */
   constructor(
@@ -63,6 +66,27 @@ export class AreaViews {
     if (!area) return;
     area.bounds = rect && rect.width > 0 && rect.height > 0 ? rect : null;
     this.place(area);
+  }
+
+  setAddressBarShown(shown: boolean): void {
+    this.addressBar = shown;
+  }
+
+  private menuOptions(area: AreaView): PageMenuOptions {
+    return {
+      win: this.win,
+      openTab: (url) => this.openTab(url, area.workspace),
+      locked: () => area.locked,
+      addressBar: { shown: () => this.addressBar, toggle: () => !this.win.isDestroyed() && this.win.webContents.send(IPC.oldWebAddressBarToggle) },
+      dev: !app.isPackaged,
+    };
+  }
+
+  /** The n-th area page showing's right-click menu for `params`, as it would show (for the screenshot harness). */
+  menuFor(n: number, params: Electron.ContextMenuParams): MenuItemConstructorOptions[] | null {
+    const shown = this.visible().sort((a, b) => a.bounds.x - b.bounds.x || a.bounds.y - b.bounds.y)[n - 1];
+    const area = shown ? this.views.get(shown.key) : undefined;
+    return area ? pageMenu(area.view.webContents, params, this.menuOptions(area)) : null;
   }
 
   setCovered(on: boolean): void {
@@ -111,7 +135,8 @@ export class AreaViews {
 
   private wire(key: string, area: AreaView): void {
     const wc = area.view.webContents;
-    attachPageMenu(wc, { win: this.win, openTab: (url) => this.openTab(url, area.workspace), locked: () => area.locked, dev: !app.isPackaged });
+    attachPageMenu(wc, this.menuOptions(area));
+    attachHistoryKeys(wc, () => area.locked);
     const send = (patch: Partial<AreaViewUpdate> = {}) => {
       if (this.win.isDestroyed() || !this.views.has(key)) return;
       const update: AreaViewUpdate = {

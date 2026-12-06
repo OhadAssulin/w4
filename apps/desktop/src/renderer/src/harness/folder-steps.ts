@@ -5,6 +5,9 @@
 //   wait-folders:<that>            until the sidebar shows exactly that
 //   folder-data                    the folders in your account data, as names and conversation names
 //   new-room:<name>                a conversation with only you in it (quick to make, no agent needed)
+//   hover-el:<css>                 the cursor comes onto that element (and unhover-el:<css> leaves it)
+//   wait-tooltip:<text>            until a tooltip saying that is showing
+//   wait-text-in:<css>|<text>      until that element shows that text
 //   wait-no-room:<name>            until that conversation is gone from your list (left, deleted)
 import { createRoom } from "@/core/matrix/rooms-admin";
 import { useRooms } from "@/stores/rooms";
@@ -65,6 +68,24 @@ export async function folderStep(verb: string, arg: string): Promise<string | nu
     case "wait-no-room": {
       const gone = () => !Object.values(useRooms.getState().rooms).some((r) => r.name === arg);
       return (await waitUntil(gone, 30_000)) ? "ok" : `timeout: ${arg} is still in the list`;
+    }
+    case "hover-el":
+    case "unhover-el": {
+      const el = document.querySelector<HTMLElement>(arg);
+      if (!el) return `not found: ${arg}`;
+      // React's onMouseEnter/onMouseLeave come from mouseover/mouseout.
+      el.dispatchEvent(new MouseEvent(verb === "hover-el" ? "mouseover" : "mouseout", { bubbles: true, relatedTarget: document.body }));
+      return "ok";
+    }
+    case "wait-text-in": {
+      const at = arg.lastIndexOf("|");
+      const [sel, text] = [arg.slice(0, at), arg.slice(at + 1)];
+      const ok = await waitUntil(() => [...document.querySelectorAll(sel)].some((el) => el.textContent?.includes(text)), 30_000);
+      return ok ? "ok" : `timeout: ${sel} doesn't say "${text}" (${document.querySelector(sel)?.textContent?.slice(0, 80) ?? "not there"})`;
+    }
+    case "wait-tooltip": {
+      const ok = await waitUntil(() => [...document.querySelectorAll("[role='tooltip']")].some((t) => t.textContent?.includes(arg)), 5000);
+      return ok ? "ok" : `timeout: no tooltip "${arg}"`;
     }
     case "new-room": {
       const id = await createRoom({ name: arg, meta: { kind: "group", icon: "users" }, invite: [] });

@@ -1,6 +1,7 @@
 // Right-click inside a website (a tab, or a room layout's website area): what a
 // browser offers there. Back, Forward, Reload; for a link, an image or selected
-// text what you'd do with it; in a field, cut / copy / paste.
+// text what you'd do with it; in a field, cut / copy / paste. And a browser's
+// keys for history: ⌘← / ⌘→ on a Mac (Alt+← / Alt+→ elsewhere).
 import { clipboard, Menu, type BrowserWindow, type MenuItemConstructorOptions, type WebContents } from "electron";
 import { isWebUrl } from "../security";
 
@@ -10,6 +11,8 @@ export interface PageMenuOptions {
   openTab: (url: string) => void;
   /** A followed (locked) area: you don't navigate it yourself. */
   locked?: () => boolean;
+  /** Tabs: their address bar, shown or not (the UI's), and switching it. */
+  addressBar?: { shown: () => boolean; toggle: () => void };
   dev?: boolean;
 }
 
@@ -50,6 +53,7 @@ export function pageMenu(wc: WebContents, params: Electron.ContextMenuParams, o:
     { label: "Reload", click: () => wc.reload() },
     { type: "separator" },
     { label: "Copy Page Address", click: () => clipboard.writeText(wc.getURL()) },
+    ...(o.addressBar ? [{ label: o.addressBar.shown() ? "Hide Address Bar" : "Show Address Bar", click: o.addressBar.toggle }] : []),
     ...(o.dev ? ([{ type: "separator" }, { label: "Inspect Element", click: () => wc.inspectElement(params.x, params.y) }] as MenuItemConstructorOptions[]) : []),
   );
   return items;
@@ -60,5 +64,28 @@ export function attachPageMenu(wc: WebContents, o: PageMenuOptions): void {
   wc.on("context-menu", (_e, params) => {
     if (o.win.isDestroyed()) return;
     Menu.buildFromTemplate(pageMenu(wc, params, o)).popup({ window: o.win });
+  });
+}
+
+/** Is a text field (or other editable thing) focused in the page? There ⌘← and ⌘→ move the caret. */
+const EDITING = `(() => { const a = document.activeElement; return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); })()`;
+
+/** ⌘← / ⌘→ (Alt+← / Alt+→ off a Mac) go back and forward, except while typing in a field. */
+export function attachHistoryKeys(wc: WebContents, locked?: () => boolean): void {
+  const mac = process.platform === "darwin";
+  wc.on("before-input-event", (_e, input) => {
+    if (input.type !== "keyDown" || (input.key !== "ArrowLeft" && input.key !== "ArrowRight") || input.shift) return;
+    const chord = mac ? input.meta && !input.alt && !input.control : input.alt && !input.meta && !input.control;
+    if (!chord || locked?.()) return;
+    const back = input.key === "ArrowLeft";
+    void wc
+      .executeJavaScript(EDITING, true)
+      .then((editing: boolean) => {
+        if (editing) return;
+        const nav = wc.navigationHistory;
+        if (back && nav.canGoBack()) nav.goBack();
+        if (!back && nav.canGoForward()) nav.goForward();
+      })
+      .catch(() => undefined);
   });
 }

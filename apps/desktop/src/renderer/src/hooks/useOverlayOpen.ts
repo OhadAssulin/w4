@@ -6,6 +6,7 @@ import { useUi } from "@/stores/ui";
 /** Overlays render into <body> beside #root; the undocked sidebar lives there too but the page moves aside for it. */
 function portalOpen(): boolean {
   return [...document.body.children].some(
+    // (A tooltip counts too: one beside a narrow sidebar's icon lies over a website.)
     (el) => el.id !== "root" && el.tagName !== "SCRIPT" && el.getAttribute("aria-label") !== "Sidebar (undocked)" && el.getClientRects().length > 0,
   );
 }

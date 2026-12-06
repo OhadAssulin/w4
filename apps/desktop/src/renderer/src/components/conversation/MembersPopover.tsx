@@ -44,8 +44,8 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
       role="dialog"
       aria-label="People in this conversation"
       className="animate-pop fixed z-50 w-[300px] rounded-[12px] border border-line bg-surface p-2 shadow-[0_18px_44px_-18px_rgba(37,25,52,0.35)]"
-      // Under the conversation's name (in the middle of the header), inside the window.
-      style={{ left: Math.max(8, Math.min(anchor.left + anchor.width / 2 - 150, window.innerWidth - 308)), top: anchor.bottom + 6 }}
+      // Under the conversation's name, inside the window.
+      style={{ left: Math.max(8, Math.min(anchor.left - 4, window.innerWidth - 308)), top: anchor.bottom + 6 }}
     >
       <p className="px-2 pt-1 pb-2 text-[12px] font-medium text-muted">{room.members.length + 1} in this conversation</p>
       <Row userId={me.id} name={`${me.name || "You"} (you)`} label="Your profile" avatar={me.avatar} onOpen={() => profile(me.id)} extra={<LayoutEditorToggle room={room} userId={me.id} name="You" />} />

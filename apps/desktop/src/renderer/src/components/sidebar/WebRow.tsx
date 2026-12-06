@@ -7,6 +7,7 @@ import { sitePinKey } from "@/core/pinned-order";
 import { tabRecentKey } from "@/core/recent-order";
 import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import { useCompact } from "./compact";
+import { useTooltip } from "@/components/common/Tooltip";
 import { recentSortItems } from "./folder-menus";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { bridge } from "@/core/config";
@@ -107,6 +108,7 @@ export const WebRow = memo(function WebRow({ tab, active, zone }: { tab: OldWebT
   const menu = useRowMenu(() => ({ item: { kind: "site", tabId: tab.id, key }, label: tab.title || siteHost(tab.url) }));
   const dragged = useSidebarDrag((s) => isDragged(s, "site", tab.id));
   const compact = useCompact();
+  const tooltip = useTooltip(compact ? `${tab.title || siteHost(tab.url)} · ${siteHost(tab.url)}` : null);
   const { modern } = useTheme();
   return (
     <div
@@ -124,11 +126,12 @@ export const WebRow = memo(function WebRow({ tab, active, zone }: { tab: OldWebT
           {...menu.bind}
           aria-current={active ? "page" : undefined}
           aria-label={tab.title || siteHost(tab.url)}
-          title={`${tab.title || siteHost(tab.url)} · ${siteHost(tab.url)}`}
+          {...tooltip.bind}
           className={`relative mx-auto flex h-[52px] w-[52px] items-center justify-center rounded-[12px] transition-colors ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
         >
           {active && <span className="absolute inset-y-2 -left-[6px] w-[3px] rounded-full bg-accent-bar" />}
           <SiteTile tab={tab} />
+          {tooltip.tip}
         </button>
       ) : (
       <>
