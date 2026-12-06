@@ -1,7 +1,7 @@
 // The sidebar's two modes (Arc / Dia), in the real app:
 //  1. docked on the left, as before
 //  2. undocked: hidden, the conversation gets the window; the cursor at the
-//     left edge slides it out over the content, leaving tucks it back in
+//     left edge slides it out over the content; leaving it slides it back in at once
 //  3. over a website too (the page moves aside while it's out)
 //  4. "Keep the sidebar open" docks it again
 //   pnpm --filter @w4/desktop build && node scripts/sidebar-modes-test.mjs
@@ -31,7 +31,7 @@ const SITE = `http://127.0.0.1:${server.address().port}/`;
 const PANEL = "[aria-label='Sidebar (undocked)']";
 /** Points on the window's left wall (x = 0) in the 1440×900 harness window. */
 const WALL = ["0,6", "0,450", "0,880"];
-const atWall = (p) => [`mouse:${p}`, `wait-el:${PANEL}[data-open]`, `mouseleave:${PANEL}`, "sleep:800", `gone-el:${PANEL}[data-open]`];
+const atWall = (p) => [`mouse:${p}`, `wait-el:${PANEL}[data-open]`, `mouseleave:${PANEL}`, `gone-el:${PANEL}[data-open]`];
 const onboarding = SIGNIN_STEPS.filter((s) => !s.startsWith("shot:")).map((s) => (s.startsWith("{EMAIL_SIGNIN") ? "click:Continue" : s));
 const steps = [
   ...onboarding,
@@ -50,9 +50,8 @@ const steps = [
   `wait-el:${PANEL}[data-open]`,
   "sleep:600",
   "shot:03-slides-out",
-  // Leaving it: back in.
+  // Leaving it: back in at once (checked below: closing starts within 120 ms).
   `mouseleave:${PANEL}`,
-  "sleep:800",
   `gone-el:${PANEL}[data-open]`,
   "sleep:400",
   "shot:04-tucked-in",
@@ -69,7 +68,6 @@ const steps = [
   "sleep:900",
   "shot:06-site-with-sidebar",
   `mouseleave:${PANEL}`,
-  "sleep:800",
   `gone-el:${PANEL}[data-open]`,
   ...WALL.flatMap(atWall),
   // 4. Dock it again.
@@ -91,6 +89,9 @@ const script = join(HARNESS, "sidebar-modes.json");
 writeFileSync(script, JSON.stringify(steps.map((s) => s.replaceAll("{ME}", me).replaceAll("{HANDLE}", `side_${stamp.slice(-5)}`))));
 
 let failed = false;
+/** How long the panel took to start sliding back after each time the cursor left it. */
+const closes = [];
+let left = false;
 await new Promise((resolve) => {
   const child = spawn(ELECTRON, ["."], { cwd: ROOT, env: { ...electronEnv(), W4_SCREENSHOT: OUT, W4_USER_DATA: USER_DATA, W4_HARNESS_SCRIPT: script }, stdio: ["ignore", "pipe", "pipe"] });
   const onData = (d) => {
@@ -98,6 +99,9 @@ await new Promise((resolve) => {
       if (/\[harness\]|\[renderer:error\]/.test(line)) console.log(line.slice(0, 300));
       const result = line.includes("[harness]") ? (line.split(" → ")[1] ?? "") : "";
       if (/^(not found|timeout|no input|still there|failed)/i.test(result)) failed = true;
+      if (!line.includes("[harness]")) continue;
+      if (line.includes(`gone-el:${PANEL}[data-open]`) && left) closes.push(Number(line.match(/\((\d+) ms\)\s*$/)?.[1] ?? NaN));
+      left = line.includes(`mouseleave:${PANEL}`);
     }
   };
   child.stdout.on("data", onData);
@@ -108,6 +112,8 @@ await new Promise((resolve) => {
   });
 });
 server.close();
+console.log(`[sidebar-modes] closing after the cursor left (ms): ${closes.join(", ")}`);
+if (closes.length < 8 || closes.some((ms) => !(ms <= 120))) failed = true;
 console.log(`[sidebar-modes] screenshots in ${OUT}`);
 console.log(failed ? "[sidebar-modes] FAILED" : "[sidebar-modes] PASS");
 process.exit(failed ? 1 : 0);

@@ -184,10 +184,11 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
       window.confirm = () => arg !== "no";
       return "ok";
     case "mouseleave": {
-      // mouseleave:<css selector>: the cursor leaves that element.
+      // mouseleave:<css selector>: the cursor leaves that element, out of its right side.
       const el = document.querySelector(arg);
       if (!el) return `not found: ${arg}`;
-      el.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false }));
+      const r = el.getBoundingClientRect();
+      el.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false, clientX: r.right + 20, clientY: r.top + r.height / 2 }));
       return "ok";
     }
     case "input-value": {

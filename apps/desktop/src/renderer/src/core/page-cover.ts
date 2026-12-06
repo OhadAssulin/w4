@@ -8,6 +8,7 @@ import { create } from "zustand";
 import type { PageShot } from "../../../shared/ipc";
 import { useSidebarPeek } from "@/components/sidebar/FloatingSidebar";
 import { useTitlePeek } from "@/components/conversation/TitleBarFrame";
+import { SLIDE_MS } from "@/components/common/peek";
 import { useOverlayOpen } from "@/hooks/useOverlayOpen";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useUi } from "@/stores/ui";
@@ -59,8 +60,14 @@ export function usePageCover(): void {
   const overlay = useOverlayOpen();
   const want = peek || title || overlay;
   useEffect(() => {
-    if (want) void coverPages();
-    else uncoverPages();
+    if (want) {
+      void coverPages();
+      return;
+    }
+    // The sidebar or title bar slides back in over the snapshots first; then the live
+    // pages return (drawn above the UI, they would hide the slide).
+    const back = setTimeout(uncoverPages, SLIDE_MS);
+    return () => clearTimeout(back);
   }, [want]);
   useEffect(() => () => uncoverPages(), []);
   // Something else opened under the cover (a conversation, another website): once it's

@@ -1,11 +1,11 @@
 // A conversation's title bar, docked or undocked (like the sidebar, on this
 // device). Undocked it's hidden and the conversation gets the room; move the
-// cursor to the top of the conversation and it slides down over it, move away
-// and it tucks back. Right-click it to choose. Phones keep it (no hover there).
+// cursor to the top of the conversation and it slides down over it; the moment
+// the cursor leaves it, it slides back up. Right-click it to choose. Phones keep it (no hover there).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { create } from "zustand";
 import { Menu, type MenuItem } from "@/components/common/Menu";
-import { EDGE_PX, peekTimer } from "@/components/common/peek";
+import { EDGE_PX, peekTimer, SLIDE_MS } from "@/components/common/peek";
 import { usePhone } from "@/hooks/usePhone";
 import { useUi } from "@/stores/ui";
 
@@ -57,21 +57,21 @@ function Undocked({ children, onContextMenu }: { children: ReactNode; onContextM
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = frame.current;
-    const { show, hideSoon, cancel } = peekTimer(
+    const { show, hide, cancel } = peekTimer(
       () => !useTitlePeek.getState().open && useTitlePeek.setState({ open: true }),
       () => useTitlePeek.setState({ open: false }),
       // Its menu, or what's opened from it (members, details, renaming), keeps it out.
       () => Boolean(document.querySelector("[role='menu'], [role='dialog']")),
     );
-    // At the conversation's top edge: down it comes. Below the bar (or off to the side): back up.
+    // At the conversation's top edge: down it comes. Out of it, below or off to the side: back up at once.
     const onMove = (e: MouseEvent) => {
       const r = el?.getBoundingClientRect();
       if (!r) return;
       const inColumn = e.clientX >= r.left && e.clientX <= r.right;
       if (inColumn && e.clientY <= r.top + EDGE_PX) return show();
       if (!useTitlePeek.getState().open) return;
-      const below = r.top + ((el?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 72) + 16;
-      if (e.clientY > below || !inColumn) hideSoon();
+      const below = r.top + ((el?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 72);
+      if (e.clientY > below || !inColumn) hide();
       else cancel();
     };
     document.addEventListener("mousemove", onMove);
@@ -86,7 +86,8 @@ function Undocked({ children, onContextMenu }: { children: ReactNode; onContextM
     <div ref={frame} className="no-drag relative z-30 h-[8px] shrink-0" data-title-bar="undocked" onContextMenu={onContextMenu}>
       <div
         data-open={open ? "" : undefined}
-        className={`absolute inset-x-0 top-0 shadow-[0_12px_30px_-18px_rgba(25,20,45,0.45)] transition-[transform,opacity] duration-200 ease-out ${
+        style={{ transitionDuration: `${SLIDE_MS}ms` }}
+        className={`absolute inset-x-0 top-0 shadow-[0_12px_30px_-18px_rgba(25,20,45,0.45)] transition-[transform,opacity] ease-out ${
           open ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0"
         }`}
       >
