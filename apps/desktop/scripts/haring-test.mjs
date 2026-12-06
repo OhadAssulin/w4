@@ -3,6 +3,7 @@
 //  2. he reacts first with an emoji; "show me the dashboard" posts Final Art's own suggested UI (its MCP App), inline
 //  3. a button inside that view works: opening a feed item renders the item view
 //  4. a plain question gets real numbers from Final Art's tools
+//  5. "a clean table with just …": Final Art's content table, with only those columns; a row opens the item
 //   pnpm --filter @w4/desktop build && node scripts/haring-test.mjs
 // Requires Synapse, the API, the crew (with FINAL_ART_API_KEY in .env) and Final Art on :4400.
 import { spawn } from "node:child_process";
@@ -65,6 +66,20 @@ const steps = [
   "gone-el:[data-typing]",
   "sleep:3000",
   "shot:05-numbers",
+  // 5. Only the content asked for: the content table (show_table).
+  "type:Message everyone…=Show me a clean table with just the handler and the tweet text of the 5 latest tweets.",
+  "key:Enter",
+  "sent",
+  "wait-count:[aria-label='Open in the side panel']=2",
+  "gone-el:[data-typing]",
+  "sleep:5000",
+  "app-js@last|return document.querySelector('.fa-root')?.dataset.view ?? 'no view'",
+  "app-js@last|return [...document.querySelectorAll('thead th, [role=columnheader]')].map((t) => t.textContent.trim()).join(' | ') || 'no header'",
+  "shot:06-content-table",
+  "app-js@last|const b = document.querySelector('[data-tool=\"show_item\"]'); if (b) b.click(); return b ? 'clicked a row' : 'no row button'",
+  "sleep:6000",
+  "app-js@last|return document.querySelector('.fa-root')?.dataset.view ?? 'no view'",
+  "shot:07-row-opens-item",
   "state",
 ];
 

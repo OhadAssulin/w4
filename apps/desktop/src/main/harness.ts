@@ -141,9 +141,11 @@ async function inWebPage(tabs: TabManager, code: string): Promise<string> {
  * The UI says which app frames are showing (frames are named "w4app:<title>").
  */
 async function inApp(win: BrowserWindow, exec: <T>(js: string) => Promise<T>, code: string, title?: string): Promise<string> {
+  // "last": the newest app showing (its title is the agent's choice).
+  const named = title && title !== "last";
   const showing = `[...document.querySelectorAll('iframe[name^="w4app:"]')].filter((f) => f.getClientRects().length && f.getBoundingClientRect().width > 0${
-    title ? ` && f.name === ${JSON.stringify(`w4app:${title}`)}` : ""
-  }).map((f) => f.src)`;
+    named ? ` && f.name === ${JSON.stringify(`w4app:${title}`)}` : ""
+  }).map((f) => f.src)${title === "last" ? ".reverse()" : ""}`;
   for (let i = 0; i < 40; i++) {
     const srcs = await exec<string[]>(showing).catch(() => [] as string[]);
     const frames = win.webContents.mainFrame.framesInSubtree.filter((f) => f.url.startsWith("w4app://"));
