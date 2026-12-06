@@ -185,10 +185,14 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
       return "ok";
     case "mouseleave": {
       // mouseleave:<css selector>: the cursor leaves that element, out of its right side.
-      const el = document.querySelector(arg);
-      if (!el) return `not found: ${arg}`;
+      // mouseleave:<css selector>@x,y: the page says it left, with the cursor at x,y (e.g. still
+      // over it, when a website's native view on top took the cursor).
+      const [css = "", at] = arg.split("@");
+      const el = document.querySelector(css);
+      if (!el) return `not found: ${css}`;
       const r = el.getBoundingClientRect();
-      el.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false, clientX: r.right + 20, clientY: r.top + r.height / 2 }));
+      const [x = r.right + 20, y = r.top + r.height / 2] = at ? at.split(",").map(Number) : [];
+      el.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false, clientX: x, clientY: y }));
       return "ok";
     }
     case "input-value": {

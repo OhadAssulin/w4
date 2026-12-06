@@ -1,7 +1,7 @@
 // The sidebar's two modes (Arc / Dia), in the real app:
 //  1. docked on the left, as before
 //  2. undocked: hidden, the conversation gets the window; the cursor at the
-//     left edge slides it out over the content; leaving it slides it back in at once
+//     left edge slides it out over the content; past its right border it slides back in at once
 //  3. over a website too (the page moves aside while it's out)
 //  4. "Keep the sidebar open" docks it again
 //   pnpm --filter @w4/desktop build && node scripts/sidebar-modes-test.mjs
@@ -50,7 +50,15 @@ const steps = [
   `wait-el:${PANEL}[data-open]`,
   "sleep:600",
   "shot:03-slides-out",
-  // Leaving it: back in at once (checked below: closing starts within 120 ms).
+  // Still in its column, it stays: the page saying the cursor left it (over a website, the page is
+  // on top for a moment as it slides out), then moving right inside it.
+  `mouseleave:${PANEL}@60,420`,
+  "sleep:400",
+  `wait-el:${PANEL}[data-open]`,
+  "mouse:150,420",
+  "sleep:400",
+  `wait-el:${PANEL}[data-open]`,
+  // Past its right border: back in at once (checked below: closing starts within 120 ms).
   `mouseleave:${PANEL}`,
   `gone-el:${PANEL}[data-open]`,
   "sleep:400",
@@ -67,6 +75,14 @@ const steps = [
   `wait-el:${PANEL}[data-open]`,
   "sleep:900",
   "shot:06-site-with-sidebar",
+  // Over the website too: in its column it stays; moved past its right border, it goes.
+  `mouseleave:${PANEL}@60,420`,
+  "sleep:400",
+  `wait-el:${PANEL}[data-open]`,
+  "mouse:700,420",
+  `gone-el:${PANEL}[data-open]`,
+  "mouse:3,420",
+  `wait-el:${PANEL}[data-open]`,
   `mouseleave:${PANEL}`,
   `gone-el:${PANEL}[data-open]`,
   ...WALL.flatMap(atWall),

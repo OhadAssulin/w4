@@ -1,6 +1,6 @@
 // The undocked sidebar (Arc / Dia): hidden, so the conversation or website gets
 // the whole window. Move the cursor to the window's left edge and it slides out
-// over the content; the moment the cursor leaves it, it slides back in. A thin strip at the edge is
+// over the content; the moment the cursor passes its right border, it slides back in. A thin strip at the edge is
 // part of the layout, so it's reachable even over a website (whose native view
 // would swallow the cursor otherwise). The strip must not be a window drag
 // region: those get no mouse events at all (the OS takes them), so the cursor
@@ -36,15 +36,17 @@ export function FloatingSidebar() {
       () => useSidebarPeek.setState({ open: false, right: 0 }),
       () => busy(el),
     );
-    // Near the left edge (or leaving the window through it): out it comes. Past its right
-    // side (the cursor brushed the edge and moved on without passing over it): back in.
+    // Near the left edge (or leaving the window through it): out it comes. It goes back in
+    // only once the cursor is past its right border, at once. Anywhere else in its column it
+    // stays, even when the page says the cursor left it: a website under it is still on top
+    // for a moment while it slides out, and passing over that is "leaving" the sidebar.
+    // (offsetWidth: its width without the slide's transform.)
+    const pastRight = (x: number) => x > INSET + (el?.offsetWidth ?? 0);
     const onMove = (e: MouseEvent) => {
       if (e.clientX <= EDGE_PX) return show();
-      const peek = useSidebarPeek.getState();
-      if (peek.open && e.clientX > peek.right && !el?.contains(e.target as Node)) hide();
+      if (useSidebarPeek.getState().open && pastRight(e.clientX) && !el?.contains(e.target as Node)) hide();
     };
-    // Leaving it: back in at once, unless toward the window's edge it slides out from (it would come right back out).
-    const onLeave = (e: MouseEvent) => e.clientX > INSET && hide();
+    const onLeave = (e: MouseEvent) => pastRight(e.clientX) && hide();
     const onLeaveWindow = (e: MouseEvent) => e.clientX <= EDGE_PX && show();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && useSidebarPeek.getState().open && useSidebarPeek.setState({ open: false, right: 0 });
     document.addEventListener("mousemove", onMove);
