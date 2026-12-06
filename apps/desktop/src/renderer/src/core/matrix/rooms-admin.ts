@@ -40,13 +40,26 @@ function sendState(roomId: string, type: string, content: Record<string, unknown
   return (mx().sendStateEvent as unknown as (r: string, t: string, c: unknown, k: string) => Promise<unknown>)(roomId, type, content, key);
 }
 
+/**
+ * A conversation with just you and one agent: the agent may arrange its layout
+ * (open a website or an app beside the chat) when you ask. Only the layout's
+ * level, never admin. Room v12 (Synapse's default): the creator's power is
+ * implicit and isn't listed in `users`, so this map holds just the agent.
+ */
+function layoutEditorsAtStart(invite: string[]): Record<string, number> | null {
+  const [only, ...more] = invite;
+  return only && more.length === 0 && isAgent(only) ? { [only]: LAYOUT_EDIT_LEVEL } : null;
+}
+
 export async function createRoom(input: CreateRoomInput): Promise<string> {
   const client = mx();
+  const editors = layoutEditorsAtStart(input.invite);
   const opts: ICreateRoomOpts = {
     visibility: Visibility.Private,
     // Not the "trusted" preset for one-to-one chats: that makes the other side an
-    // admin too (an agent included), and only whoever starts a chat may change its
-    // layout until they let others (room layouts).
+    // admin too (an agent included). Only whoever starts a chat may change its
+    // layout until they let others (room layouts), except your own agent in your
+    // one-to-one with it (layoutEditorsAtStart).
     preset: Preset.PrivateChat,
     is_direct: Boolean(input.direct),
     invite: input.invite,
@@ -61,7 +74,7 @@ export async function createRoom(input: CreateRoomInput): Promise<string> {
         content: { mode: input.direct ? "direct" : "mention", setBy: client.getSafeUserId() } satisfies AgentMode,
       })),
     ],
-    power_level_content_override: { events: W4_STATE_PL, invite: 0 },
+    power_level_content_override: { events: W4_STATE_PL, invite: 0, ...(editors ? { users: editors } : {}) },
   };
   const { room_id } = await client.createRoom(opts);
   if (input.direct && input.invite[0]) await recordDirect(input.invite[0], room_id);
