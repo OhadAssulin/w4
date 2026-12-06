@@ -6,6 +6,7 @@
 // can claim it.
 import { agentIdFromMxid, isAgentMxid, W4, type AgentInstallation, type AgentOwner, type Delegation } from "@w4/events";
 import type { AgentCore } from "../core.js";
+import { isTransientError, withRetry } from "../util/async.js";
 
 export interface AppliedPersona {
   /** What it's called here. */
@@ -76,4 +77,36 @@ async function publish(core: AgentCore, roomId: string, owner: string): Promise<
   core.rooms.invalidate(roomId);
   core.log.info("persona applied", { room: roomId, name });
   return { name, owner };
+}
+
+/**
+ * Its name in every room it's in: its owner's name for it there (w4.agent.owner),
+ * else its own. Run after its own name changes: the server then writes the new
+ * one into every room, over the names owners gave it, and rooms joined before
+ * it had a name of its own still use its type.
+ */
+export async function syncRoomNames(core: AgentCore): Promise<number> {
+  const rooms = await core.client.getJoinedRooms().catch(() => [] as string[]);
+  let renamed = 0;
+  for (const roomId of rooms) {
+    const member = (await core.client.getRoomStateEvent(roomId, "m.room.member", core.userId).catch(() => null)) as Record<string, unknown> | null;
+    if (!member) continue;
+    const owner = (await core.client.getRoomStateEvent(roomId, W4.AGENT_OWNER, core.userId).catch(() => null)) as Partial<AgentOwner> | null;
+    const name = owner?.name || core.displayName;
+    if (member.displayname === name) continue;
+    try {
+      // Many rooms at once can hit the server's rate limit: wait as long as it asks.
+      await withRetry(() => core.client.sendStateEvent(roomId, "m.room.member", core.userId, { ...member, membership: "join", displayname: name }), {
+        retryable: isTransientError,
+        attempts: 6,
+        baseMs: 1000,
+      });
+      core.rooms.invalidate(roomId);
+      renamed++;
+    } catch (err) {
+      core.log.warn("couldn't set my name here", { room: roomId, error: String((err as Error)?.message ?? err) });
+    }
+  }
+  core.log.info("names in rooms checked", { rooms: rooms.length, renamed });
+  return renamed;
 }

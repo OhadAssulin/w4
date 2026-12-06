@@ -22,7 +22,7 @@ import { handleMessage, type MessageHandler, type MessageHandlerEntry } from "./
 import { handleAppCall, type AppCallHandler, type StateChangeHandler } from "./dispatch/app-calls.js";
 import { handleInvite, ensureProfile, type InviteDecision, type JoinHandler } from "./dispatch/invites.js";
 import { handleConvert, type ConvertHandler } from "./dispatch/convert.js";
-import { applyPersona } from "./room/persona.js";
+import { applyPersona, syncRoomNames } from "./room/persona.js";
 import type { AgentStatus, RoomInfo } from "./types.js";
 import type { AgentInstallation } from "@w4/events";
 import { PlatformApi } from "./platform/api.js";
@@ -61,6 +61,8 @@ export interface AgentOptions {
 interface AgentFileState {
   introduced: Record<string, number>;
   avatarSource?: string;
+  /** The name its rooms were last brought in line with (syncRoomNames). */
+  roomNamesFor?: string;
 }
 
 const STORE_TYPE_SQLITE = 0 as unknown as RustSdkCryptoStoreType;
@@ -249,6 +251,16 @@ export class Agent {
     );
     await ensureProfile(core, this.options, this.fileState).catch((err) => this.log.warn("profile update failed", errorFields(err)));
     await client.start();
+    // Once per name of its own: each room shows its owner's name for it, else this one.
+    if (this.fileState.value.roomNamesFor !== core.displayName)
+      void this.lanes.run("room-names", () =>
+        this.safely("room names", async () => {
+          await syncRoomNames(core);
+          this.fileState.update((d) => {
+            d.roomNamesFor = core.displayName;
+          });
+        }),
+      );
     this.st.state = "running";
     this.st.startedAt = Date.now();
     this.watchdog = setInterval(() => void this.checkSession(), 60_000);

@@ -55,10 +55,10 @@ export function defaultPersona(agent: Pick<AgentRecord, "suggestedNames">): Agen
   return name ? { name } : {};
 }
 
-/** What you call this agent (the name you gave it, or the one you're about to), else its type. */
+/** What you call this agent (the name you gave it, or the one you're about to), else its own name; its type only if it has none. */
 export function myNameFor(agent: Pick<AgentRecord, "id" | "name" | "suggestedNames">): string {
   const install = useAgents.getState().installs[agent.id];
-  if (install) return install.persona?.name || agent.name;
+  if (install) return install.persona?.name || defaultPersona(agent).name || agent.name;
   return usePersonaDraft.getState()[agent.id]?.name?.trim() || defaultPersona(agent).name || agent.name;
 }
 
