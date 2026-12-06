@@ -6,7 +6,8 @@
   "main": "out/main/index.js",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/electron-env.mjs electron-vite dev --watch",
+    "dev": "node scripts/brand-dev-electron.mjs && node scripts/electron-env.mjs electron-vite dev --watch",
+    "postinstall": "node scripts/brand-dev-electron.mjs",
     "build": "electron-vite build",
     "preview": "node scripts/electron-env.mjs electron-vite preview",
     "typecheck": "tsc -p tsconfig.json",
@@ -50,7 +51,7 @@
   },
   "build": {
     "appId": "ai.w4.desktop",
-    "productName": "W4",
+    "productName": "W4 Agentic Browser",
     "directories": {
       "buildResources": "build"
     },

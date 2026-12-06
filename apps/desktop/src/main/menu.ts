@@ -33,5 +33,5 @@ export function installMenu(dev: boolean): void {
     },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
-  app.setAboutPanelOptions?.({ applicationName: "W4", applicationVersion: app.getVersion() });
+  app.setAboutPanelOptions?.({ applicationName: "W4 Agentic Browser", applicationVersion: app.getVersion() });
 }
