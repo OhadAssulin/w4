@@ -117,6 +117,9 @@ export const WebRow = memo(function WebRow({ tab, active, zone }: { tab: OldWebT
       data-zone={zone}
       data-pin-key={zone === "pinned" ? key : undefined}
       data-recent-key={zone === "recent" ? tabRecentKey(tab.id) : undefined}
+      // A line between it and the row above (styles: [data-sidebar-row]); not beside the one you're on.
+      data-sidebar-row={compact ? undefined : ""}
+      data-active={active ? "" : undefined}
     >
       {compact ? (
         <CompactTile

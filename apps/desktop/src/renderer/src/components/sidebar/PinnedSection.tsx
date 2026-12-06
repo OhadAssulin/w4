@@ -36,7 +36,8 @@ export function PinnedSection({ entries, active, activeSite, onOpen, label }: Pr
           />
         ),
       )}
-      <div className={`h-px bg-line ${label ? "mt-[7px] mb-[11px]" : "mx-2 my-2"}`} />
+      {/* Pinned and the rest: a stronger line than the ones between rows. */}
+      <div data-pinned-divider="" className={`h-[2px] rounded-full bg-ink/20 ${label ? "mt-[9px] mb-[13px]" : "mx-1 my-3"}`} />
     </div>
   );
 }

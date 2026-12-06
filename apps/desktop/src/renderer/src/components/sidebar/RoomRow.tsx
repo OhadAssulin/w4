@@ -145,6 +145,9 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folde
       data-folder={folderId}
       data-pin-key={zone === "pinned" ? room.roomId : undefined}
       data-recent-key={zone === "recent" ? room.roomId : undefined}
+      // A line between it and the row above (styles: [data-sidebar-row]); not beside the one you're on.
+      data-sidebar-row={compact ? undefined : ""}
+      data-active={active ? "" : undefined}
     >
       {compact ? (
         <CompactRow room={room} active={active} unread={unread} onOpen={onOpen} bind={menu.bind} />

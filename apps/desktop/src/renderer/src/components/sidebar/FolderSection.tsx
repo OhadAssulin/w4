@@ -43,7 +43,8 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
       data-folder-group={folder.id}
       data-pinned={pinned ? "" : undefined}
       data-pin-key={pinned ? folderPinKey(folder.id) : undefined}
-      className={`transition-opacity ${dragged ? "opacity-40" : ""}`}
+      data-sidebar-row={compact ? undefined : ""}
+      className={`relative transition-opacity ${dragged ? "opacity-40" : ""}`}
     >
       <div className="group relative mt-1" data-drop="folder" data-folder={folder.id}>
         {compact ? (

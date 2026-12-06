@@ -79,6 +79,26 @@ html:has([role="menu"]) iframe {
   pointer-events: none;
 }
 
+/* The sidebar: a line between rows (conversations, websites, folders), inset like their
+   text. Not beside the row you're on or pointing at, whose highlight would run into it.
+   Pinned and the rest get a stronger one (PinnedSection). */
+[data-sidebar-row] + [data-sidebar-row]::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 10px;
+  right: 10px;
+  height: 1px;
+  background: var(--w4-line);
+  pointer-events: none;
+}
+[data-sidebar-row][data-active]::before,
+[data-sidebar-row]:hover::before,
+[data-sidebar-row][data-active] + [data-sidebar-row]::before,
+[data-sidebar-row]:hover + [data-sidebar-row]::before {
+  visibility: hidden;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
