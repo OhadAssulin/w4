@@ -124,7 +124,6 @@ export function RoomSections() {
       {sections.folders.length > 0 && (
         <div className={label ? "mb-2.5" : "mb-2"} data-drop="zone" data-zone="folders">
           <Folders list={sections.folders} active={active} onOpen={open} />
-          {recent.length > 0 && <div className={`h-px bg-line ${label ? "mt-[9px]" : "mx-2 mt-2"}`} />}
         </div>
       )}
       {recent.length > 0 ? (

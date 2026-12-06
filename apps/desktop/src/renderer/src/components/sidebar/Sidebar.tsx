@@ -1,4 +1,4 @@
-import { HOME_PROFILE } from "@w4/events";
+import { DEFAULT_PROFILES, HOME_PROFILE } from "@w4/events";
 import { Pencil } from "lucide-react";
 import { useRef } from "react";
 import { usePhone } from "@/hooks/usePhone";
@@ -27,6 +27,13 @@ function ProfileLabel() {
   );
 }
 
+/** Like Arc: each profile tints the sidebar with its colour. Personal keeps the plain look until you give it a colour of your own. */
+function sidebarTint(profile: { id: string; color: string }): string | undefined {
+  const home = DEFAULT_PROFILES.find((p) => p.id === HOME_PROFILE);
+  if (profile.id === HOME_PROFILE && profile.color.toLowerCase() === home?.color.toLowerCase()) return undefined;
+  return `color-mix(in srgb, ${profile.color} 9%, var(--w4-sidebar))`;
+}
+
 /** `floating`: undocked, sliding out over the content (FloatingSidebar draws its frame). */
 export function Sidebar({ floating = false }: { floating?: boolean }) {
   const phone = usePhone();
@@ -35,8 +42,7 @@ export function Sidebar({ floating = false }: { floating?: boolean }) {
   const width = useSidebarWidth();
   const profile = useActiveProfile();
   const fallback = modern ? 288 : 264;
-  // Like Arc: each profile tints the sidebar with its colour (Personal keeps the plain look).
-  const tint = profile.id === HOME_PROFILE ? undefined : `color-mix(in srgb, ${profile.color} 9%, var(--w4-sidebar))`;
+  const tint = sidebarTint(profile);
   return (
     <aside
       ref={aside}

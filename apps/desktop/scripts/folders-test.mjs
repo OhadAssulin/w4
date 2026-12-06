@@ -5,6 +5,7 @@
 //  4. the folder's ⋯: rename, move up, pin it (into Pinned) and unpin it; a conversation's
 //     "Remove from …"; pinning a conversation takes it out
 //  5. delete a folder (sidebar-drag-test.mjs asks about its conversations)
+//  6. a colour of your own for Personal tints the sidebar
 //   pnpm --filter @w4/desktop build && node scripts/folders-test.mjs
 // Requires Synapse, the API and the crew (Noa, at sign-up).
 import { spawn } from "node:child_process";
@@ -116,6 +117,18 @@ const steps = [
   "folder-data",
   "sleep:600",
   "shot:08-final",
+  // 6. Personal's own colour tints the sidebar (its default colour keeps the plain look).
+  "gone-el:aside[aria-label='Conversations'][style*='color-mix']",
+  "context:Personal profile",
+  `click-in:${MENU}|Edit Personal…`,
+  "wait:Edit Personal",
+  "dialog-click:#b07a3a",
+  "dialog-click:Save",
+  "wait-el:aside[aria-label='Conversations'][style*='color-mix']",
+  // One line under Pinned; none between a closed folder and Recent.
+  "click:Family & friends folder, open",
+  "sleep:800",
+  "shot:09-personal-coloured",
   "state",
 ];
 
