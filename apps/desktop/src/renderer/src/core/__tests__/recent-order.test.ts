@@ -1,7 +1,7 @@
 import type { Sidebar } from "@w4/events";
 import { describe, expect, it } from "vitest";
 import { createFolder, folderOf } from "../folders";
-import { orderRecent, placeRecent, recentKeys } from "../recent-order";
+import { orderRecent, placeRecent, recentEntries } from "../recent-order";
 import { dropRoom, dropSite } from "../sidebar-drop";
 
 const base: Sidebar = { pinned: [], workspaces: {}, archived: [], muted: [], folders: [] };
@@ -17,8 +17,9 @@ describe("Recent in your order", () => {
     expect(placeRecent(undefined, "!c", ["!c", "!b", "!a"], "!a", true)).toEqual(["!b", "!a", "!c"]);
   });
   it("mixes conversations and a device's open websites", () => {
-    expect(recentKeys([{ roomId: "!a", lastTs: 10 }], [{ id: 7, lastActiveAt: 20 }], undefined)).toEqual(["tab:7", "!a"]);
-    expect(recentKeys([{ roomId: "!a", lastTs: 10 }], [{ id: 7, lastActiveAt: 20 }], ["!a", "tab:7"])).toEqual(["!a", "tab:7"]);
+    const keys = (order?: string[]) => recentEntries([{ roomId: "!a", lastTs: 10 }], [{ id: 7, lastActiveAt: 20 }], order).map((e) => e.key);
+    expect(keys()).toEqual(["tab:7", "!a"]);
+    expect(keys(["!a", "tab:7"])).toEqual(["!a", "tab:7"]);
   });
 });
 

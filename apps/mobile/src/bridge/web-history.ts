@@ -1,5 +1,6 @@
 // Address normalisation and history search (same rules as the desktop main process).
 import type { HistoryHit } from "../../../desktop/src/shared/ipc";
+import { searchUrl } from "../../../desktop/src/shared/search";
 
 export interface Visit {
   url: string;
@@ -12,7 +13,7 @@ export function normalizeUrl(input: string): string {
   const text = input.trim();
   if (/^https?:\/\//i.test(text)) return text;
   if (/^[^\s]+\.[^\s]{2,}$/.test(text) || /^localhost(:\d+)?(\/|$)/.test(text)) return `https://${text}`;
-  return `https://www.google.com/search?q=${encodeURIComponent(text)}`;
+  return searchUrl(text);
 }
 
 const hostOf = (url: string) => {

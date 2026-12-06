@@ -73,6 +73,18 @@ function Main() {
   }
 }
 
+/** Native pages' upkeep. Out of the Shell: it follows overlays, peeks and every room change, which would re-render the whole app. */
+function PageEffects() {
+  usePageCover();
+  // Website areas' pages stay open while their areas do (no reload when you come back).
+  useAreaViewJanitor();
+  // Websites' and website areas' address bar: the main process offers to hide or show it in their menus.
+  const addressBar = useUi((s) => s.addressBar);
+  useEffect(() => bridge.oldWeb.setAddressBarShown(addressBar), [addressBar]);
+  useEffect(() => bridge.oldWeb.onAddressBarToggle(() => useUi.getState().setAddressBar(!useUi.getState().addressBar)), []);
+  return null;
+}
+
 export function Shell() {
   const sidebarMode = useUi((s) => s.sidebarMode);
   const phone = usePhone();
@@ -83,20 +95,12 @@ export function Shell() {
   useOpenLastRoom(phone);
   useFullScreenSync();
   useProfileGuard();
-  usePageCover();
-  const rooms = useRooms((s) => s.rooms);
-  const roomsLoaded = useRooms((s) => s.loaded);
-  // Website areas' pages stay open while their areas do (no reload when you come back).
-  useAreaViewJanitor(rooms, roomsLoaded);
-  // Websites' and website areas' address bar: the main process offers to hide or show it in their menus.
-  const addressBar = useUi((s) => s.addressBar);
-  useEffect(() => bridge.oldWeb.setAddressBarShown(addressBar), [addressBar]);
-  useEffect(() => bridge.oldWeb.onAddressBarToggle(() => useUi.getState().setAddressBar(!useUi.getState().addressBar)), []);
   if (perspective) {
     return (
       <>
         <PerspectiveShell perspective={perspective} />
         <ModalHost />
+        <PageEffects />
       </>
     );
   }
@@ -117,6 +121,7 @@ export function Shell() {
         <IncomingCall />
         <ActiveCallPill />
         <HandoffBanner />
+        <PageEffects />
       </div>
     );
   }
@@ -135,6 +140,7 @@ export function Shell() {
       <IncomingCall />
       <ActiveCallPill />
       <HandoffBanner />
+      <PageEffects />
     </div>
   );
 }

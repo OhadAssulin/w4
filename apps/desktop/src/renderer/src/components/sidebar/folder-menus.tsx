@@ -5,9 +5,11 @@ import { ArrowDown, ArrowUp, Check, Clock, Folder, FolderInput, FolderMinus, Fol
 import type { MenuItem } from "@/components/common/Menu";
 import { markRead, sidebarActions } from "@/core/matrix/sidebar";
 import { canSetState } from "@/core/matrix/rooms-admin";
+import { folderPinKey } from "@/core/pinned-order";
 import type { RoomSummary } from "@/core/types";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
+import { shownLists } from "./shown-lists";
 
 /** Runs an edit; a toast says it's done (or that it failed). */
 export function runEdit(p: Promise<unknown>, done?: string): void {
@@ -46,11 +48,18 @@ export function folderPickerItems(room: RoomSummary, folders: SidebarFolder[], c
   ];
 }
 
-/** A folder's own menu (its ⋯, right-click, or press and hold on a phone). */
-export function folderItems(folder: SidebarFolder, rooms: RoomSummary[], at: { first: boolean; last: boolean }, movePinned?: (by: -1 | 1) => void): MenuItem[] {
+/** A pinned folder's "Move up/down": next to what's above or below it in Pinned (as it shows now). */
+function movePinned(folderId: string, by: -1 | 1): void {
+  const keys = shownLists().pinned.map((e) => e.key);
+  const i = keys.indexOf(folderPinKey(folderId));
+  const other = i < 0 ? undefined : keys[i + by];
+  if (other) runEdit(sidebarActions.dropFolder(folderId, { kind: "pinned", at: other, after: by > 0 }, keys));
+}
+
+/** A folder's own menu (its ⋯, right-click, or press and hold on a phone). In Pinned, it moves among everything pinned. */
+export function folderItems(folder: SidebarFolder, rooms: RoomSummary[], at: { first: boolean; last: boolean }, pinned: boolean): MenuItem[] {
   const unread = rooms.filter((r) => r.unread > 0);
-  const pinned = Boolean(movePinned);
-  const move = (by: -1 | 1) => (movePinned ? movePinned(by) : runEdit(sidebarActions.moveFolder(folder.id, by)));
+  const move = (by: -1 | 1) => (pinned ? movePinned(folder.id, by) : runEdit(sidebarActions.moveFolder(folder.id, by)));
   return [
     {
       label: pinned ? "Unpin" : "Pin to top",

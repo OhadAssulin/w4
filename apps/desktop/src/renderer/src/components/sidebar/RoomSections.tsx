@@ -1,35 +1,19 @@
 import { ChevronDown, ChevronRight, Inbox, Pin } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { pinnedEntries } from "@/core/pinned-order";
-import { orderRecent, tabRecentKey } from "@/core/recent-order";
-import { buildSections, type FolderSection as FolderSectionData } from "@/core/room-model";
+import { buildSections } from "@/core/room-model";
+import { sidebarLists } from "@/core/sidebar-lists";
 import { useRooms } from "@/stores/rooms";
 import { activeRoomId, useUi } from "@/stores/ui";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useTheme } from "@/core/theme";
 import { useSidebarDrag } from "@/stores/sidebar-drag";
-import type { RoomSummary } from "@/core/types";
-import type { OldWebTab } from "../../../../shared/ipc";
 import { FolderSection } from "./FolderSection";
 import { PinnedSection } from "./PinnedSection";
 import { useCompact } from "./compact";
 import { DragLayer } from "./drag/DragLayer";
 import { RoomRow } from "./RoomRow";
 import { WebRow } from "./WebRow";
-
-type Entry = { kind: "room"; room: RoomSummary; ts: number } | { kind: "site"; tab: OldWebTab; ts: number };
-
-/** Websites in this workspace: pinned ones, and open tabs to mix into Recent. */
-function useSites(workspace: string) {
-  const tabs = useOldWeb((s) => s.tabs);
-  const activeId = useOldWeb((s) => (s.draft ? null : s.activeId));
-  const onWeb = useUi((s) => s.view.type === "oldweb");
-  return useMemo(() => {
-    const here = tabs.filter((t) => t.workspace === workspace);
-    return { pinned: here.filter((t) => t.pinned), open: here.filter((t) => !t.pinned), activeSite: onWeb ? activeId : null };
-  }, [tabs, workspace, activeId, onWeb]);
-}
 
 function SectionLabel({ children, icon }: { children: React.ReactNode; icon?: React.ReactNode }) {
   return (
@@ -72,11 +56,6 @@ function DropHint({ zone, children }: { zone: "pinned" | "recent"; children: Rea
   );
 }
 
-/** A run of folders (the pinned ones, or the rest): each moves up and down among its own run. */
-function Folders({ list, active, onOpen }: { list: FolderSectionData[]; active: string | null; onOpen: (roomId: string) => void }) {
-  return list.map((f, i) => <FolderSection key={f.folder.id} section={f} active={active} onOpen={onOpen} first={i === 0} last={i === list.length - 1} />);
-}
-
 export function RoomSections() {
   const { rooms, sidebar, loaded } = useRooms(useShallow((s) => ({ rooms: s.rooms, sidebar: s.sidebar, loaded: s.loaded })));
   const workspace = useUi((s) => s.workspace);
@@ -90,27 +69,15 @@ export function RoomSections() {
   const [showArchived, setShowArchived] = useState(false);
   const dragging = useSidebarDrag((s) => s.item?.kind ?? null);
   const sections = useMemo(() => buildSections(Object.values(rooms), sidebar, workspace), [rooms, sidebar, workspace]);
-  const sites = useSites(workspace);
-  // Open websites sit among recent conversations, by when you last used them.
-  // (Dragged into an order of your own: new ones above, the rest as you placed them.)
-  const recent = useMemo<Entry[]>(
-    () =>
-      orderRecent(
-        [
-          ...sections.recent.map((room) => ({ kind: "room" as const, room, ts: room.lastTs })),
-          ...sites.open.map((tab) => ({ kind: "site" as const, tab, ts: tab.lastActiveAt })),
-        ].sort((a, b) => b.ts - a.ts),
-        (e) => (e.kind === "room" ? e.room.roomId : tabRecentKey(e.tab.id)),
-        sidebar.recent,
-      ),
-    [sections.recent, sites.open, sidebar.recent],
+  // This device's websites: pinned ones in Pinned, open tabs among recent conversations (by when you last used them).
+  const tabs = useOldWeb((s) => s.tabs);
+  const activeId = useOldWeb((s) => (s.draft ? null : s.activeId));
+  const activeSite = useUi((s) => s.view.type === "oldweb") ? activeId : null;
+  const { pinned, recent } = useMemo(
+    () => sidebarLists(sections, { pinned: sidebar.pinned, recent: sidebar.recent }, tabs, workspace),
+    [sections, sidebar.pinned, sidebar.recent, tabs, workspace],
   );
   const open = useCallback((roomId: string) => go({ type: "room", roomId }), [go]);
-  // Pinned, in your order: conversations, websites and folders mixed.
-  const pinned = useMemo(
-    () => pinnedEntries(sidebar.pinned, sections.pinned, sites.pinned, sections.pinnedFolders),
-    [sidebar.pinned, sections.pinned, sites.pinned, sections.pinnedFolders],
-  );
   if (!loaded && Object.keys(rooms).length === 0) return <SkeletonRows />;
   const empty = pinned.length + sections.folders.length + recent.length + sections.invites.length === 0;
   return (
@@ -124,13 +91,15 @@ export function RoomSections() {
         </>
       )}
       {pinned.length > 0 ? (
-        <PinnedSection entries={pinned} active={active} activeSite={sites.activeSite} onOpen={open} label={label ? <SectionLabel icon={<Pin size={12} strokeWidth={1.8} />}>Pinned</SectionLabel> : null} />
+        <PinnedSection entries={pinned} active={active} activeSite={activeSite} onOpen={open} label={label ? <SectionLabel icon={<Pin size={12} strokeWidth={1.8} />}>Pinned</SectionLabel> : null} />
       ) : (
         dragging && <DropHint zone="pinned">Drop here to pin it</DropHint>
       )}
       {sections.folders.length > 0 && (
         <div className={label ? "mb-2.5" : "mb-2"} data-drop="zone" data-zone="folders">
-          <Folders list={sections.folders} active={active} onOpen={open} />
+          {sections.folders.map((f, i, list) => (
+            <FolderSection key={f.folder.id} section={f} active={active} onOpen={open} first={i === 0} last={i === list.length - 1} />
+          ))}
         </div>
       )}
       {recent.length > 0 ? (
@@ -140,7 +109,7 @@ export function RoomSections() {
             e.kind === "room" ? (
               <RoomRow key={e.room.roomId} room={e.room} active={e.room.roomId === active} onOpen={open} zone="recent" />
             ) : (
-              <WebRow key={`site-${e.tab.id}`} tab={e.tab} active={e.tab.id === sites.activeSite} zone="recent" />
+              <WebRow key={`site-${e.tab.id}`} tab={e.tab} active={e.tab.id === activeSite} zone="recent" />
             ),
           )}
         </div>

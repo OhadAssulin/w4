@@ -3,9 +3,9 @@
 // persist across restarts (saved-tabs.ts) and sleep until opened, like Arc.
 // They use their own persistent session, so websites never share cookies or
 // storage with W4 itself, and logins survive restarts.
-import { app, WebContentsView, session, type BrowserWindow, type MenuItemConstructorOptions, type Session } from "electron";
-import { attachHistoryKeys, attachPageMenu, pageMenu, type PageMenuOptions } from "./context-menu";
-import { IPC } from "../../shared/ipc";
+import { WebContentsView, session, type BrowserWindow, type MenuItemConstructorOptions, type Session } from "electron";
+import { attachHistoryKeys, attachPageMenu, pageMenu, pageMenuOptions, type PageMenuOptions } from "./context-menu";
+import { searchUrl } from "../../shared/search";
 import type { OldWebCommand, OldWebState, PageShot, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
 import { recordTitle, recordVisit } from "./history";
@@ -32,7 +32,7 @@ export function normalizeUrl(input: string): string {
   const text = input.trim();
   if (/^https?:\/\//i.test(text)) return text;
   if (/^[^\s]+\.[^\s]{2,}$/.test(text) || /^localhost(:\d+)?(\/|$)/.test(text)) return `https://${text}`;
-  return `https://www.google.com/search?q=${encodeURIComponent(text)}`;
+  return searchUrl(text);
 }
 
 /**
@@ -66,8 +66,6 @@ export class TabManager {
   private nextId: number;
   private bounds: Rect | null = null;
   private covered = false;
-  /** The UI shows websites' address bar (so a page's menu offers "Hide Address Bar"). */
-  private addressBar = true;
 
   constructor(private win: BrowserWindow) {
     const saved = loadTabs();
@@ -176,22 +174,13 @@ export class TabManager {
   }
 
   private menuOptions(tab: Tab): PageMenuOptions {
-    return {
-      win: this.win,
-      openTab: (url) => this.create(url, tab.workspace),
-      addressBar: { shown: () => this.addressBar, toggle: () => !this.win.isDestroyed() && this.win.webContents.send(IPC.oldWebAddressBarToggle) },
-      dev: !app.isPackaged,
-    };
+    return pageMenuOptions(this.win, (url) => this.create(url, tab.workspace));
   }
 
   /** The active page's right-click menu for `params`, as it would show (for the screenshot harness). */
   activeMenu(params: Electron.ContextMenuParams): MenuItemConstructorOptions[] | null {
     const tab = this.active();
     return tab?.view ? pageMenu(tab.view.webContents, params, this.menuOptions(tab)) : null;
-  }
-
-  setAddressBarShown(shown: boolean): void {
-    this.addressBar = shown;
   }
 
   /** Reloads a tab, shown or not (a sleeping one wakes, at its page, still hidden). */
@@ -353,6 +342,6 @@ async function faviconDataUrl(url: string): Promise<string | null> {
   }
 }
 
-function roundRect(r: Rect): Rect {
+export function roundRect(r: Rect): Rect {
   return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
 }

@@ -4,12 +4,11 @@
 // change the layout an area is locked: link clicks, form posts and new windows
 // don't navigate it (the UI offers to open them in a tab of their own); only the
 // page editors move it to loads (programmatically, which a lock doesn't stop).
-import { app, WebContentsView, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
-import { attachHistoryKeys, attachPageMenu, pageMenu, type PageMenuOptions } from "./context-menu";
-import { IPC } from "../../shared/ipc";
+import { WebContentsView, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
+import { attachHistoryKeys, attachPageMenu, pageMenu, pageMenuOptions, type PageMenuOptions } from "./context-menu";
 import type { AreaViewUpdate, OldWebCommand, PageShot, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
-import { shotOf, webSession } from "./tabs";
+import { roundRect, shotOf, webSession } from "./tabs";
 
 interface AreaView {
   view: WebContentsView;
@@ -22,13 +21,11 @@ export class AreaViews {
   private views = new Map<string, AreaView>();
   /** The UI draws over the pages (see Tabs.setCovered): they step aside. */
   private covered = false;
-  /** Areas show their address bar (yours, on this device; the same setting as websites'). */
-  private addressBar = true;
 
   /** `openTab`: a link opened from an area's right-click menu goes to a tab of its own. */
   constructor(
     private win: BrowserWindow,
-    private openTab: (url: string, workspace: string) => void = () => undefined,
+    private openTab: (url: string, workspace: string) => void,
   ) {}
 
   /** Opens (or re-targets) an area's page. */
@@ -68,18 +65,8 @@ export class AreaViews {
     this.place(area);
   }
 
-  setAddressBarShown(shown: boolean): void {
-    this.addressBar = shown;
-  }
-
   private menuOptions(area: AreaView): PageMenuOptions {
-    return {
-      win: this.win,
-      openTab: (url) => this.openTab(url, area.workspace),
-      locked: () => area.locked,
-      addressBar: { shown: () => this.addressBar, toggle: () => !this.win.isDestroyed() && this.win.webContents.send(IPC.oldWebAddressBarToggle) },
-      dev: !app.isPackaged,
-    };
+    return pageMenuOptions(this.win, (url) => this.openTab(url, area.workspace), () => area.locked);
   }
 
   /** The n-th area page showing's right-click menu for `params`, as it would show (for the screenshot harness). */
@@ -104,7 +91,7 @@ export class AreaViews {
   private place(area: AreaView): void {
     const show = area.bounds !== null && !this.covered;
     area.view.setVisible(show);
-    if (show && area.bounds) area.view.setBounds({ x: Math.round(area.bounds.x), y: Math.round(area.bounds.y), width: Math.round(area.bounds.width), height: Math.round(area.bounds.height) });
+    if (show && area.bounds) area.view.setBounds(roundRect(area.bounds));
   }
 
   command(key: string, cmd: OldWebCommand): void {

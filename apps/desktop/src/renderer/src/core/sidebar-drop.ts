@@ -3,7 +3,7 @@
 // the target. Pinned is one order of all three (pinned-order.ts).
 import type { Sidebar } from "@w4/events";
 import { addToFolder, removeFromFolder } from "./folders";
-import { folderPinKey, place, placePinned } from "./pinned-order";
+import { folderPinKey, place, placeAmong } from "./pinned-order";
 import { placeRecent } from "./recent-order";
 
 export type DragItem = { kind: "room"; roomId: string } | { kind: "folder"; folderId: string } | { kind: "site"; tabId: number; key: string };
@@ -33,7 +33,7 @@ export function dropRoom(sidebar: Sidebar, roomId: string, target: DropTarget, s
   const unarchived = sidebar.archived.includes(roomId) ? { ...sidebar, archived: sidebar.archived.filter((id) => id !== roomId) } : sidebar;
   switch (target.kind) {
     case "pinned": {
-      const pinned = placePinned(sidebar.pinned, roomId, shown, target.at, target.after);
+      const pinned = placeAmong(sidebar.pinned, roomId, shown, target.at, target.after);
       if (same(pinned, sidebar.pinned) && unarchived === sidebar) return sidebar;
       return removeFromFolder({ ...unarchived, pinned }, roomId);
     }
@@ -68,7 +68,7 @@ export function dropFolder(sidebar: Sidebar, folderId: string, target: DropTarge
   if (!folder || at === folderId || at === folderPinKey(folderId)) return sidebar;
   const key = folderPinKey(folderId);
   if (target.kind === "pinned") {
-    const pinned = placePinned(sidebar.pinned, key, shown, target.at, target.after);
+    const pinned = placeAmong(sidebar.pinned, key, shown, target.at, target.after);
     return { ...sidebar, pinned, folders: sidebar.folders.map((f) => (f.id === folderId ? { ...f, pinned: true } : f)) };
   }
   if (target.kind !== "folder-slot" && target.kind !== "recent") return sidebar;
@@ -87,7 +87,7 @@ export function dropFolder(sidebar: Sidebar, folderId: string, target: DropTarge
  */
 export function dropSite(sidebar: Sidebar, key: string, target: DropTarget, shown: string[] = [], recentKey?: string): Sidebar {
   if (target.kind === "pinned") {
-    const pinned = placePinned(sidebar.pinned, key, shown, target.at, target.after);
+    const pinned = placeAmong(sidebar.pinned, key, shown, target.at, target.after);
     return same(pinned, sidebar.pinned) ? sidebar : { ...sidebar, pinned };
   }
   if (target.kind !== "recent") return sidebar;

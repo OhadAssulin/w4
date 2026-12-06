@@ -7,7 +7,7 @@ import { sitePinKey } from "@/core/pinned-order";
 import { tabRecentKey } from "@/core/recent-order";
 import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import { useCompact } from "./compact";
-import { useTooltip } from "@/components/common/Tooltip";
+import { CompactTile } from "./CompactTile";
 import { recentSortItems } from "./folder-menus";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { bridge } from "@/core/config";
@@ -60,7 +60,7 @@ export function SiteTile({ tab, size = 40 }: { tab: Pick<OldWebTab, "favicon" | 
   );
 }
 
-export function siteMenuItems(tab: OldWebTab, zone: "pinned" | "recent" = "recent"): MenuItem[] {
+function siteMenuItems(tab: OldWebTab, zone: "pinned" | "recent"): MenuItem[] {
   const ui = useUi.getState();
   const awayFromPin = tab.pinned && tab.pinnedUrl !== null && tab.pinnedUrl !== tab.url;
   return [
@@ -108,7 +108,6 @@ export const WebRow = memo(function WebRow({ tab, active, zone }: { tab: OldWebT
   const menu = useRowMenu(() => ({ item: { kind: "site", tabId: tab.id, key }, label: tab.title || siteHost(tab.url) }));
   const dragged = useSidebarDrag((s) => isDragged(s, "site", tab.id));
   const compact = useCompact();
-  const tooltip = useTooltip(compact ? `${tab.title || siteHost(tab.url)} · ${siteHost(tab.url)}` : null);
   const { modern } = useTheme();
   return (
     <div
@@ -120,56 +119,52 @@ export const WebRow = memo(function WebRow({ tab, active, zone }: { tab: OldWebT
       data-recent-key={zone === "recent" ? tabRecentKey(tab.id) : undefined}
     >
       {compact ? (
-        <button
-          type="button"
+        <CompactTile
+          active={active}
+          label={tab.title || siteHost(tab.url)}
+          tooltip={`${tab.title || siteHost(tab.url)} · ${siteHost(tab.url)}`}
           onClick={() => showSite(tab.id)}
-          {...menu.bind}
-          aria-current={active ? "page" : undefined}
-          aria-label={tab.title || siteHost(tab.url)}
-          {...tooltip.bind}
-          className={`relative mx-auto flex h-[52px] w-[52px] items-center justify-center rounded-[12px] transition-colors ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
+          bind={menu.bind}
         >
-          {active && <span className="absolute inset-y-2 -left-[6px] w-[3px] rounded-full bg-accent-bar" />}
           <SiteTile tab={tab} />
-          {tooltip.tip}
-        </button>
+        </CompactTile>
       ) : (
-      <>
-      <button
-        type="button"
-        onClick={() => showSite(tab.id)}
-        onAuxClick={(e) => e.button === 1 && bridge.oldWeb.close(tab.id)}
-        {...menu.bind}
-        aria-current={active ? "page" : undefined}
-        className={`relative flex w-full items-center overflow-hidden text-left transition-colors ${menu.phone ? "select-none [-webkit-touch-callout:none]" : ""} ${
-          modern ? "h-[64px] gap-3 rounded-[10px] pr-3 pl-[10px]" : "h-[58px] gap-[10px] rounded-[8px] pr-2.5 pl-[11px]"
-        } ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
-      >
-        {active && <span className="absolute inset-y-0 left-0 w-[3px] bg-accent-bar" />}
-        {modern ? <SiteTile tab={tab} /> : <SiteIcon tab={tab} />}
-        <span className="min-w-0 flex-1">
-          <span className={`block truncate text-[15px] leading-[20px] font-semibold ${active ? "text-accent-strong" : "text-ink"}`}>
-            {tab.title || siteHost(tab.url)}
-          </span>
-          <span className="block truncate text-[13px] leading-[18px] text-muted">
-            {siteHost(tab.url)}
-            {tab.sleeping && tab.pinned ? " · Asleep" : ""}
-          </span>
-        </span>
-        {modern && tab.pinned && <Pin size={17} strokeWidth={1.6} className="shrink-0 text-muted group-hover:invisible" aria-label="Pinned" />}
-      </button>
-      <button
-        type="button"
-        aria-label={`Options for ${tab.title || siteHost(tab.url)}`}
-        title="Options"
-        onClick={(e) => menu.openAt(e.currentTarget)}
-        className={`absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-ink ${
-          menu.anchor ? "flex" : "invisible group-hover:visible"
-        }`}
-      >
-        <Ellipsis size={16} />
-      </button>
-      </>
+        <>
+          <button
+            type="button"
+            onClick={() => showSite(tab.id)}
+            onAuxClick={(e) => e.button === 1 && bridge.oldWeb.close(tab.id)}
+            {...menu.bind}
+            aria-current={active ? "page" : undefined}
+            className={`relative flex w-full items-center overflow-hidden text-left transition-colors ${menu.phone ? "select-none [-webkit-touch-callout:none]" : ""} ${
+              modern ? "h-[64px] gap-3 rounded-[10px] pr-3 pl-[10px]" : "h-[58px] gap-[10px] rounded-[8px] pr-2.5 pl-[11px]"
+            } ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
+          >
+            {active && <span className="absolute inset-y-0 left-0 w-[3px] bg-accent-bar" />}
+            {modern ? <SiteTile tab={tab} /> : <SiteIcon tab={tab} />}
+            <span className="min-w-0 flex-1">
+              <span className={`block truncate text-[15px] leading-[20px] font-semibold ${active ? "text-accent-strong" : "text-ink"}`}>
+                {tab.title || siteHost(tab.url)}
+              </span>
+              <span className="block truncate text-[13px] leading-[18px] text-muted">
+                {siteHost(tab.url)}
+                {tab.sleeping && tab.pinned ? " · Asleep" : ""}
+              </span>
+            </span>
+            {modern && tab.pinned && <Pin size={17} strokeWidth={1.6} className="shrink-0 text-muted group-hover:invisible" aria-label="Pinned" />}
+          </button>
+          <button
+            type="button"
+            aria-label={`Options for ${tab.title || siteHost(tab.url)}`}
+            title="Options"
+            onClick={(e) => menu.openAt(e.currentTarget)}
+            className={`absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-ink ${
+              menu.anchor ? "flex" : "invisible group-hover:visible"
+            }`}
+          >
+            <Ellipsis size={16} />
+          </button>
+        </>
       )}
       {menu.anchor && <Menu anchor={menu.anchor} items={siteMenuItems(tab, zone)} onClose={menu.close} align={compact ? "start" : "end"} width={230} />}
     </div>

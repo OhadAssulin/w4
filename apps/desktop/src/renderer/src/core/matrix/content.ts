@@ -10,6 +10,7 @@ import {
   ApprovalResponse,
   Delegation,
   Mandate,
+  RoomBackgrounds,
   RoomMeta,
   Sidebar,
   SidebarFolder,
@@ -39,6 +40,7 @@ export const parseRoomLayout = (c: unknown) => parse(RoomLayout, c);
 export const parseLayoutSite = (c: unknown) => parse(LayoutSite, c);
 export const parseTopic = (c: unknown) => parse(Topic, c);
 export const parseContacts = (c: unknown) => parse(Contacts, c ?? {}) ?? {};
+export const parseBackgrounds = (c: unknown) => parse(RoomBackgrounds, c ?? {}) ?? {};
 /** w4.sidebar; a folder that doesn't parse is dropped rather than costing you your pins and profiles. */
 export function parseSidebar(c: unknown): Sidebar {
   const whole = parse(Sidebar, c ?? {});

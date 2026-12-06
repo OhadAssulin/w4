@@ -21,10 +21,10 @@ interface Props {
   first: boolean;
   last: boolean;
   /** In Pinned: "Move up/down" moves it there, among everything pinned. */
-  onMove?: (by: -1 | 1) => void;
+  pinned?: boolean;
 }
 
-export const FolderSection = memo(function FolderSection({ section, active, onOpen, first, last, onMove }: Props) {
+export const FolderSection = memo(function FolderSection({ section, active, onOpen, first, last, pinned = false }: Props) {
   const { folder, rooms } = section;
   const closed = useFolderCollapse((s) => s.collapsed.includes(folder.id));
   const toggle = useFolderCollapse((s) => s.toggle);
@@ -41,8 +41,8 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
       role="group"
       aria-label={`${folder.name} folder`}
       data-folder-group={folder.id}
-      data-pinned={onMove ? "" : undefined}
-      data-pin-key={onMove ? folderPinKey(folder.id) : undefined}
+      data-pinned={pinned ? "" : undefined}
+      data-pin-key={pinned ? folderPinKey(folder.id) : undefined}
       className={`transition-opacity ${dragged ? "opacity-40" : ""}`}
     >
       <div className="group relative mt-1" data-drop="folder" data-folder={folder.id}>
@@ -62,42 +62,42 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
             {tooltip.tip}
           </button>
         ) : (
-        <>
-        <button
-          type="button"
-          onClick={() => toggle(folder.id)}
-          {...menu.bind}
-          aria-expanded={!closed}
-          aria-label={`${folder.name} folder, ${closed ? "closed" : "open"}${unread ? `, ${unread} unread` : ""}`}
-          className={`flex h-9 w-full items-center gap-1.5 rounded-[8px] pr-10 pl-[8px] text-left text-[13px] font-semibold text-muted transition-colors hover:bg-hover hover:text-ink ${
-            menu.phone ? "select-none [-webkit-touch-callout:none]" : ""
-          }`}
-        >
-          <Chevron size={13} className="shrink-0" />
-          <Icon size={15} strokeWidth={1.8} className="shrink-0 text-accent-icon" />
-          <span className="min-w-0 truncate">{folder.name}</span>
-          {onMove && <Pin size={12} strokeWidth={1.8} className="shrink-0 text-faint" aria-label="Pinned" />}
-          <span className="flex-1" />
-          {closed && unread > 0 && (
-            <span className="min-w-[18px] rounded-full bg-accent px-1.5 text-center text-[11px] leading-[18px] font-semibold text-surface">
-              {unread > 9 ? "9+" : unread}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          aria-label={`Options for the ${folder.name} folder`}
-          title="Folder options"
-          onClick={(e) => menu.openAt(e.currentTarget)}
-          className={`absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-ink ${
-            menu.anchor || menu.phone ? "flex" : "invisible group-hover:visible"
-          }`}
-        >
-          <Ellipsis size={16} />
-        </button>
-        </>
+          <>
+            <button
+              type="button"
+              onClick={() => toggle(folder.id)}
+              {...menu.bind}
+              aria-expanded={!closed}
+              aria-label={`${folder.name} folder, ${closed ? "closed" : "open"}${unread ? `, ${unread} unread` : ""}`}
+              className={`flex h-9 w-full items-center gap-1.5 rounded-[8px] pr-10 pl-[8px] text-left text-[13px] font-semibold text-muted transition-colors hover:bg-hover hover:text-ink ${
+                menu.phone ? "select-none [-webkit-touch-callout:none]" : ""
+              }`}
+            >
+              <Chevron size={13} className="shrink-0" />
+              <Icon size={15} strokeWidth={1.8} className="shrink-0 text-accent-icon" />
+              <span className="min-w-0 truncate">{folder.name}</span>
+              {pinned && <Pin size={12} strokeWidth={1.8} className="shrink-0 text-faint" aria-label="Pinned" />}
+              <span className="flex-1" />
+              {closed && unread > 0 && (
+                <span className="min-w-[18px] rounded-full bg-accent px-1.5 text-center text-[11px] leading-[18px] font-semibold text-surface">
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              aria-label={`Options for the ${folder.name} folder`}
+              title="Folder options"
+              onClick={(e) => menu.openAt(e.currentTarget)}
+              className={`absolute top-1/2 right-1.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-ink ${
+                menu.anchor || menu.phone ? "flex" : "invisible group-hover:visible"
+              }`}
+            >
+              <Ellipsis size={16} />
+            </button>
+          </>
         )}
-        {menu.anchor && <Menu anchor={menu.anchor} items={folderItems(folder, rooms, { first, last }, onMove)} onClose={menu.close} align="end" />}
+        {menu.anchor && <Menu anchor={menu.anchor} items={folderItems(folder, rooms, { first, last }, pinned)} onClose={menu.close} align="end" />}
       </div>
       {shown.length > 0 && (
         <div className={compact ? "mx-auto w-[60px] rounded-[12px] bg-hover/60 py-0.5" : "ml-[15px] border-l border-line-soft pl-[6px]"}>

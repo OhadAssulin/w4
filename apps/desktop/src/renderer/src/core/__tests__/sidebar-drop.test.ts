@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createFolder, folderOf } from "../folders";
 import { buildSections, summarize } from "../room-model";
 import { dropFolder, dropRoom, dropSite } from "../sidebar-drop";
-import { pinnedEntries, placePinned } from "../pinned-order";
+import { pinnedEntries, placeAmong } from "../pinned-order";
 import type { OldWebTab } from "../../../../shared/ipc";
 import { last, snapshot } from "./fixtures";
 
@@ -92,7 +92,7 @@ describe("Pinned's order", () => {
     const folder = (id: string) => ({ folder: { id, name: id, profile: "personal", rooms: [] }, rooms: [] });
     const entries = pinnedEntries(["folder:f", "site:https://a/", "!r"], [room("!r"), room("!new")], [tab("https://a/"), tab("https://b/")], [folder("f"), folder("g")]);
     expect(entries.map((e) => e.key)).toEqual(["folder:f", "site:https://a/", "!r", "!new", "site:https://b/", "folder:g"]);
-    expect(placePinned(["!x", "!r"], "!new", ["!r", "!new"], "!r")).toEqual(["!new", "!r", "!x"]);
+    expect(placeAmong(["!x", "!r"], "!new", ["!r", "!new"], "!r")).toEqual(["!new", "!r", "!x"]);
   });
 });
 

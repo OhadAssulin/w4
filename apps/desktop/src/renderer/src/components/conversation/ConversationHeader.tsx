@@ -60,7 +60,7 @@ function ModernHeader({ room }: { room: RoomSummary }) {
 export function ConversationHeader(props: Props) {
   const { modern } = useTheme();
   // Docked or undocked (right-click it to choose).
-  return <TitleBarFrame items={renameItems(props.room)}>{modern ? <ModernHeader room={props.room} /> : <ClassicHeader {...props} />}</TitleBarFrame>;
+  return <TitleBarFrame items={() => renameItems(props.room)}>{modern ? <ModernHeader room={props.room} /> : <ClassicHeader {...props} />}</TitleBarFrame>;
 }
 
 /** Who's in it, people first, then agents ("Maya, Ben, Noa"), and how many are invited. */

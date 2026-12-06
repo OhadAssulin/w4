@@ -5,6 +5,8 @@ import type { OldWebTab } from "../../../../shared/ipc";
 import { bridge } from "@/core/config";
 import { sidebarActions } from "@/core/matrix/sidebar";
 import { sitePinKey } from "@/core/pinned-order";
+import { tabRecentKey } from "@/core/recent-order";
+import type { DropTarget } from "@/core/sidebar-drop";
 import { useUi } from "@/stores/ui";
 
 interface OldWebState {
@@ -46,13 +48,22 @@ export function goTo(input: string): void {
   else bridge.oldWeb.navigate(text, workspace());
 }
 
-/** Shows a site from the sidebar (waking it if it was asleep). */
-/** Pins a website (last in Pinned) or unpins it. Its pin is this device's; its place in Pinned syncs (w4.sidebar). */
-export function setSitePinned(tab: OldWebTab, pinned: boolean): void {
-  bridge.oldWeb.setPinned(tab.id, pinned);
-  void sidebarActions.dropSite(sitePinKey(tab), pinned ? { kind: "pinned" } : { kind: "recent" }).catch(() => undefined);
+/**
+ * A website into Pinned or Recent (dropped next to `shown`'s keys, or from its menu: last in
+ * Pinned, or back to Recent). Its pin is this device's (and syncs as w4.sites); its place syncs (w4.sidebar).
+ */
+export function placeSite(tab: OldWebTab, target: DropTarget, shown: string[] = []): Promise<void> {
+  const pin = target.kind === "pinned";
+  if ((pin || target.kind === "recent") && tab.pinned !== pin) bridge.oldWeb.setPinned(tab.id, pin);
+  return sidebarActions.dropSite(sitePinKey(tab), target, shown, tabRecentKey(tab.id));
 }
 
+/** Pins a website (last in Pinned) or unpins it. */
+export function setSitePinned(tab: OldWebTab, pinned: boolean): void {
+  void placeSite(tab, pinned ? { kind: "pinned" } : { kind: "recent" }).catch(() => undefined);
+}
+
+/** Shows a site from the sidebar (waking it if it was asleep). */
 export function showSite(id: number): void {
   bridge.oldWeb.activate(id);
   useOldWeb.getState().setDraft(false);

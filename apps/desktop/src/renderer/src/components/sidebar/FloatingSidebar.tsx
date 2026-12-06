@@ -8,16 +8,13 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { create } from "zustand";
+import { EDGE_PX, peekTimer } from "@/components/common/peek";
 import { bridge } from "@/core/config";
 import { Sidebar } from "./Sidebar";
 
 /** Showing, and how far it reaches into the window (websites move aside by that much). */
 export const useSidebarPeek = create<{ open: boolean; right: number }>(() => ({ open: false, right: 0 }));
 
-/** Within this many px of the window's left edge, the sidebar slides out. */
-export const EDGE_PX = 8;
-/** After the cursor leaves it, the sidebar waits this long before tucking in. */
-const HIDE_DELAY_MS = 350;
 const INSET = 8;
 
 /** Something opened from the sidebar is still up (a menu), or you're typing in it: stay out. */
@@ -30,22 +27,14 @@ function busy(panel: HTMLElement | null): boolean {
 export function FloatingSidebar() {
   const open = useSidebarPeek((s) => s.open);
   const panel = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     const el = panel.current;
-    const show = () => {
-      clearTimeout(timer.current);
-      if (useSidebarPeek.getState().open) return;
-      useSidebarPeek.setState({ open: true, right: INSET + (el?.offsetWidth ?? 0) });
-    };
-    const hideSoon = () => {
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => {
-        if (busy(el)) return hideSoon();
-        useSidebarPeek.setState({ open: false, right: 0 });
-      }, HIDE_DELAY_MS);
-    };
+    const { show, hideSoon, cancel } = peekTimer(
+      () => !useSidebarPeek.getState().open && useSidebarPeek.setState({ open: true, right: INSET + (el?.offsetWidth ?? 0) }),
+      () => useSidebarPeek.setState({ open: false, right: 0 }),
+      () => busy(el),
+    );
     // Near the left edge (or leaving the window through it): out it comes. Well to its
     // right (the cursor brushed the edge and moved on without passing over it): back in.
     const onMove = (e: MouseEvent) => {
@@ -61,7 +50,7 @@ export function FloatingSidebar() {
     el?.addEventListener("mouseenter", show);
     el?.addEventListener("mouseleave", hideSoon);
     return () => {
-      clearTimeout(timer.current);
+      cancel();
       document.removeEventListener("mousemove", onMove);
       document.documentElement.removeEventListener("mouseleave", onLeaveWindow);
       window.removeEventListener("keydown", onKey);
@@ -76,8 +65,6 @@ export function FloatingSidebar() {
     bridge.window.setTrafficLights(open);
   }, [open]);
   useEffect(() => () => bridge.window.setTrafficLights(true), []);
-
-  // Opening something from it keeps it out: it tucks in when the cursor leaves it.
 
   return (
     <>

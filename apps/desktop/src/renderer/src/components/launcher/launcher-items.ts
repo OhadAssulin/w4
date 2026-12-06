@@ -13,6 +13,7 @@ import type { HistoryHit, OldWebTab } from "../../../../shared/ipc";
 import { askGoToAgent, goToAgent } from "@/core/go-to-agent";
 import { displayName } from "@/core/contacts";
 import { myNameFor, myNameForMxid } from "@/core/agents";
+import { searchUrl } from "../../../../shared/search";
 
 export type LauncherKind = "tab" | "site" | "room" | "person" | "agent" | "url" | "search" | "ask";
 
@@ -98,7 +99,7 @@ export function launcherItems(query: string, tabs: OldWebTab[], history: History
 
   const tail: LauncherItem[] = [];
   if (looksLikeUrl(q)) tail.push({ id: "url", kind: "url", group: "Web", label: `Open ${q}`, score: 0, run: () => openSite(q) });
-  const search: LauncherItem = { id: "search", kind: "search", group: "Web", label: `Search Google for “${q}”`, score: 0, run: () => openSite(googleSearch(q)) };
+  const search: LauncherItem = { id: "search", kind: "search", group: "Web", label: `Search Google for “${q}”`, score: 0, run: () => openSite(searchUrl(q)) };
   tail.push(search);
   const agent = goToAgent();
   if (agent) tail.push({ id: "ask", kind: "ask", group: "Web", label: `Ask ${myNameForMxid(agent.mxid, agent.name)}: ${q}`, score: 0, run: () => void askGoToAgent(q) });
@@ -113,8 +114,6 @@ export function launcherItems(query: string, tabs: OldWebTab[], history: History
 
 /** A match this good (the start of a name or a word in it) is what you meant; less, and Enter searches Google. */
 const NAME_LIKE = 60;
-
-export const googleSearch = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q.trim())}`;
 
 function tabItem(t: OldWebTab, score: number): LauncherItem {
   return { id: `tab:${t.id}`, kind: "tab", group: KIND_GROUP.tab, label: t.title || host(t.url), sub: `${host(t.url)} · Switch to tab`, complete: host(t.url), score, favicon: t.favicon, run: () => showSite(t.id) };

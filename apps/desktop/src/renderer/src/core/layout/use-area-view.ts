@@ -7,6 +7,7 @@ import { layoutAreas } from "@w4/events";
 import { useEffect, useState, type RefObject } from "react";
 import type { AreaViewUpdate } from "../../../../shared/ipc";
 import { useSidebarPeek } from "@/components/sidebar/FloatingSidebar";
+import { useRooms } from "@/stores/rooms";
 import type { RoomSummary } from "../types";
 import { bridge } from "../config";
 import { canCoverPages } from "../page-cover";
@@ -16,8 +17,11 @@ const opened = new Map<string, { url: string; page: AreaViewUpdate | null; shown
 /** Hidden pages kept beyond this many: the least recently shown close. */
 const KEEP_HIDDEN = 8;
 
+/** Area keys showing right now (mounted). */
+const showingAreas = new Set<string>();
+
 /** Closes the pages of areas that are gone (removed from their layout, or their conversation left), and old hidden ones. */
-export function closeStaleAreaViews(rooms: Record<string, RoomSummary>, showing: Set<string>): void {
+function closeStaleAreaViews(rooms: Record<string, RoomSummary>): void {
   const views = bridge.areaViews;
   if (!views) return;
   for (const key of opened.keys()) {
@@ -30,15 +34,12 @@ export function closeStaleAreaViews(rooms: Record<string, RoomSummary>, showing:
       opened.delete(key);
     }
   }
-  const hidden = [...opened.entries()].filter(([k]) => !showing.has(k)).sort((a, b) => b[1].shownAt - a[1].shownAt);
+  const hidden = [...opened.entries()].filter(([k]) => !showingAreas.has(k)).sort((a, b) => b[1].shownAt - a[1].shownAt);
   for (const [key] of hidden.slice(KEEP_HIDDEN)) {
     views.close(key);
     opened.delete(key);
   }
 }
-
-/** Area keys showing right now (mounted). */
-export const showingAreas = new Set<string>();
 
 export function useAreaView(opts: { key: string; url: string | null; workspace: string; locked: boolean; show: boolean; el: RefObject<HTMLElement | null> }): AreaViewUpdate | null {
   const { key, url, workspace, locked, show, el } = opts;
@@ -114,11 +115,25 @@ export function useAreaView(opts: { key: string; url: string | null; workspace: 
   return page;
 }
 
-/** Shell: when conversations change (a layout edited, a room left), close the pages of areas that are gone. */
-export function useAreaViewJanitor(rooms: Record<string, RoomSummary>, loaded: boolean): void {
+/**
+ * Shell: when conversations change (a layout edited, a room left), close the pages of
+ * areas that are gone. Straight from the store, so it never re-renders the Shell.
+ */
+export function useAreaViewJanitor(): void {
   useEffect(() => {
-    if (!loaded) return;
-    const t = setTimeout(() => closeStaleAreaViews(rooms, showingAreas), 500);
-    return () => clearTimeout(t);
-  }, [rooms, loaded]);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const run = ({ rooms, loaded }: { rooms: Record<string, RoomSummary>; loaded: boolean }) => {
+      if (!loaded) return;
+      clearTimeout(t);
+      t = setTimeout(() => closeStaleAreaViews(rooms), 500);
+    };
+    run(useRooms.getState());
+    const unsubscribe = useRooms.subscribe((s, p) => {
+      if (s.rooms !== p.rooms || s.loaded !== p.loaded) run(s);
+    });
+    return () => {
+      unsubscribe();
+      clearTimeout(t);
+    };
+  }, []);
 }

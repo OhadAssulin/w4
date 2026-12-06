@@ -1,7 +1,7 @@
 // Recent in the order you set by dragging (w4.sidebar `recent`): what you placed
 // keeps its place; what's new (never placed) shows above it, latest first.
 // Without an order, everything is by latest activity. Pure (unit tested).
-import { place } from "./pinned-order";
+import { placeAmong } from "./pinned-order";
 
 export const tabRecentKey = (id: number) => `tab:${id}`;
 
@@ -14,18 +14,21 @@ export function orderRecent<T>(entries: T[], keyOf: (e: T) => string, order: str
   return [...fresh, ...placed];
 }
 
-/**
- * The order with `key` placed next to `at`, starting from Recent as it shows now
- * (`shown`, so everything there takes its current place); other profiles' entries
- * stay, out of sight. Kept to the most recent 500.
- */
-export function placeRecent(order: string[] | undefined, key: string, shown: string[], at?: string, after?: boolean): string[] {
-  const rest = (order ?? []).filter((k) => !shown.includes(k));
-  return place([...shown, ...rest], key, at, after).slice(0, 500);
-}
+/** Recent's order with `key` placed next to `at` (see placeAmong), kept to the most recent 500. */
+export const placeRecent = (order: string[] | undefined, key: string, shown: string[], at?: string, after?: boolean): string[] =>
+  placeAmong(order, key, shown, at, after).slice(0, 500);
 
-/** Recent's keys as the sidebar shows them: conversations and a device's open websites, by activity, then your order. */
-export function recentKeys(rooms: { roomId: string; lastTs: number }[], tabs: { id: number; lastActiveAt: number }[], order: string[] | undefined): string[] {
-  const entries = [...rooms.map((r) => ({ key: r.roomId, ts: r.lastTs })), ...tabs.map((t) => ({ key: tabRecentKey(t.id), ts: t.lastActiveAt }))].sort((a, b) => b.ts - a.ts);
-  return orderRecent(entries, (e) => e.key, order).map((e) => e.key);
+export type RecentEntry<R, T> = { key: string; kind: "room"; room: R } | { key: string; kind: "site"; tab: T };
+
+/** Recent as the sidebar shows it: conversations and a device's open websites, by latest activity, then your order. */
+export function recentEntries<R extends { roomId: string; lastTs: number }, T extends { id: number; lastActiveAt: number }>(
+  rooms: R[],
+  tabs: T[],
+  order: string[] | undefined,
+): RecentEntry<R, T>[] {
+  const entries = [
+    ...rooms.map((room) => ({ key: room.roomId, kind: "room" as const, room, ts: room.lastTs })),
+    ...tabs.map((tab) => ({ key: tabRecentKey(tab.id), kind: "site" as const, tab, ts: tab.lastActiveAt })),
+  ].sort((a, b) => b.ts - a.ts);
+  return orderRecent(entries, (e) => e.key, order);
 }

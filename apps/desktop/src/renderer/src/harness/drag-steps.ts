@@ -15,7 +15,7 @@
 //   wait-recent-sorted   until Recent is by latest activity again (no order of your own)
 //   centered:<css>       the element sits in the middle of its <header> (within 24 px)
 import { sitePinKey } from "@/core/pinned-order";
-import { recentKeys } from "@/core/recent-order";
+import { recentEntries } from "@/core/recent-order";
 import { buildSections } from "@/core/room-model";
 import { isPhone } from "@/hooks/usePhone";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
@@ -228,7 +228,7 @@ function recentSorted(): boolean {
   const tabs = useOldWeb.getState().tabs.filter((t) => t.workspace === workspace && !t.pinned);
   const zone = q('[data-drop="zone"][data-zone="recent"]');
   const shown = zone ? [...zone.querySelectorAll<HTMLElement>("[data-recent-key]")].map((el) => el.dataset.recentKey ?? "") : [];
-  return shown.join("|") === recentKeys(loose, tabs, undefined).join("|");
+  return shown.join("|") === recentEntries(loose, tabs, undefined).map((e) => e.key).join("|");
 }
 
 function centered(sel: string): string {

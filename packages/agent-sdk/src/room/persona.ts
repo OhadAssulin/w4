@@ -89,9 +89,11 @@ export async function syncRoomNames(core: AgentCore): Promise<number> {
   const rooms = await core.client.getJoinedRooms().catch(() => [] as string[]);
   let renamed = 0;
   for (const roomId of rooms) {
-    const member = (await core.client.getRoomStateEvent(roomId, "m.room.member", core.userId).catch(() => null)) as Record<string, unknown> | null;
+    const [member, owner] = (await Promise.all([
+      core.client.getRoomStateEvent(roomId, "m.room.member", core.userId).catch(() => null),
+      core.client.getRoomStateEvent(roomId, W4.AGENT_OWNER, core.userId).catch(() => null),
+    ])) as [Record<string, unknown> | null, Partial<AgentOwner> | null];
     if (!member) continue;
-    const owner = (await core.client.getRoomStateEvent(roomId, W4.AGENT_OWNER, core.userId).catch(() => null)) as Partial<AgentOwner> | null;
     const name = owner?.name || core.displayName;
     if (member.displayname === name) continue;
     try {

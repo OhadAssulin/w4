@@ -1,6 +1,7 @@
 // What a room's layout shows, in words (pure: no client, no stores).
 import { LayoutSite, layoutAreas, mayEditLayout, type LayoutArea, type PowerLevelsContent, type RoomLayout } from "@w4/events";
 import type { AppItem, RoomTimeline } from "../types";
+import { searchUrl } from "../../../../shared/search";
 
 export const hostOf = (url: string) => {
   try {
@@ -33,7 +34,7 @@ export function toWebUrl(input: string): string {
   if (/^https?:\/\//i.test(text)) return text;
   if (/^localhost(:\d+)?(\/|$)/i.test(text) || /^127\.0\.0\.1(:\d+)?(\/|$)/.test(text)) return `http://${text}`;
   if (/^[^\s]+\.[^\s]{2,}$/.test(text)) return `https://${text}`;
-  return `https://www.google.com/search?q=${encodeURIComponent(text)}`;
+  return searchUrl(text);
 }
 
 /**

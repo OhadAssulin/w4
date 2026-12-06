@@ -7,6 +7,7 @@ import type { PluginListenerHandle } from "@capacitor/core";
 import type { OldWebCommand, OldWebState, OldWebTab, Rect, W4Bridge } from "../../../desktop/src/shared/ipc";
 import { normalizeUrl, searchVisits, type Visit } from "./web-history";
 import { AREA_BASE, webTabs } from "./webtabs";
+import { isSearchUrl } from "../../../desktop/src/shared/search";
 
 type Update = { id: number; url?: string; title?: string; loading?: boolean; canGoBack?: boolean; canGoForward?: boolean; favicon?: string };
 interface WebTabsPlugin {
@@ -118,7 +119,7 @@ class Tabs {
   }
 
   private recordVisit(url: string, title: string): void {
-    if (/^https:\/\/(www\.)?google\.[a-z.]+\/search\?|^https:\/\/duckduckgo\.com\/\?/.test(url)) return;
+    if (isSearchUrl(url)) return;
     const k = url.replace(/#.*$/, "");
     const prev = this.visits.get(k);
     this.visits.set(k, { url: k, title: title || prev?.title || k, visits: (prev?.visits ?? 0) + 1, lastVisit: Date.now() });

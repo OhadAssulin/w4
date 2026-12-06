@@ -2,7 +2,9 @@
 // browser offers there. Back, Forward, Reload; for a link, an image or selected
 // text what you'd do with it; in a field, cut / copy / paste. And a browser's
 // keys for history: ⌘← / ⌘→ on a Mac (Alt+← / Alt+→ elsewhere).
-import { clipboard, Menu, type BrowserWindow, type MenuItemConstructorOptions, type WebContents } from "electron";
+import { app, clipboard, Menu, type BrowserWindow, type MenuItemConstructorOptions, type WebContents } from "electron";
+import { IPC } from "../../shared/ipc";
+import { searchUrl } from "../../shared/search";
 import { isWebUrl } from "../security";
 
 export interface PageMenuOptions {
@@ -11,12 +13,27 @@ export interface PageMenuOptions {
   openTab: (url: string) => void;
   /** A followed (locked) area: you don't navigate it yourself. */
   locked?: () => boolean;
-  /** Tabs: their address bar, shown or not (the UI's), and switching it. */
+  /** Their address bar, shown or not (the UI's), and switching it. */
   addressBar?: { shown: () => boolean; toggle: () => void };
   dev?: boolean;
 }
 
-const google = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+/** Websites and website areas show their address bar (yours, on this device: the UI says). */
+let addressBarShown = true;
+export function setAddressBarShown(shown: boolean): void {
+  addressBarShown = shown;
+}
+
+/** A page's menu options in `win` (a tab's or a website area's): its address bar item, and Inspect Element in dev builds. */
+export function pageMenuOptions(win: BrowserWindow, openTab: (url: string) => void, locked?: () => boolean): PageMenuOptions {
+  return {
+    win,
+    openTab,
+    locked,
+    addressBar: { shown: () => addressBarShown, toggle: () => !win.isDestroyed() && win.webContents.send(IPC.oldWebAddressBarToggle) },
+    dev: !app.isPackaged,
+  };
+}
 const short = (s: string) => (s.length > 32 ? `${s.slice(0, 30)}…` : s);
 
 /** The menu for a right-click at `params` (pure apart from what its items do). */
@@ -45,7 +62,7 @@ export function pageMenu(wc: WebContents, params: Electron.ContextMenuParams, o:
     items.push({ role: "undo" }, { role: "redo" }, { type: "separator" }, { role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "selectAll" }, { type: "separator" });
   } else if (params.selectionText.trim()) {
     const text = params.selectionText.trim();
-    items.push({ role: "copy" }, { label: `Search Google for “${short(text)}”`, click: () => o.openTab(google(text)) }, { type: "separator" });
+    items.push({ role: "copy" }, { label: `Search Google for “${short(text)}”`, click: () => o.openTab(searchUrl(text)) }, { type: "separator" });
   }
   items.push(
     { label: "Back", enabled: !locked && nav.canGoBack(), click: () => nav.goBack() },

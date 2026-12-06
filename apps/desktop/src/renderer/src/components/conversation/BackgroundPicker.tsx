@@ -2,11 +2,10 @@
 // a gradient, a pattern, or a picture of your own. Yours only, on all your devices.
 import { Ban, ImagePlus, Loader2 } from "lucide-react";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { usableImage } from "@/components/common/PickImageButton";
 import { BACKGROUNDS, setRoomBackground, useBackgrounds } from "@/core/backgrounds";
 import { uploadPlain } from "@/core/matrix/media";
 import { useUi } from "@/stores/ui";
-
-const MAX_BYTES = 15 * 1024 * 1024;
 
 function Swatch({ label, on, style, onPick, children }: { label: string; on: boolean; style?: CSSProperties; onPick: () => void; children?: ReactNode }) {
   return (
@@ -35,9 +34,7 @@ export function BackgroundPicker({ roomId }: { roomId: string }) {
   const pick = (value: string | null) => void setRoomBackground(roomId, value).catch(() => toast("Couldn't save the background. Try again.", "error"));
   const upload = async (file: File | undefined) => {
     if (input.current) input.current.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) return toast("Choose an image file.", "error");
-    if (file.size > MAX_BYTES) return toast("That image is over 15 MB.", "error");
+    if (!file || !usableImage(file)) return;
     setBusy(true);
     try {
       await setRoomBackground(roomId, await uploadPlain(file, file.name));

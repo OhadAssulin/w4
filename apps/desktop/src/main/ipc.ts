@@ -7,6 +7,7 @@ import { desktopConfig, isRendererUrl } from "./config";
 import { clearNotifications, setBadge, showNotification } from "./notifications";
 import type { TabManager } from "./oldweb/tabs";
 import type { AreaViews } from "./oldweb/area-views";
+import { setAddressBarShown } from "./oldweb/context-menu";
 import { searchHistory } from "./oldweb/history";
 import { registerAppDocument, releaseAppDocument } from "./protocols";
 import { isWebUrl } from "./security";
@@ -122,11 +123,7 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaVie
   });
   on(IPC.oldWebCommand, (arg) => tabs.command(Command.parse(arg)));
   on(IPC.oldWebReload, (arg) => tabs.reload(TabId.parse(arg)));
-  on(IPC.oldWebAddressBar, (arg) => {
-    const shown = z.boolean().parse(arg);
-    tabs.setAddressBarShown(shown);
-    areas.setAddressBarShown(shown);
-  });
+  on(IPC.oldWebAddressBar, (arg) => setAddressBarShown(z.boolean().parse(arg)));
   on(IPC.oldWebBounds, (arg) => tabs.setBounds(RectSchema.parse(arg)));
   registerPages(on, handle, tabs, areas);
 }
@@ -138,8 +135,8 @@ type Handle = (channel: string, fn: (e: IpcMainInvokeEvent, arg: unknown) => unk
 function registerPages(on: On, handle: Handle, tabs: TabManager, areas: AreaViews): void {
   // Web UI over web UI: the pages' snapshots for the UI to draw, then they step aside.
   handle(IPC.pagesSnapshot, async () => {
-    const tab = await tabs.snapshot();
-    return [...(tab ? [tab] : []), ...(await areas.snapshots())];
+    const [tab, shots] = await Promise.all([tabs.snapshot(), areas.snapshots()]);
+    return [...(tab ? [tab] : []), ...shots];
   });
   on(IPC.pagesCover, (arg) => {
     const covered = z.boolean().parse(arg);

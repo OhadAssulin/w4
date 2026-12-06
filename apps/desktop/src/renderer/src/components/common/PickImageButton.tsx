@@ -7,6 +7,13 @@ import { ImageCropper, type CropShape } from "./ImageCropper";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
+/** Is the file you chose an image small enough to upload? If not, a toast says why. */
+export function usableImage(f: File): boolean {
+  const problem = !f.type.startsWith("image/") ? "Choose an image file." : f.size > MAX_BYTES ? "That image is over 15 MB." : null;
+  if (problem) useUi.getState().toast(problem, "error");
+  return !problem;
+}
+
 /** Choose a photo, crop it to how it's shown, upload it. Calls `onPicked` with the mxc:// URL (or the cropped blob when `upload` is false). */
 export function PickImageButton({
   shape,
@@ -30,10 +37,7 @@ export function PickImageButton({
   const [file, setFile] = useState<File | null>(null);
   const choose = (f: File | undefined) => {
     if (input.current) input.current.value = "";
-    if (!f) return;
-    if (!f.type.startsWith("image/")) return useUi.getState().toast("Choose an image file.", "error");
-    if (f.size > MAX_BYTES) return useUi.getState().toast("That image is over 15 MB.", "error");
-    setFile(f);
+    if (f && usableImage(f)) setFile(f);
   };
   const crop = async (blob: Blob) => {
     try {

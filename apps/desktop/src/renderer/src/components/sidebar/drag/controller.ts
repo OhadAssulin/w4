@@ -2,16 +2,11 @@
 // hold, then move): the list scrolls near its edges, Escape cancels, and the drop
 // is saved to w4.sidebar (so every device shows it).
 import { sidebarActions } from "@/core/matrix/sidebar";
-import { bridge } from "@/core/config";
-import { pinnedEntries } from "@/core/pinned-order";
-import { recentKeys, tabRecentKey } from "@/core/recent-order";
-import { buildSections } from "@/core/room-model";
-import { useOldWeb } from "@/screens/oldweb/oldweb-store";
+import { placeSite, useOldWeb } from "@/screens/oldweb/oldweb-store";
 import type { DragItem, DropTarget } from "@/core/sidebar-drop";
-import { useRooms } from "@/stores/rooms";
 import { IDLE, useSidebarDrag } from "@/stores/sidebar-drag";
-import { useUi } from "@/stores/ui";
 import { runEdit } from "../folder-menus";
+import { shownLists } from "../shown-lists";
 import { resolveDrop } from "./targets";
 
 const EDGE = 44;
@@ -58,41 +53,22 @@ export function startDrag(item: DragItem, label: string, source: HTMLElement, x:
 
 export const moveDrag = update;
 
-/** Pinned as the sidebar shows it now: its keys, in order. */
-function shownPinned(): string[] {
-  const { rooms, sidebar } = useRooms.getState();
-  const workspace = useUi.getState().workspace;
-  const s = buildSections(Object.values(rooms), sidebar, workspace);
-  const sites = useOldWeb.getState().tabs.filter((t) => t.workspace === workspace && t.pinned);
-  return pinnedEntries(sidebar.pinned, s.pinned, sites, s.pinnedFolders).map((e) => e.key);
-}
-
-/** A folder's conversations as shown now: where its own order starts. */
-function shownInFolder(folderId: string): string[] {
-  const { rooms, sidebar } = useRooms.getState();
-  const s = buildSections(Object.values(rooms), sidebar, useUi.getState().workspace);
-  return [...s.pinnedFolders, ...s.folders].find((f) => f.folder.id === folderId)?.rooms.map((r) => r.roomId) ?? [];
-}
-
-/** Recent as the sidebar shows it now: its keys, in order. */
-function shownRecent(): string[] {
-  const { rooms, sidebar } = useRooms.getState();
-  const workspace = useUi.getState().workspace;
-  const s = buildSections(Object.values(rooms), sidebar, workspace);
-  const tabs = useOldWeb.getState().tabs.filter((t) => t.workspace === workspace && !t.pinned);
-  return recentKeys(s.recent, tabs, sidebar.recent);
+/** The target as the sidebar shows it now (its keys, in order): where the drop's place is worked out from. */
+function shownAt(target: DropTarget): string[] {
+  if (target.kind === "folder-slot" || (target.kind === "recent" && !target.at)) return [];
+  const { sections, pinned, recent } = shownLists();
+  if (target.kind === "pinned") return pinned.map((e) => e.key);
+  if (target.kind === "recent") return recent.map((e) => e.key);
+  // A folder's conversations as shown now: where its own order starts.
+  return [...sections.pinnedFolders, ...sections.folders].find((f) => f.folder.id === target.folderId)?.rooms.map((r) => r.roomId) ?? [];
 }
 
 function apply(item: DragItem, target: DropTarget): void {
-  const shown =
-    target.kind === "pinned" ? shownPinned() : target.kind === "folder" ? shownInFolder(target.folderId) : target.kind === "recent" && target.at ? shownRecent() : [];
+  const shown = shownAt(target);
   if (item.kind === "folder") return runEdit(sidebarActions.dropFolder(item.folderId, target, shown));
   if (item.kind === "room") return runEdit(sidebarActions.dropRoom(item.roomId, target, shown));
-  // A website: its pin is on this device (and syncs as w4.sites); its place is in the pinned order.
   const tab = useOldWeb.getState().tabs.find((t) => t.id === item.tabId);
-  if (tab && target.kind === "pinned" && !tab.pinned) bridge.oldWeb.setPinned(tab.id, true);
-  if (tab && target.kind === "recent" && tab.pinned) bridge.oldWeb.setPinned(tab.id, false);
-  runEdit(sidebarActions.dropSite(item.key, target, shown, tabRecentKey(item.tabId)));
+  if (tab) runEdit(placeSite(tab, target, shown));
 }
 
 /** The click that ends a mouse drag isn't also a click on the row. */

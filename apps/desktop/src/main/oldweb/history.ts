@@ -4,6 +4,7 @@ import { app } from "electron";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { isSearchUrl } from "../../shared/search";
 
 const MAX = 2000;
 const Visit = z.object({ url: z.string().max(8192), title: z.string().max(500), visits: z.number().int(), lastVisit: z.number() });
@@ -51,10 +52,9 @@ const hostOf = (url: string) => {
     return "";
   }
 };
-const isSearch = (url: string) => /^https:\/\/(www\.)?google\.[a-z.]+\/search\?|^https:\/\/duckduckgo\.com\/\?/.test(url);
 
 export function recordVisit(url: string, title?: string): void {
-  if (!/^https?:\/\//.test(url) || isSearch(url)) return;
+  if (!/^https?:\/\//.test(url) || isSearchUrl(url)) return;
   const k = key(url);
   const prev = all().get(k);
   all().set(k, { url: k, title: title || prev?.title || hostOf(k), visits: (prev?.visits ?? 0) + 1, lastVisit: Date.now() });

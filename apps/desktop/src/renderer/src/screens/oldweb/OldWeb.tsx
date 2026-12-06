@@ -1,10 +1,10 @@
-import { ChevronDown, Earth, Maximize2, Minimize2, Pin, ShieldCheck } from "lucide-react";
+import { ChevronDown, Earth, Minimize2, ShieldCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { BackButton } from "@/components/common/BackButton";
-import { IconButton } from "@/components/common/Button";
+import { FullScreenButton, PinButton } from "@/components/common/TitleBarButtons";
 import { siteHost, SiteIcon } from "@/components/sidebar/WebRow";
 import { bridge } from "@/core/config";
-import { enterFullScreen, exitFullScreen } from "@/core/fullscreen";
+import { exitFullScreen } from "@/core/fullscreen";
 import { useUi } from "@/stores/ui";
 import { AddressBar } from "./AddressBar";
 import { activeTab, setSitePinned, useOldWeb } from "./oldweb-store";
@@ -36,20 +36,13 @@ function OldWebHeader() {
         </button>
       </div>
       {tab && (
-        <IconButton
+        <PinButton
+          pinned={tab.pinned}
           label={tab.pinned ? "Unpin this site" : "Pin this site (stays in the sidebar, keeps you signed in)"}
-          active={tab.pinned}
-          onClick={() => setSitePinned(tab, !tab.pinned)}
-          className="no-drag h-9 w-9"
-        >
-          <Pin size={19} strokeWidth={1.6} className={tab.pinned ? "fill-current" : ""} />
-        </IconButton>
+          onToggle={() => setSitePinned(tab, !tab.pinned)}
+        />
       )}
-      {tab && (
-        <IconButton label="Full screen (Esc to leave)" onClick={enterFullScreen} className="no-drag h-9 w-9">
-          <Maximize2 size={18} strokeWidth={1.7} />
-        </IconButton>
-      )}
+      {tab && <FullScreenButton />}
       <span title="Websites run in a separate, private session. They can't see your conversations." className="flex h-9 w-9 items-center justify-center text-muted">
         <ShieldCheck size={21} strokeWidth={1.6} />
       </span>

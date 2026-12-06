@@ -45,11 +45,10 @@ export function place(list: string[], key: string, at?: string, after?: boolean)
 }
 
 /**
- * The pinned order with `key` placed next to `at`. `shown`: Pinned as the sidebar
- * shows it now (so things never placed keep where they appear); what other
- * profiles pinned stays in the list, out of sight.
+ * An order (Pinned's, Recent's) with `key` placed next to `at`. `shown`: the list as
+ * the sidebar shows it now (so things never placed keep where they appear); what
+ * other profiles placed stays in the order, out of sight.
  */
-export function placePinned(pinned: string[], key: string, shown: string[], at?: string, after?: boolean): string[] {
-  const base = shown.length ? [...shown, ...pinned.filter((k) => !shown.includes(k))] : pinned;
-  return place(base, key, at, after);
+export function placeAmong(order: string[] = [], key: string, shown: string[], at?: string, after?: boolean): string[] {
+  return place([...shown, ...order.filter((k) => !shown.includes(k))], key, at, after);
 }
