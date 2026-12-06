@@ -4,7 +4,8 @@
 //  3. a button inside that view works: opening a feed item renders the item view
 //  4. a plain question gets real numbers from Final Art's tools
 //  5. "a clean table with just …": Final Art's content table, with only those columns; a row opens the item
-//  6. a keyword question about papers in general: answered from Final Art's OpenAlex metadata, with arXiv links
+//  6. a keyword question about papers' metadata: Final Art's OpenAlex results view (show_articles); a row opens the paper
+//  7. one paper's metadata, asked by title: its OpenAlex view (show_article), not Hugging Face
 //   pnpm --filter @w4/desktop build && node scripts/haring-test.mjs
 // Requires Synapse, the API, the crew (with FINAL_ART_API_KEY in .env) and Final Art on :4400.
 import { spawn } from "node:child_process";
@@ -81,16 +82,31 @@ const steps = [
   "sleep:6000",
   "app-js@last|return document.querySelector('.fa-root')?.dataset.view ?? 'no view'",
   "shot:07-row-opens-item",
-  // 6. Paper metadata for a keyword (OpenAlex): the papers, linked to arXiv, with what was asked about them.
+  // 6. Papers' metadata for a keyword: OpenAlex's results view; a row opens that paper's metadata view.
   "layout:chat",
   "type:Message everyone…=Which are the 3 most-cited papers on state space models since 2023? For each: year, citations and the first author's h-index.",
   "key:Enter",
   "sent",
-  "sleep:4000",
+  "wait-count:[aria-label='Open in the side panel']=3",
   "gone-el:[data-typing]",
-  "wait-el:a[href*='arxiv.org/abs/']",
-  "sleep:2000",
-  "shot:08-openalex-papers",
+  "sleep:5000",
+  "app-js@last|return document.querySelector('.fa-root')?.dataset.view ?? 'no view'",
+  "shot:08-openalex-articles",
+  "app-js@last|const b = document.querySelector('[data-tool=\"show_article\"]'); if (b) b.click(); return b ? 'clicked a paper' : 'no paper button'",
+  "sleep:6000",
+  "app-js@last|return document.querySelector('.fa-root')?.dataset.view ?? 'no view'",
+  "shot:09-row-opens-paper",
+  // 7. One paper's metadata by title: found in OpenAlex and shown as its paper view.
+  "layout:chat",
+  "type:Message everyone…=What's the metadata of the PointMamba paper?",
+  "key:Enter",
+  "sent",
+  "wait-count:[aria-label='Open in the side panel']=4",
+  "gone-el:[data-typing]",
+  "sleep:5000",
+  "app-js@last|return document.querySelector('.fa-root')?.dataset.view ?? 'no view'",
+  "app-js@last|return document.querySelector('.fa-root h1, .fa-root h2')?.textContent.trim().slice(0, 80) ?? 'no title'",
+  "shot:10-openalex-article",
   "state",
 ];
 
@@ -101,6 +117,7 @@ writeFileSync(script, JSON.stringify(steps.map((s) => s.replaceAll("{ME}", me).r
 
 let failed = false;
 const views = [];
+const lastViews = [];
 await new Promise((resolve) => {
   const child = spawn(ELECTRON, ["."], { cwd: ROOT, env: { ...electronEnv(), W4_SCREENSHOT: OUT, W4_USER_DATA: USER_DATA, W4_HARNESS_SCRIPT: script }, stdio: ["ignore", "pipe", "pipe"] });
   const onData = (d) => {
@@ -108,9 +125,12 @@ await new Promise((resolve) => {
       if (/\[harness\]|\[renderer:error\]/.test(line)) console.log(line.slice(0, 300));
       // Judge each step by its result (after "→"), not by the words in the step itself.
       const result = line.includes("[harness]") ? (line.split(" → ")[1] ?? "") : "";
-      if (/not found|timeout|no input|failed|no app frame|no view|no item button|no feed button/i.test(result)) failed = true;
+      if (/not found|timeout|no input|failed|no app frame|no view|no item button|no feed button|no paper button/i.test(result)) failed = true;
       const view = line.match(/\[harness\] app-js:return document.*→ "(\w+)"/)?.[1];
       if (view) views.push(view);
+      // The newest app's view, in the later steps (content table, then OpenAlex's views).
+      const last = line.match(/\[harness\] app-js@last\|return document\.querySelector\('\.fa-root'\)\?\.dataset\.view.*→ "(\w+)"/)?.[1];
+      if (last) lastViews.push(last);
     }
   };
   child.stdout.on("data", onData);
@@ -122,6 +142,8 @@ await new Promise((resolve) => {
 });
 console.log(`[haring] views seen in the app: ${views.join(" → ") || "(none)"}`);
 if (views.join(",") !== "dashboard,feed,item") failed = true;
+console.log(`[haring] later views: ${lastViews.join(" → ") || "(none)"}`);
+if (lastViews.join(",") !== "table,item,articles,article,article") failed = true;
 console.log(`[haring] screenshots in ${OUT}`);
 console.log(failed ? "[haring] FAILED" : "[haring] PASS");
 process.exit(failed ? 1 : 0);
