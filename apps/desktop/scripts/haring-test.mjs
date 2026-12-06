@@ -4,6 +4,7 @@
 //  3. a button inside that view works: opening a feed item renders the item view
 //  4. a plain question gets real numbers from Final Art's tools
 //  5. "a clean table with just …": Final Art's content table, with only those columns; a row opens the item
+//  6. a keyword question about papers in general: answered from Final Art's OpenAlex metadata, with arXiv links
 //   pnpm --filter @w4/desktop build && node scripts/haring-test.mjs
 // Requires Synapse, the API, the crew (with FINAL_ART_API_KEY in .env) and Final Art on :4400.
 import { spawn } from "node:child_process";
@@ -80,6 +81,16 @@ const steps = [
   "sleep:6000",
   "app-js@last|return document.querySelector('.fa-root')?.dataset.view ?? 'no view'",
   "shot:07-row-opens-item",
+  // 6. Paper metadata for a keyword (OpenAlex): the papers, linked to arXiv, with what was asked about them.
+  "layout:chat",
+  "type:Message everyone…=Which are the 3 most-cited papers on state space models since 2023? For each: year, citations and the first author's h-index.",
+  "key:Enter",
+  "sent",
+  "sleep:4000",
+  "gone-el:[data-typing]",
+  "wait-el:a[href*='arxiv.org/abs/']",
+  "sleep:2000",
+  "shot:08-openalex-papers",
   "state",
 ];
 
