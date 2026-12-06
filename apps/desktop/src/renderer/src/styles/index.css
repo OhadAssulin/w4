@@ -72,6 +72,13 @@ body,
   height: 100%;
 }
 
+/* While a menu is open, apps' frames don't take the mouse: a click on one closes the
+   menu (it would never reach this page otherwise), and the cursor over one is still
+   seen, so going ~1 cm away closes the menu there too (components/common/dismiss.ts). */
+html:has([role="menu"]) iframe {
+  pointer-events: none;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);

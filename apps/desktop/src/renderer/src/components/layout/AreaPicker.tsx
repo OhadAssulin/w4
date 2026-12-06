@@ -52,7 +52,7 @@ export function AreaPicker(props: { room: RoomSummary; timeline: RoomTimeline; a
   };
   const is = (kind: AreaKind, ref?: string) => current.kind === kind && current.ref === ref;
   return (
-    <Popover anchor={anchor} onClose={onClose} side="below" align="start" label="What this area shows">
+    <Popover anchor={anchor} onClose={onClose} side="below" align="start" label="What this area shows" menu>
       <div className="scroll-thin max-h-[70vh] w-[300px] overflow-y-auto rounded-[12px] border border-line bg-surface p-1.5 shadow-[0_18px_44px_-18px_rgba(37,25,52,0.35)]" role="menu" aria-label="What this area shows">
         <Heading>Chat</Heading>
         <Choice icon={<MessageCircle size={14} />} label="The conversation" current={is("chat")} onPick={() => onPick({ kind: "chat" })} />

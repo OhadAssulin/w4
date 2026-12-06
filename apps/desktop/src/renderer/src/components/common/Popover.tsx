@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useDismiss } from "./dismiss";
 
 interface Props {
   anchor: DOMRect;
@@ -10,10 +11,12 @@ interface Props {
   align?: "start" | "end" | "center";
   label?: string;
   gap?: number;
+  /** It's a menu: it also closes when the cursor goes ~1 cm away (dismiss.ts). */
+  menu?: boolean;
 }
 
-/** A floating panel anchored to a rect. Closes on outside click and Escape. */
-export function Popover({ anchor, onClose, children, side = "above", align = "center", label, gap = 6 }: Props) {
+/** A floating panel anchored to a rect. Closes on outside click, Escape and the window losing focus. */
+export function Popover({ anchor, onClose, children, side = "above", align = "center", label, gap = 6, menu = false }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
@@ -29,21 +32,15 @@ export function Popover({ anchor, onClose, children, side = "above", align = "ce
     const raw = align === "start" ? anchor.left : align === "end" ? anchor.right - w : anchor.left + anchor.width / 2 - w / 2;
     setPos({ left: Math.max(8, Math.min(raw, window.innerWidth - w - 8)), top: Math.max(8, top) });
   }, [anchor, side, align, gap]);
+  useDismiss(ref, onClose, { anchor, away: menu, press: "pointerdown" });
   useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) onClose();
-    };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();
       onClose();
     };
-    window.addEventListener("pointerdown", onDown, true);
     window.addEventListener("keydown", onKey, true);
-    return () => {
-      window.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("keydown", onKey, true);
-    };
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose]);
   return createPortal(
     <div

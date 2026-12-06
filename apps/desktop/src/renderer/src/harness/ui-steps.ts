@@ -179,6 +179,14 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
       target.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: x, clientY: y }));
       return "ok";
     }
+    case "press": {
+      // press:<x>,<y>: a mouse press there, on whatever the page has at that point (an app's
+      // frame only if it takes the mouse then). Says what it landed on.
+      const [x = 0, y = 0] = arg.split(",").map(Number);
+      const target = document.elementFromPoint(x, y) ?? document.body;
+      for (const type of ["pointerdown", "mousedown"]) target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+      return `pressed ${target.tagName}`;
+    }
     case "confirm":
       // confirm:yes / confirm:no: how the next "Are you sure?" (window.confirm) is answered.
       window.confirm = () => arg !== "no";

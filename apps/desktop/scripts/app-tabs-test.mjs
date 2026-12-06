@@ -6,6 +6,7 @@
 //  5. "Show in the conversation" (in the panel's menu) brings one back inline (and out of the panel)
 //  6. the tab bar has the tabs and one menu button, no row of buttons; with a single app
 //     there's no tab bar at all, just the menu button at the app's top right
+//  7. a menu closes when the cursor goes ~1 cm away, or on a press outside it (on an app too)
 //   pnpm --filter @w4/desktop build && node scripts/app-tabs-test.mjs
 // Requires Synapse, the API, the crew (with FINAL_ART_API_KEY in .env) and Final Art on :4400.
 import { spawn } from "node:child_process";
@@ -72,7 +73,14 @@ const steps = [
   "wait-el:[role='menu']",
   "sleep:400",
   "shot:03b-panel-menu",
-  "escape",
+  // Any menu closes when the cursor goes ~1 cm away (here, out over the app)...
+  "mouse:1300,250",
+  "mouse:900,600",
+  "gone-el:[role='menu']",
+  // ...or on a press outside it, on the app too (its frame doesn't take the mouse while a menu is open).
+  "click-el:[data-app-menu='bar']",
+  "wait-el:[role='menu']",
+  "press:900,600",
   "gone-el:[role='menu']",
   // 4. Tab 1: open an item; tab 2; back to tab 1, still on the item.
   "click-el:[role='tablist'] > div:first-child [role='tab']",
@@ -121,6 +129,8 @@ await new Promise((resolve) => {
       // Judge each step by its result (after "→"), not by the words in the step itself.
       const result = line.includes("[harness]") ? (line.split(" → ")[1] ?? "") : "";
       if (/not found|timeout|no input|still there|failed|no app frame|no view|no item button/i.test(result)) failed = true;
+      // A press over the app while a menu is open lands on the page, not in the app's frame.
+      if (/\[harness\] press:/.test(line) && /pressed IFRAME/.test(line)) failed = true;
       const view = line.match(/\[harness\] app-js:return document.*→ "(\w+)"/)?.[1];
       if (view) views.push(view);
     }

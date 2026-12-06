@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePhone } from "@/hooks/usePhone";
+import { useDismiss } from "./dismiss";
 
 export interface MenuItem {
   label: string;
@@ -35,14 +36,9 @@ export function Menu({ anchor, items, onClose, align = "start", width: asked = 2
     const top = anchor.bottom + 4 + h > window.innerHeight - 8 ? anchor.top - h - 4 : anchor.bottom + 4;
     setPos({ left: Math.max(8, Math.min(left, window.innerWidth - width - 8)), top: Math.max(8, top) });
   }, [anchor, align, width]);
-  useEffect(() => {
-    ref.current?.focus();
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) onClose();
-    };
-    window.addEventListener("mousedown", onDown, true);
-    return () => window.removeEventListener("mousedown", onDown, true);
-  }, [onClose]);
+  useEffect(() => ref.current?.focus(), []);
+  // A click outside, the window losing focus, or the cursor ~1 cm away closes it (dismiss.ts).
+  useDismiss(ref, onClose, { anchor, away: true, press: "mousedown" });
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") onClose();
     if (e.key === "ArrowDown") setIndex((i) => (i + 1) % items.length);
