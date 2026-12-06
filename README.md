@@ -71,6 +71,7 @@ node apps/desktop/scripts/personalize-test.mjs    # your names and pictures, cro
 node apps/desktop/scripts/threads-sites-test.mjs  # threads, websites in the sidebar, full screen
 node apps/desktop/scripts/folders-test.mjs        # folders in the sidebar: add from a conversation's ⋯ (new or existing), move, rename, pin, delete
 node apps/desktop/scripts/sidebar-drag-test.mjs   # drag conversations and folders: into folders, into Pinned, reorder; deleting a folder asks about its conversations
+node apps/desktop/scripts/sidebar-more-test.mjs   # backgrounds, Pinned in your order, the undocked sidebar over websites, icons-only sidebar, profiles remember, ⌘T Google, People by email
 node apps/desktop/scripts/profiles-test.mjs       # profiles, sidebar width, icon-only Agent Store
 node apps/desktop/scripts/sidebar-modes-test.mjs  # sidebar docked, or undocked (slides out at the left edge)
 node apps/desktop/scripts/profile-edit-test.mjs   # edit a profile from Home, its menu and the undocked sidebar: every control answers

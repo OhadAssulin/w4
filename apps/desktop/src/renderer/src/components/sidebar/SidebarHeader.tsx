@@ -5,6 +5,8 @@ import { usePhone } from "@/hooks/usePhone";
 import { useUi } from "@/stores/ui";
 import { useTheme } from "@/core/theme";
 import { StoreButton } from "./StoreButton";
+import { PeopleButton } from "./PeopleButton";
+import { useCompact } from "./compact";
 
 /** Docked: hide it (it slides out when you move to the left edge). Undocked: keep it open. */
 function DockButton({ floating }: { floating: boolean }) {
@@ -20,10 +22,34 @@ function DockButton({ floating }: { floating: boolean }) {
   );
 }
 
+/** Narrow: the logo, the Agent Store and People, docking, search and a new conversation, one above the other. */
+function CompactHeader({ floating }: { floating: boolean }) {
+  const set = useUi((s) => s.set);
+  const { modern } = useTheme();
+  return (
+    <div className={`drag flex shrink-0 flex-col items-center gap-1 px-2 ${modern ? "pt-[40px]" : "pt-[34px]"}`}>
+      <Logo size={22} />
+      <StoreButton modern={modern} />
+      <PeopleButton />
+      {/* The search field, as its icon: */}
+      <IconButton label="Search, ask, open… (⌘K)" onClick={() => set({ paletteOpen: true })}>
+        <Search size={18} strokeWidth={1.7} />
+      </IconButton>
+      <IconButton label="New conversation (⌘N)" onClick={() => set({ modal: { type: "new-conversation" } })}>
+        <Plus size={18} strokeWidth={1.7} />
+      </IconButton>
+      <DockButton floating={floating} />
+      <div className="mt-1 h-px w-8 bg-line" />
+    </div>
+  );
+}
+
 export function SidebarHeader({ floating = false }: { floating?: boolean }) {
   const set = useUi((s) => s.set);
   const phone = usePhone();
   const { modern } = useTheme();
+  const compact = useCompact();
+  if (compact) return <CompactHeader floating={floating} />;
   return (
     <div className={`drag shrink-0 px-[13px] ${phone ? "pt-3" : modern ? "pt-[40px]" : "pt-[34px]"}`}>
       <div className={`flex items-center justify-between pr-[7px] pl-[7px] ${modern ? "h-11" : "h-9"}`}>
@@ -31,6 +57,7 @@ export function SidebarHeader({ floating = false }: { floating?: boolean }) {
         <div className="flex items-center gap-1.5">
           <Logo size={modern ? 30 : 28} />
           <StoreButton modern={modern} />
+          <PeopleButton />
         </div>
         {modern && phone && (
           <button

@@ -1,4 +1,4 @@
-import { ArrowUpRight, Earth, Search, Sparkles } from "lucide-react";
+import { ArrowUpRight, Earth, Plus, Search, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar } from "@/components/common/Avatar";
@@ -120,7 +120,7 @@ function LauncherBox() {
               value={q}
               spellCheck={false}
               aria-label="Open a person, agent, conversation or website"
-              placeholder="Open a person, agent, conversation or website…"
+              placeholder="Open a person, agent, conversation or website, or search Google…"
               onChange={(e) => {
                 setNoComplete(e.target.value.length < q.length);
                 setQ(e.target.value);
@@ -142,7 +142,19 @@ function LauncherBox() {
               className="relative w-full bg-transparent text-[17px] text-ink outline-none placeholder:text-faint"
             />
           </div>
-          <kbd className="shrink-0 rounded-[5px] border border-line px-1.5 font-sans text-[11px] text-faint">esc</kbd>
+          <button
+            type="button"
+            aria-label="New conversation"
+            title="New conversation (⌘N)"
+            onClick={() => {
+              close();
+              useUi.getState().set({ modal: { type: "new-conversation" } });
+            }}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-lavender-card text-accent hover:bg-lavender-row"
+          >
+            <Plus size={17} />
+          </button>
+          <kbd className="shrink-0 rounded-[5px] border border-line px-1.5 font-sans text-[11px] text-faint max-[700px]:hidden">esc</kbd>
         </div>
         <ResultList items={items} index={index} onHover={setIndex} onRun={run} />
         <div className="flex gap-4 border-t border-line-soft px-5 py-2 text-[11px] text-faint max-[700px]:hidden">

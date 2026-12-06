@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { useSidebarPeek } from "@/components/sidebar/FloatingSidebar";
 import { bridge } from "@/core/config";
+import { canCoverPages } from "@/core/page-cover";
 
 /**
  * Reports where the active tab's page should be drawn. WebContentsViews are
@@ -18,7 +19,8 @@ export function useViewBounds(ref: RefObject<HTMLElement | null>, enabled: boole
     // can't go under it), keeping its width so it doesn't reflow.
     const rect = () => {
       const r = el.getBoundingClientRect();
-      const shift = Math.max(0, useSidebarPeek.getState().right - r.left);
+      // (Where pages step aside for their snapshots instead, nothing moves.)
+      const shift = canCoverPages() ? 0 : Math.max(0, useSidebarPeek.getState().right - r.left);
       return { x: r.left + shift, y: r.top, width: r.width, height: r.height };
     };
     const send = () => {

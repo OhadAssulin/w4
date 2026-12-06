@@ -10,6 +10,8 @@ import { sidebarActions } from "./matrix/sidebar";
 import { profileId } from "./profile-ids";
 import { activeTab, useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { buildSections } from "./room-model";
+import { restoreView } from "./last-view";
+import { isPhone } from "@/hooks/usePhone";
 
 const KEY = "w4.profile";
 
@@ -48,6 +50,8 @@ export function switchProfile(id: string): void {
   localStorage.setItem(KEY, id);
   const ui = useUi.getState();
   ui.set({ workspace: id });
+  // What you had open there comes back (a phone stays on the list: the switcher is there).
+  if (!isPhone() && restoreView(id)) return;
   // Like Arc, what's on screen belongs to the profile you switched to.
   const view = ui.view;
   const sidebar = useRooms.getState().sidebar;

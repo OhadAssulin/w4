@@ -15,6 +15,7 @@ import { currentProfiles } from "@/core/profiles";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
 import { useTheme } from "@/core/theme";
 import { folderPickerItems, roomFolderItems, runEdit as run } from "./folder-menus";
+import { useCompact } from "./compact";
 
 /** Its folder, and the folders of its profile (read when a menu opens). */
 function folderState(room: RoomSummary) {
@@ -102,10 +103,36 @@ function RowEnd({ room, active, unread, modern }: { room: RoomSummary; active: b
   );
 }
 
+/** A narrow sidebar's row: the conversation's picture, its name in the tooltip, unread on the corner. */
+function CompactRow({ room, active, unread, onOpen, bind }: { room: RoomSummary; active: boolean; unread: boolean; onOpen: (roomId: string) => void; bind: object }) {
+  const count = room.membership === "invite" ? "!" : room.unread > 9 ? "9+" : String(room.unread);
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(room.roomId)}
+      {...bind}
+      aria-current={active ? "page" : undefined}
+      aria-label={unread ? `${room.name}, ${room.unread} unread` : room.name}
+      title={room.name}
+      className={`relative mx-auto flex h-[52px] w-[52px] items-center justify-center rounded-[12px] transition-colors ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
+    >
+      {active && <span className="absolute inset-y-2 -left-[6px] w-[3px] rounded-full bg-accent-bar" />}
+      <RoomAvatar room={room} size={38} />
+      {(unread || room.membership === "invite") && (
+        <span className="absolute top-0.5 right-0.5 min-w-[17px] rounded-full border-2 border-sidebar bg-accent px-1 text-center text-[10px] leading-[13px] font-semibold text-surface">
+          {count}
+        </span>
+      )}
+      {room.muted && <BellOff size={11} className="absolute right-1 bottom-1 text-faint" aria-hidden="true" />}
+    </button>
+  );
+}
+
 export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folderId }: Props) {
   const menu = useRowMenu(zone === "invite" ? undefined : () => ({ item: { kind: "room", roomId: room.roomId }, label: room.name }));
   const [picker, setPicker] = useState<DOMRect | null>(null);
   const dragged = useSidebarDrag((s) => isDragged(s, "room", room.roomId));
+  const compact = useCompact();
   const { modern } = useTheme();
   const unread = room.unread > 0 && !active;
   return (
@@ -115,7 +142,12 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folde
       data-room={room.roomId}
       data-zone={zone}
       data-folder={folderId}
+      data-pin-key={zone === "pinned" ? room.roomId : undefined}
     >
+      {compact ? (
+        <CompactRow room={room} active={active} unread={unread} onOpen={onOpen} bind={menu.bind} />
+      ) : (
+      <>
       <button
         type="button"
         onClick={() => onOpen(room.roomId)}
@@ -154,7 +186,9 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folde
       >
         <Ellipsis size={16} />
       </button>
-      {menu.anchor && <Menu anchor={menu.anchor} items={menuItems(room, () => setPicker(menu.anchor))} onClose={menu.close} align="end" />}
+      </>
+      )}
+      {menu.anchor && <Menu anchor={menu.anchor} items={menuItems(room, () => setPicker(menu.anchor))} onClose={menu.close} align={compact ? "start" : "end"} />}
       {picker && <FolderPicker room={room} anchor={picker} onClose={() => setPicker(null)} />}
     </div>
   );

@@ -98,16 +98,23 @@ export function launcherItems(query: string, tabs: OldWebTab[], history: History
 
   const tail: LauncherItem[] = [];
   if (looksLikeUrl(q)) tail.push({ id: "url", kind: "url", group: "Web", label: `Open ${q}`, score: 0, run: () => openSite(q) });
-  tail.push({ id: "search", kind: "search", group: "Web", label: `Search the web for “${q}”`, score: 0, run: () => openSite(q) });
+  const search: LauncherItem = { id: "search", kind: "search", group: "Web", label: `Search Google for “${q}”`, score: 0, run: () => openSite(googleSearch(q)) };
+  tail.push(search);
   const agent = goToAgent();
   if (agent) tail.push({ id: "ask", kind: "ask", group: "Web", label: `Ask ${myNameForMxid(agent.mxid, agent.name)}: ${q}`, score: 0, run: () => void askGoToAgent(q) });
 
   // A typed address beats everything except an exact site/person match.
   const top = shown[0];
   if (looksLikeUrl(q) && (!top || top.score < 90)) return [...tail.slice(0, 1).map((i) => ({ ...i, group: "Top hit" })), ...shown, ...tail.slice(1)];
-  if (!top) return tail;
+  // Not an address, and not much like a name you know (a person, agent, conversation or site): search Google.
+  if (!top || top.score < NAME_LIKE) return [{ ...search, group: "Top hit" }, ...shown, ...tail.filter((i) => i !== search)];
   return [{ ...top, group: "Top hit" }, ...shown.slice(1), ...tail];
 }
+
+/** A match this good (the start of a name or a word in it) is what you meant; less, and Enter searches Google. */
+const NAME_LIKE = 60;
+
+export const googleSearch = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q.trim())}`;
 
 function tabItem(t: OldWebTab, score: number): LauncherItem {
   return { id: `tab:${t.id}`, kind: "tab", group: KIND_GROUP.tab, label: t.title || host(t.url), sub: `${host(t.url)} · Switch to tab`, complete: host(t.url), score, favicon: t.favicon, run: () => showSite(t.id) };

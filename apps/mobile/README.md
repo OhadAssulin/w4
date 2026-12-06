@@ -34,9 +34,10 @@ key, or approve it from another device). Then:
 - your conversations, sidebar (pins, folders, archive), profiles, names and pictures
   you gave people, and agents you added are the same everywhere (which folders you
   closed stays per device)
-- where you put each app (inline or side panel), your saved apps and your pinned
-  websites follow you (account data `w4.apps`, `w4.sites`; website logins stay
-  per device)
+- where you put each app (inline or side panel), your saved apps, your pinned
+  websites (and their place in Pinned) and the background you chose for each
+  conversation follow you (account data `w4.apps`, `w4.sites`, `w4.sidebar`,
+  `w4.backgrounds`; website logins stay per device)
 - handoff: the conversation you're in and what you'd typed reach your other
   verified devices, end-to-end encrypted (`w4.handoff`, to-device); the others
   offer "Continue from your Mac / iPhone / Android phone" with your draft in place
@@ -121,6 +122,9 @@ More tours (each takes `iphone` or `android`, default iPhone):
   areas as tabs (a website's page drawn in its tab), editing them as a list
 - `node apps/mobile/scripts/layout-devices-test.mjs`: one room's layout, set on the Mac,
   as tabs on the iPhone and Android (same account, new devices)
+- `node apps/mobile/scripts/sidebar-phone-test.mjs [iphone|android|both]`: a conversation's
+  background, Pinned in your order (a finger drag), People (find someone by email), the open
+  box (Google for a keyword, + for a conversation)
 - `node apps/mobile/scripts/folders-devices-test.mjs`: sidebar folders made on the Mac show on
   the iPhone and Android; each phone changes them (press and hold a conversation or a folder:
   add, move, rename, pin, unpin, delete; hold and move to drag) and the Mac shows the result

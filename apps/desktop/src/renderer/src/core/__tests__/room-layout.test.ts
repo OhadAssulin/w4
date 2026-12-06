@@ -60,7 +60,7 @@ describe("room layouts: names", () => {
     expect(toWebUrl("example.com")).toBe("https://example.com");
     expect(toWebUrl("localhost:5173/x")).toBe("http://localhost:5173/x");
     expect(toWebUrl("http://a.test/")).toBe("http://a.test/");
-    expect(toWebUrl("best pizza")).toMatch(/^https:\/\/duckduckgo\.com\/\?q=best%20pizza$/);
+    expect(toWebUrl("best pizza")).toBe("https://www.google.com/search?q=best%20pizza");
     expect(hostOf("https://www.w4.example/x")).toBe("w4.example");
   });
 });

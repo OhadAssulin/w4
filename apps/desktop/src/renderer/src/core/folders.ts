@@ -2,6 +2,7 @@
 // A conversation lives in one place: Pinned, one folder, or Recent.
 // Pure functions (unit tested).
 import { HOME_PROFILE, profileOfFolder, type Sidebar, type SidebarFolder } from "@w4/events";
+import { folderPinKey, isFolderPinned } from "./pinned-order";
 
 export const FOLDER_NAME_MAX = 40;
 
@@ -54,17 +55,19 @@ export function renameFolder(sidebar: Sidebar, id: string, name: string): Sideba
 
 /** Deletes a folder; its conversations go back to Recent. */
 export function deleteFolder(sidebar: Sidebar, id: string): Sidebar {
-  return { ...sidebar, folders: sidebar.folders.filter((f) => f.id !== id) };
+  return { ...sidebar, folders: sidebar.folders.filter((f) => f.id !== id), pinned: sidebar.pinned.filter((k) => k !== folderPinKey(id)) };
 }
 
-/** Pins a folder (it goes last among the pinned ones, in Pinned) or unpins it. */
+/** Pins a folder (last in Pinned) or unpins it (back among the other folders, where it was). */
 export function setFolderPinned(sidebar: Sidebar, id: string, pinned: boolean): Sidebar {
   const folder = sidebar.folders.find((f) => f.id === id);
-  if (!folder || Boolean(folder.pinned) === pinned) return sidebar;
-  const rest = sidebar.folders.filter((f) => f.id !== id);
-  return pinned
-    ? { ...sidebar, folders: [...rest, { ...folder, pinned: true }] }
-    : { ...sidebar, folders: sidebar.folders.map((f) => (f.id === id ? { ...f, pinned: false } : f)) };
+  if (!folder || isFolderPinned(sidebar, folder) === pinned) return sidebar;
+  const key = folderPinKey(id);
+  return {
+    ...sidebar,
+    folders: sidebar.folders.map((f) => (f.id === id ? { ...f, pinned } : f)),
+    pinned: pinned ? [...sidebar.pinned.filter((k) => k !== key), key] : sidebar.pinned.filter((k) => k !== key),
+  };
 }
 
 /** Its conversations by latest activity, or in the order you set (by dragging them). */
@@ -72,11 +75,11 @@ export function setFolderSort(sidebar: Sidebar, id: string, sort: "recent" | "ma
   return { ...sidebar, folders: sidebar.folders.map((f) => (f.id === id ? { ...f, sort } : f)) };
 }
 
-/** Moves a folder up (-1) or down (+1) among its profile's folders (pinned ones among the pinned). */
+/** Moves an unpinned folder up (-1) or down (+1) among its profile's other unpinned ones (Pinned has its own order). */
 export function moveFolder(sidebar: Sidebar, id: string, by: -1 | 1): Sidebar {
   const folder = sidebar.folders.find((f) => f.id === id);
-  if (!folder) return sidebar;
-  const siblings = foldersIn(sidebar, profileOfFolder(sidebar, folder)).filter((f) => Boolean(f.pinned) === Boolean(folder.pinned));
+  if (!folder || isFolderPinned(sidebar, folder)) return sidebar;
+  const siblings = foldersIn(sidebar, profileOfFolder(sidebar, folder)).filter((f) => !isFolderPinned(sidebar, f));
   const other = siblings[siblings.indexOf(folder) + by];
   if (!other) return sidebar;
   const [i, j] = [sidebar.folders.indexOf(folder), sidebar.folders.indexOf(other)];

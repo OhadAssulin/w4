@@ -3,9 +3,12 @@ import { hashTint, tintStyle } from "@/components/common/tints";
 import { useTheme } from "@/core/theme";
 import { memo } from "react";
 import { useRowMenu } from "@/hooks/useRowMenu";
+import { sitePinKey } from "@/core/pinned-order";
+import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
+import { useCompact } from "./compact";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { bridge } from "@/core/config";
-import { showSite } from "@/screens/oldweb/oldweb-store";
+import { setSitePinned, showSite } from "@/screens/oldweb/oldweb-store";
 import { useUi } from "@/stores/ui";
 import type { OldWebTab } from "../../../../shared/ipc";
 import { currentProfiles } from "@/core/profiles";
@@ -61,7 +64,7 @@ export function siteMenuItems(tab: OldWebTab): MenuItem[] {
     {
       label: tab.pinned ? "Unpin" : "Pin to top",
       icon: tab.pinned ? <PinOff size={15} /> : <Pin size={15} />,
-      onSelect: () => bridge.oldWeb.setPinned(tab.id, !tab.pinned),
+      onSelect: () => setSitePinned(tab, !tab.pinned),
     },
     ...(awayFromPin
       ? [{ label: "Back to pinned page", icon: <RotateCcw size={15} />, onSelect: () => (bridge.oldWeb.resetToPinned(tab.id), showSite(tab.id)) }]
@@ -94,11 +97,35 @@ export function siteMenuItems(tab: OldWebTab): MenuItem[] {
 }
 
 /** A website in the sidebar, alongside conversations: favicon, page title and site. */
-export const WebRow = memo(function WebRow({ tab, active }: { tab: OldWebTab; active: boolean }) {
-  const menu = useRowMenu();
+export const WebRow = memo(function WebRow({ tab, active, zone }: { tab: OldWebTab; active: boolean; zone: "pinned" | "recent" }) {
+  const key = sitePinKey(tab);
+  const menu = useRowMenu(() => ({ item: { kind: "site", tabId: tab.id, key }, label: tab.title || siteHost(tab.url) }));
+  const dragged = useSidebarDrag((s) => isDragged(s, "site", tab.id));
+  const compact = useCompact();
   const { modern } = useTheme();
   return (
-    <div className="group relative" data-site={siteHost(tab.url)}>
+    <div
+      className={`group relative transition-opacity ${dragged ? "opacity-40" : ""}`}
+      data-site={siteHost(tab.url)}
+      data-drop="site"
+      data-zone={zone}
+      data-pin-key={zone === "pinned" ? key : undefined}
+    >
+      {compact ? (
+        <button
+          type="button"
+          onClick={() => showSite(tab.id)}
+          {...menu.bind}
+          aria-current={active ? "page" : undefined}
+          aria-label={tab.title || siteHost(tab.url)}
+          title={`${tab.title || siteHost(tab.url)} · ${siteHost(tab.url)}`}
+          className={`relative mx-auto flex h-[52px] w-[52px] items-center justify-center rounded-[12px] transition-colors ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
+        >
+          {active && <span className="absolute inset-y-2 -left-[6px] w-[3px] rounded-full bg-accent-bar" />}
+          <SiteTile tab={tab} />
+        </button>
+      ) : (
+      <>
       <button
         type="button"
         onClick={() => showSite(tab.id)}
@@ -133,7 +160,9 @@ export const WebRow = memo(function WebRow({ tab, active }: { tab: OldWebTab; ac
       >
         <Ellipsis size={16} />
       </button>
-      {menu.anchor && <Menu anchor={menu.anchor} items={siteMenuItems(tab)} onClose={menu.close} align="end" width={230} />}
+      </>
+      )}
+      {menu.anchor && <Menu anchor={menu.anchor} items={siteMenuItems(tab)} onClose={menu.close} align={compact ? "start" : "end"} width={230} />}
     </div>
   );
 });

@@ -51,7 +51,7 @@ const hostOf = (url: string) => {
     return "";
   }
 };
-const isSearch = (url: string) => /^https:\/\/duckduckgo\.com\/\?/.test(url);
+const isSearch = (url: string) => /^https:\/\/(www\.)?google\.[a-z.]+\/search\?|^https:\/\/duckduckgo\.com\/\?/.test(url);
 
 export function recordVisit(url: string, title?: string): void {
   if (!/^https?:\/\//.test(url) || isSearch(url)) return;

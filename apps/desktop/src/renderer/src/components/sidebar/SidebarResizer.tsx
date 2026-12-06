@@ -2,13 +2,15 @@
 // nudge it, double-click resets. The width is remembered on this device.
 import { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { COMPACT_SNAP, COMPACT_WIDTH } from "./compact";
 
 const KEY = "w4.sidebarWidth";
-export const MIN_SIDEBAR = 220;
+export const MIN_SIDEBAR = COMPACT_WIDTH;
 export const MAX_SIDEBAR = 460;
 const listeners = new Set<() => void>();
 
-export const clampSidebar = (w: number) => Math.round(Math.max(MIN_SIDEBAR, Math.min(MAX_SIDEBAR, w)));
+/** Narrow enough, it snaps to icons only (compact.ts); otherwise any width up to the most. */
+export const clampSidebar = (w: number) => (w < COMPACT_SNAP ? COMPACT_WIDTH : Math.round(Math.min(MAX_SIDEBAR, w)));
 
 function read(): number | null {
   const v = Number(localStorage.getItem(KEY));

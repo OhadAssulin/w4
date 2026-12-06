@@ -4,11 +4,13 @@
 import { ChevronDown, ChevronRight, Ellipsis, Folder, FolderOpen, Pin } from "lucide-react";
 import { memo } from "react";
 import { Menu } from "@/components/common/Menu";
+import { folderPinKey } from "@/core/pinned-order";
 import type { FolderSection as Section } from "@/core/room-model";
 import { useRowMenu } from "@/hooks/useRowMenu";
 import { useFolderCollapse } from "@/stores/folder-collapse";
 import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import { folderItems } from "./folder-menus";
+import { useCompact } from "./compact";
 import { RoomRow } from "./RoomRow";
 
 interface Props {
@@ -17,13 +19,16 @@ interface Props {
   onOpen: (roomId: string) => void;
   first: boolean;
   last: boolean;
+  /** In Pinned: "Move up/down" moves it there, among everything pinned. */
+  onMove?: (by: -1 | 1) => void;
 }
 
-export const FolderSection = memo(function FolderSection({ section, active, onOpen, first, last }: Props) {
+export const FolderSection = memo(function FolderSection({ section, active, onOpen, first, last, onMove }: Props) {
   const { folder, rooms } = section;
   const closed = useFolderCollapse((s) => s.collapsed.includes(folder.id));
   const toggle = useFolderCollapse((s) => s.toggle);
   const menu = useRowMenu(() => ({ item: { kind: "folder", folderId: folder.id }, label: folder.name }));
+  const compact = useCompact();
   const dragged = useSidebarDrag((s) => isDragged(s, "folder", folder.id));
   const unread = rooms.filter((r) => r.unread > 0 && r.roomId !== active).length;
   const shown = closed ? rooms.filter((r) => r.roomId === active) : rooms;
@@ -34,10 +39,27 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
       role="group"
       aria-label={`${folder.name} folder`}
       data-folder-group={folder.id}
-      data-pinned={folder.pinned ? "" : undefined}
+      data-pinned={onMove ? "" : undefined}
+      data-pin-key={onMove ? folderPinKey(folder.id) : undefined}
       className={`transition-opacity ${dragged ? "opacity-40" : ""}`}
     >
       <div className="group relative mt-1" data-drop="folder" data-folder={folder.id}>
+        {compact ? (
+          <button
+            type="button"
+            onClick={() => toggle(folder.id)}
+            {...menu.bind}
+            aria-expanded={!closed}
+            aria-label={`${folder.name} folder, ${closed ? "closed" : "open"}${unread ? `, ${unread} unread` : ""}`}
+            title={`${folder.name}${closed ? " (closed)" : ""}`}
+            className="relative mx-auto flex h-9 w-[52px] items-center justify-center gap-0.5 rounded-[9px] text-muted hover:bg-hover hover:text-ink"
+          >
+            <Chevron size={11} className="shrink-0" />
+            <Icon size={17} strokeWidth={1.8} className="shrink-0 text-accent-icon" />
+            {closed && unread > 0 && <span className="absolute top-0.5 right-1 h-2 w-2 rounded-full bg-accent" />}
+          </button>
+        ) : (
+        <>
         <button
           type="button"
           onClick={() => toggle(folder.id)}
@@ -51,7 +73,7 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
           <Chevron size={13} className="shrink-0" />
           <Icon size={15} strokeWidth={1.8} className="shrink-0 text-accent-icon" />
           <span className="min-w-0 truncate">{folder.name}</span>
-          {folder.pinned && <Pin size={12} strokeWidth={1.8} className="shrink-0 text-faint" aria-label="Pinned" />}
+          {onMove && <Pin size={12} strokeWidth={1.8} className="shrink-0 text-faint" aria-label="Pinned" />}
           <span className="flex-1" />
           {closed && unread > 0 && (
             <span className="min-w-[18px] rounded-full bg-accent px-1.5 text-center text-[11px] leading-[18px] font-semibold text-surface">
@@ -70,16 +92,18 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
         >
           <Ellipsis size={16} />
         </button>
-        {menu.anchor && <Menu anchor={menu.anchor} items={folderItems(folder, rooms, { first, last })} onClose={menu.close} align="end" />}
+        </>
+        )}
+        {menu.anchor && <Menu anchor={menu.anchor} items={folderItems(folder, rooms, { first, last }, onMove)} onClose={menu.close} align="end" />}
       </div>
       {shown.length > 0 && (
-        <div className="ml-[15px] border-l border-line-soft pl-[6px]">
+        <div className={compact ? "mx-auto w-[60px] rounded-[12px] bg-hover/60 py-0.5" : "ml-[15px] border-l border-line-soft pl-[6px]"}>
           {shown.map((r) => (
             <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={onOpen} zone="folder" folderId={folder.id} />
           ))}
         </div>
       )}
-      {!closed && rooms.length === 0 && (
+      {!closed && rooms.length === 0 && !compact && (
         <p className="ml-[15px] border-l border-line-soft py-1.5 pl-[16px] text-[12px] leading-[17px] text-faint" data-drop="folder" data-folder={folder.id}>
           Empty. Drag a conversation here, or use its ⋯ menu{menu.phone ? " (press and hold it)" : ""}.
         </p>

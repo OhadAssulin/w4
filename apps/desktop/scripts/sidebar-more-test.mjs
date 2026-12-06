@@ -1,0 +1,250 @@
+// The sidebar and friends, in the real app:
+//  1. the W4 logo's tooltip; a conversation's background, from its name in the header
+//  2. Pinned in your order: a website, a folder and a conversation, mixed by dragging
+//     (and a pinned folder's Move down)
+//  3. the undocked sidebar over a website: the page's snapshot under it, the sidebar on
+//     top and getting the mouse; the ⌘K palette over the page too; ⌘\ from the website
+//  4. a narrow sidebar: icons only, names in tooltips
+//  5. each profile brings back what you had open in it (a website, a conversation)
+//  6. ⌘T: Google for a plain keyword, + for a new conversation
+//  7. People (by the Agent Store): find someone by their email (only its hash is sent)
+//   pnpm --filter @w4/desktop build && node scripts/sidebar-more-test.mjs
+// Requires Synapse, the API and the crew (Noa, at sign-up).
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { SIGNIN_STEPS } from "./harness-steps.mjs";
+import { electronEnv } from "./electron-env.mjs";
+
+const ROOT = join(import.meta.dirname, "..");
+const HARNESS = join(ROOT, ".harness");
+const OUT = process.env.W4_SCREENSHOT_DIR ?? join(HARNESS, "screenshots-sidebar-more");
+const USER_DATA = join(HARNESS, "userdata-sidebar-more");
+const ELECTRON = join(ROOT, "node_modules/.bin/electron");
+const API = process.env.W4_API_URL ?? "http://localhost:8787";
+const stamp = Date.now().toString(36);
+const me = `more.${stamp}@example.com`;
+const other = { email: `findme.${stamp}@example.com`, name: `Dana Find ${stamp.slice(-4)}` };
+const MENU = "[role='menu']";
+const PANEL = "[aria-label='Sidebar (undocked)']";
+
+// Someone to find by email: signed up through the API, with a name.
+async function makePerson({ email, name }) {
+  const post = (url, body, token) =>
+    fetch(url, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }).then((r) => r.json());
+  const login = await post(`${API}/auth/email/direct`, { email });
+  const mx = await post(`${login.homeserverUrl}/_matrix/client/v3/login`, { type: "org.matrix.login.jwt", token: login.matrixLoginToken });
+  const res = await fetch(`${API}/me`, { method: "PATCH", headers: { "content-type": "application/json", authorization: `Bearer ${mx.access_token}` }, body: JSON.stringify({ displayName: name }) });
+  if (!res.ok) throw new Error(`couldn't name ${email}: ${res.status}`);
+}
+await makePerson(other);
+
+const page = (title, color) => `<!doctype html><title>${title}</title><body style='margin:0;font:22px -apple-system'><div style='padding:40px;height:100vh;background:linear-gradient(90deg,${color})'><h1>${title}</h1><p>Text at the left edge of the page.</p></div></body>`;
+const server = createServer((req, res) => {
+  res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+  res.end(req.url?.startsWith("/side") ? page("Side page", "#fff3d6,#e1f7e9") : page("Wide page", "#f3e9ff,#e8f4ff"));
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const SITE = `http://127.0.0.1:${server.address().port}/`;
+
+const onboarding = SIGNIN_STEPS.filter((s) => !s.startsWith("shot:")).map((s) => (s.startsWith("{EMAIL_SIGNIN") ? "click:Continue" : s));
+const steps = [
+  ...onboarding,
+  "new-room:Paris trip",
+  "sleep:300",
+  "new-room:Book club",
+  "sleep:800",
+  // 1. The logo's tooltip, and Paris trip's background.
+  "wait-el:[title='Unfucking The Browsing Experience']",
+  "room:Paris trip",
+  "click:Paris trip: members and details",
+  "wait-el:[aria-label='Background']",
+  "sleep:300",
+  "shot:01-background-picker",
+  "click-in:[aria-label='Background']|Dots",
+  "wait-el:[data-background]",
+  "key:Escape",
+  "sleep:500",
+  "shot:02-background",
+  // 2. Pinned: a website, a folder and Noa, in the order you drag them into.
+  `open-url:${SITE}`,
+  "wait:Wide page",
+  "click:Pin this site (stays in the sidebar, keeps you signed in)",
+  "wait-pinned:Noa+site:Wide page",
+  "click:Options for Book club",
+  `click-in:${MENU}|Add to folder`,
+  "type:Folder name=Club",
+  "dialog-click:Create folder",
+  "wait:Added to Club",
+  "click:Options for the Club folder",
+  `click-in:${MENU}|Pin to top`,
+  "wait-pinned:Noa+site:Wide page+[Club]",
+  "drag:folder:Club=>Noa:before",
+  "wait-pinned:[Club]+Noa+site:Wide page",
+  "drag:site:Wide page=>Noa:before",
+  "wait-pinned:[Club]+site:Wide page+Noa",
+  "drag:Noa=>site:Wide page:before",
+  "wait-pinned:[Club]+Noa+site:Wide page",
+  "sleep:400",
+  "shot:03-pinned-mixed",
+  "click:Options for the Club folder",
+  `click-in:${MENU}|Move down`,
+  "wait-pinned:Noa+[Club]+site:Wide page",
+  // 3. Undocked over the website: the page's snapshot under the sidebar.
+  "click:Wide page",
+  "wait-view:oldweb",
+  "sleep:1500",
+  "click:Hide the sidebar: it slides out at the left edge (⌘\\)",
+  `wait-el:${PANEL}`,
+  `gone-el:${PANEL}[data-open]`,
+  "sleep:600",
+  "mouse:3,420",
+  `wait-el:${PANEL}[data-open]`,
+  "wait-el:[data-page-shot]",
+  "sleep:700",
+  "shot:04-undocked-over-site",
+  `mouseleave:${PANEL}`,
+  `gone-el:${PANEL}[data-open]`,
+  "gone-el:[data-page-shot]",
+  // Again, then the ⌘K palette over the page: its snapshot stays under that too.
+  "mouse:3,300",
+  `wait-el:${PANEL}[data-open]`,
+  "wait-el:[data-page-shot]",
+  `mouseleave:${PANEL}`,
+  `gone-el:${PANEL}[data-open]`,
+  "gone-el:[data-page-shot]",
+  "palette:",
+  "wait-el:[data-page-shot]",
+  "sleep:500",
+  "shot:05-palette-over-site",
+  "key:Escape",
+  "gone-el:[data-page-shot]",
+  // Over and over, at different heights: it always opens on top and the page always comes back.
+  ...[120, 380, 640, 860].flatMap((y) => [`mouse:2,${y}`, `wait-el:${PANEL}[data-open]`, "wait-el:[data-page-shot]", `mouseleave:${PANEL}`, `gone-el:${PANEL}[data-open]`, "gone-el:[data-page-shot]"]),
+  // A conversation's menu from inside it, over the page: the page stays under both until you're done.
+  "mouse:3,420",
+  `wait-el:${PANEL}[data-open]`,
+  `context:Paris trip`,
+  `wait-el:${MENU}`,
+  "wait-el:[data-page-shot]",
+  "sleep:400",
+  "shot:05b-menu-in-undocked-over-site",
+  "key:Escape",
+  `gone-el:${MENU}`,
+  `mouseleave:${PANEL}`,
+  `gone-el:${PANEL}[data-open]`,
+  "gone-el:[data-page-shot]",
+  // Opening a conversation from it: it tucks away, and there's no page to cover.
+  "mouse:3,420",
+  `wait-el:${PANEL}[data-open]`,
+  "click:Paris trip",
+  "wait-view:room",
+  `gone-el:${PANEL}[data-open]`,
+  "gone-el:[data-page-shot]",
+  // A room layout's website area: the same, web UI over web UI.
+  "click:Edit layout",
+  "wait:Editing the layout",
+  "click:Split Conversation right",
+  `type:Website address=${SITE}side`,
+  "dialog-click:Show website",
+  "gone-el:[aria-label='What this area shows']",
+  "confirm:yes",
+  "click:Done",
+  "wait:Layout saved",
+  "area-wait:1|Side page",
+  "sleep:1000",
+  "mouse:3,420",
+  `wait-el:${PANEL}[data-open]`,
+  "wait-count:[data-page-shot]=1",
+  "sleep:500",
+  "shot:05c-undocked-over-website-area",
+  `mouseleave:${PANEL}`,
+  `gone-el:${PANEL}[data-open]`,
+  "gone-el:[data-page-shot]",
+  "click:Wide page",
+  "wait-view:oldweb",
+  "sleep:800",
+  // ⌘\ typed into the website docks the sidebar again.
+  "web-key:\\",
+  `gone-el:${PANEL}`,
+  "wait-el:aside[aria-label='Conversations']",
+  // 4. Narrow: icons only.
+  "room:Paris trip",
+  "drag-sidebar:100",
+  "wait-el:aside[data-compact]",
+  "wait-el:[title='Paris trip']",
+  "wait-el:[aria-label='Search, ask, open… (⌘K)']",
+  "sleep:600",
+  "shot:06-compact",
+  "drag-sidebar:300",
+  "gone-el:aside[data-compact]",
+  // 5. A profile brings back what was open in it.
+  "click:New profile",
+  "wait:Like a space in Arc",
+  "type:Side project=Side project",
+  "click:Create profile",
+  "wait:Side project is ready",
+  `open-url:${SITE}side`,
+  "wait:Side page",
+  "wait-view:oldweb",
+  "sleep:800",
+  "click:Personal profile",
+  "wait-view:room",
+  "view",
+  "click:Side project profile",
+  "wait-view:oldweb",
+  // Side project's own website is the one showing (Wide page is Personal's).
+  "wait-el:[data-drop='site'] > button[aria-current='page']",
+  "sleep:800",
+  "shot:07-side-project-site-back",
+  "click:Personal profile",
+  "wait-view:room",
+  // 6. ⌘T: a plain keyword searches Google; + starts a conversation.
+  "key:t",
+  "type:Open a person, agent, conversation or website=best pizza in tel aviv",
+  "wait-el:[role='option'][data-kind='search'][aria-selected='true']",
+  "sleep:400",
+  "shot:08-launcher-google",
+  "key:Escape",
+  "key:t",
+  "click-in:[role='dialog'][aria-label='Open']|New conversation",
+  "wait-el:[role='dialog'][aria-label='New conversation']",
+  "escape",
+  // 7. People, by the Agent Store: find someone by email.
+  "click:People",
+  "wait:Add people",
+  `type:Search people=${other.email}`,
+  `wait:${other.name}`,
+  "sleep:400",
+  "shot:09-people-by-email",
+  `type:Search people=nobody.${stamp}@example.com`,
+  "wait:No one on W4 with that",
+  "state",
+];
+
+mkdirSync(HARNESS, { recursive: true });
+rmSync(USER_DATA, { recursive: true, force: true });
+const script = join(HARNESS, "sidebar-more.json");
+writeFileSync(script, JSON.stringify(steps.map((s) => s.replaceAll("{ME}", me).replaceAll("{HANDLE}", `more_${stamp.slice(-5)}`))));
+
+let failed = false;
+await new Promise((resolve) => {
+  const child = spawn(ELECTRON, ["."], { cwd: ROOT, env: { ...electronEnv(), W4_SCREENSHOT: OUT, W4_USER_DATA: USER_DATA, W4_HARNESS_SCRIPT: script }, stdio: ["ignore", "pipe", "pipe"] });
+  const onData = (d) => {
+    for (const line of d.toString().split("\n")) {
+      if (/\[harness\]|\[renderer:error\]/.test(line)) console.log(line.slice(0, 300));
+      if (/\[harness\].*→ (not found|timeout|no input|still there|failed|unknown|no web page)/i.test(line)) failed = true;
+    }
+  };
+  child.stdout.on("data", onData);
+  child.stderr.on("data", onData);
+  child.on("exit", (code) => {
+    if (code !== 0) failed = true;
+    resolve();
+  });
+});
+server.close();
+console.log(`[sidebar-more] screenshots in ${OUT}`);
+console.log(failed ? "[sidebar-more] FAILED" : "[sidebar-more] PASS");
+process.exit(failed ? 1 : 0);

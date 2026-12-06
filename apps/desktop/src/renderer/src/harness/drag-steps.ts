@@ -1,16 +1,19 @@
 // Harness steps for dragging in the sidebar: the mouse on the Mac, a finger on a
 // phone (press and hold, then move), like a person would.
 //   drag:<what>=><where>
-//     what:  <conversation name> | folder:<folder name>
+//     what:  <conversation name> | folder:<folder name> | site:<page title>
 //     where: <conversation name>:before|after     next to it (in Pinned or a folder)
 //            folder:<folder name>                 onto a folder's name
-//            folder:<folder name>:before|after    next to a folder (dragging a folder)
+//            folder:<folder name>:before|after    next to a folder (in Pinned, or among the others)
+//            site:<page title>:before|after       next to a pinned website
 //            zone:pinned | zone:recent            Pinned (its end), Recent
 //   Fails if nothing was there to drop on, if the drag also opened the row, or
 //   (a finger) if the list could still scroll under it.
 //   drag-hold:<what>=><where>  the same, but it doesn't let go (for a screenshot); drag-release lets go
-//   pinned-order / wait-pinned:<a+b>   the conversations in Pinned, in order
+//   pinned-order / wait-pinned:<a+[Folder]+site:Title>   what's in Pinned, in order
+import { sitePinKey } from "@/core/pinned-order";
 import { isPhone } from "@/hooks/usePhone";
+import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useRooms } from "@/stores/rooms";
 import { useSidebarDrag } from "@/stores/sidebar-drag";
 import { useUi } from "@/stores/ui";
@@ -24,7 +27,13 @@ const q = (sel: string) => document.querySelector<HTMLElement>(sel);
 const rowOf = (id: string) => q(`[data-drop="room"][data-room="${CSS.escape(id)}"]`);
 const headerOf = (id: string) => q(`[data-drop="folder"][data-folder="${CSS.escape(id)}"]`);
 
+const siteRow = (title: string) => {
+  const tab = useOldWeb.getState().tabs.find((t) => t.title === title);
+  return tab ? q(`[data-drop="site"][data-pin-key="${CSS.escape(sitePinKey(tab))}"]`) ?? [...document.querySelectorAll<HTMLElement>('[data-drop="site"]')].find((el) => el.textContent?.includes(title)) ?? null : null;
+};
+
 function source(what: string): HTMLElement | null {
+  if (what.startsWith("site:")) return (siteRow(what.slice(5))?.querySelector(":scope > button") as HTMLElement | null) ?? null;
   if (what.startsWith("folder:")) {
     const id = folderId(what.slice(7));
     return id ? (headerOf(id)?.querySelector("button") ?? null) : null;
@@ -47,6 +56,10 @@ function destination(where: string): Point | string {
     const r = zone.getBoundingClientRect();
     // Pinned's end: below its last row (the gap above its divider line).
     return { x: r.left + r.width / 2, y: name === "zone:pinned" && r.height > 60 ? r.bottom - 3 : r.top + r.height / 2 };
+  }
+  if (name.startsWith("site:")) {
+    const row = siteRow(name.slice(5));
+    return row ? at(row, part) : `not found: ${name}`;
   }
   if (name.startsWith("folder:")) {
     const id = folderId(name.slice(7));
@@ -177,11 +190,19 @@ async function release(): Promise<string> {
   return JSON.stringify(useUi.getState().view) !== view ? "failed: the drag also opened it" : `ok (${target})`;
 }
 
-/** The conversations in Pinned (not its folders), top to bottom. */
+/** What's in Pinned, top to bottom: conversations by name, [folders], site:websites. */
 function pinnedOrder(): string {
-  const rows = [...document.querySelectorAll<HTMLElement>('[data-drop="zone"][data-zone="pinned"] [data-drop="room"][data-zone="pinned"]')];
-  const name = (id?: string) => (id ? (useRooms.getState().rooms[id]?.name ?? id) : "?");
-  return rows.map((r) => name(r.dataset.room)).join("+") || "none";
+  const zone = q('[data-drop="zone"][data-zone="pinned"]');
+  if (!zone) return "none";
+  const { rooms, sidebar } = useRooms.getState();
+  const tabs = useOldWeb.getState().tabs;
+  const name = (key: string) => {
+    if (key.startsWith("folder:")) return `[${sidebar.folders.find((f) => `folder:${f.id}` === key)?.name ?? key}]`;
+    if (key.startsWith("site:")) return `site:${tabs.find((t) => sitePinKey(t) === key)?.title ?? key}`;
+    return rooms[key]?.name ?? key;
+  };
+  const keys = [...zone.querySelectorAll<HTMLElement>("[data-pin-key]")].map((el) => el.dataset.pinKey ?? "");
+  return keys.map(name).join("+") || "none";
 }
 
 export async function dragStep(verb: string, arg: string): Promise<string | null> {

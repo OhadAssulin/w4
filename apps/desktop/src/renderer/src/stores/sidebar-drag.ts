@@ -21,5 +21,8 @@ export const IDLE: SidebarDrag = { item: null, label: "", touch: false, x: 0, y:
 export const useSidebarDrag = create<SidebarDrag>(() => IDLE);
 
 /** Is this conversation (or folder) the one being dragged? */
-export const isDragged = (s: SidebarDrag, kind: DragItem["kind"], id: string) =>
-  s.item?.kind === kind && (s.item.kind === "room" ? s.item.roomId : s.item.folderId) === id;
+export const isDragged = (s: SidebarDrag, kind: DragItem["kind"], id: string | number) => {
+  const item = s.item;
+  if (!item || item.kind !== kind) return false;
+  return (item.kind === "room" ? item.roomId : item.kind === "folder" ? item.folderId : item.tabId) === id;
+};

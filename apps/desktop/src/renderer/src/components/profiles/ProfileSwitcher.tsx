@@ -50,12 +50,12 @@ function ProfileButton({ p, active, index }: { p: SidebarProfile; active: boolea
   );
 }
 
-export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
+export function ProfileSwitcher({ compact = false, vertical = false }: { compact?: boolean; vertical?: boolean }) {
   const profiles = useProfiles();
   const active = useActiveProfile();
   return (
-    <div className={`flex min-w-0 items-center gap-1 ${compact ? "" : "flex-1"}`} role="radiogroup" aria-label="Profiles">
-      <div className="scroll-thin flex min-w-0 items-center gap-1 overflow-x-auto">
+    <div className={`flex min-w-0 items-center gap-1 ${vertical ? "flex-col" : compact ? "" : "flex-1"}`} role="radiogroup" aria-label="Profiles">
+      <div className={`scroll-thin flex min-w-0 items-center gap-1 ${vertical ? "max-h-[200px] flex-col overflow-y-auto" : "overflow-x-auto"}`}>
         {profiles.map((p, i) => (
           <ProfileButton key={p.id} p={p} index={i} active={p.id === active.id} />
         ))}

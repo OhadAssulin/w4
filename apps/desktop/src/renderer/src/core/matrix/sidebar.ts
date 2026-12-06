@@ -3,7 +3,7 @@ import { W4, type Sidebar, type SidebarProfile, type Workspace } from "@w4/event
 import { useRooms } from "@/stores/rooms";
 import { addToFolder, createFolder, deleteFolder, moveFolder, newFolderId, removeFromFolder, renameFolder, setFolderPinned, setFolderSort } from "../folders";
 import { moveToWorkspace, removeProfile, setArchived, setMuted, togglePin } from "../room-model";
-import { dropFolder, dropRoom, type DropTarget } from "../sidebar-drop";
+import { dropFolder, dropRoom, dropSite, type DropTarget } from "../sidebar-drop";
 import { mx } from "./client";
 
 async function write(next: Sidebar): Promise<void> {
@@ -40,8 +40,13 @@ export const sidebarActions = {
     const next = dropRoom(current(), roomId, target, shown);
     return next === current() ? Promise.resolve() : write(next);
   },
-  dropFolder: (id: string, target: DropTarget) => {
-    const next = dropFolder(current(), id, target);
+  dropFolder: (id: string, target: DropTarget, shown?: string[]) => {
+    const next = dropFolder(current(), id, target, shown);
+    return next === current() ? Promise.resolve() : write(next);
+  },
+  /** A pinned website's place in Pinned (pinning the site itself is the caller's). */
+  dropSite: (key: string, target: DropTarget, shown?: string[]) => {
+    const next = dropSite(current(), key, target, shown);
     return next === current() ? Promise.resolve() : write(next);
   },
 };

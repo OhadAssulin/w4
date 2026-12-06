@@ -5,9 +5,9 @@
 // don't navigate it (the UI offers to open them in a tab of their own); only the
 // page editors move it to loads (programmatically, which a lock doesn't stop).
 import { WebContentsView, type BrowserWindow } from "electron";
-import type { AreaViewUpdate, OldWebCommand, Rect } from "../../shared/ipc";
+import type { AreaViewUpdate, OldWebCommand, PageShot, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
-import { webSession } from "./tabs";
+import { shotOf, webSession } from "./tabs";
 
 interface AreaView {
   view: WebContentsView;
@@ -17,6 +17,8 @@ interface AreaView {
 
 export class AreaViews {
   private views = new Map<string, AreaView>();
+  /** The UI draws over the pages (see Tabs.setCovered): they step aside. */
+  private covered = false;
 
   constructor(private win: BrowserWindow) {}
 
@@ -54,8 +56,26 @@ export class AreaViews {
     const area = this.views.get(key);
     if (!area) return;
     area.bounds = rect && rect.width > 0 && rect.height > 0 ? rect : null;
-    area.view.setVisible(area.bounds !== null);
-    if (area.bounds) area.view.setBounds({ x: Math.round(area.bounds.x), y: Math.round(area.bounds.y), width: Math.round(area.bounds.width), height: Math.round(area.bounds.height) });
+    this.place(area);
+  }
+
+  setCovered(on: boolean): void {
+    this.covered = on;
+    for (const area of this.views.values()) this.place(area);
+  }
+
+  /** The pages showing now, as they look, and where (for the UI's snapshots while covered). */
+  async snapshots(): Promise<PageShot[]> {
+    if (this.covered) return [];
+    const shown = [...this.views.values()].filter((a) => a.bounds);
+    const shots = await Promise.all(shown.map((a) => shotOf(a.view, a.bounds as Rect)));
+    return shots.filter((s): s is PageShot => s !== null);
+  }
+
+  private place(area: AreaView): void {
+    const show = area.bounds !== null && !this.covered;
+    area.view.setVisible(show);
+    if (show && area.bounds) area.view.setBounds({ x: Math.round(area.bounds.x), y: Math.round(area.bounds.y), width: Math.round(area.bounds.width), height: Math.round(area.bounds.height) });
   }
 
   command(key: string, cmd: OldWebCommand): void {
@@ -80,6 +100,7 @@ export class AreaViews {
 
   /** The pages showing now, where (for the screenshot harness). */
   visible(): { view: WebContentsView; bounds: Rect; key: string }[] {
+    if (this.covered) return [];
     return [...this.views.entries()].filter(([, a]) => a.bounds).map(([key, a]) => ({ key, view: a.view, bounds: a.bounds! }));
   }
 

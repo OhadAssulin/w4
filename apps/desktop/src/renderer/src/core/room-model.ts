@@ -1,6 +1,7 @@
 // Room list model: previews, ordering, sections. Pure functions (unit tested).
 import { profileOfRoom, type Sidebar, type SidebarFolder, type Workspace } from "@w4/events";
 import { foldersIn, foldersToPersonal, removeFromFolder } from "./folders";
+import { isFolderPinned } from "./pinned-order";
 import { plainText, truncate } from "./format";
 import type { LastEvent, MemberSummary, RoomKind, RoomSnapshot, RoomSummary } from "./types";
 
@@ -143,8 +144,8 @@ export function buildSections(rooms: RoomSummary[], sidebar: Sidebar, workspace:
   return {
     invites,
     pinned,
-    pinnedFolders: byFolder.filter((f) => f.folder.pinned),
-    folders: byFolder.filter((f) => !f.folder.pinned),
+    pinnedFolders: byFolder.filter((f) => isFolderPinned(sidebar, f.folder)),
+    folders: byFolder.filter((f) => !isFolderPinned(sidebar, f.folder)),
     recent,
     archived,
   };

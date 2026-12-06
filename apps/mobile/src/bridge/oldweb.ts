@@ -118,7 +118,7 @@ class Tabs {
   }
 
   private recordVisit(url: string, title: string): void {
-    if (/^https:\/\/duckduckgo\.com\/\?/.test(url)) return;
+    if (/^https:\/\/(www\.)?google\.[a-z.]+\/search\?|^https:\/\/duckduckgo\.com\/\?/.test(url)) return;
     const k = url.replace(/#.*$/, "");
     const prev = this.visits.get(k);
     this.visits.set(k, { url: k, title: title || prev?.title || k, visits: (prev?.visits ?? 0) + 1, lastVisit: Date.now() });

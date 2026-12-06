@@ -13,9 +13,12 @@ export function LogoMark({ size = 30, className = "" }: { size?: number; classNa
   );
 }
 
+/** What W4 is for, on the logo's tooltip. */
+export const TAGLINE = "Unfucking The Browsing Experience";
+
 export function Logo({ size = 28 }: { size?: number }) {
   return (
-    <div className="flex items-center select-none" aria-label="W4" role="img">
+    <div className="flex items-center select-none" aria-label="W4" role="img" title={TAGLINE}>
       <LogoMark size={size} />
     </div>
   );

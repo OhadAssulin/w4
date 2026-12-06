@@ -19,8 +19,11 @@ Postgres `5433`, Mailpit UI `8025` / SMTP `1025`. Secrets live in `/.env`
   `pinned`, `sort`). A conversation lives in one place: Pinned, one folder, or
   Recent; a pinned folder shows in Pinned with its conversations. A folder
   shows its conversations by latest activity until you drag one to a place in
-  it (`sort: "manual"`: the room ids' order). Pinned keeps `pinned`'s order.
-  Which folders are closed is kept per device.
+  it (`sort: "manual"`: the room ids' order). Pinned is one order of
+  conversations, folders and websites: `pinned` holds room ids, `folder:<id>`
+  and `site:<url>`. Which folders are closed is kept per device.
+- **Conversation backgrounds** are per-user account data too (`w4.backgrounds`:
+  room id → a preset id or an mxc:// picture). Only you see yours.
 
 ## API service (`services/api`, Fastify, Postgres db `w4`)
 

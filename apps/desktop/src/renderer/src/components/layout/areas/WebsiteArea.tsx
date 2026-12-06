@@ -13,6 +13,7 @@ import { hostOf, toWebUrl } from "@/core/layout/layout-model";
 import { useAreaView } from "@/core/layout/use-area-view";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useOverlayOpen } from "@/hooks/useOverlayOpen";
+import { canCoverPages } from "@/core/page-cover";
 import { useLayoutEdit } from "@/stores/layout-edit";
 import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
@@ -51,7 +52,7 @@ export function WebsiteArea({ room, timeline, area, title }: { room: RoomSummary
   const overlay = useOverlayOpen();
   const dragging = useLayoutEdit((s) => s.dragging);
   const box = useRef<HTMLDivElement>(null);
-  const page = useAreaView({ key, url: site?.url ?? null, workspace: room.workspace, locked: !leads, show: !overlay && !dragging, el: box });
+  const page = useAreaView({ key, url: site?.url ?? null, workspace: room.workspace, locked: !leads, show: (canCoverPages() || !overlay) && !dragging, el: box });
   useLead({ room, area, site, page, leads });
   const [blocked, setBlocked] = useState<string | null>(null);
   useEffect(() => bridge.areaViews?.onBlocked((b) => b.key === key && setBlocked(b.url)), [key]);

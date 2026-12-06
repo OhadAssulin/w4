@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/common/Button";
 import { api, errorMessage } from "@/core/api";
 import { loadSocial } from "@/core/social";
+import { asContact, findByContact } from "@/core/contact-lookup";
 import { InviteLinkBox, useUserSearch } from "@/screens/onboarding/StepFriends";
 import { Card, Section, ScreenHeader } from "@/screens/settings/parts";
 import { useSocial } from "@/stores/social";
@@ -30,19 +31,45 @@ function useAction() {
   return { busy, run };
 }
 
+/** By name or @handle, or (typed as one) by email or phone number: only its hash leaves the device. */
+function usePeopleSearch(query: string): { results: Profile[]; searching: boolean; byContact: boolean } {
+  const contact = asContact(query) !== null;
+  const byName = useUserSearch(contact ? "" : query);
+  const [found, setFound] = useState<{ results: Profile[]; searching: boolean }>({ results: [], searching: false });
+  useEffect(() => {
+    if (!contact) return setFound({ results: [], searching: false });
+    let live = true;
+    setFound({ results: [], searching: true });
+    const t = setTimeout(() => {
+      findByContact(query)
+        .then((results) => live && setFound({ results, searching: false }))
+        .catch(() => live && setFound({ results: [], searching: false }));
+    }, 400);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [query, contact]);
+  return contact ? { ...found, byContact: true } : { ...byName, byContact: false };
+}
+
 function AddPeople() {
   const [query, setQuery] = useState("");
-  const { results, searching } = useUserSearch(query);
+  const { results, searching, byContact } = usePeopleSearch(query);
   const { friends, outgoing } = useSocial();
   const { busy, run } = useAction();
   const status = (p: Profile) =>
     friends.some((f) => f.profile.userId === p.userId) ? "friend" : outgoing.some((r) => r.to.userId === p.userId) ? "requested" : "none";
   return (
-    <Section title="Add people" description="Find friends by their name or @handle.">
-      <SearchField placeholder="Search by name or @handle" aria-label="Search people" value={query} onChange={(e) => setQuery(e.target.value)} />
+    <Section title="Add people" description="Find people by their name, @handle, email or phone number (with its country code).">
+      <SearchField placeholder="Name, @handle, email or phone" aria-label="Search people" value={query} onChange={(e) => setQuery(e.target.value)} />
       {(results.length > 0 || (!searching && query.trim().length >= 2)) && (
         <Card className="mt-3">
-          {results.length === 0 && <p className="px-4 py-4 text-[13px] text-muted">No one found. Send them an invite link instead.</p>}
+          {results.length === 0 && (
+            <p className="px-4 py-4 text-[13px] text-muted">
+              {byContact ? "No one on W4 with that, or they keep it private. Send them an invite link instead." : "No one found. Send them an invite link instead."}
+            </p>
+          )}
           {results.map((p) => {
             const s = status(p);
             return (

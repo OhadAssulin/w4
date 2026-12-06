@@ -3,6 +3,8 @@
 import { create } from "zustand";
 import type { OldWebTab } from "../../../../shared/ipc";
 import { bridge } from "@/core/config";
+import { sidebarActions } from "@/core/matrix/sidebar";
+import { sitePinKey } from "@/core/pinned-order";
 import { useUi } from "@/stores/ui";
 
 interface OldWebState {
@@ -45,6 +47,12 @@ export function goTo(input: string): void {
 }
 
 /** Shows a site from the sidebar (waking it if it was asleep). */
+/** Pins a website (last in Pinned) or unpins it. Its pin is this device's; its place in Pinned syncs (w4.sidebar). */
+export function setSitePinned(tab: OldWebTab, pinned: boolean): void {
+  bridge.oldWeb.setPinned(tab.id, pinned);
+  void sidebarActions.dropSite(sitePinKey(tab), pinned ? { kind: "pinned" } : { kind: "recent" }).catch(() => undefined);
+}
+
 export function showSite(id: number): void {
   bridge.oldWeb.activate(id);
   useOldWeb.getState().setDraft(false);

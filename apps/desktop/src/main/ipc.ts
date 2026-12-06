@@ -122,6 +122,24 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaVie
   });
   on(IPC.oldWebCommand, (arg) => tabs.command(Command.parse(arg)));
   on(IPC.oldWebBounds, (arg) => tabs.setBounds(RectSchema.parse(arg)));
+  registerPages(on, handle, tabs, areas);
+}
+
+type On = (channel: string, fn: (arg: unknown) => void) => void;
+type Handle = (channel: string, fn: (e: IpcMainInvokeEvent, arg: unknown) => unknown) => void;
+
+/** Native pages over the UI: covering them for their snapshots, and room layouts' website areas. */
+function registerPages(on: On, handle: Handle, tabs: TabManager, areas: AreaViews): void {
+  // Web UI over web UI: the pages' snapshots for the UI to draw, then they step aside.
+  handle(IPC.pagesSnapshot, async () => {
+    const tab = await tabs.snapshot();
+    return [...(tab ? [tab] : []), ...(await areas.snapshots())];
+  });
+  on(IPC.pagesCover, (arg) => {
+    const covered = z.boolean().parse(arg);
+    tabs.setCovered(covered);
+    areas.setCovered(covered);
+  });
   on(IPC.areaViewOpen, (arg) => {
     const a = z.object({ key: AreaKey, url: WebUrl, workspace: Workspace, locked: z.boolean() }).parse(arg);
     areas.open(a.key, a.url, a.workspace, a.locked);

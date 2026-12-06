@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import type { AreaViewUpdate } from "../../../../shared/ipc";
 import { useSidebarPeek } from "@/components/sidebar/FloatingSidebar";
 import { bridge } from "../config";
+import { canCoverPages } from "../page-cover";
 
 export function useAreaView(opts: { key: string; url: string | null; workspace: string; locked: boolean; show: boolean; el: RefObject<HTMLElement | null> }): AreaViewUpdate | null {
   const { key, url, workspace, locked, show, el } = opts;
@@ -48,7 +49,8 @@ export function useAreaView(opts: { key: string; url: string | null; workspace: 
       frame = requestAnimationFrame(() => {
         const r = node.getBoundingClientRect();
         // The undocked sidebar is out: the page slides over by as much, like Old Web.
-        const shift = Math.max(0, useSidebarPeek.getState().right - r.left);
+        // (Where pages step aside for their snapshots instead, nothing moves.)
+        const shift = canCoverPages() ? 0 : Math.max(0, useSidebarPeek.getState().right - r.left);
         views.setBounds(key, r.width > shift && r.height > 0 ? { x: r.left + shift, y: r.top, width: r.width - shift, height: r.height } : null);
       });
     };

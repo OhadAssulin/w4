@@ -9,10 +9,25 @@ import { RoomSections } from "./RoomSections";
 import { SidebarFooter } from "./SidebarFooter";
 import { SidebarHeader } from "./SidebarHeader";
 import { SidebarResizer, useSidebarWidth } from "./SidebarResizer";
+import { COMPACT_BELOW, SidebarCompact, useCompact } from "./compact";
 
 /** Which profile you're in, above its conversations; click to edit it. */
 function ProfileLabel() {
   const profile = useActiveProfile();
+  const compact = useCompact();
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={() => useUi.getState().set({ modal: { type: "profile", id: profile.id } })}
+        title={`${profile.name}: edit it`}
+        aria-label={`Edit ${profile.name}`}
+        className="mx-auto mt-1 flex h-6 w-10 items-center justify-center rounded-[7px] hover:bg-hover"
+      >
+        <span className="h-2 w-2 rounded-full" style={{ background: profile.color }} />
+      </button>
+    );
+  }
   return (
     <button
       type="button"
@@ -42,6 +57,7 @@ export function Sidebar({ floating = false }: { floating?: boolean }) {
   const width = useSidebarWidth();
   const profile = useActiveProfile();
   const fallback = modern ? 288 : 264;
+  const compact = !phone && (width ?? fallback) < COMPACT_BELOW;
   const tint = sidebarTint(profile);
   return (
     <aside
@@ -49,11 +65,14 @@ export function Sidebar({ floating = false }: { floating?: boolean }) {
       className={`relative flex h-full shrink-0 flex-col bg-sidebar ${phone ? "min-h-0 w-full flex-1" : floating ? "" : "border-r border-line"}`}
       style={{ ...(phone ? {} : { width: width ?? fallback }), ...(tint ? { background: tint } : {}) }}
       aria-label="Conversations"
+      data-compact={compact ? "" : undefined}
     >
-      <SidebarHeader floating={floating} />
-      <ProfileLabel />
-      <RoomSections />
-      <SidebarFooter />
+      <SidebarCompact.Provider value={compact}>
+        <SidebarHeader floating={floating} />
+        <ProfileLabel />
+        <RoomSections />
+        <SidebarFooter />
+      </SidebarCompact.Provider>
       {!phone && <SidebarResizer aside={aside} fallback={fallback} />}
     </aside>
   );

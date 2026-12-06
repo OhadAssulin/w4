@@ -107,7 +107,7 @@ const iphone = [
   // Lisbon onto Family & friends' name: into it.
   "drag:Lisbon trip=>folder:Family & friends",
   "wait-folders:Trips(pinned)=Paris trip+Rome trip | Family & friends=Family dinner+Lisbon trip",
-  "wait-pinned:Noa",
+  "wait-pinned:Noa+[Trips]",
   "sleep:1500",
   "shot:iphone-6-after",
   "folder-data",
@@ -134,7 +134,7 @@ const android = [
   "wait-folders:Trips(pinned)=Rome trip | Family & friends=Family dinner+Lisbon trip | Europe=Paris trip",
   "hold:Trips folder, open",
   `click-in:${MENU}|Unpin`,
-  "wait-folders:Family & friends=Family dinner+Lisbon trip | Trips=Rome trip | Europe=Paris trip",
+  "wait-folders:Trips=Rome trip | Family & friends=Family dinner+Lisbon trip | Europe=Paris trip",
   // Drag a folder into Pinned, and a pinned conversation onto a folder.
   "drag-hold:folder:Family & friends=>zone:pinned",
   "sleep:400",
@@ -143,7 +143,7 @@ const android = [
   "wait-folders:Family & friends(pinned)=Family dinner+Lisbon trip | Trips=Rome trip | Europe=Paris trip",
   "drag:Noa=>folder:Europe",
   "wait-folders:Family & friends(pinned)=Family dinner+Lisbon trip | Trips=Rome trip | Europe=Paris trip+Noa",
-  "wait-pinned:none",
+  "wait-pinned:[Family & friends]",
   // Delete Trips, keeping its conversation (back to Recent).
   "hold:Trips folder, open",
   `click-in:${MENU}|Delete folder…`,

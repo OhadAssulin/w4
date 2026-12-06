@@ -2,7 +2,9 @@ import type { Sidebar } from "@w4/events";
 import { describe, expect, it } from "vitest";
 import { createFolder, folderOf } from "../folders";
 import { buildSections, summarize } from "../room-model";
-import { dropFolder, dropRoom } from "../sidebar-drop";
+import { dropFolder, dropRoom, dropSite } from "../sidebar-drop";
+import { pinnedEntries, placePinned } from "../pinned-order";
+import type { OldWebTab } from "../../../../shared/ipc";
 import { last, snapshot } from "./fixtures";
 
 const base: Sidebar = { pinned: [], workspaces: {}, archived: [], muted: [], folders: [] };
@@ -51,19 +53,46 @@ describe("dropping a conversation", () => {
 });
 
 describe("dropping a folder", () => {
-  it("next to another folder, into Pinned or out of it", () => {
+  it("next to another folder, out of Pinned", () => {
     let s = withFolders();
     s = createFolder(s, { id: "work", name: "Work" });
-    expect(dropFolder(s, "work", { kind: "folder-slot", pinned: false, at: "trips" }).folders.map((f) => f.id)).toEqual(["work", "trips", "family"]);
-    expect(dropFolder(s, "trips", { kind: "folder-slot", pinned: false, at: "family", after: true }).folders.map((f) => f.id)).toEqual(["family", "trips", "work"]);
-    const pinned = dropFolder(s, "family", { kind: "folder-slot", pinned: true });
-    expect(pinned.folders.map((f) => [f.id, Boolean(f.pinned)])).toEqual([["trips", false], ["work", false], ["family", true]]);
-    expect(dropFolder(pinned, "family", { kind: "folder-slot", pinned: false, at: "trips" }).folders.map((f) => [f.id, Boolean(f.pinned)])).toEqual([
-      ["family", false],
-      ["trips", false],
-      ["work", false],
-    ]);
-    expect(dropFolder(s, "trips", { kind: "folder-slot", pinned: false, at: "trips" })).toBe(s);
+    expect(dropFolder(s, "work", { kind: "folder-slot", at: "trips" }).folders.map((f) => f.id)).toEqual(["work", "trips", "family"]);
+    expect(dropFolder(s, "trips", { kind: "folder-slot", at: "family", after: true }).folders.map((f) => f.id)).toEqual(["family", "trips", "work"]);
+    expect(dropFolder(s, "trips", { kind: "folder-slot", at: "trips" })).toBe(s);
+  });
+  it("anywhere in Pinned, among conversations and websites; back out again", () => {
+    const s = { ...withFolders(), pinned: ["!p", "site:https://google.com/"] };
+    const shown = ["!p", "site:https://google.com/"];
+    const top = dropFolder(s, "family", { kind: "pinned", at: "!p" }, shown);
+    expect(top.pinned).toEqual(["folder:family", "!p", "site:https://google.com/"]);
+    expect(top.folders.find((f) => f.id === "family")?.pinned).toBe(true);
+    // A website pinned on this device but never placed is placed where it shows.
+    const between = dropFolder(s, "trips", { kind: "pinned", at: "!p", after: true }, ["!p", "site:https://new.example/"]);
+    expect(between.pinned).toEqual(["!p", "folder:trips", "site:https://new.example/", "site:https://google.com/"]);
+    const out = dropFolder(top, "family", { kind: "folder-slot" });
+    expect(out.pinned).toEqual(["!p", "site:https://google.com/"]);
+    expect(out.folders.map((f) => [f.id, Boolean(f.pinned)])).toEqual([["trips", false], ["family", false]]);
+  });
+});
+
+describe("dropping a website", () => {
+  it("takes its place in Pinned; Recent takes it out of the order", () => {
+    const s = { ...base, pinned: ["!p", "folder:f"] };
+    const placed = dropSite(s, "site:https://a.example/", { kind: "pinned", at: "folder:f" }, ["!p", "folder:f"]);
+    expect(placed.pinned).toEqual(["!p", "site:https://a.example/", "folder:f"]);
+    expect(dropSite(placed, "site:https://a.example/", { kind: "recent" }).pinned).toEqual(["!p", "folder:f"]);
+    expect(dropSite(s, "site:https://a.example/", { kind: "recent" })).toBe(s);
+  });
+});
+
+describe("Pinned's order", () => {
+  it("mixes conversations, websites and folders as you placed them; new ones go after", () => {
+    const room = (roomId: string) => summarize(snapshot({ roomId, name: roomId, lastEvent: last({ ts: 1 }) }), base, () => false);
+    const tab = (url: string) => ({ id: url.length, url, pinnedUrl: null }) as unknown as OldWebTab;
+    const folder = (id: string) => ({ folder: { id, name: id, profile: "personal", rooms: [] }, rooms: [] });
+    const entries = pinnedEntries(["folder:f", "site:https://a/", "!r"], [room("!r"), room("!new")], [tab("https://a/"), tab("https://b/")], [folder("f"), folder("g")]);
+    expect(entries.map((e) => e.key)).toEqual(["folder:f", "site:https://a/", "!r", "!new", "site:https://b/", "folder:g"]);
+    expect(placePinned(["!x", "!r"], "!new", ["!r", "!new"], "!r")).toEqual(["!new", "!r", "!x"]);
   });
 });
 

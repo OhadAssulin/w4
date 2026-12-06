@@ -72,6 +72,10 @@ const bridge: W4Bridge = {
     searchHistory: (query) => ipcRenderer.invoke(IPC.oldWebHistory, query),
     onShortcut: (cb) => subscribe(IPC.oldWebShortcut, cb),
   },
+  pages: {
+    snapshot: () => ipcRenderer.invoke(IPC.pagesSnapshot),
+    setCovered: (on) => ipcRenderer.send(IPC.pagesCover, on),
+  },
   areaViews: {
     open: (key, url, workspace, locked) => ipcRenderer.send(IPC.areaViewOpen, { key, url, workspace, locked }),
     load: (key, url) => ipcRenderer.send(IPC.areaViewLoad, { key, url }),

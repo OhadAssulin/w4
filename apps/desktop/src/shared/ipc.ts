@@ -31,6 +31,12 @@ export type DeepLink =
   | { kind: "invite"; token: string }
   | { kind: "room"; roomId: string };
 
+/** A native page as it looks now (a JPEG data: URL), where it's drawn (CSS px). */
+export interface PageShot {
+  rect: Rect;
+  url: string;
+}
+
 export interface Rect {
   x: number;
   y: number;
@@ -150,6 +156,8 @@ export const IPC = {
   oldWebNavigate: "oldweb:navigate",
   oldWebCommand: "oldweb:command",
   oldWebBounds: "oldweb:bounds",
+  pagesSnapshot: "pages:snapshot",
+  pagesCover: "pages:cover",
   oldWebUpdate: "oldweb:update",
   apiRequest: "api:request",
   apiEventsOpen: "api:events-open",
@@ -237,6 +245,16 @@ export interface W4Bridge {
     searchHistory(query: string): Promise<HistoryHit[]>;
     /** A W4 shortcut (⌘T, ⌘K, ⌘L…) pressed while a website had focus. */
     onShortcut(cb: (shortcut: { key: string; shift: boolean }) => void): () => void;
+  };
+  /**
+   * Native pages (the website you're on, website areas) are drawn above the UI.
+   * When the UI draws over them (the undocked sidebar, a menu, a dialog), they
+   * step aside and the UI shows their snapshots in their place: web UI over web UI.
+   * Missing where pages aren't native views (the UI then hides or shifts them).
+   */
+  pages?: {
+    snapshot(): Promise<PageShot[]>;
+    setCovered(on: boolean): void;
   };
   /**
    * Room layouts' website areas: one page per area (key), drawn where the area is.

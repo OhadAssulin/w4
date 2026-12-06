@@ -1,6 +1,7 @@
-import { ChevronDown, ChevronRight, Pin } from "lucide-react";
+import { ChevronDown, ChevronRight, Inbox, Pin } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { pinnedEntries } from "@/core/pinned-order";
 import { buildSections, type FolderSection as FolderSectionData } from "@/core/room-model";
 import { useRooms } from "@/stores/rooms";
 import { activeRoomId, useUi } from "@/stores/ui";
@@ -10,6 +11,8 @@ import { useSidebarDrag } from "@/stores/sidebar-drag";
 import type { RoomSummary } from "@/core/types";
 import type { OldWebTab } from "../../../../shared/ipc";
 import { FolderSection } from "./FolderSection";
+import { PinnedSection } from "./PinnedSection";
+import { useCompact } from "./compact";
 import { DragLayer } from "./drag/DragLayer";
 import { RoomRow } from "./RoomRow";
 import { WebRow } from "./WebRow";
@@ -54,14 +57,16 @@ function SkeletonRows() {
 
 /** While dragging: where to drop to pin, or to go back to Recent, when that part of the list is empty. */
 function DropHint({ zone, children }: { zone: "pinned" | "recent"; children: React.ReactNode }) {
+  const compact = useCompact();
   return (
     <div
       data-drop="zone"
       data-zone={zone}
+      title={typeof children === "string" ? children : undefined}
       className="my-2 flex h-11 items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-line text-[13px] text-muted"
     >
       {zone === "pinned" && <Pin size={13} strokeWidth={1.8} />}
-      {children}
+      {compact ? (zone === "pinned" ? null : <Inbox size={14} strokeWidth={1.8} />) : children}
     </div>
   );
 }
@@ -75,8 +80,10 @@ export function RoomSections() {
   const { rooms, sidebar, loaded } = useRooms(useShallow((s) => ({ rooms: s.rooms, sidebar: s.sidebar, loaded: s.loaded })));
   const workspace = useUi((s) => s.workspace);
   const { modern } = useTheme();
+  const compact = useCompact();
   // Websites live in the sidebar like conversations, in every theme: pinned with pins, open tabs among Recent.
-  const label = !modern;
+  // (Section names are for a sidebar wide enough for words.)
+  const label = !modern && !compact;
   const active = useUi((s) => activeRoomId(s.view));
   const go = useUi((s) => s.go);
   const [showArchived, setShowArchived] = useState(false);
@@ -93,11 +100,15 @@ export function RoomSections() {
     [sections.recent, sites.open],
   );
   const open = useCallback((roomId: string) => go({ type: "room", roomId }), [go]);
+  // Pinned, in your order: conversations, websites and folders mixed.
+  const pinned = useMemo(
+    () => pinnedEntries(sidebar.pinned, sections.pinned, sites.pinned, sections.pinnedFolders),
+    [sidebar.pinned, sections.pinned, sites.pinned, sections.pinnedFolders],
+  );
   if (!loaded && Object.keys(rooms).length === 0) return <SkeletonRows />;
-  const pinnedCount = sections.pinned.length + sites.pinned.length + sections.pinnedFolders.length;
-  const empty = pinnedCount + sections.folders.length + recent.length + sections.invites.length === 0;
+  const empty = pinned.length + sections.folders.length + recent.length + sections.invites.length === 0;
   return (
-    <div data-sidebar-scroll className={`scroll-thin min-h-0 flex-1 overflow-y-auto px-[13px] pb-3 ${label ? "" : "space-y-0.5 pt-1"}`}>
+    <div data-sidebar-scroll className={`scroll-thin min-h-0 flex-1 overflow-y-auto pb-3 ${compact ? "px-1.5" : "px-[13px]"} ${label ? "" : "space-y-0.5 pt-1"}`}>
       {sections.invites.length > 0 && (
         <>
           {label && <SectionLabel>Invites</SectionLabel>}
@@ -106,18 +117,8 @@ export function RoomSections() {
           ))}
         </>
       )}
-      {pinnedCount > 0 ? (
-        <div className={label ? "mt-2.5" : "mt-2"} data-section="pinned" data-drop="zone" data-zone="pinned">
-          {label && <SectionLabel icon={<Pin size={12} strokeWidth={1.8} />}>Pinned</SectionLabel>}
-          {sections.pinned.map((r) => (
-            <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} zone="pinned" />
-          ))}
-          {sites.pinned.map((t) => (
-            <WebRow key={`site-${t.id}`} tab={t} active={t.id === sites.activeSite} />
-          ))}
-          <Folders list={sections.pinnedFolders} active={active} onOpen={open} />
-          <div className={`h-px bg-line ${label ? "mt-[7px] mb-[11px]" : "mx-2 my-2"}`} />
-        </div>
+      {pinned.length > 0 ? (
+        <PinnedSection entries={pinned} active={active} activeSite={sites.activeSite} onOpen={open} label={label ? <SectionLabel icon={<Pin size={12} strokeWidth={1.8} />}>Pinned</SectionLabel> : null} />
       ) : (
         dragging && <DropHint zone="pinned">Drop here to pin it</DropHint>
       )}
@@ -133,14 +134,14 @@ export function RoomSections() {
             e.kind === "room" ? (
               <RoomRow key={e.room.roomId} room={e.room} active={e.room.roomId === active} onOpen={open} zone="recent" />
             ) : (
-              <WebRow key={`site-${e.tab.id}`} tab={e.tab} active={e.tab.id === sites.activeSite} />
+              <WebRow key={`site-${e.tab.id}`} tab={e.tab} active={e.tab.id === sites.activeSite} zone="recent" />
             ),
           )}
         </div>
       ) : (
         dragging && <DropHint zone="recent">{dragging === "folder" ? "Drop here to unpin it" : "Drop here to move it to Recent"}</DropHint>
       )}
-      {empty && (
+      {empty && !compact && (
         <p className="px-[10px] pt-6 text-[13px] leading-[19px] text-muted">
           {workspace === "personal" ? "No conversations yet." : `Nothing in ${workspace === "work" ? "Work" : "Community"} yet.`} Start one
           with a friend or an agent — or move a conversation here from its options menu.
@@ -151,9 +152,10 @@ export function RoomSections() {
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
-            className="mt-3 flex h-8 items-center gap-1 px-[10px] text-[13px] text-muted hover:text-ink"
+            title={`Archived (${sections.archived.length})`}
+            className={`mt-3 flex h-8 items-center gap-1 text-[13px] text-muted hover:text-ink ${compact ? "mx-auto justify-center" : "px-[10px]"}`}
           >
-            {showArchived ? <ChevronDown size={13} /> : <ChevronRight size={13} />} Archived ({sections.archived.length})
+            {showArchived ? <ChevronDown size={13} /> : <ChevronRight size={13} />} {compact ? sections.archived.length : `Archived (${sections.archived.length})`}
           </button>
           {showArchived &&
             sections.archived.map((r) => <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} zone="archived" />)}

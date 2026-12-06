@@ -12,7 +12,7 @@ export function normalizeUrl(input: string): string {
   const text = input.trim();
   if (/^https?:\/\//i.test(text)) return text;
   if (/^[^\s]+\.[^\s]{2,}$/.test(text) || /^localhost(:\d+)?(\/|$)/.test(text)) return `https://${text}`;
-  return `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;
+  return `https://www.google.com/search?q=${encodeURIComponent(text)}`;
 }
 
 const hostOf = (url: string) => {

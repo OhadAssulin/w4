@@ -1,42 +1,34 @@
-// What dropping a dragged conversation or folder in the sidebar does to w4.sidebar.
-// Pure functions (unit tested); the sidebar's drag layer works out the target.
+// What dropping a dragged conversation, folder or website in the sidebar does to
+// w4.sidebar. Pure functions (unit tested); the sidebar's drag layer works out
+// the target. Pinned is one order of all three (pinned-order.ts).
 import type { Sidebar } from "@w4/events";
 import { addToFolder, removeFromFolder } from "./folders";
+import { folderPinKey, place, placePinned } from "./pinned-order";
 
-export type DragItem = { kind: "room"; roomId: string } | { kind: "folder"; folderId: string };
+export type DragItem = { kind: "room"; roomId: string } | { kind: "folder"; folderId: string } | { kind: "site"; tabId: number; key: string };
 
 export type DropTarget =
-  /** Into Pinned: next to a pinned conversation (`at`), or at the end. */
+  /** Into Pinned: next to something pinned (`at`: a room id, "folder:…" or "site:…"), or at the end. */
   | { kind: "pinned"; at?: string; after?: boolean }
   /** Into a folder: next to one of its conversations (it then keeps the order you set), or onto its name. */
   | { kind: "folder"; folderId: string; at?: string; after?: boolean }
-  /** Out of Pinned, its folder and Archived: back to Recent. */
+  /** Out of Pinned, its folder and Archived: back to Recent (a folder: back among the other folders). */
   | { kind: "recent" }
-  /** For a folder: next to another folder (`at`), or last among the pinned folders or the others. */
-  | { kind: "folder-slot"; pinned: boolean; at?: string; after?: boolean };
-
-/** `id` moved next to `at` (before it, or after), or to the end. */
-function place(list: string[], id: string, at?: string, after?: boolean): string[] {
-  if (at === id) return list;
-  const rest = list.filter((x) => x !== id);
-  const i = at ? rest.indexOf(at) : -1;
-  if (i < 0) return [...rest, id];
-  rest.splice(after ? i + 1 : i, 0, id);
-  return rest;
-}
+  /** For a folder: out of Pinned, next to another folder (`at`) or last among them. */
+  | { kind: "folder-slot"; at?: string; after?: boolean };
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /**
- * Drops a conversation. `shown`: the target folder's conversations as the sidebar
- * shows them now (most recent first), the order a folder starts from when you
- * first put one at a particular place in it.
+ * Drops a conversation. `shown`: the target as the sidebar shows it now: a
+ * folder's conversations (most recent first: where its own order starts when you
+ * first put one at a particular place), or Pinned's keys.
  */
 export function dropRoom(sidebar: Sidebar, roomId: string, target: DropTarget, shown: string[] = []): Sidebar {
   const unarchived = sidebar.archived.includes(roomId) ? { ...sidebar, archived: sidebar.archived.filter((id) => id !== roomId) } : sidebar;
   switch (target.kind) {
     case "pinned": {
-      const pinned = place(sidebar.pinned, roomId, target.at, target.after);
+      const pinned = placePinned(sidebar.pinned, roomId, shown, target.at, target.after);
       if (same(pinned, sidebar.pinned) && unarchived === sidebar) return sidebar;
       return removeFromFolder({ ...unarchived, pinned }, roomId);
     }
@@ -61,15 +53,32 @@ export function dropRoom(sidebar: Sidebar, roomId: string, target: DropTarget, s
   }
 }
 
-/** Drops a folder: next to another one, or last in its group; into Pinned or out of it. */
-export function dropFolder(sidebar: Sidebar, folderId: string, target: DropTarget): Sidebar {
+/** Drops a folder: anywhere in Pinned, or out of it, next to another folder or last among them. */
+export function dropFolder(sidebar: Sidebar, folderId: string, target: DropTarget, shown: string[] = []): Sidebar {
   const folder = sidebar.folders.find((f) => f.id === folderId);
-  if (!folder || target.kind !== "folder-slot" || target.at === folderId) return sidebar;
-  const moved = { ...folder, pinned: target.pinned };
+  const at = "at" in target ? target.at : undefined;
+  if (!folder || at === folderId || at === folderPinKey(folderId)) return sidebar;
+  const key = folderPinKey(folderId);
+  if (target.kind === "pinned") {
+    const pinned = placePinned(sidebar.pinned, key, shown, target.at, target.after);
+    return { ...sidebar, pinned, folders: sidebar.folders.map((f) => (f.id === folderId ? { ...f, pinned: true } : f)) };
+  }
+  if (target.kind !== "folder-slot" && target.kind !== "recent") return sidebar;
+  const moved = { ...folder, pinned: false };
   const rest = sidebar.folders.filter((f) => f.id !== folderId);
-  const i = target.at ? rest.findIndex((f) => f.id === target.at) : -1;
-  // Last in its group: the end of the list (each group shows in list order).
-  if (i < 0) return { ...sidebar, folders: [...rest, moved] };
-  rest.splice(target.after ? i + 1 : i, 0, moved);
-  return { ...sidebar, folders: rest };
+  const i = at && target.kind === "folder-slot" ? rest.findIndex((f) => f.id === at) : -1;
+  // Last among them: the end of the list (each profile's folders show in list order).
+  if (i < 0) rest.push(moved);
+  else rest.splice(target.kind === "folder-slot" && target.after ? i + 1 : i, 0, moved);
+  return { ...sidebar, folders: rest, pinned: sidebar.pinned.filter((k) => k !== key) };
+}
+
+/** A pinned website's place in Pinned (its pin itself is on each device). Recent: it leaves the order. */
+export function dropSite(sidebar: Sidebar, key: string, target: DropTarget, shown: string[] = []): Sidebar {
+  if (target.kind === "pinned") {
+    const pinned = placePinned(sidebar.pinned, key, shown, target.at, target.after);
+    return same(pinned, sidebar.pinned) ? sidebar : { ...sidebar, pinned };
+  }
+  if (target.kind === "recent") return sidebar.pinned.includes(key) ? { ...sidebar, pinned: sidebar.pinned.filter((k) => k !== key) } : sidebar;
+  return sidebar;
 }

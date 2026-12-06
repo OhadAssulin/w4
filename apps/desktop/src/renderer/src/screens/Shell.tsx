@@ -8,6 +8,10 @@ import { FloatingSidebar } from "@/components/sidebar/FloatingSidebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { useFullScreenSync } from "@/core/fullscreen";
 import { rememberRoom, useProfileGuard } from "@/core/profiles";
+import { rememberView } from "@/core/last-view";
+import { usePageCover } from "@/core/page-cover";
+import { PageShots } from "@/components/web/PageShots";
+import { useOldWeb } from "./oldweb/oldweb-store";
 import { usePhone } from "@/hooks/usePhone";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { ConversationView } from "./ConversationView";
@@ -38,11 +42,15 @@ function useOpenLastRoom(phone: boolean) {
     if (target) ui.go({ type: "room", roomId: target });
   }, [loaded, phone]);
   const view = useUi((s) => s.view);
+  // Which website is showing: a different one is a different "last open".
+  const site = useOldWeb((s) => (s.draft ? null : s.activeId));
   useEffect(() => {
+    // Phones show the list between things: that's not what you had open.
+    if (!phone || view.type !== "home") rememberView(useUi.getState().workspace, view);
     if (view.type !== "room") return;
     localStorage.setItem("w4.lastRoom", view.roomId);
     rememberRoom(useUi.getState().workspace, view.roomId);
-  }, [view]);
+  }, [view, site, phone]);
 }
 
 function Main() {
@@ -73,6 +81,7 @@ export function Shell() {
   useOpenLastRoom(phone);
   useFullScreenSync();
   useProfileGuard();
+  usePageCover();
   if (perspective) {
     return (
       <>
@@ -109,6 +118,7 @@ export function Shell() {
           <Main />
         </div>
       </main>
+      <PageShots />
       <CommandPalette />
       <Launcher />
       <ModalHost />

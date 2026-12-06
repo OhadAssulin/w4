@@ -4,13 +4,13 @@
 // They use their own persistent session, so websites never share cookies or
 // storage with W4 itself, and logins survive restarts.
 import { WebContentsView, session, type BrowserWindow, type Session } from "electron";
-import type { OldWebCommand, OldWebState, Rect } from "../../shared/ipc";
+import type { OldWebCommand, OldWebState, PageShot, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
 import { recordTitle, recordVisit } from "./history";
 import { loadTabs, saveTabs, type SavedTab } from "./saved-tabs";
 
 /** Browser shortcuts that should reach W4 even while a website has focus. */
-const FORWARDED_KEYS = new Set(["t", "k", "l", "w", "d", "r", "[", "]", "n", ","]);
+const FORWARDED_KEYS = new Set(["t", "k", "l", "w", "d", "r", "[", "]", "n", ",", "\\"]);
 
 interface Tab extends SavedTab {
   /** null while asleep (restored from disk, or a pinned site that was closed). */
@@ -18,11 +18,18 @@ interface Tab extends SavedTab {
   loading: boolean;
 }
 
+/** A page's snapshot, as a JPEG data: URL, with where it's drawn. */
+export async function shotOf(view: WebContentsView, rect: Rect): Promise<PageShot | null> {
+  const image = await view.webContents.capturePage().catch(() => null);
+  if (!image || image.isEmpty()) return null;
+  return { rect, url: `data:image/jpeg;base64,${image.toJPEG(82).toString("base64")}` };
+}
+
 export function normalizeUrl(input: string): string {
   const text = input.trim();
   if (/^https?:\/\//i.test(text)) return text;
   if (/^[^\s]+\.[^\s]{2,}$/.test(text) || /^localhost(:\d+)?(\/|$)/.test(text)) return `https://${text}`;
-  return `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;
+  return `https://www.google.com/search?q=${encodeURIComponent(text)}`;
 }
 
 /**
@@ -55,6 +62,7 @@ export class TabManager {
   private activeId: number | null = null;
   private nextId: number;
   private bounds: Rect | null = null;
+  private covered = false;
 
   constructor(private win: BrowserWindow) {
     const saved = loadTabs();
@@ -224,12 +232,31 @@ export class TabManager {
     this.layout();
   }
 
+  /**
+   * The UI draws over the page (the undocked sidebar, a menu, a dialog): the page
+   * steps aside and the UI shows its snapshot in its place, so the UI is on top
+   * and gets the mouse (a native view would cover it and swallow the cursor).
+   */
+  setCovered(on: boolean): void {
+    this.covered = on;
+    this.layout();
+  }
+
+  /** The page as it looks now, and where it's drawn (for that snapshot). */
+  async snapshot(): Promise<PageShot | null> {
+    const view = this.active()?.view;
+    const rect = this.bounds;
+    if (!view || !rect || this.covered) return null;
+    return shotOf(view, rect);
+  }
+
   active(): Tab | undefined {
     return this.activeId === null ? undefined : this.tabs.get(this.activeId);
   }
 
+  /** Where the active page is drawn (null while it's hidden, or covered by the UI). */
   activeBounds(): Rect | null {
-    return this.active()?.view ? this.bounds : null;
+    return this.active()?.view && !this.covered ? this.bounds : null;
   }
 
   /** The active tab's page (for the screenshot harness). */
@@ -240,7 +267,7 @@ export class TabManager {
   private layout(): void {
     for (const tab of this.tabs.values()) {
       if (!tab.view) continue;
-      const visible = tab.id === this.activeId && this.bounds !== null;
+      const visible = tab.id === this.activeId && this.bounds !== null && !this.covered;
       tab.view.setVisible(visible);
       if (visible && this.bounds) tab.view.setBounds(roundRect(this.bounds));
     }

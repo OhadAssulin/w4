@@ -46,19 +46,22 @@ describe("folders", () => {
     expect(foldersIn(s, "work").map((f) => f.id)).toEqual(["w"]);
     expect(deleteFolder(s, "a").folders.map((f) => f.id)).toEqual(["w", "b"]);
   });
-  it("pins a folder last among the pinned ones, unpins it in place, and moves pinned folders among themselves", () => {
-    let s: Sidebar = base;
+  it("pins a folder last in Pinned, unpins it where it was among the others; Move up/down skips Pinned", () => {
+    let s: Sidebar = { ...base, pinned: ["!p"] };
     for (const id of ["a", "b", "c"]) s = createFolder(s, { id, name: id.toUpperCase() });
     s = setFolderPinned(s, "a", true);
-    expect(s.folders.map((f) => [f.id, Boolean(f.pinned)])).toEqual([["b", false], ["c", false], ["a", true]]);
+    expect(s.pinned).toEqual(["!p", "folder:a"]);
+    expect(s.folders.find((f) => f.id === "a")?.pinned).toBe(true);
     expect(setFolderPinned(s, "a", true)).toBe(s);
     s = setFolderPinned(s, "b", true);
-    expect(s.folders.filter((f) => f.pinned).map((f) => f.id)).toEqual(["a", "b"]);
-    // Pinned b moves up past pinned a, not past unpinned c.
-    expect(moveFolder(s, "b", -1).folders.map((f) => f.id)).toEqual(["c", "b", "a"]);
-    expect(moveFolder(s, "c", 1)).toBe(s);
+    expect(s.pinned).toEqual(["!p", "folder:a", "folder:b"]);
+    // Unpinned c has no unpinned neighbours to swap with; pinned ones move in Pinned's order instead.
+    expect(moveFolder(s, "c", -1)).toBe(s);
+    expect(moveFolder(s, "a", 1)).toBe(s);
     const unpinned = setFolderPinned(s, "a", false);
-    expect(unpinned.folders.map((f) => [f.id, Boolean(f.pinned)])).toEqual([["c", false], ["a", false], ["b", true]]);
+    expect(unpinned.pinned).toEqual(["!p", "folder:b"]);
+    expect(unpinned.folders.map((f) => [f.id, Boolean(f.pinned)])).toEqual([["a", false], ["b", true], ["c", false]]);
+    expect(deleteFolder(s, "b").pinned).toEqual(["!p", "folder:a"]);
     // Its conversations stay in it.
     expect(setFolderPinned(createFolder(base, { id: "t", name: "T" }, "!a"), "t", true).folders[0]?.rooms).toEqual(["!a"]);
   });

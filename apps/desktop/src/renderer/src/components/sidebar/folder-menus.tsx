@@ -45,17 +45,19 @@ export function folderPickerItems(room: RoomSummary, folders: SidebarFolder[], c
 }
 
 /** A folder's own menu (its ⋯, right-click, or press and hold on a phone). */
-export function folderItems(folder: SidebarFolder, rooms: RoomSummary[], at: { first: boolean; last: boolean }): MenuItem[] {
+export function folderItems(folder: SidebarFolder, rooms: RoomSummary[], at: { first: boolean; last: boolean }, movePinned?: (by: -1 | 1) => void): MenuItem[] {
   const unread = rooms.filter((r) => r.unread > 0);
+  const pinned = Boolean(movePinned);
+  const move = (by: -1 | 1) => (movePinned ? movePinned(by) : runEdit(sidebarActions.moveFolder(folder.id, by)));
   return [
     {
-      label: folder.pinned ? "Unpin" : "Pin to top",
-      icon: folder.pinned ? <PinOff size={15} /> : <Pin size={15} />,
-      onSelect: () => runEdit(sidebarActions.pinFolder(folder.id, !folder.pinned)),
+      label: pinned ? "Unpin" : "Pin to top",
+      icon: pinned ? <PinOff size={15} /> : <Pin size={15} />,
+      onSelect: () => runEdit(sidebarActions.pinFolder(folder.id, !pinned)),
     },
     { label: "Rename folder…", icon: <Pencil size={15} />, onSelect: () => useUi.getState().set({ modal: { type: "folder", id: folder.id } }) },
-    ...(at.first ? [] : [{ label: "Move up", icon: <ArrowUp size={15} />, onSelect: () => runEdit(sidebarActions.moveFolder(folder.id, -1)) }]),
-    ...(at.last ? [] : [{ label: "Move down", icon: <ArrowDown size={15} />, onSelect: () => runEdit(sidebarActions.moveFolder(folder.id, 1)) }]),
+    ...(at.first ? [] : [{ label: "Move up", icon: <ArrowUp size={15} />, onSelect: () => move(-1) }]),
+    ...(at.last ? [] : [{ label: "Move down", icon: <ArrowDown size={15} />, onSelect: () => move(1) }]),
     // Dragging its conversations into an order keeps that order; this goes back to the latest activity first.
     ...(folder.sort === "manual"
       ? [{ label: "Sort by recent activity", icon: <Clock size={15} />, onSelect: () => runEdit(sidebarActions.sortFolder(folder.id, "recent")) }]

@@ -33,7 +33,7 @@ export function toWebUrl(input: string): string {
   if (/^https?:\/\//i.test(text)) return text;
   if (/^localhost(:\d+)?(\/|$)/i.test(text) || /^127\.0\.0\.1(:\d+)?(\/|$)/.test(text)) return `http://${text}`;
   if (/^[^\s]+\.[^\s]{2,}$/.test(text)) return `https://${text}`;
-  return `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;
+  return `https://www.google.com/search?q=${encodeURIComponent(text)}`;
 }
 
 /**

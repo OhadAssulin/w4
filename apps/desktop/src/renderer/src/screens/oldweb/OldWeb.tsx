@@ -7,9 +7,10 @@ import { bridge } from "@/core/config";
 import { enterFullScreen, exitFullScreen } from "@/core/fullscreen";
 import { useUi } from "@/stores/ui";
 import { AddressBar } from "./AddressBar";
-import { activeTab, useOldWeb } from "./oldweb-store";
+import { activeTab, setSitePinned, useOldWeb } from "./oldweb-store";
 import { StartPage } from "./StartPage";
 import { useViewBounds } from "./useViewBounds";
+import { canCoverPages } from "@/core/page-cover";
 
 /** Like a conversation header: the site, who can see it (just you), and Pin. */
 function OldWebHeader() {
@@ -38,7 +39,7 @@ function OldWebHeader() {
         <IconButton
           label={tab.pinned ? "Unpin this site" : "Pin this site (stays in the sidebar, keeps you signed in)"}
           active={tab.pinned}
-          onClick={() => bridge.oldWeb.setPinned(tab.id, !tab.pinned)}
+          onClick={() => setSitePinned(tab, !tab.pinned)}
           className="no-drag h-9 w-9"
         >
           <Pin size={19} strokeWidth={1.6} className={tab.pinned ? "fill-current" : ""} />
@@ -63,7 +64,7 @@ function useOldWebShortcuts(address: React.RefObject<HTMLInputElement | null>): 
       const s = useOldWeb.getState();
       const tab = activeTab(s);
       if (e.key === "l") address.current?.focus();
-      else if (e.key === "d" && tab && !s.draft) bridge.oldWeb.setPinned(tab.id, !tab.pinned);
+      else if (e.key === "d" && tab && !s.draft) setSitePinned(tab, !tab.pinned);
       else if (e.key === "w" && tab && !s.draft) bridge.oldWeb.close(tab.id);
       else if (e.key === "r" && tab) bridge.oldWeb.command("reload");
       else if (e.key === "[") bridge.oldWeb.command("back");
@@ -95,7 +96,9 @@ export function OldWeb() {
   const address = useRef<HTMLInputElement>(null);
   const showPage = useOldWeb((s) => !s.draft && activeTab(s) !== undefined);
   const overlay = useUi((s) => s.paletteOpen || s.launcherOpen || s.modal !== null);
-  useViewBounds(content, showPage && !overlay);
+  // Overlays: the page steps aside for its snapshot (page-cover), or, where it can't, hides.
+  const cover = canCoverPages();
+  useViewBounds(content, showPage && (cover || !overlay));
   useOldWebShortcuts(address);
   const immersive = useUi((s) => s.immersive);
   return (
@@ -110,7 +113,7 @@ export function OldWeb() {
       )}
       <div ref={content} className="relative min-h-0 flex-1 bg-surface">
         {!showPage && <StartPage />}
-        {showPage && overlay && <div className="absolute inset-0 bg-warm" aria-hidden="true" />}
+        {showPage && overlay && !cover && <div className="absolute inset-0 bg-warm" aria-hidden="true" />}
       </div>
     </div>
   );
