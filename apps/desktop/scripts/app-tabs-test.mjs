@@ -3,7 +3,9 @@
 //  2. asked for two views, Haring puts both inline in the conversation (his pick)
 //  3. "Open in the side panel" moves each one there, as two tabs (and out of the chat)
 //  4. tabs keep their place: a click inside tab 1 survives a visit to tab 2
-//  5. "Show in the conversation" brings one back inline (and out of the panel)
+//  5. "Show in the conversation" (in the panel's menu) brings one back inline (and out of the panel)
+//  6. the tab bar has the tabs and one menu button, no row of buttons; with a single app
+//     there's no tab bar at all, just the menu button at the app's top right
 //   pnpm --filter @w4/desktop build && node scripts/app-tabs-test.mjs
 // Requires Synapse, the API, the crew (with FINAL_ART_API_KEY in .env) and Final Art on :4400.
 import { spawn } from "node:child_process";
@@ -64,6 +66,14 @@ const steps = [
   `wait-count:${TAB}=2`,
   "sleep:4000",
   "shot:03-two-tabs",
+  // The bar: the tabs, then one menu button (what used to be a row of buttons is in it).
+  "wait-count:[data-app-bar] > button=1",
+  "click-el:[data-app-menu='bar']",
+  "wait-el:[role='menu']",
+  "sleep:400",
+  "shot:03b-panel-menu",
+  "escape",
+  "gone-el:[role='menu']",
   // 4. Tab 1: open an item; tab 2; back to tab 1, still on the item.
   "click-el:[role='tablist'] > div:first-child [role='tab']",
   "wait-el:[role='tablist'] > div:first-child [role='tab'][aria-selected='true']",
@@ -78,12 +88,21 @@ const steps = [
   "sleep:1500",
   `app-js:${VIEW}`,
   "shot:04-tab-kept-its-place",
-  // 5. Back into the conversation.
-  "click:Show in the conversation",
+  // 5. Back into the conversation, from the panel's menu.
+  "click-el:[data-app-menu='bar']",
+  "click-in:[role='menu']|Show in the conversation",
   `wait-count:${INLINE}=1`,
   `wait-count:${TAB}=0`,
+  // 6. One app left: no tab bar, just its menu at the top right.
+  "gone-el:[data-app-bar]",
+  "wait-el:[data-app-menu='floating']",
   "sleep:4000",
   "shot:05-one-back-inline",
+  "click-el:[data-app-menu='floating']",
+  "wait-el:[role='menu']",
+  "sleep:400",
+  "shot:06-single-app-menu",
+  "escape",
   "state",
 ];
 

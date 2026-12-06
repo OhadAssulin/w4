@@ -1,11 +1,8 @@
 // The apps open in a conversation's side panel, as tabs. Each keeps its place
-// when you switch; × closes one. The chevron lists every app in the
-// conversation, to bring any of them here.
-import { ChevronDown, X } from "lucide-react";
-import { useState } from "react";
-import { IconButton } from "@/components/common/Button";
+// when you switch; × closes one. The rest (the conversation's other apps, what
+// you can do with one) is in the panel's menu (AppMenu), so the tabs get the room.
+import { X } from "lucide-react";
 import { NamedIcon } from "@/components/common/Icon";
-import { Menu } from "@/components/common/Menu";
 import type { AppItem } from "@/core/types";
 import { useUi } from "@/stores/ui";
 
@@ -13,8 +10,6 @@ interface Props {
   roomId: string;
   tabs: AppItem[];
   active: AppItem;
-  /** Every app in the conversation. */
-  apps: AppItem[];
 }
 
 function Tab({ roomId, item, on }: { roomId: string; item: AppItem; on: boolean }) {
@@ -51,41 +46,13 @@ function Tab({ roomId, item, on }: { roomId: string; item: AppItem; on: boolean 
   );
 }
 
-export function AppTabs({ roomId, tabs, active, apps }: Props) {
-  const [anchor, setAnchor] = useState<DOMRect | null>(null);
-  const tabIds = new Set(tabs.map((t) => t.id));
+/** Two or more apps (with one, the panel has no tab bar at all). */
+export function AppTabs({ roomId, tabs, active }: Props) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-1">
-      {tabs.length < 2 ? (
-        <div className="flex min-w-0 items-center gap-2.5 pl-[9px]">
-          <NamedIcon name={active.card.icon} size={16} className="shrink-0 text-muted" />
-          <span className="truncate text-[15px] font-medium text-ink">{active.card.title}</span>
-        </div>
-      ) : (
-        <div role="tablist" aria-label="Apps in the side panel" className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
-          {tabs.map((t) => (
-            <Tab key={t.id} roomId={roomId} item={t} on={t.id === active.id} />
-          ))}
-        </div>
-      )}
-      {apps.some((a) => !tabIds.has(a.id)) && (
-        <IconButton label="More apps in this conversation" onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}>
-          <ChevronDown size={15} />
-        </IconButton>
-      )}
-      {anchor && (
-        <Menu
-          anchor={anchor}
-          width={260}
-          onClose={() => setAnchor(null)}
-          items={apps.map((a) => ({
-            label: a.card.title,
-            icon: <NamedIcon name={a.card.icon} size={15} />,
-            checked: tabIds.has(a.id),
-            onSelect: () => useUi.getState().openAppIn(roomId, a.id),
-          }))}
-        />
-      )}
+    <div role="tablist" aria-label="Apps in the side panel" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+      {tabs.map((t) => (
+        <Tab key={t.id} roomId={roomId} item={t} on={t.id === active.id} />
+      ))}
     </div>
   );
 }
