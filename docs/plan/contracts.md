@@ -16,9 +16,11 @@ Postgres `5433`, Mailpit UI `8025` / SMTP `1025`. Secrets live in `/.env`
   creates the account on first login. Password login and registration are off.
 - **Workspaces** are per-user account data (`w4.sidebar`), not shared spaces.
   So are **folders** (`w4.sidebar.folders`: id, name, profile, room ids,
-  `pinned`). A conversation lives in one place: Pinned, one folder, or Recent;
-  a pinned folder shows in Pinned with its conversations. Which folders are
-  closed is kept per device.
+  `pinned`, `sort`). A conversation lives in one place: Pinned, one folder, or
+  Recent; a pinned folder shows in Pinned with its conversations. A folder
+  shows its conversations by latest activity until you drag one to a place in
+  it (`sort: "manual"`: the room ids' order). Pinned keeps `pinned`'s order.
+  Which folders are closed is kept per device.
 
 ## API service (`services/api`, Fastify, Postgres db `w4`)
 

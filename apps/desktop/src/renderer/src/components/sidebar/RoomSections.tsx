@@ -6,9 +6,11 @@ import { useRooms } from "@/stores/rooms";
 import { activeRoomId, useUi } from "@/stores/ui";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useTheme } from "@/core/theme";
+import { useSidebarDrag } from "@/stores/sidebar-drag";
 import type { RoomSummary } from "@/core/types";
 import type { OldWebTab } from "../../../../shared/ipc";
 import { FolderSection } from "./FolderSection";
+import { DragLayer } from "./drag/DragLayer";
 import { RoomRow } from "./RoomRow";
 import { WebRow } from "./WebRow";
 
@@ -50,6 +52,20 @@ function SkeletonRows() {
   );
 }
 
+/** While dragging: where to drop to pin, or to go back to Recent, when that part of the list is empty. */
+function DropHint({ zone, children }: { zone: "pinned" | "recent"; children: React.ReactNode }) {
+  return (
+    <div
+      data-drop="zone"
+      data-zone={zone}
+      className="my-2 flex h-11 items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-line text-[13px] text-muted"
+    >
+      {zone === "pinned" && <Pin size={13} strokeWidth={1.8} />}
+      {children}
+    </div>
+  );
+}
+
 /** A run of folders (the pinned ones, or the rest): each moves up and down among its own run. */
 function Folders({ list, active, onOpen }: { list: FolderSectionData[]; active: string | null; onOpen: (roomId: string) => void }) {
   return list.map((f, i) => <FolderSection key={f.folder.id} section={f} active={active} onOpen={onOpen} first={i === 0} last={i === list.length - 1} />);
@@ -64,6 +80,7 @@ export function RoomSections() {
   const active = useUi((s) => activeRoomId(s.view));
   const go = useUi((s) => s.go);
   const [showArchived, setShowArchived] = useState(false);
+  const dragging = useSidebarDrag((s) => s.item?.kind ?? null);
   const sections = useMemo(() => buildSections(Object.values(rooms), sidebar, workspace), [rooms, sidebar, workspace]);
   const sites = useSites(workspace);
   // Open websites sit among recent conversations, by when you last used them.
@@ -80,20 +97,20 @@ export function RoomSections() {
   const pinnedCount = sections.pinned.length + sites.pinned.length + sections.pinnedFolders.length;
   const empty = pinnedCount + sections.folders.length + recent.length + sections.invites.length === 0;
   return (
-    <div className={`scroll-thin min-h-0 flex-1 overflow-y-auto px-[13px] pb-3 ${label ? "" : "space-y-0.5 pt-1"}`}>
+    <div data-sidebar-scroll className={`scroll-thin min-h-0 flex-1 overflow-y-auto px-[13px] pb-3 ${label ? "" : "space-y-0.5 pt-1"}`}>
       {sections.invites.length > 0 && (
         <>
           {label && <SectionLabel>Invites</SectionLabel>}
           {sections.invites.map((r) => (
-            <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} />
+            <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} zone="invite" />
           ))}
         </>
       )}
-      {pinnedCount > 0 && (
-        <div className={label ? "mt-2.5" : "mt-2"} data-section="pinned">
+      {pinnedCount > 0 ? (
+        <div className={label ? "mt-2.5" : "mt-2"} data-section="pinned" data-drop="zone" data-zone="pinned">
           {label && <SectionLabel icon={<Pin size={12} strokeWidth={1.8} />}>Pinned</SectionLabel>}
           {sections.pinned.map((r) => (
-            <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} />
+            <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} zone="pinned" />
           ))}
           {sites.pinned.map((t) => (
             <WebRow key={`site-${t.id}`} tab={t} active={t.id === sites.activeSite} />
@@ -101,24 +118,28 @@ export function RoomSections() {
           <Folders list={sections.pinnedFolders} active={active} onOpen={open} />
           <div className={`h-px bg-line ${label ? "mt-[7px] mb-[11px]" : "mx-2 my-2"}`} />
         </div>
+      ) : (
+        dragging && <DropHint zone="pinned">Drop here to pin it</DropHint>
       )}
       {sections.folders.length > 0 && (
-        <div className={label ? "mb-2.5" : "mb-2"}>
+        <div className={label ? "mb-2.5" : "mb-2"} data-drop="zone" data-zone="folders">
           <Folders list={sections.folders} active={active} onOpen={open} />
           {recent.length > 0 && <div className={`h-px bg-line ${label ? "mt-[9px]" : "mx-2 mt-2"}`} />}
         </div>
       )}
-      {recent.length > 0 && (
-        <>
+      {recent.length > 0 ? (
+        <div data-drop="zone" data-zone="recent" className={label ? "" : "space-y-0.5"}>
           {label && <SectionLabel>Recent</SectionLabel>}
           {recent.map((e) =>
             e.kind === "room" ? (
-              <RoomRow key={e.room.roomId} room={e.room} active={e.room.roomId === active} onOpen={open} />
+              <RoomRow key={e.room.roomId} room={e.room} active={e.room.roomId === active} onOpen={open} zone="recent" />
             ) : (
               <WebRow key={`site-${e.tab.id}`} tab={e.tab} active={e.tab.id === sites.activeSite} />
             ),
           )}
-        </>
+        </div>
+      ) : (
+        dragging && <DropHint zone="recent">{dragging === "folder" ? "Drop here to unpin it" : "Drop here to move it to Recent"}</DropHint>
       )}
       {empty && (
         <p className="px-[10px] pt-6 text-[13px] leading-[19px] text-muted">
@@ -127,7 +148,7 @@ export function RoomSections() {
         </p>
       )}
       {sections.archived.length > 0 && (
-        <>
+        <div data-drop="zone" data-zone="archived" className={label ? "" : "space-y-0.5"}>
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
@@ -136,9 +157,10 @@ export function RoomSections() {
             {showArchived ? <ChevronDown size={13} /> : <ChevronRight size={13} />} Archived ({sections.archived.length})
           </button>
           {showArchived &&
-            sections.archived.map((r) => <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} />)}
-        </>
+            sections.archived.map((r) => <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} zone="archived" />)}
+        </div>
       )}
+      <DragLayer />
     </div>
   );
 }

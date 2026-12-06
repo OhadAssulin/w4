@@ -1,8 +1,9 @@
 // w4.sidebar account data: pins, workspaces, folders, archive, muted rooms (private to the user).
 import { W4, type Sidebar, type SidebarProfile, type Workspace } from "@w4/events";
 import { useRooms } from "@/stores/rooms";
-import { addToFolder, createFolder, deleteFolder, moveFolder, newFolderId, removeFromFolder, renameFolder, setFolderPinned } from "../folders";
+import { addToFolder, createFolder, deleteFolder, moveFolder, newFolderId, removeFromFolder, renameFolder, setFolderPinned, setFolderSort } from "../folders";
 import { moveToWorkspace, removeProfile, setArchived, setMuted, togglePin } from "../room-model";
+import { dropFolder, dropRoom, type DropTarget } from "../sidebar-drop";
 import { mx } from "./client";
 
 async function write(next: Sidebar): Promise<void> {
@@ -33,6 +34,16 @@ export const sidebarActions = {
   deleteFolder: (id: string) => write(deleteFolder(current(), id)),
   moveFolder: (id: string, by: -1 | 1) => write(moveFolder(current(), id, by)),
   pinFolder: (id: string, pinned: boolean) => write(setFolderPinned(current(), id, pinned)),
+  sortFolder: (id: string, sort: "recent" | "manual") => write(setFolderSort(current(), id, sort)),
+  /** A dragged conversation dropped in the sidebar (nothing to save if it didn't move). */
+  dropRoom: (roomId: string, target: DropTarget, shown?: string[]) => {
+    const next = dropRoom(current(), roomId, target, shown);
+    return next === current() ? Promise.resolve() : write(next);
+  },
+  dropFolder: (id: string, target: DropTarget) => {
+    const next = dropFolder(current(), id, target);
+    return next === current() ? Promise.resolve() : write(next);
+  },
 };
 
 export async function markRead(roomId: string): Promise<void> {

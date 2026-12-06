@@ -22,7 +22,8 @@ shared by both phones) and two native plugins per phone:
 Everything else is the shared UI, so features land on all three at once; below 700 px
 the layout adapts: press and hold a conversation, a folder, a website or a profile for
 the menu the Mac shows on ⋯ or a right-click (phones have no hover, and iOS sends no
-right-click); apps in the side panel open full screen (with their tabs), a
+right-click); keep holding and move to drag a conversation or folder (into a folder,
+into Pinned, or to reorder), as the Mac does with the mouse; apps in the side panel open full screen (with their tabs), a
 thread takes the screen with a back arrow, and "W4 as <agent>" is one screen at a time.
 
 ## Moving between your Mac, iPhone and Android phone
@@ -122,7 +123,7 @@ More tours (each takes `iphone` or `android`, default iPhone):
   as tabs on the iPhone and Android (same account, new devices)
 - `node apps/mobile/scripts/folders-devices-test.mjs`: sidebar folders made on the Mac show on
   the iPhone and Android; each phone changes them (press and hold a conversation or a folder:
-  add, move, rename, pin, unpin, delete) and the Mac shows the result
+  add, move, rename, pin, unpin, delete; hold and move to drag) and the Mac shows the result
 
 Not yet: push notifications when the app is closed (APNs / FCM + a push gateway),
 screen sharing (WebKit on iOS and Android's WebView can't capture the screen). Emoji

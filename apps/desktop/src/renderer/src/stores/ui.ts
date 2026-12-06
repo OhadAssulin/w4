@@ -37,6 +37,8 @@ export type Modal =
   | { type: "profile"; id?: string }
   /** A new sidebar folder (with `roomId` in it), or renaming one (its id). */
   | { type: "folder"; roomId?: string; id?: string }
+  /** Deleting a folder: keep its conversations (back to Recent) or delete them too. */
+  | { type: "delete-folder"; id: string }
   | { type: "share-url"; url: string; title?: string }
   | { type: "invite-link"; token: string }
   | { type: "sign-out" }

@@ -1,6 +1,7 @@
 import { useUi } from "@/stores/ui";
 import { CheckoutModal } from "@/screens/store/Checkout";
 import { AddAgentToRoomModal } from "./AddAgentToRoomModal";
+import { DeleteFolderModal } from "./DeleteFolderModal";
 import { FolderModal } from "./FolderModal";
 import { InviteLinkModal } from "./InviteLinkModal";
 import { PersonalizeModal } from "./PersonalizeModal";
@@ -35,6 +36,8 @@ export function ModalHost() {
       return <MemberProfileModal userId={modal.userId} roomId={modal.roomId} onClose={close} />;
     case "folder":
       return <FolderModal roomId={modal.roomId} id={modal.id} onClose={close} />;
+    case "delete-folder":
+      return <DeleteFolderModal id={modal.id} onClose={close} />;
     case "share-url":
       return <ShareUrlModal url={modal.url} title={modal.title} onClose={close} />;
     case "invite-link":

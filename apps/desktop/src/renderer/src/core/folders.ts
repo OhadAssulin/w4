@@ -67,6 +67,11 @@ export function setFolderPinned(sidebar: Sidebar, id: string, pinned: boolean): 
     : { ...sidebar, folders: sidebar.folders.map((f) => (f.id === id ? { ...f, pinned: false } : f)) };
 }
 
+/** Its conversations by latest activity, or in the order you set (by dragging them). */
+export function setFolderSort(sidebar: Sidebar, id: string, sort: "recent" | "manual"): Sidebar {
+  return { ...sidebar, folders: sidebar.folders.map((f) => (f.id === id ? { ...f, sort } : f)) };
+}
+
 /** Moves a folder up (-1) or down (+1) among its profile's folders (pinned ones among the pinned). */
 export function moveFolder(sidebar: Sidebar, id: string, by: -1 | 1): Sidebar {
   const folder = sidebar.folders.find((f) => f.id === id);

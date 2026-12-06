@@ -5,6 +5,7 @@
 //   wait-folders:<that>            until the sidebar shows exactly that
 //   folder-data                    the folders in your account data, as names and conversation names
 //   new-room:<name>                a conversation with only you in it (quick to make, no agent needed)
+//   wait-no-room:<name>            until that conversation is gone from your list (left, deleted)
 import { createRoom } from "@/core/matrix/rooms-admin";
 import { useRooms } from "@/stores/rooms";
 import { findClickable, waitUntil } from "./dom";
@@ -13,7 +14,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** What the sidebar shows (the DOM, not the store): each folder, open or closed, and its rows. */
 function shownFolders(): string {
-  const groups = [...document.querySelectorAll<HTMLElement>("[data-folder]")];
+  const groups = [...document.querySelectorAll<HTMLElement>("[data-folder-group]")];
   const each = groups.map((g) => {
     const name = (g.getAttribute("aria-label") ?? "?").replace(/ folder$/, "");
     const open = g.querySelector("[aria-expanded]")?.getAttribute("aria-expanded") === "true";
@@ -61,6 +62,10 @@ export async function folderStep(verb: string, arg: string): Promise<string | nu
     }
     case "folder-data":
       return folderData();
+    case "wait-no-room": {
+      const gone = () => !Object.values(useRooms.getState().rooms).some((r) => r.name === arg);
+      return (await waitUntil(gone, 30_000)) ? "ok" : `timeout: ${arg} is still in the list`;
+    }
     case "new-room": {
       const id = await createRoom({ name: arg, meta: { kind: "group", icon: "users" }, invite: [] });
       return (await waitUntil(() => Boolean(useRooms.getState().rooms[id]), 20_000)) ? "ok" : `timeout: ${arg} isn't in the list`;

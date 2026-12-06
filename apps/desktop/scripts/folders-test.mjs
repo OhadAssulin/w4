@@ -4,7 +4,7 @@
 //  3. move a conversation to another folder; close and open a folder
 //  4. the folder's ⋯: rename, move up, pin it (into Pinned) and unpin it; a conversation's
 //     "Remove from …"; pinning a conversation takes it out
-//  5. delete a folder: its conversations go back to Recent
+//  5. delete a folder (sidebar-drag-test.mjs asks about its conversations)
 //   pnpm --filter @w4/desktop build && node scripts/folders-test.mjs
 // Requires Synapse, the API and the crew (Noa, at sign-up).
 import { spawn } from "node:child_process";
@@ -107,10 +107,11 @@ const steps = [
   "wait-folders:Family & friends=Family dinner | Trips=",
   "sleep:600",
   "shot:07-pinned-out-empty-folder",
-  // 5. Delete Trips.
-  "confirm:yes",
+  // 5. Delete Trips (empty: nothing to ask about its conversations).
   "click:Options for the Trips folder",
-  `click-in:${MENU}|Delete folder`,
+  `click-in:${MENU}|Delete folder…`,
+  "wait:It's empty.",
+  "dialog-click:Delete folder",
   "wait-folders:Family & friends=Family dinner",
   "folder-data",
   "sleep:600",

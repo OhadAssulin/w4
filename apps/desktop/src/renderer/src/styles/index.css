@@ -293,3 +293,11 @@ body > :not(#root),
     transition-duration: 1ms !important;
   }
 }
+
+/* Dragging a conversation or folder in the sidebar. */
+.w4-dragging,
+.w4-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}

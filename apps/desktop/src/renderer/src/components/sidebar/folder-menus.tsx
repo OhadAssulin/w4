@@ -1,7 +1,7 @@
 // Menus for sidebar folders: a conversation's "Add to folder" (an existing
 // folder or a new one), and a folder's own options.
 import type { SidebarFolder } from "@w4/events";
-import { ArrowDown, ArrowUp, Check, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Clock, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import type { MenuItem } from "@/components/common/Menu";
 import { markRead, sidebarActions } from "@/core/matrix/sidebar";
 import type { RoomSummary } from "@/core/types";
@@ -56,18 +56,20 @@ export function folderItems(folder: SidebarFolder, rooms: RoomSummary[], at: { f
     { label: "Rename folder…", icon: <Pencil size={15} />, onSelect: () => useUi.getState().set({ modal: { type: "folder", id: folder.id } }) },
     ...(at.first ? [] : [{ label: "Move up", icon: <ArrowUp size={15} />, onSelect: () => runEdit(sidebarActions.moveFolder(folder.id, -1)) }]),
     ...(at.last ? [] : [{ label: "Move down", icon: <ArrowDown size={15} />, onSelect: () => runEdit(sidebarActions.moveFolder(folder.id, 1)) }]),
+    // Dragging its conversations into an order keeps that order; this goes back to the latest activity first.
+    ...(folder.sort === "manual"
+      ? [{ label: "Sort by recent activity", icon: <Clock size={15} />, onSelect: () => runEdit(sidebarActions.sortFolder(folder.id, "recent")) }]
+      : []),
     ...(unread.length
       ? [{ label: "Mark all as read", icon: <Check size={15} />, divider: true, onSelect: () => runEdit(Promise.all(unread.map((r) => markRead(r.roomId)))) }]
       : []),
     {
-      label: "Delete folder",
+      label: "Delete folder…",
       icon: <Trash2 size={15} />,
       danger: true,
       divider: true,
-      onSelect: () => {
-        const what = rooms.length ? " Its conversations go back to Recent." : "";
-        if (confirm(`Delete the folder “${folder.name}”?${what}`)) runEdit(sidebarActions.deleteFolder(folder.id), `Deleted ${folder.name}`);
-      },
+      // Asks whether its conversations go back to Recent or are deleted too.
+      onSelect: () => useUi.getState().set({ modal: { type: "delete-folder", id: folder.id } }),
     },
   ];
 }

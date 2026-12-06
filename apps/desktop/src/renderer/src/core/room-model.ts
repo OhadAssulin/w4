@@ -103,7 +103,7 @@ export function byRecency(a: RoomSummary, b: RoomSummary): number {
 
 export interface FolderSection {
   folder: SidebarFolder;
-  /** Its conversations, most recent first. */
+  /** Its conversations, most recent first (or in the order you set). */
   rooms: RoomSummary[];
 }
 
@@ -130,7 +130,12 @@ export function buildSections(rooms: RoomSummary[], sidebar: Sidebar, workspace:
     .filter((r) => pinnedOrder.has(r.roomId))
     .sort((a, b) => (pinnedOrder.get(a.roomId) ?? 0) - (pinnedOrder.get(b.roomId) ?? 0));
   const loose = joined.filter((r) => !pinnedOrder.has(r.roomId));
-  const byFolder = folders.map((folder) => ({ folder, rooms: loose.filter((r) => folderOfRoom.get(r.roomId) === folder.id).sort(byRecency) }));
+  const byFolder = folders.map((folder) => {
+    const inIt = loose.filter((r) => folderOfRoom.get(r.roomId) === folder.id);
+    // A folder you arranged by dragging keeps that order; the others show the latest activity first.
+    const order = new Map(folder.rooms.map((id, i) => [id, i]));
+    return { folder, rooms: folder.sort === "manual" ? inIt.sort((a, b) => (order.get(a.roomId) ?? 0) - (order.get(b.roomId) ?? 0)) : inIt.sort(byRecency) };
+  });
   const rest = loose.filter((r) => !folderOfRoom.has(r.roomId));
   // Archived rooms stay out of Recent (a new message after archiving un-archives them, in the caller).
   const recent = rest.filter((r) => !archivedIds.has(r.roomId)).sort(byRecency);

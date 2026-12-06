@@ -84,6 +84,8 @@ export const SidebarFolder = z.object({
   rooms: z.array(z.string()).default([]),
   /** Shown in Pinned, at the top of the sidebar. */
   pinned: z.boolean().optional(),
+  /** Its conversations by latest activity (the default), or in the order you dragged them into. */
+  sort: z.enum(["recent", "manual"]).optional(),
 });
 export type SidebarFolder = z.infer<typeof SidebarFolder>;
 

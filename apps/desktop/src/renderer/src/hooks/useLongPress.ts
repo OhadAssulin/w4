@@ -2,7 +2,7 @@
 // Lifting the finger after it fired isn't also a tap (no click on what's under it).
 import { useRef } from "react";
 
-export function useLongPress(onLongPress: (target: HTMLElement) => void, ms = 420) {
+export function useLongPress(onLongPress: (target: HTMLElement, at: { x: number; y: number }) => void, ms = 420) {
   const timer = useRef<number | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const fired = useRef(false);
@@ -17,12 +17,13 @@ export function useLongPress(onLongPress: (target: HTMLElement) => void, ms = 42
       const t = e.touches[0];
       if (!t || e.touches.length > 1) return cancel();
       const target = e.currentTarget;
-      start.current = { x: t.clientX, y: t.clientY };
+      const at = { x: t.clientX, y: t.clientY };
+      start.current = at;
       timer.current = window.setTimeout(() => {
         timer.current = null;
         fired.current = true;
         navigator.vibrate?.(10);
-        onLongPress(target);
+        onLongPress(target, at);
       }, ms);
     },
     onTouchMove: (e: React.TouchEvent<HTMLElement>) => {

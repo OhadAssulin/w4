@@ -7,6 +7,7 @@ import { Menu } from "@/components/common/Menu";
 import type { FolderSection as Section } from "@/core/room-model";
 import { useRowMenu } from "@/hooks/useRowMenu";
 import { useFolderCollapse } from "@/stores/folder-collapse";
+import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import { folderItems } from "./folder-menus";
 import { RoomRow } from "./RoomRow";
 
@@ -22,14 +23,21 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
   const { folder, rooms } = section;
   const closed = useFolderCollapse((s) => s.collapsed.includes(folder.id));
   const toggle = useFolderCollapse((s) => s.toggle);
-  const menu = useRowMenu();
+  const menu = useRowMenu(() => ({ item: { kind: "folder", folderId: folder.id }, label: folder.name }));
+  const dragged = useSidebarDrag((s) => isDragged(s, "folder", folder.id));
   const unread = rooms.filter((r) => r.unread > 0 && r.roomId !== active).length;
   const shown = closed ? rooms.filter((r) => r.roomId === active) : rooms;
   const Chevron = closed ? ChevronRight : ChevronDown;
   const Icon = closed ? Folder : FolderOpen;
   return (
-    <div role="group" aria-label={`${folder.name} folder`} data-folder={folder.id} data-pinned={folder.pinned ? "" : undefined}>
-      <div className="group relative mt-1">
+    <div
+      role="group"
+      aria-label={`${folder.name} folder`}
+      data-folder-group={folder.id}
+      data-pinned={folder.pinned ? "" : undefined}
+      className={`transition-opacity ${dragged ? "opacity-40" : ""}`}
+    >
+      <div className="group relative mt-1" data-drop="folder" data-folder={folder.id}>
         <button
           type="button"
           onClick={() => toggle(folder.id)}
@@ -67,13 +75,13 @@ export const FolderSection = memo(function FolderSection({ section, active, onOp
       {shown.length > 0 && (
         <div className="ml-[15px] border-l border-line-soft pl-[6px]">
           {shown.map((r) => (
-            <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={onOpen} />
+            <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={onOpen} zone="folder" folderId={folder.id} />
           ))}
         </div>
       )}
       {!closed && rooms.length === 0 && (
-        <p className="ml-[15px] border-l border-line-soft py-1.5 pl-[16px] text-[12px] leading-[17px] text-faint">
-          Empty. Add a conversation from its ⋯ menu{menu.phone ? " (press and hold it)" : ""}.
+        <p className="ml-[15px] border-l border-line-soft py-1.5 pl-[16px] text-[12px] leading-[17px] text-faint" data-drop="folder" data-folder={folder.id}>
+          Empty. Drag a conversation here, or use its ⋯ menu{menu.phone ? " (press and hold it)" : ""}.
         </p>
       )}
     </div>

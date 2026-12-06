@@ -9,6 +9,7 @@ import { markRead, sidebarActions } from "@/core/matrix/sidebar";
 import type { RoomSummary } from "@/core/types";
 import { useRowMenu } from "@/hooks/useRowMenu";
 import { useRooms } from "@/stores/rooms";
+import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import { useUi } from "@/stores/ui";
 import { currentProfiles } from "@/core/profiles";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
@@ -65,10 +66,16 @@ function menuItems(room: RoomSummary, openPicker: () => void): MenuItem[] {
   return items;
 }
 
+/** Where a row is: what dropping something on it means (invites don't drag). */
+export type RowZone = "invite" | "pinned" | "folder" | "recent" | "archived";
+
 interface Props {
   room: RoomSummary;
   active: boolean;
   onOpen: (roomId: string) => void;
+  zone: RowZone;
+  /** The folder it's shown in (zone "folder"). */
+  folderId?: string;
 }
 
 /** The folder picker, opened from "Add to folder" / "Move to another folder". */
@@ -95,13 +102,20 @@ function RowEnd({ room, active, unread, modern }: { room: RoomSummary; active: b
   );
 }
 
-export const RoomRow = memo(function RoomRow({ room, active, onOpen }: Props) {
-  const menu = useRowMenu();
+export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folderId }: Props) {
+  const menu = useRowMenu(zone === "invite" ? undefined : () => ({ item: { kind: "room", roomId: room.roomId }, label: room.name }));
   const [picker, setPicker] = useState<DOMRect | null>(null);
+  const dragged = useSidebarDrag((s) => isDragged(s, "room", room.roomId));
   const { modern } = useTheme();
   const unread = room.unread > 0 && !active;
   return (
-    <div className="group relative">
+    <div
+      className={`group relative transition-opacity ${dragged ? "opacity-40" : ""}`}
+      data-drop={zone === "invite" ? undefined : "room"}
+      data-room={room.roomId}
+      data-zone={zone}
+      data-folder={folderId}
+    >
       <button
         type="button"
         onClick={() => onOpen(room.roomId)}
