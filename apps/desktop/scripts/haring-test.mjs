@@ -6,6 +6,7 @@
 //  5. "a clean table with just …": Final Art's content table, with only those columns; a row opens the item
 //  6. a keyword question about papers' metadata: Final Art's OpenAlex results view (show_articles); a row opens the paper
 //  7. one paper's metadata, asked by title: its OpenAlex view (show_article), not Hugging Face
+//  8. your own agent may arrange your 1:1 with it: it opens ynet.co.il beside the chat and reads its headlines from the web
 //   pnpm --filter @w4/desktop build && node scripts/haring-test.mjs
 // Requires Synapse, the API, the crew (with FINAL_ART_API_KEY in .env) and Final Art on :4400.
 import { spawn } from "node:child_process";
@@ -107,6 +108,16 @@ const steps = [
   "app-js@last|return document.querySelector('.fa-root')?.dataset.view ?? 'no view'",
   "app-js@last|return document.querySelector('.fa-root h1, .fa-root h2')?.textContent.trim().slice(0, 80) ?? 'no title'",
   "shot:10-openalex-article",
+  // 8. Started from the store, the conversation is yours and his alone: he may change its layout (2 editors: you and him).
+  "room-layout:Haring",
+  "layout:chat",
+  "type:Message everyone…=Open ynet.co.il next to our chat, and tell me its top 3 headlines.",
+  "key:Enter",
+  "sent",
+  "wait-layout:Haring=chat,website",
+  "gone-el:[data-typing]",
+  "sleep:4000",
+  "shot:11-ynet-beside-chat",
   "state",
 ];
 
@@ -126,6 +137,8 @@ await new Promise((resolve) => {
       // Judge each step by its result (after "→"), not by the words in the step itself.
       const result = line.includes("[harness]") ? (line.split(" → ")[1] ?? "") : "";
       if (/not found|timeout|no input|failed|no app frame|no view|no item button|no feed button|no paper button/i.test(result)) failed = true;
+      // In your 1:1 with him, Haring may edit the layout from the start.
+      if (/\[harness\] room-layout:Haring → /.test(line) && !/editors=2/.test(line)) failed = true;
       const view = line.match(/\[harness\] app-js:return document.*→ "(\w+)"/)?.[1];
       if (view) views.push(view);
       // The newest app's view, in the later steps (content table, then OpenAlex's views).
