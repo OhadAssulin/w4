@@ -60,6 +60,8 @@ export interface OldWebTab {
   sleeping: boolean;
   workspace: string;
   lastActiveAt: number;
+  /** When it was opened (or pinned): the sidebar's order for websites, so showing one never moves it. */
+  openedAt: number;
 }
 
 export interface OldWebState {

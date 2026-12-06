@@ -19,6 +19,8 @@ const SavedTab = z.object({
   pinnedUrl: z.string().max(8192).nullable(),
   workspace: z.string().max(40),
   lastActiveAt: z.number(),
+  /** Missing in tabs saved before it existed: they take lastActiveAt (see loadTabs). */
+  openedAt: z.number().optional(),
 });
 export type SavedTab = z.infer<typeof SavedTab>;
 
@@ -30,7 +32,7 @@ export function loadTabs(now = Date.now()): { tabs: SavedTab[]; nextId: number }
   try {
     if (!existsSync(file())) return { tabs: [], nextId: 1 };
     const state = SavedState.parse(JSON.parse(readFileSync(file(), "utf8")));
-    const tabs = state.tabs.filter((t) => t.pinned || now - t.lastActiveAt < ARCHIVE_AFTER_MS);
+    const tabs = state.tabs.filter((t) => t.pinned || now - t.lastActiveAt < ARCHIVE_AFTER_MS).map((t) => ({ ...t, openedAt: t.openedAt ?? t.lastActiveAt }));
     return { tabs, nextId: state.nextId };
   } catch {
     return { tabs: [], nextId: 1 };

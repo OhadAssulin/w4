@@ -43,7 +43,7 @@ class Tabs {
     const saved = await readJson<{ tabs: Tab[]; nextId: number } | null>(TABS_KEY, null);
     const now = Date.now();
     for (const t of saved?.tabs ?? []) {
-      if (t.pinned || now - t.lastActiveAt < ARCHIVE_AFTER_MS) this.tabs.set(t.id, { ...t, awake: false, loading: false, canGoBack: false, canGoForward: false });
+      if (t.pinned || now - t.lastActiveAt < ARCHIVE_AFTER_MS) this.tabs.set(t.id, { ...t, openedAt: t.openedAt ?? t.lastActiveAt, awake: false, loading: false, canGoBack: false, canGoForward: false });
     }
     this.nextId = saved?.nextId ?? 1;
     for (const v of await readJson<Visit[]>(HISTORY_KEY, [])) this.visits.set(v.url, v);
@@ -83,7 +83,7 @@ class Tabs {
   create(url: string, workspace: string): void {
     const target = normalizeUrl(url);
     const id = this.nextId++;
-    this.tabs.set(id, { id, url: target, title: new URL(target).host, favicon: null, loading: true, canGoBack: false, canGoForward: false, pinned: false, pinnedUrl: null, workspace, lastActiveAt: Date.now(), awake: false });
+    this.tabs.set(id, { id, url: target, title: new URL(target).host, favicon: null, loading: true, canGoBack: false, canGoForward: false, pinned: false, pinnedUrl: null, workspace, lastActiveAt: Date.now(), openedAt: Date.now(), awake: false });
     this.activate(id);
   }
 
@@ -137,7 +137,7 @@ export async function createOldWeb(): Promise<W4Bridge["oldWeb"]> {
       const target = normalizeUrl(url);
       if ([...s.tabs.values()].some((t) => t.pinned && t.workspace === workspace && (t.pinnedUrl ?? t.url) === target)) return;
       const id = s.nextId++;
-      s.tabs.set(id, { id, url: target, title: title || new URL(target).host, favicon: null, loading: false, canGoBack: false, canGoForward: false, pinned: true, pinnedUrl: target, workspace, lastActiveAt: Date.now(), awake: false });
+      s.tabs.set(id, { id, url: target, title: title || new URL(target).host, favicon: null, loading: false, canGoBack: false, canGoForward: false, pinned: true, pinnedUrl: target, workspace, lastActiveAt: Date.now(), openedAt: Date.now(), awake: false });
       s.changed();
     },
     setPinned(id, pinned) {

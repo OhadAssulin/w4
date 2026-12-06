@@ -17,9 +17,17 @@ describe("Recent in your order", () => {
     expect(placeRecent(undefined, "!c", ["!c", "!b", "!a"], "!a", true)).toEqual(["!b", "!a", "!c"]);
   });
   it("mixes conversations and a device's open websites", () => {
-    const keys = (order?: string[]) => recentEntries([{ roomId: "!a", lastTs: 10 }], [{ id: 7, lastActiveAt: 20 }], order).map((e) => e.key);
+    const keys = (order?: string[]) => recentEntries([{ roomId: "!a", lastTs: 10 }], [{ id: 7, openedAt: 20 }], order).map((e) => e.key);
     expect(keys()).toEqual(["tab:7", "!a"]);
     expect(keys(["!a", "tab:7"])).toEqual(["!a", "tab:7"]);
+  });
+  it("keeps websites where they are when you click them: by when they were opened, not last shown", () => {
+    // Final Art opened after Kris Sidial's tweet; clicking the tweet (lastActiveAt) must not swap them.
+    const sites = [
+      { id: 1, openedAt: 100, lastActiveAt: 900 },
+      { id: 2, openedAt: 200, lastActiveAt: 300 },
+    ];
+    expect(recentEntries([], sites, undefined).map((e) => e.key)).toEqual(["tab:2", "tab:1"]);
   });
 });
 

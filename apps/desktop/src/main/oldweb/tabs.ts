@@ -15,6 +15,7 @@ import { loadTabs, saveTabs, type SavedTab } from "./saved-tabs";
 const FORWARDED_KEYS = new Set(["t", "k", "l", "w", "d", "r", "[", "]", "n", ",", "\\"]);
 
 interface Tab extends SavedTab {
+  openedAt: number;
   /** null while asleep (restored from disk, or a pinned site that was closed). */
   view: WebContentsView | null;
   loading: boolean;
@@ -70,14 +71,14 @@ export class TabManager {
   constructor(private win: BrowserWindow) {
     const saved = loadTabs();
     this.nextId = saved.nextId;
-    for (const t of saved.tabs) this.tabs.set(t.id, { ...t, view: null, loading: false });
+    for (const t of saved.tabs) this.tabs.set(t.id, { ...t, openedAt: t.openedAt ?? t.lastActiveAt, view: null, loading: false });
   }
 
   /** Opens a website in a new tab in `workspace` and shows it. */
   create(url: string, workspace = "personal"): number {
     const target = normalizeUrl(url);
     const id = this.nextId++;
-    const tab: Tab = { id, url: target, title: hostOf(target), favicon: null, pinned: false, pinnedUrl: null, workspace, lastActiveAt: Date.now(), view: null, loading: true };
+    const tab: Tab = { id, url: target, title: hostOf(target), favicon: null, pinned: false, pinnedUrl: null, workspace, lastActiveAt: Date.now(), openedAt: Date.now(), view: null, loading: true };
     this.tabs.set(id, tab);
     this.wake(tab);
     this.activate(id);
@@ -89,7 +90,7 @@ export class TabManager {
     const target = normalizeUrl(url);
     if ([...this.tabs.values()].some((t) => t.pinned && t.workspace === workspace && (t.pinnedUrl ?? t.url) === target)) return;
     const id = this.nextId++;
-    this.tabs.set(id, { id, url: target, title: title || hostOf(target), favicon: null, pinned: true, pinnedUrl: target, workspace, lastActiveAt: Date.now(), view: null, loading: false });
+    this.tabs.set(id, { id, url: target, title: title || hostOf(target), favicon: null, pinned: true, pinnedUrl: target, workspace, lastActiveAt: Date.now(), openedAt: Date.now(), view: null, loading: false });
     this.changed();
   }
 
@@ -321,6 +322,7 @@ export class TabManager {
       sleeping: !t.view,
       workspace: t.workspace,
       lastActiveAt: t.lastActiveAt,
+      openedAt: t.openedAt,
     }));
     const state: OldWebState = { tabs, activeId: this.activeId };
     this.win.webContents.send("oldweb:update", state);

@@ -10,7 +10,7 @@ import type { RoomSummary } from "./types";
 export interface SidebarLists {
   /** Pinned, in your order: conversations, websites and folders mixed. */
   pinned: PinnedEntry[];
-  /** Recent: conversations and open websites, by when you last used them (or in your order). */
+  /** Recent: conversations by their latest message and open websites by when you opened them (or in your order). */
   recent: RecentEntry<RoomSummary, OldWebTab>[];
 }
 

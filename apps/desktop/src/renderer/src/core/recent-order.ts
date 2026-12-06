@@ -1,6 +1,7 @@
 // Recent in the order you set by dragging (w4.sidebar `recent`): what you placed
 // keeps its place; what's new (never placed) shows above it, latest first.
-// Without an order, everything is by latest activity. Pure (unit tested).
+// Without an order: conversations by their latest message, websites by when you
+// opened them, so clicking a website never moves it. Pure (unit tested).
 import { placeAmong } from "./pinned-order";
 
 export const tabRecentKey = (id: number) => `tab:${id}`;
@@ -20,15 +21,15 @@ export const placeRecent = (order: string[] | undefined, key: string, shown: str
 
 export type RecentEntry<R, T> = { key: string; kind: "room"; room: R } | { key: string; kind: "site"; tab: T };
 
-/** Recent as the sidebar shows it: conversations and a device's open websites, by latest activity, then your order. */
-export function recentEntries<R extends { roomId: string; lastTs: number }, T extends { id: number; lastActiveAt: number }>(
+/** Recent as the sidebar shows it: conversations (latest message) and a device's open websites (when opened), then your order. */
+export function recentEntries<R extends { roomId: string; lastTs: number }, T extends { id: number; openedAt: number }>(
   rooms: R[],
   tabs: T[],
   order: string[] | undefined,
 ): RecentEntry<R, T>[] {
   const entries = [
     ...rooms.map((room) => ({ key: room.roomId, kind: "room" as const, room, ts: room.lastTs })),
-    ...tabs.map((tab) => ({ key: tabRecentKey(tab.id), kind: "site" as const, tab, ts: tab.lastActiveAt })),
+    ...tabs.map((tab) => ({ key: tabRecentKey(tab.id), kind: "site" as const, tab, ts: tab.openedAt })),
   ].sort((a, b) => b.ts - a.ts);
   return orderRecent(entries, (e) => e.key, order);
 }
