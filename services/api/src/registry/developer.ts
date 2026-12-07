@@ -11,11 +11,11 @@ import { parse } from "../http/validate.js";
 import { RESERVED_REGISTRY_IDS } from "../seed/ids.js";
 import { issueCredentials, newWebhookSecret, sealWebhookSecret } from "./credentials.js";
 import { agentById, toAgentRecord, toCapability, type AgentRow, type CapabilityRow } from "./repo.js";
+import { IdParam } from "./route-helpers.js";
 import { endpointProblem } from "./validation.js";
 
 const MAX_AGENTS_PER_OWNER = 25;
 const MAX_CAPABILITIES_PER_OWNER = 25;
-const IdParam = z.object({ id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/, "invalid id") });
 /** Everything but the id may change. */
 const AgentPatch = z.record(z.string(), z.unknown());
 

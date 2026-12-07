@@ -1,7 +1,7 @@
 // The webhook agent protocol (docs/plan/contracts.md → Webhook protocol).
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import type { AgentInstallation } from "@w4/events";
+import { Suggestion, type AgentInstallation } from "@w4/events";
 
 export const SIGNATURE_HEADER = "X-W4-Signature";
 
@@ -36,7 +36,7 @@ export interface WebhookPayload {
   installation?: AgentInstallation | null;
 }
 
-const SuggestionOut = z.union([z.string(), z.object({ label: z.string(), prompt: z.string().optional(), mention: z.string().optional() })]);
+const SuggestionOut = z.union([z.string(), Suggestion]);
 
 export const WebhookResponse = z
   .object({

@@ -3,8 +3,10 @@
 //  - outreach: an agent asks before contacting someone for a person
 //  - invites:  the homeserver asks before any invite involving an agent
 import {
+  AGENT_ID_RE,
   agentIdFromMxid,
   isAgentMxid,
+  localAgentId,
   isEntitled,
   isPaid,
   priceLabel,
@@ -17,8 +19,6 @@ import type { Queryable } from "../db/connection.js";
 import { areFriends } from "../social/friends-repo.js";
 import { agentMxid, type AgentRow } from "./repo.js";
 import { installOfUser, type InstallRow } from "./installs-repo.js";
-
-const AGENT_ID = /^[a-z0-9][a-z0-9-]{1,38}$/;
 
 export type Classified =
   | { kind: "person"; target: string }
@@ -34,7 +34,7 @@ export function classifyTarget(raw: string, serverName: string): Classified | nu
     return agentId ? { kind: "agent", target: t, agentId } : null;
   }
   if (/^@[^:\s]+:\S+$/.test(t)) return { kind: "person", target: t };
-  if (AGENT_ID.test(t)) return { kind: "agent", target: agentMxid(t, serverName), agentId: t };
+  if (AGENT_ID_RE.test(t)) return { kind: "agent", target: agentMxid(t, serverName), agentId: t };
   return null;
 }
 
@@ -99,8 +99,8 @@ const allow: InvitePolicyDecision = { allow: true };
 const deny = (reason: string): InvitePolicyDecision => ({ allow: false, reason });
 
 async function agentRowFor(sql: Queryable, mxid: string, serverName: string): Promise<{ id: string; manifest: AgentManifest; owner_user_id: string | null } | null> {
-  const id = agentIdFromMxid(mxid);
-  if (!id || mxid !== agentMxid(id, serverName)) return null;
+  const id = localAgentId(mxid, serverName);
+  if (!id) return null;
   const rows = await sql<{ id: string; manifest: AgentManifest; owner_user_id: string | null }[]>`
     select a.id, a.manifest, o.user_id as owner_user_id
     from agents a left join accounts o on o.id = a.owner_id where a.id = ${id} and a.deleted_at is null`;

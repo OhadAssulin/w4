@@ -1,6 +1,6 @@
 // W4 agent gateway: runs every hosted and webhook agent as its own
 // end-to-end encrypted Matrix participant.
-import { bridgeMatrixLogs, createLogger } from "@w4/agent-sdk";
+import { bridgeMatrixLogs, createLogger, errorText } from "@w4/agent-sdk";
 import { loadConfig } from "./config.js";
 import { ProviderRegistry } from "./llm/index.js";
 import { CapabilityRegistry } from "./capabilities/registry.js";
@@ -27,7 +27,7 @@ if (config.devFallback) {
 
 const providers = new ProviderRegistry({
   anthropicFallbacks: config.anthropicFallbacks,
-  onRetry: (err, attempt, delayMs) => log.warn("LLM call failed, retrying", { attempt, delayMs: Math.round(delayMs), error: String((err as Error)?.message ?? err).slice(0, 200) }),
+  onRetry: (err, attempt, delayMs) => log.warn("LLM call failed, retrying", { attempt, delayMs: Math.round(delayMs), error: errorText(err).slice(0, 200) }),
 });
 const capabilities = new CapabilityRegistry(source, log, { webSearch: config.webSearch });
 const supervisor = new Supervisor(source, {
@@ -59,4 +59,4 @@ async function shutdown(signal: string) {
 }
 process.on("SIGINT", () => void shutdown("SIGINT"));
 process.on("SIGTERM", () => void shutdown("SIGTERM"));
-process.on("unhandledRejection", (err) => log.error("unhandled rejection", { error: String((err as Error)?.message ?? err) }));
+process.on("unhandledRejection", (err) => log.error("unhandled rejection", { error: errorText(err) }));

@@ -4,11 +4,12 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { agentLocalpart, InvitePolicyRequest, type AgentLoginResult, type InvitePolicyDecision, type InternalAgent, type InternalCapability } from "@w4/events";
 import type { AppContext } from "../context.js";
-import { forbidden, notFound, unauthorized } from "../http/errors.js";
+import { forbidden, unauthorized } from "../http/errors.js";
 import { limit } from "../http/rate-limit.js";
 import { parse } from "../http/validate.js";
 import { AGENT_TOKEN, hashAgentToken, openWebhookSecret } from "./credentials.js";
 import { invitePolicy } from "./policy.js";
+import { requireAgent } from "./route-helpers.js";
 import { agentById, agentMxid, agentsByRuntime, allCapabilities, toAgentRecord, toCapability, type AgentRow } from "./repo.js";
 
 const RUNTIMES = ["hosted", "webhook", "sdk", "mcp"] as const;
@@ -58,8 +59,7 @@ export function registerInternalRoutes(app: FastifyInstance, ctx: AppContext): v
 
   app.post("/internal/agents/:id/login", { config: internal }, async (req): Promise<AgentLoginResult> => {
     const { id } = parse(z.object({ id: z.string().max(40) }), req.params);
-    const row = await agentById(ctx.sql, id);
-    if (!row) throw notFound("Agent not found.");
+    const row = await requireAgent(ctx.sql, id);
     if (!GATEWAY_RUNTIMES.has(row.runtime_type)) {
       throw forbidden("runtime_not_allowed", "SDK agents hold their own keys; the gateway can't log in as them.");
     }

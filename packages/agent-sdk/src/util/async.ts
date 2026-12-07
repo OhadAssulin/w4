@@ -33,6 +33,8 @@ export interface RetryOptions {
   maxMs?: number;
   /** Return false to stop retrying (non-retryable error). */
   retryable?: (err: unknown) => boolean;
+  /** The wait before the next attempt when the error says (e.g. retry-after); null: the usual backoff. */
+  delayFor?: (err: unknown, attempt: number) => number | null;
   onRetry?: (err: unknown, attempt: number, delayMs: number) => void;
 }
 
@@ -45,7 +47,7 @@ export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions = {}
       return await fn();
     } catch (err) {
       if (attempt >= attempts || (opts.retryable && !opts.retryable(err))) throw err;
-      const delay = Math.min(max, base * 2 ** (attempt - 1)) * (0.75 + Math.random() * 0.5);
+      const delay = opts.delayFor?.(err, attempt) ?? Math.min(max, base * 2 ** (attempt - 1)) * (0.75 + Math.random() * 0.5);
       opts.onRetry?.(err, attempt, delay);
       await sleep(delay);
     }

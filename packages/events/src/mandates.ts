@@ -11,6 +11,14 @@ export type Money = z.infer<typeof Money>;
 
 export const MandateStatus = z.enum(["proposed", "active", "paused", "revoked", "expired"]);
 
+/** How often a mandate's budget resets. */
+export const MandatePeriod = z.enum(["once", "day", "week", "month", "year"]);
+export type MandatePeriod = z.infer<typeof MandatePeriod>;
+
+/** What an approval request is for. */
+export const ApprovalKind = z.enum(["mandate", "purchase", "capability", "share"]);
+export type ApprovalKind = z.infer<typeof ApprovalKind>;
+
 /** w4.mandate state event, state_key = mandate id. */
 export const Mandate = z.object({
   mandateId: z.string(),
@@ -20,7 +28,7 @@ export const Mandate = z.object({
   owner: z.string(),
   title: z.string(),
   limit: Money,
-  period: z.enum(["once", "day", "week", "month", "year"]).default("month"),
+  period: MandatePeriod.default("month"),
   /** Plain-language rules the agent must follow, e.g. "No new subscriptions". */
   rules: z.array(z.string()).default([]),
   /** Per-purchase ceiling; above it the agent must ask every time. */
@@ -38,7 +46,7 @@ export const ApprovalRequest = z.object({
   agent: z.string(),
   /** Who may answer. Defaults to the mandate owner. */
   approver: z.string(),
-  kind: z.enum(["mandate", "purchase", "capability", "share"]),
+  kind: ApprovalKind,
   title: z.string(),
   description: z.string().default(""),
   amount: Money.optional(),

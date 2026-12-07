@@ -1,7 +1,7 @@
 // The per-turn context: who's here, what was said, open apps and their
 // state, mandates, capabilities, and what triggered this turn. Rendered as
 // one user message (the system prompt stays stable and cached).
-import { formatMoney, type AgentInstallation, type ConfigField } from "@w4/events";
+import { agentLocalpart, formatMoney, type AgentInstallation, type ConfigField } from "@w4/events";
 import type { AppStateSnapshot, HistoryEntry, MandateView, RoomInfo } from "@w4/agent-sdk";
 
 export type Trigger =
@@ -51,7 +51,7 @@ function renderHistory(history: HistoryEntry[], agentId: string, now: Date): str
       return `[${time(h.ts, now)}] ${who}: ${clip(h.body, MAX_MESSAGE_CHARS)}`;
     })
     .join("\n")
-    .replaceAll(`@agent-${agentId}`, "you");
+    .replaceAll(`@${agentLocalpart(agentId)}`, "you");
 }
 
 function renderApps(apps: AppStateSnapshot[]): string {
@@ -101,7 +101,7 @@ export function renderTurnContext(input: TurnContextInput): string {
   const now = input.now ?? new Date();
   const kind = input.room.isDirect ? "direct conversation" : "group conversation";
   const members = input.room.members
-    .map((m) => `- ${m.displayName} (${m.userId})${m.isAgent ? " — agent" : ""}${m.userId.startsWith(`@agent-${input.agentId}:`) ? " — you" : ""}${m.membership === "invite" ? " — invited" : ""}`)
+    .map((m) => `- ${m.displayName} (${m.userId})${m.isAgent ? " — agent" : ""}${m.userId.startsWith(`@${agentLocalpart(input.agentId)}:`) ? " — you" : ""}${m.membership === "invite" ? " — invited" : ""}`)
     .join("\n");
   const sections = [
     `<room name="${attr(input.room.name)}" kind="${kind}" now="${now.toISOString().slice(0, 16)}Z">`,

@@ -2,7 +2,7 @@
 // running agent. Messages, app requests and approval answers each run one
 // LLM turn with the room's context.
 import { HOST_TOOLS, type InternalAgent } from "@w4/events";
-import { errorResult, type Agent, type AppCallContext, type Logger, type MessageContext, type RoomHandle } from "@w4/agent-sdk";
+import { errorResult, errorText, type Agent, type AppCallContext, type Logger, type MessageContext, type RoomHandle } from "@w4/agent-sdk";
 import type { ProviderRegistry } from "../llm/index.js";
 import type { CapabilityRegistry } from "../capabilities/registry.js";
 import { buildSystemPrompt } from "./prompt.js";
@@ -91,21 +91,28 @@ export class HostedRuntime {
   /** Apps this agent posted here: the local cache plus app cards found in history. */
   private async openApps(handle: RoomHandle, historyAppIds: string[]) {
     const known = new Map(handle.openApps().map((a) => [a.appEventId, a]));
-    for (const id of historyAppIds.slice(-3)) {
-      if (known.has(id)) continue;
-      const snap = await handle.getAppState(id).catch(() => null);
+    // Fetched together, added in history order (ties in the sort below keep it).
+    const missing = historyAppIds.slice(-3).filter((id) => !known.has(id));
+    const snaps = await Promise.all(missing.map((id) => handle.getAppState(id).catch(() => null)));
+    missing.forEach((id, i) => {
+      const snap = snaps[i];
       if (snap) known.set(id, snap);
-    }
+    });
     return [...known.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4);
   }
 
   async turn(handle: RoomHandle, trigger: Trigger): Promise<void> {
     const log = this.deps.log.child({ room: handle.roomId });
     const started = Date.now();
+    // The context's reads are independent: the sender's install starts now, the rest once the room is known.
+    const senderId = trigger.kind === "approval" ? null : trigger.senderId;
+    const installing = senderId && this.agent ? this.agent.installation(senderId).catch(() => null) : null;
     const [room, history] = await Promise.all([handle.info(), handle.history(40)]);
-    const apps = await this.openApps(handle, history.filter((h) => h.kind === "app" && h.isMe).map((h) => h.eventId));
-    const mandates = this.record.scopes.includes("spend") ? await handle.mandates().catch(() => []) : null;
-    const capabilities = await this.deps.capabilities.resolve([...this.runtime.capabilities, ...room.capabilities]);
+    const [apps, mandates, capabilities] = await Promise.all([
+      this.openApps(handle, history.filter((h) => h.kind === "app" && h.isMe).map((h) => h.eventId)),
+      this.record.scopes.includes("spend") ? handle.mandates().catch(() => []) : null,
+      this.deps.capabilities.resolve([...this.runtime.capabilities, ...room.capabilities]),
+    ]);
     const route = routeTurn({ trigger, openApps: apps.length, manifestModel: this.runtime.model, defaultModel: this.deps.defaultModel, fastModel: this.deps.fastModel });
     const { provider, model, providerName } = this.deps.providers.resolve(route.model);
     const env: TurnEnv = {
@@ -116,10 +123,9 @@ export class HostedRuntime {
       providerName,
       log,
       streams: new Map(),
-      stats: { replies: 0, apps: 0, updates: 0, spends: 0 },
+      stats: { replies: 0, apps: 0 },
     };
-    const senderId = trigger.kind === "approval" ? null : trigger.senderId;
-    const installation = senderId && this.agent ? await this.agent.installation(senderId).catch(() => null) : null;
+    const installation = await installing;
     const prompt = renderTurnContext({
       installation,
       fields: this.record.config,
@@ -137,21 +143,21 @@ export class HostedRuntime {
     });
     try {
       const toolset = await buildToolset(env);
-      const result = await runTurn({ provider, model, effort: route.effort, maxTokens: route.maxTokens, system: this.system, prompt, toolset, env, handle, log });
+      const result = await runTurn({ provider, model, effort: route.effort, maxTokens: route.maxTokens, system: this.system, prompt, toolset, env });
       log.info("turn done", {
         trigger: trigger.kind,
         model: route.model,
         route: route.reason,
         ms: Date.now() - started,
         steps: result.iterations,
-        replies: result.replies,
-        apps: result.apps,
+        replies: env.stats.replies,
+        apps: env.stats.apps,
         in: result.usage.inputTokens,
         out: result.usage.outputTokens,
         cached: result.usage.cacheReadTokens,
       });
     } catch (err) {
-      log.error("turn failed", { trigger: trigger.kind, model: route.model, error: String((err as Error)?.message ?? err) });
+      log.error("turn failed", { trigger: trigger.kind, model: route.model, error: errorText(err) });
       if (trigger.kind !== "approval" && !env.stats.replies) {
         await handle.reply("Sorry, I couldn't finish that just now. Please try again in a moment.").catch(() => undefined);
       }

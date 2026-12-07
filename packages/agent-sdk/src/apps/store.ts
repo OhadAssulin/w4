@@ -52,7 +52,7 @@ export function snapshotFromEvents(appEventId: string, roomId: string, owner: st
 function snapshotFromCard(ev: RawEvent, roomId: string): AppStateSnapshot | null {
   const msg = AppMessage.safeParse(ev.content);
   if (!msg.success) return null;
-  const card = msg.data["w4.app"];
+  const card = msg.data[W4.APP_MSGTYPE];
   const sc = card.initialResult?.structuredContent;
   const state = isPlainObject(sc?.state) ? sc.state : {};
   const version = typeof sc?.version === "number" ? sc.version : 0;

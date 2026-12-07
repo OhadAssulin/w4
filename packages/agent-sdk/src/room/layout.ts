@@ -56,6 +56,22 @@ async function writable(core: AgentCore, roomId: string): Promise<RoomLayout | n
   return info.layout;
 }
 
+const noArea = (areaId: string) => new LayoutChangeError(`There's no area "${areaId}" in this room's layout.`);
+
+/** The room's layout, when it has the area `areaId` (and this agent may change it). */
+async function layoutWith(core: AgentCore, roomId: string, areaId: string): Promise<RoomLayout> {
+  const layout = await writable(core, roomId);
+  if (!layout || !findArea(layout, areaId)) throw noArea(areaId);
+  return layout;
+}
+
+/** `next`, when it's within the limits. */
+function fits(next: RoomLayout): RoomLayout {
+  const problem = layoutProblem(next);
+  if (problem) throw new LayoutChangeError(`It doesn't fit: ${problem}.`);
+  return next;
+}
+
 /** Replaces the room's layout (everyone sees it at once). */
 export async function setRoomLayout(core: AgentCore, roomId: string, layout: RoomLayout): Promise<void> {
   await writable(core, roomId);
@@ -75,17 +91,37 @@ export async function clearRoomLayout(core: AgentCore, roomId: string): Promise<
 /** The layout with the area added where asked, checked against the limits (nothing sent). */
 function withArea(layout: RoomLayout, area: Pick<LayoutArea, "id" | "kind" | "ref">, opts: PlaceOptions): RoomLayout {
   const input = { ...area, ...(opts.header === false ? { header: false } : {}) };
-  if (opts.beside && !findArea(layout, opts.beside)) throw new LayoutChangeError(`There's no area "${opts.beside}" in this room's layout.`);
-  const next = opts.beside ? splitArea(layout, opts.beside, opts.dir ?? "row", input) : addArea(layout, input);
-  const problem = layoutProblem(next);
-  if (problem) throw new LayoutChangeError(`It doesn't fit: ${problem}.`);
-  return next;
+  if (opts.beside && !findArea(layout, opts.beside)) throw noArea(opts.beside);
+  return fits(opts.beside ? splitArea(layout, opts.beside, opts.dir ?? "row", input) : addArea(layout, input));
 }
 
 /** The layout to add to: the room's, or (with `create`) a new one; null: none and not creating. */
 async function base(core: AgentCore, roomId: string, opts: PlaceOptions): Promise<RoomLayout | null> {
   const layout = await writable(core, roomId);
   return layout ?? (opts.create ? singleChatLayout() : null);
+}
+
+/** Like base, for areas that need a layout: throws when there's none (and not `create`). */
+async function baseToAddTo(core: AgentCore, roomId: string, opts: PlaceOptions): Promise<RoomLayout> {
+  const layout = await base(core, roomId, opts);
+  if (!layout) throw new LayoutChangeError("This room has no layout yet: pass create to start one.");
+  return layout;
+}
+
+/** An area whose content is sent first: checks it fits before anything is sent, sends it (`send` returns the ref), then places it. */
+async function placeAfterSending(
+  core: AgentCore,
+  roomId: string,
+  layout: RoomLayout,
+  kind: LayoutArea["kind"],
+  opts: PlaceOptions,
+  send: (areaId: string) => Promise<string>,
+): Promise<{ id: string; ref: string }> {
+  const id = newPartId();
+  withArea(layout, { id, kind, ref: "$check" }, opts);
+  const ref = await send(id);
+  await setRoomLayout(core, roomId, withArea(layout, { id, kind, ref }, opts));
+  return { id, ref };
 }
 
 /**
@@ -118,8 +154,7 @@ export async function addToRoomLayout(core: AgentCore, roomId: string, area: Pic
 }
 
 export async function removeFromRoomLayout(core: AgentCore, roomId: string, areaId: string): Promise<void> {
-  const layout = await writable(core, roomId);
-  if (!layout || !findArea(layout, areaId)) throw new LayoutChangeError(`There's no area "${areaId}" in this room's layout.`);
+  const layout = await layoutWith(core, roomId, areaId);
   await setRoomLayout(core, roomId, removeArea(layout, areaId));
 }
 
@@ -132,48 +167,38 @@ async function sharePage(core: AgentCore, roomId: string, areaId: string, url: s
 
 /** A website everyone in the room follows (editors move it; see navigateWebsite). Returns the area's id. */
 export async function addWebsite(core: AgentCore, roomId: string, url: string, opts: PlaceOptions & { title?: string } = {}): Promise<string> {
-  const layout = await base(core, roomId, opts);
-  if (!layout) throw new LayoutChangeError("This room has no layout yet: pass create to start one.");
-  const id = newPartId();
-  withArea(layout, { id, kind: "website", ref: "$check" }, opts); // fits, before anything is sent
-  const ref = await sharePage(core, roomId, id, url, opts.title);
-  await setRoomLayout(core, roomId, withArea(layout, { id, kind: "website", ref }, opts));
+  const layout = await baseToAddTo(core, roomId, opts);
+  const { id } = await placeAfterSending(core, roomId, layout, "website", opts, (areaId) => sharePage(core, roomId, areaId, url, opts.title));
   return id;
 }
 
 /** Shows a page in an area: a website area moves to it (everyone's view follows); another area becomes that website. */
 export async function navigateWebsite(core: AgentCore, roomId: string, areaId: string, url: string, title?: string): Promise<void> {
-  const layout = await writable(core, roomId);
-  if (!layout || !findArea(layout, areaId)) throw new LayoutChangeError(`There's no area "${areaId}" in this room's layout.`);
-  const problem = layoutProblem(updateArea(layout, areaId, { kind: "website", ref: "$check" }));
-  if (problem) throw new LayoutChangeError(`It doesn't fit: ${problem}.`);
+  const layout = await layoutWith(core, roomId, areaId);
+  fits(updateArea(layout, areaId, { kind: "website", ref: "$check" }));
   const ref = await sharePage(core, roomId, areaId, url, title);
   await setRoomLayout(core, roomId, updateArea(layout, areaId, { kind: "website", ref }));
 }
 
 /** Starts a topic (a named thread everyone's in) in an area of its own. */
 export async function addTopic(core: AgentCore, roomId: string, title: string, opts: PlaceOptions = {}): Promise<{ areaId: string; topicEventId: string }> {
-  const layout = await base(core, roomId, opts);
-  if (!layout) throw new LayoutChangeError("This room has no layout yet: pass create to start one.");
+  const layout = await baseToAddTo(core, roomId, opts);
   const name = Topic.parse({ title: title.slice(0, 60) }).title;
-  const id = newPartId();
-  withArea(layout, { id, kind: "chat", ref: "$check" }, opts);
   // A notice, like the apps': people see it start the topic; agents don't answer notices.
-  const topicEventId = await core.client.sendEvent(roomId, "m.room.message", { msgtype: "m.notice", body: `Topic: ${name}`, [W4.TOPIC_KEY]: { title: name } });
-  await setRoomLayout(core, roomId, withArea(layout, { id, kind: "chat", ref: topicEventId }, opts));
-  return { areaId: id, topicEventId };
+  const { id, ref } = await placeAfterSending(core, roomId, layout, "chat", opts, () =>
+    core.client.sendEvent(roomId, "m.room.message", { msgtype: "m.notice", body: `Topic: ${name}`, [W4.TOPIC_KEY]: { title: name } }),
+  );
+  return { areaId: id, topicEventId: ref };
 }
 
 /** What an area shows instead (the conversation, a topic, an app, a page); where it is stays. */
 export async function showInArea(core: AgentCore, roomId: string, areaId: string, what: Pick<LayoutArea, "kind" | "ref">): Promise<void> {
-  const layout = await writable(core, roomId);
-  if (!layout || !findArea(layout, areaId)) throw new LayoutChangeError(`There's no area "${areaId}" in this room's layout.`);
+  const layout = await layoutWith(core, roomId, areaId);
   await setRoomLayout(core, roomId, updateArea(layout, areaId, what));
 }
 
 /** Shows or hides an area's header (its name, a website's address bar), for everyone. */
 export async function setAreaHeaderIn(core: AgentCore, roomId: string, areaId: string, on: boolean): Promise<void> {
-  const layout = await writable(core, roomId);
-  if (!layout || !findArea(layout, areaId)) throw new LayoutChangeError(`There's no area "${areaId}" in this room's layout.`);
+  const layout = await layoutWith(core, roomId, areaId);
   await setRoomLayout(core, roomId, setAreaHeader(layout, areaId, on));
 }

@@ -1,7 +1,7 @@
 // Agent and capability rows, and their public / owner / internal projections.
 import {
-  agentIdFromMxid,
-  agentLocalpart,
+  agentMxid,
+  localAgentId,
   type AgentManifest,
   type AgentRecord,
   type CapabilityManifest,
@@ -29,7 +29,7 @@ export interface CapabilityRow {
   first_party: boolean;
 }
 
-export const agentMxid = (agentId: string, serverName: string) => `@${agentLocalpart(agentId)}:${serverName}`;
+export { agentMxid };
 
 /**
  * Public view hides what a publisher keeps private: a hosted agent's system
@@ -79,9 +79,8 @@ export async function agentById(sql: Queryable, id: string): Promise<AgentRow | 
 }
 
 export async function agentByMxid(sql: Queryable, mxid: string, serverName: string): Promise<AgentRow | null> {
-  const id = agentIdFromMxid(mxid);
-  if (!id || mxid !== agentMxid(id, serverName)) return null;
-  return agentById(sql, id);
+  const id = localAgentId(mxid, serverName);
+  return id ? agentById(sql, id) : null;
 }
 
 export async function agentProfileByMxid(sql: Queryable, mxid: string, serverName: string): Promise<Profile | null> {

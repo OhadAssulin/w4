@@ -1,5 +1,5 @@
 // Public types of @w4/agent-sdk.
-import type { AppCall, AppCard, Mandate, Money, RoomLayout, Spend, Suggestion, ToolResult } from "@w4/events";
+import type { AppCall, AppCard, ApprovalKind, Mandate, Money, RoomLayout, Spend, Suggestion, ToolResult } from "@w4/events";
 import type { TemplateName } from "@w4/app-kit";
 
 export type { AppCall, AppCard, Mandate, Money, Spend, Suggestion, ToolResult };
@@ -115,7 +115,7 @@ export interface UpdateAppOptions {
 export interface ApprovalInput {
   /** Who may answer. Required unless mandateId points to a mandate with an owner. */
   approver?: string;
-  kind: "mandate" | "purchase" | "capability" | "share";
+  kind: ApprovalKind;
   title: string;
   description?: string;
   amount?: Money | number;

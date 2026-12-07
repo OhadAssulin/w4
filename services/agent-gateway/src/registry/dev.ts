@@ -4,7 +4,7 @@
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { CapabilityManifest, InternalAgent, agentLocalpart, type AgentLoginResult } from "@w4/events";
+import { CapabilityManifest, InternalAgent, agentLocalpart, agentMxid, type AgentLoginResult } from "@w4/events";
 import type { RegistrySource } from "./types.js";
 
 const b64url = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url");
@@ -43,7 +43,7 @@ export class DevFixtureRegistry implements RegistrySource {
     return this.load().agents.map((a) => {
       const base = a as Record<string, unknown>;
       return InternalAgent.parse({
-        mxid: `@${agentLocalpart(String(base.id))}:${this.serverName}`,
+        mxid: agentMxid(String(base.id), this.serverName),
         ownerId: null,
         firstParty: true,
         createdAt: "2026-12-01T00:00:00.000Z",
@@ -57,11 +57,10 @@ export class DevFixtureRegistry implements RegistrySource {
   }
 
   async login(agentId: string): Promise<AgentLoginResult> {
-    const localpart = agentLocalpart(agentId);
     return {
-      matrixLoginToken: mintDevJwt(this.jwtSecret, localpart),
+      matrixLoginToken: mintDevJwt(this.jwtSecret, agentLocalpart(agentId)),
       homeserverUrl: this.homeserverUrl,
-      mxid: `@${localpart}:${this.serverName}`,
+      mxid: agentMxid(agentId, this.serverName),
     };
   }
 }

@@ -1,6 +1,6 @@
 // Handle text helpers with no I/O: normalising and suggesting handles and names.
 
-export const HANDLE_RE = /^[a-z0-9_.]{3,24}$/;
+export { HANDLE_RE } from "@w4/events";
 
 /** Lower-cases and drops characters a handle can't contain. */
 export function normalizeHandle(input: string): string {

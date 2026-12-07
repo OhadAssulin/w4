@@ -2,6 +2,7 @@
 // whom it may talk to for them. People manage it in the Agent Store's
 // "My agents" tab; the agent reads it through the API (/agent-api/*).
 import { z } from "zod";
+import { AGENT_ID_RE } from "./agents.js";
 import { AgentPersona } from "./rooms.js";
 import { BillingPeriod, ConfigValue, PricingType } from "./store.js";
 
@@ -27,7 +28,7 @@ export const GroupsPermission = z.object({
 export const AgentsPermission = z.object({
   mode: z.enum(["none", "selected", "any"]).default("none"),
   /** Agent Store ids ("noa"). */
-  allow: z.array(z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/)).max(100).default([]),
+  allow: z.array(z.string().regex(AGENT_ID_RE)).max(100).default([]),
 });
 
 export const AgentPermissions = z.object({

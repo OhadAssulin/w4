@@ -1,6 +1,6 @@
 // Room presentation, agent participation and per-user sidebar data.
 import { z } from "zod";
-import { HOME_PROFILE } from "./types.js";
+import { HOME_PROFILE, W4 } from "./types.js";
 
 /** Quick replies shown above the composer ("Ask Maya's opinion"). */
 export const Suggestion = z.object({
@@ -137,8 +137,8 @@ export type Contacts = z.infer<typeof Contacts>;
 
 /** Message content extensions W4 adds to m.room.message. */
 export const MessageExtensions = z.object({
-  "w4.suggestions": z.array(Suggestion).optional(),
-  "w4.agent": z.boolean().optional(),
+  [W4.SUGGESTIONS_KEY]: z.array(Suggestion).optional(),
+  [W4.AGENT_KEY]: z.boolean().optional(),
 });
 
 /**

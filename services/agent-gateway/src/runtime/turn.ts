@@ -1,5 +1,5 @@
 // The tool loop of one hosted-agent turn.
-import type { RoomHandle, Logger } from "@w4/agent-sdk";
+import type { RoomHandle } from "@w4/agent-sdk";
 import { addUsage, emptyUsage, type ChatMessage, type ChatPart, type ChatResponse, type Effort, type LlmProvider, type Usage } from "../llm/types.js";
 import type { Toolset, TurnEnv } from "./tools.js";
 import { toolActivity } from "./activity-labels.js";
@@ -13,21 +13,16 @@ export interface TurnOptions {
   system: string[];
   prompt: string;
   toolset: Toolset;
+  /** The room (`env.handle`), the log and the turn's counters. */
   env: TurnEnv;
-  handle: RoomHandle;
-  log: Logger;
-  maxIterations?: number;
-  /** Stream reply text by editing the message. */
-  streamReplies?: boolean;
 }
 
 export interface TurnResult {
   iterations: number;
   usage: Usage;
-  stopReason: ChatResponse["stopReason"];
-  replies: number;
-  apps: number;
 }
+
+const MAX_ITERATIONS = 6;
 
 function assistantParts(res: ChatResponse): ChatPart[] {
   const parts: ChatPart[] = [];
@@ -42,25 +37,25 @@ async function runTools(opts: TurnOptions, res: ChatResponse): Promise<ChatPart[
   for (const [i, call] of res.toolCalls.entries()) {
     if (call.name !== "reply") {
       const a = toolActivity(call.name, JSON.stringify(call.input ?? {}));
-      opts.handle.activity(a.label, { detail: a.detail, tool: call.name });
+      opts.env.handle.activity(a.label, { detail: a.detail, tool: call.name });
     }
     const out = await opts.toolset.execute(call, i);
     results.push({ type: "tool_result", id: call.id, content: out.content, ...(out.isError ? { isError: true } : {}) });
-    opts.log.debug("tool", { tool: call.name, error: out.isError ?? false });
+    opts.env.log.debug("tool", { tool: call.name, error: out.isError ?? false });
   }
   return results;
 }
 
 export async function runTurn(opts: TurnOptions): Promise<TurnResult> {
+  const { env } = opts;
+  const { handle, log } = env;
   const messages: ChatMessage[] = [{ role: "user", content: opts.prompt }];
   let usage = emptyUsage();
-  let stopReason: ChatResponse["stopReason"] = "other";
   let truncatedOnce = false;
-  const max = opts.maxIterations ?? 6;
   let i = 0;
-  for (; i < max; i++) {
-    opts.env.streams.clear();
-    opts.handle.activity("Thinking");
+  for (; i < MAX_ITERATIONS; i++) {
+    env.streams.clear();
+    handle.activity("Thinking");
     const announced = new Set<number>();
     const res = await opts.provider.chat({
       model: opts.model,
@@ -71,22 +66,21 @@ export async function runTurn(opts: TurnOptions): Promise<TurnResult> {
       maxTokens: opts.maxTokens,
       effort: opts.effort,
       onToolInputDelta: (index, name, json) => {
-        if (name !== "reply") return announceTool(opts, announced, index, name, json);
-        if (opts.streamReplies !== false) streamDelta(opts, index, name, json);
+        if (name !== "reply") return announceTool(handle, announced, index, name, json);
+        streamDelta(env, index, json);
       },
       onServerTool: (name, json) => {
         const a = toolActivity(name, json);
-        opts.handle.activity(a.label, { detail: a.detail, tool: name });
+        handle.activity(a.label, { detail: a.detail, tool: name });
       },
     });
     usage = addUsage(usage, res.usage);
-    stopReason = res.stopReason;
     messages.push({ role: "assistant", content: assistantParts(res), native: res.native });
-    opts.log.debug("llm step", { step: i + 1, stop: res.stopReason, tools: res.toolCalls.map((c) => c.name).join(",") || undefined, out: res.usage.outputTokens });
+    log.debug("llm step", { step: i + 1, stop: res.stopReason, tools: res.toolCalls.map((c) => c.name).join(",") || undefined, out: res.usage.outputTokens });
 
     if (res.stopReason === "refusal") {
-      opts.log.warn("model declined", { category: res.refusal ?? undefined });
-      if (!opts.env.stats.replies) await opts.handle.reply("Sorry, I can't help with that one.");
+      log.warn("model declined", { category: res.refusal ?? undefined });
+      if (!env.stats.replies) await handle.reply("Sorry, I can't help with that one.");
       break;
     }
     if (res.stopReason === "pause_turn") continue; // server tool loop paused: resume as-is
@@ -99,7 +93,7 @@ export async function runTurn(opts: TurnOptions): Promise<TurnResult> {
         messages.push({ role: "user", content: "Your last output was cut off by the length limit. Try again more compactly (prefer a template app; keep html small)." });
         continue;
       }
-      if (res.text && !opts.env.stats.replies) await opts.handle.reply(res.text);
+      if (res.text && !env.stats.replies) await handle.reply(res.text);
       break;
     }
     if (res.toolCalls.length && (res.stopReason === "tool_use" || res.stopReason === "end_turn")) {
@@ -109,10 +103,10 @@ export async function runTurn(opts: TurnOptions): Promise<TurnResult> {
       continue;
     }
     // end_turn without tools: post stray text so nothing is lost.
-    if (res.text.trim() && !opts.env.stats.replies) await opts.handle.reply(res.text.trim());
+    if (res.text.trim() && !env.stats.replies) await handle.reply(res.text.trim());
     break;
   }
-  return { iterations: i + 1, usage, stopReason, replies: opts.env.stats.replies, apps: opts.env.stats.apps };
+  return { iterations: i + 1, usage };
 }
 
 /** Terminal tools only, including a reply, all succeeded: the answer is out, skip the extra round trip. */
@@ -124,24 +118,24 @@ export function isFinalStep(res: ChatResponse, results: ChatPart[]): boolean {
 }
 
 /** While the model writes a tool call (e.g. a whole app), say what it's doing; refine the detail as it arrives. */
-function announceTool(opts: TurnOptions, announced: Set<number>, index: number, name: string, json: string): void {
+function announceTool(handle: RoomHandle, announced: Set<number>, index: number, name: string, json: string): void {
   const a = toolActivity(name, json);
   const key = index * 2 + (a.detail ? 1 : 0);
   if (announced.has(key)) return;
   announced.add(key);
-  opts.handle.activity(a.label, { detail: a.detail, tool: name });
+  handle.activity(a.label, { detail: a.detail, tool: name });
 }
 
-function streamDelta(opts: TurnOptions, index: number, name: string, json: string): void {
-  if (name !== "reply") return;
+/** A reply the model is still writing: post it now and grow it as text arrives. */
+function streamDelta(env: TurnEnv, index: number, json: string): void {
   const text = partialJsonString(json, "text");
   if (!text) return;
-  let stream = opts.env.streams.get(index);
+  let stream = env.streams.get(index);
   if (!stream) {
     // The reply itself is now visible: no need for "Thinking…".
-    opts.handle.activity("");
-    stream = opts.handle.streamReply();
-    opts.env.streams.set(index, stream);
+    env.handle.activity("");
+    stream = env.handle.streamReply();
+    env.streams.set(index, stream);
   }
   stream.update(text);
 }

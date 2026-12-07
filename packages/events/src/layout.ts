@@ -8,6 +8,7 @@
 //    points at the latest one, so everyone loads the page editors last moved it to.
 //  - w4.topic (content key on a message): that message starts a topic (a named thread).
 import { z } from "zod";
+import { W4 } from "./types.js";
 
 /** The power level that may change the layout: below moderator (50), so it grants nothing else. */
 export const LAYOUT_EDIT_LEVEL = 25;
@@ -246,8 +247,34 @@ export function creatorsOf(create: { sender?: string | null; content?: Record<st
 
 export const userLevel = (pl: PowerLevelsContent | null | undefined, userId: string, creators: readonly string[] = []) =>
   creators.includes(userId) ? Number.POSITIVE_INFINITY : (pl?.users?.[userId] ?? pl?.users_default ?? 0);
+
+/**
+ * Event power levels W4 rooms are created with. Synapse replaces the default
+ * events map, so the protective defaults are spelled out. Creators add their own
+ * entries (calls, delegation) on top.
+ */
+export const ROOM_STATE_LEVELS: Readonly<Record<string, number>> = {
+  "m.room.power_levels": 100,
+  "m.room.encryption": 100,
+  "m.room.history_visibility": 100,
+  "m.room.tombstone": 100,
+  "m.room.server_acl": 100,
+  "m.room.join_rules": 100,
+  [W4.ROOM]: 0,
+  [W4.AGENT_MODE]: 0,
+  [W4.AGENT_CAPABILITIES]: 0,
+  // An agent records whose it is here (keyed by its own id, so only it can write its own).
+  [W4.AGENT_OWNER]: 0,
+  [W4.MANDATE]: 0,
+  // The room's layout: its creator, and whoever they let (below moderator).
+  [W4.LAYOUT]: LAYOUT_EDIT_LEVEL,
+  "m.room.name": 0,
+  "m.room.topic": 0,
+  "m.room.avatar": 0,
+};
+
 /** The level that may send w4.layout (rooms from before layouts: the state default, 50). */
-export const layoutLevel = (pl: PowerLevelsContent | null | undefined) => pl?.events?.["w4.layout"] ?? pl?.state_default ?? 50;
+export const layoutLevel = (pl: PowerLevelsContent | null | undefined) => pl?.events?.[W4.LAYOUT] ?? pl?.state_default ?? 50;
 export const mayEditLayout = (pl: PowerLevelsContent | null | undefined, userId: string, creators: readonly string[] = []) => userLevel(pl, userId, creators) >= layoutLevel(pl);
 /** May give others the permission: whoever may change the power levels. */
 export const mayGrantLayout = (pl: PowerLevelsContent | null | undefined, userId: string, creators: readonly string[] = []) =>
@@ -259,8 +286,8 @@ export const mayGrantLayout = (pl: PowerLevelsContent | null | undefined, userId
  * level (admins and moderators keep theirs). Adds the w4.layout entry if missing.
  */
 export function withLayoutEditor(pl: PowerLevelsContent, userId: string, on: boolean): PowerLevelsContent {
-  const events = { ...(pl.events ?? {}), "w4.layout": pl.events?.["w4.layout"] ?? LAYOUT_EDIT_LEVEL };
-  const level = events["w4.layout"]!;
+  const events = { ...(pl.events ?? {}), [W4.LAYOUT]: pl.events?.[W4.LAYOUT] ?? LAYOUT_EDIT_LEVEL };
+  const level = events[W4.LAYOUT]!;
   const users = { ...(pl.users ?? {}) };
   const now = userLevel(pl, userId);
   if (on && now < level) users[userId] = level;

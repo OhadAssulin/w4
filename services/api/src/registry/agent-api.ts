@@ -14,7 +14,8 @@ import { randomToken } from "../lib/crypto.js";
 import { UserId } from "../social/ids.js";
 import { installOfUser, installsOfAgent, toAgentInstallation } from "./installs-repo.js";
 import { classifyTarget, decideTarget, factsFor } from "./policy.js";
-import { agentById, type AgentRow } from "./repo.js";
+import type { AgentRow } from "./repo.js";
+import { requireAgent } from "./route-helpers.js";
 
 /** How long an outreach grant lets the agent's invites through. */
 export const GRANT_TTL_MS = 15 * 60_000;
@@ -30,11 +31,7 @@ export function registerAgentApiRoutes(app: FastifyInstance, ctx: AppContext): v
   const config = { auth: "any" as const };
   const { serverName } = ctx.config;
 
-  const self = async (req: FastifyRequest): Promise<AgentRow> => {
-    const row = await agentById(ctx.sql, agentOf(req));
-    if (!row) throw notFound("Agent not found.");
-    return row;
-  };
+  const self = (req: FastifyRequest): Promise<AgentRow> => requireAgent(ctx.sql, agentOf(req));
 
   app.get("/agent-api/installs", { config }, async (req): Promise<AgentInstallation[]> => {
     const agent = await self(req);

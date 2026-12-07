@@ -4,6 +4,7 @@
 // a second per room.
 import { W4, type AgentActivity } from "@w4/events";
 import type { AgentCore } from "../core.js";
+import { errorText } from "../log.js";
 
 const MIN_INTERVAL_MS = 350;
 
@@ -45,7 +46,7 @@ export class ActivityBroadcaster {
       const content = { room_id: roomId, encrypted };
       await client.sendToDevices(W4.AGENT_ACTIVITY, Object.fromEntries(people.map((m) => [m.userId, { "*": content }])));
     } catch (err) {
-      log.debug("activity not sent", { room: roomId, error: String((err as Error)?.message ?? err) });
+      log.debug("activity not sent", { room: roomId, error: errorText(err) });
     }
   }
 }

@@ -39,6 +39,7 @@ import {
   type PlaceOptions,
 } from "./layout.js";
 import { describeLayout, type DescribedLayout } from "./layout-describe.js";
+import { errorText } from "../log.js";
 
 export class RoomHandle {
   constructor(
@@ -77,7 +78,7 @@ export class RoomHandle {
     const id = await withRetry(() => this.core.client.sendEvent(this.roomId, type, content), {
       retryable: isTransientError,
       attempts: 4,
-      onRetry: (err, attempt) => this.core.log.warn("send failed, retrying", { room: this.roomId, type, attempt, error: String((err as Error)?.message ?? err) }),
+      onRetry: (err, attempt) => this.core.log.warn("send failed, retrying", { room: this.roomId, type, attempt, error: errorText(err) }),
     });
     this.core.sent.add(id);
     return id;
@@ -111,15 +112,16 @@ export class RoomHandle {
     }
   }
 
-  /** Show "typing…" while `fn` runs (refreshed every 15s). */
+  /** Show "typing…" while `fn` runs (refreshed every 15s). `fn` doesn't wait for it to be shown. */
   async withTyping<T>(fn: () => Promise<T>): Promise<T> {
-    await this.typing(true);
+    const shown = this.typing(true); // never rejects
     const timer = setInterval(() => void this.typing(true), 15_000);
     try {
       return await fn();
     } finally {
       clearInterval(timer);
       this.activity("");
+      await shown; // "typing" lands before "stopped typing"
       await this.typing(false);
     }
   }
@@ -172,7 +174,7 @@ export class RoomHandle {
     let placed = false;
     if (opts.inLayout) {
       placed = await this.addToLayout({ kind: "app", ref: eventId }).catch((err: unknown) => {
-        this.core.log.debug("app not placed in the layout", { room: this.roomId, error: String((err as Error)?.message ?? err) });
+        this.core.log.debug("app not placed in the layout", { room: this.roomId, error: errorText(err) });
         return false;
       });
     }

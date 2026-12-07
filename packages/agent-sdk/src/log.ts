@@ -20,6 +20,11 @@ function envLevel(): LogLevelName {
   return v in ORDER ? (v as LogLevelName) : "info";
 }
 
+/** An error's message, or the thrown value itself as text. */
+export function errorText(err: unknown): string {
+  return String((err as Error)?.message ?? err);
+}
+
 export function errorFields(err: unknown): LogFields {
   if (err instanceof Error) {
     const e = err as Error & { statusCode?: number; errcode?: string; body?: unknown };

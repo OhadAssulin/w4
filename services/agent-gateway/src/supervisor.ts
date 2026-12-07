@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import type { InternalAgent } from "@w4/events";
-import { Agent, type AgentStatus, type Logger } from "@w4/agent-sdk";
+import { Agent, errorText, type AgentStatus, type Logger } from "@w4/agent-sdk";
 import type { RegistrySource } from "./registry/types.js";
 import { HostedRuntime, type HostedDeps } from "./runtime/hosted.js";
 import { WebhookRuntime } from "./webhook/runtime.js";
@@ -75,7 +75,7 @@ export class Supervisor {
       }
       for (const record of wanted.values()) await this.ensure(record);
     } catch (err) {
-      this.lastRefreshError = String((err as Error)?.message ?? err);
+      this.lastRefreshError = errorText(err);
       this.opts.log.warn("registry refresh failed", { error: this.lastRefreshError, source: this.source.kind });
     } finally {
       this.refreshing = false;
@@ -97,7 +97,7 @@ export class Supervisor {
       entry.failures = 0;
     } catch (err) {
       entry.failures++;
-      entry.error = String((err as Error)?.message ?? err);
+      entry.error = errorText(err);
       entry.retryAt = Date.now() + Math.min(10 * 60_000, 15_000 * 2 ** (entry.failures - 1));
       this.opts.log.error("agent failed to start", { agent: record.id, error: entry.error, retryInS: Math.round((entry.retryAt - Date.now()) / 1000) });
     }

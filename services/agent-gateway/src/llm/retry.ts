@@ -1,8 +1,7 @@
 // Retry LLM calls on rate limits, overload and server/network errors.
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+import { withRetry } from "@w4/agent-sdk";
 
 export function isRetryableLlmError(err: unknown): boolean {
   if (err instanceof Anthropic.RateLimitError || err instanceof Anthropic.InternalServerError) return true;
@@ -20,19 +19,10 @@ function retryAfterMs(err: unknown): number | null {
   return Number.isFinite(secs) ? Math.min(60_000, secs * 1000) : null;
 }
 
-export async function withLlmRetry<T>(
+export function withLlmRetry<T>(
   fn: () => Promise<T>,
   opts: { attempts?: number; onRetry?: (err: unknown, attempt: number, delayMs: number) => void } = {},
 ): Promise<T> {
-  const attempts = opts.attempts ?? 4;
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await fn();
-    } catch (err) {
-      if (attempt >= attempts || !isRetryableLlmError(err)) throw err;
-      const delay = retryAfterMs(err) ?? Math.min(20_000, 1000 * 2 ** (attempt - 1)) * (0.75 + Math.random() * 0.5);
-      opts.onRetry?.(err, attempt, delay);
-      await sleep(delay);
-    }
-  }
+  // retry-after when the provider sends one, else 1s, 2s, 4s… (capped at 20s) with jitter.
+  return withRetry(fn, { attempts: opts.attempts ?? 4, baseMs: 1000, maxMs: 20_000, retryable: isRetryableLlmError, delayFor: retryAfterMs, onRetry: opts.onRetry });
 }

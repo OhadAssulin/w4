@@ -1,7 +1,6 @@
 // "My agents": adding an agent (paying for it when it isn't free), the
 // settings you choose for it, whom it may talk to for you, and removing it.
 import type { FastifyInstance } from "fastify";
-import { z } from "zod";
 import {
   AgentPermissions,
   AgentPersona,
@@ -16,14 +15,14 @@ import {
 } from "@w4/events";
 import type { AppContext } from "../context.js";
 import { userOf } from "../http/auth.js";
-import { ApiError, badRequest, forbidden, notFound } from "../http/errors.js";
+import { badRequest, forbidden, notFound } from "../http/errors.js";
 import { limit } from "../http/rate-limit.js";
 import { parse } from "../http/validate.js";
 import { checkAcceptedPrice } from "./billing.js";
 import { installOf, installsOfAccount, sealSetting, toMyInstall, type InstallRow } from "./installs-repo.js";
-import { agentById, toAgentRecord, type AgentRow } from "./repo.js";
+import { agentById, toAgentRecord } from "./repo.js";
+import { IdParam, requireAgent } from "./route-helpers.js";
 
-const IdParam = z.object({ id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/, "invalid id") });
 
 /** Only what's set is kept (an empty name means "call it by its type"). */
 function checkPersona(p: AgentPersona): AgentPersona {
@@ -67,11 +66,7 @@ export function registerInstallRoutes(app: FastifyInstance, ctx: AppContext): vo
   const { serverName } = ctx.config;
   const user = { auth: "user" as const };
 
-  const loadAgent = async (id: string): Promise<AgentRow> => {
-    const row = await agentById(ctx.sql, id);
-    if (!row) throw notFound("Agent not found.");
-    return row;
-  };
+  const loadAgent = (id: string) => requireAgent(ctx.sql, id);
   const loadInstall = async (accountId: string, agentId: string): Promise<InstallRow> => {
     const row = await installOf(ctx.sql, accountId, agentId);
     if (!row) throw notFound("Add this agent first.");
@@ -135,7 +130,7 @@ export function registerInstallRoutes(app: FastifyInstance, ctx: AppContext): vo
     const result = applySettings(fields, row.settings ?? {}, patch, Object.keys(row.secrets ?? {}));
     if (!result.ok) {
       const [first] = Object.values(result.errors);
-      throw new ApiError(400, "invalid_settings", first ?? "Check the settings.");
+      throw badRequest("invalid_settings", first ?? "Check the settings.");
     }
     const plain: Record<string, ConfigValue> = {};
     const secrets: Record<string, string> = {};

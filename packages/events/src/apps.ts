@@ -6,6 +6,10 @@
 // as encrypted room events (w4.app.call), so this works the same for
 // first-party agents and bring-your-own agents running anywhere.
 import { z } from "zod";
+import { W4 } from "./types.js";
+
+/** MIME type of an MCP Apps UI resource. */
+export const APP_MIME = "text/html;profile=mcp-app";
 
 /** Subset of MCP CallToolResult that apps receive. */
 export const ToolResult = z.object({
@@ -19,7 +23,7 @@ export type ToolResult = z.infer<typeof ToolResult>;
 export const AppResource = z.object({
   /** MCP UI resource URI, e.g. "ui://guitar-studio/main". */
   uri: z.string(),
-  mimeType: z.string().default("text/html;profile=mcp-app"),
+  mimeType: z.string().default(APP_MIME),
   /** Inline HTML (keep under ~48 KB so the event fits Matrix limits). */
   html: z.string().optional(),
   /** mxc:// URL of the HTML when uploaded as media (unencrypted rooms). */
@@ -56,10 +60,10 @@ export type AppCard = z.infer<typeof AppCard>;
 
 /** Content of the m.room.message carrying an app card. */
 export const AppMessage = z.object({
-  msgtype: z.literal("w4.app"),
+  msgtype: z.literal(W4.APP_MSGTYPE),
   /** Plain-text fallback for clients that don't render apps. */
   body: z.string(),
-  "w4.app": AppCard,
+  [W4.APP_MSGTYPE]: AppCard,
 });
 export type AppMessage = z.infer<typeof AppMessage>;
 

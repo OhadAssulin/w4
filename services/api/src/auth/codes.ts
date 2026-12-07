@@ -3,7 +3,7 @@
 // tiny, so a plain hash would be reversible from a database dump.
 import type { Db, Queryable } from "../db/connection.js";
 import { hmacHex, randomDigits, safeEqual } from "../lib/crypto.js";
-import { ApiError, badRequest, tooMany } from "../http/errors.js";
+import { badRequest, tooMany } from "../http/errors.js";
 
 export type CodeChannel = "email" | "phone";
 
@@ -88,7 +88,7 @@ export async function takeAttempt(sql: Queryable, channel: CodeChannel, target: 
     where channel = ${channel} and target = ${target} and consumed_at is null and expires_at > now()
     order by created_at desc limit 1`;
   if (latest && latest.attempts >= MAX_ATTEMPTS) {
-    throw new ApiError(400, "too_many_attempts", "Too many wrong codes. Request a new one.");
+    throw badRequest("too_many_attempts", "Too many wrong codes. Request a new one.");
   }
   throw invalidCode();
 }

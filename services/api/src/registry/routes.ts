@@ -8,7 +8,6 @@ import { notFound } from "../http/errors.js";
 import { parse } from "../http/validate.js";
 import { UserId } from "../social/ids.js";
 import {
-  agentById,
   agentByMxid,
   agentsForAccount,
   allCapabilities,
@@ -18,8 +17,8 @@ import {
   toCapability,
   type AgentRow,
 } from "./repo.js";
+import { IdParam, requireAgent } from "./route-helpers.js";
 
-const IdParam = z.object({ id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/, "invalid id") });
 const CatalogQuery = z.object({
   category: AgentManifest.shape.category.unwrap().optional(),
   q: z.string().trim().max(60).optional(),
@@ -44,8 +43,7 @@ export function registerRegistryRoutes(app: FastifyInstance, ctx: AppContext): v
   });
 
   app.get("/agents/:id", { config: { auth: "optional" } }, async (req): Promise<AgentRecord> => {
-    const row = await agentById(ctx.sql, parse(IdParam, req.params).id);
-    if (!row) throw notFound("Agent not found.");
+    const row = await requireAgent(ctx.sql, parse(IdParam, req.params).id);
     return record(row, viewerId(req));
   });
 

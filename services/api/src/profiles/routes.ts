@@ -1,7 +1,7 @@
 // Profiles: /me, PATCH /me, /me/onboarded, /profiles/:userId, /users/search.
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { isAgentMxid, ProfileUpdate, type HandleCheck, type Me, type Profile } from "@w4/events";
+import { HANDLE_RE, isAgentMxid, ProfileUpdate, type HandleCheck, type Me, type Profile } from "@w4/events";
 import type { AppContext } from "../context.js";
 import { userOf } from "../http/auth.js";
 import { badRequest, conflict, notFound } from "../http/errors.js";
@@ -25,7 +25,7 @@ const Update = ProfileUpdate.extend({
     .string()
     .trim()
     .toLowerCase()
-    .regex(/^[a-z0-9_.]{3,24}$/, "3-24 characters: letters, numbers, _ and .")
+    .regex(HANDLE_RE, "3-24 characters: letters, numbers, _ and .")
     .optional(),
 });
 

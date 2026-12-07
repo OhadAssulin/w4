@@ -4,6 +4,9 @@
 // The API verifies it against the homeserver (/whoami).
 import { z } from "zod";
 
+/** A handle: 3-24 lowercase letters, digits, "_" or ".". */
+export const HANDLE_RE = /^[a-z0-9_.]{3,24}$/;
+
 // ---------- Auth ----------
 
 export const AuthProviders = z.object({
@@ -65,7 +68,7 @@ export type Profile = z.infer<typeof Profile>;
 
 export const ProfileUpdate = z.object({
   displayName: z.string().min(1).max(60).optional(),
-  handle: z.string().regex(/^[a-z0-9_.]{3,24}$/).optional(),
+  handle: z.string().regex(HANDLE_RE).optional(),
   avatarUrl: z.string().nullable().optional(),
   bio: z.string().max(160).optional(),
   /** Let people who have my email/phone find me. */

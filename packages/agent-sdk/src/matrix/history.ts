@@ -42,8 +42,8 @@ export async function* scanRoom(
     if (from) qs.from = from;
     const res = (await client.doRequest("GET", `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages`, qs)) as MessagesPage;
     const chunk = res.chunk ?? [];
-    for (const raw of chunk) {
-      const ev = await decryptIfNeeded(client, roomId, raw);
+    // The page decrypts at once; events still come out in order.
+    for (const ev of await Promise.all(chunk.map((raw) => decryptIfNeeded(client, roomId, raw)))) {
       if (ev) yield ev;
     }
     if (!res.end || chunk.length === 0) return;

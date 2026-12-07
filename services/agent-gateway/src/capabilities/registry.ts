@@ -1,7 +1,7 @@
 // Resolves capability ids (from the agent manifest and the room's
 // w4.agent.capabilities state) to live Capability instances.
 import type { CapabilityManifest } from "@w4/events";
-import type { Logger } from "@w4/agent-sdk";
+import { errorText, type Logger } from "@w4/agent-sdk";
 import type { RegistrySource } from "../registry/types.js";
 import type { Capability } from "./types.js";
 import { McpCapability } from "./mcp.js";
@@ -47,7 +47,7 @@ export class CapabilityRegistry {
       const list = await this.source.capabilities();
       this.manifests = { at: Date.now(), byId: new Map(list.map((m) => [m.id, m])) };
     } catch (err) {
-      this.log.warn("could not load capability manifests", { error: String((err as Error)?.message ?? err) });
+      this.log.warn("could not load capability manifests", { error: errorText(err) });
       if (!this.manifests) return new Map();
     }
     return this.manifests!.byId;

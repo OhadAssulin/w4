@@ -54,10 +54,12 @@ export async function handleMessage(deps: MessageDeps, roomId: string, ev: RawEv
   const rel = c["m.relates_to"] as Relates | undefined;
   const isEdit = rel?.rel_type === "m.replace";
   if (isEdit) return;
+  const replyToId = rel?.["m.in_reply_to"]?.event_id;
+  // Looked up alongside the room (senderOf never rejects).
+  const replyTo = replyToId ? senderOf(core, roomId, replyToId) : null;
   const info = await core.rooms.info(roomId);
   const sender = await core.rooms.member(roomId, ev.sender);
-  const replyToId = rel?.["m.in_reply_to"]?.event_id;
-  const replyToSender = replyToId ? await senderOf(core, roomId, replyToId) : null;
+  const replyToSender = await replyTo;
   const body = typeof c.body === "string" ? c.body : "";
   const decision = decideResponse({
     myUserId: core.userId,

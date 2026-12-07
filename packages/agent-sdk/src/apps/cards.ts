@@ -1,11 +1,11 @@
 // Turning AppInput (template / generated HTML / full card) into the
 // m.room.message content of an app card.
 import { buildAppDocument, byteLength, isTemplateName, renderTemplate, type AppParticipant } from "@w4/app-kit";
-import { AppCard, W4, agentIdFromMxid, type ToolResult } from "@w4/events";
+import { APP_MIME, AppCard, W4, agentIdFromMxid, type ToolResult } from "@w4/events";
 import type { AppInput } from "../types.js";
 import { randomId } from "../util/async.js";
 
-export const APP_MIME = "text/html;profile=mcp-app";
+export { APP_MIME };
 
 /**
  * Above this (serialized content bytes), the HTML is uploaded as encrypted

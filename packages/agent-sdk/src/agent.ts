@@ -11,10 +11,10 @@ import { AppStateStore } from "./apps/store.js";
 import { ApprovalBroker } from "./mandates/approvals.js";
 import { MandateLedger } from "./mandates/ledger.js";
 import { activateMandate } from "./mandates/actions.js";
-import { RoomDirectory } from "./matrix/rooms.js";
+import { localpartOf, RoomDirectory } from "./matrix/rooms.js";
 import type { RawEvent } from "./matrix/history.js";
 import { SessionManager, agentTokenSource, type LoginTokenSource, type Session } from "./auth/login.js";
-import { bridgeMatrixLogs, createLogger, errorFields, type Logger } from "./log.js";
+import { bridgeMatrixLogs, createLogger, errorFields, errorText, type Logger } from "./log.js";
 import { AgentLoopGuard } from "./respond.js";
 import { KeyedQueue, RecentSet } from "./util/async.js";
 import { JsonFile } from "./util/json-file.js";
@@ -124,7 +124,7 @@ export class Agent {
   }
 
   get displayName(): string {
-    return this.options.name ?? this.session?.userId.replace(/^@/, "").split(":")[0] ?? "Agent";
+    return this.options.name ?? (this.session ? localpartOf(this.session.userId) : undefined) ?? "Agent";
   }
 
   /** Log in (or reuse the stored session) and prepare the encrypted client. */
@@ -295,7 +295,7 @@ export class Agent {
       this.st.state = "running";
     } catch (err) {
       this.st.state = "reconnecting";
-      this.st.lastError = String((err as Error)?.message ?? err);
+      this.st.lastError = errorText(err);
       this.log.warn("homeserver unreachable, will retry", errorFields(err));
     }
   }
@@ -310,7 +310,7 @@ export class Agent {
 
   private reportError(err: unknown, where: string): void {
     this.st.handled.errors++;
-    this.st.lastError = `${where}: ${String((err as Error)?.message ?? err)}`;
+    this.st.lastError = `${where}: ${errorText(err)}`;
     this.log.error(`handler failed: ${where}`, errorFields(err));
   }
 

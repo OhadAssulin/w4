@@ -1,6 +1,7 @@
 // Tools for approvals and spending mandates. v1 never moves money.
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { ApprovalKind, MandatePeriod } from "@w4/events";
 import type { ApprovalOutcome } from "@w4/agent-sdk";
 import type { Bridge } from "../bridge.js";
 import type { Inbox } from "../inbox.js";
@@ -30,7 +31,7 @@ export function registerApprovalTools(server: McpServer, { agent, inbox }: Bridg
       inputSchema: z.object({
         room_id: z.string(),
         approver: z.string().describe("User id of the person who decides"),
-        kind: z.enum(["purchase", "capability", "share"]),
+        kind: ApprovalKind.exclude(["mandate"]),
         title: z.string(),
         description: z.string().optional(),
         amount_cents: z.number().int().nonnegative().optional(),
@@ -76,7 +77,7 @@ export function registerMandateTools(server: McpServer, { agent, inbox }: Bridge
         owner: z.string(),
         title: z.string(),
         limit_cents: z.number().int().positive(),
-        period: z.enum(["once", "day", "week", "month", "year"]).default("month"),
+        period: MandatePeriod.default("month"),
         rules: z.array(z.string()).default([]),
         per_purchase_limit_cents: z.number().int().positive().optional(),
       }),

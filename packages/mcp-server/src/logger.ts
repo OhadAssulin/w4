@@ -1,7 +1,6 @@
 // stdout is the MCP protocol channel, so every log line goes to stderr.
-import type { Logger, LogFields } from "@w4/agent-sdk";
+import type { Logger, LogFields, LogLevelName as Level } from "@w4/agent-sdk";
 
-type Level = "debug" | "info" | "warn" | "error";
 const ORDER: Record<Level, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
 export function stderrLogger(base: LogFields = {}, min: Level = envLevel()): Logger {

@@ -3,7 +3,7 @@
 // the SDK; everything else is forwarded.
 import { isTemplateName } from "@w4/app-kit";
 import type { InternalAgent } from "@w4/events";
-import { errorResult, type Agent, type AppCallContext, type HistoryEntry, type Logger, type RoomHandle, type RoomInfo } from "@w4/agent-sdk";
+import { errorResult, errorText, type Agent, type AppCallContext, type HistoryEntry, type Logger, type RoomHandle, type RoomInfo } from "@w4/agent-sdk";
 import { postWebhook, type PostOptions } from "./client.js";
 import type { WebhookPayload, WebhookResponse } from "./protocol.js";
 
@@ -113,7 +113,7 @@ export class WebhookRuntime {
     try {
       res = await postWebhook(this.url, this.record.webhookSecret!, payload, { log: this.log, ...this.postOpts });
     } catch (err) {
-      this.log.warn("webhook call failed", { type, room: room.id, error: String((err as Error)?.message ?? err) });
+      this.log.warn("webhook call failed", { type, room: room.id, error: errorText(err) });
       if (type === "message") await handle.reply(`${this.record.name} isn't responding right now. Please try again later.`, { notice: true }).catch(() => undefined);
       return null;
     }
@@ -131,7 +131,7 @@ export class WebhookRuntime {
           await handle.sendApp({ html: app.html, state: app.state, title: app.title, summary: app.summary, icon: app.icon });
         }
       } catch (err) {
-        this.log.warn("webhook app rejected", { title: app.title, error: String((err as Error)?.message ?? err) });
+        this.log.warn("webhook app rejected", { title: app.title, error: errorText(err) });
       }
     }
     if (res.appState) {

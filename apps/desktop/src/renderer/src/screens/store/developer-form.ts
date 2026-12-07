@@ -1,5 +1,5 @@
 // Developer tab: form state → AgentManifest (validated with the shared schema).
-import { AgentManifest, configFieldsProblem, type AgentPicture, type AgentRecord, type AgentScope, type ConfigField, type ConfigFieldType, type PricingType, type Screenshot } from "@w4/events";
+import { AGENT_ID_RE, AgentManifest, configFieldsProblem, type AgentPicture, type AgentRecord, type AgentScope, type ConfigField, type ConfigFieldType, type PricingType, type Screenshot } from "@w4/events";
 
 export const CATEGORIES = ["personal", "work", "community", "shopping", "research", "planning", "developer"] as const;
 export const ALL_SCOPES: AgentScope[] = ["read_conversation", "post_messages", "post_apps", "request_approvals", "spend"];
@@ -202,7 +202,7 @@ export type BuildResult = { ok: true; manifest: AgentManifest } | { ok: false; f
 
 export function buildManifest(form: DeveloperForm, publisherName: string): BuildResult {
   if (!form.name.trim()) return { ok: false, field: "name", message: "Give your agent a name." };
-  if (!/^[a-z0-9][a-z0-9-]{1,38}$/.test(form.id))
+  if (!AGENT_ID_RE.test(form.id))
     return { ok: false, field: "id", message: "Use 2–39 lowercase letters, numbers or dashes, starting with a letter or number." };
   if (!form.tagline.trim()) return { ok: false, field: "tagline", message: "Add a one-line description for the store card." };
   if (form.runtime === "webhook" && !/^https?:\/\/[^\s]+$/i.test(form.webhookUrl.trim()))

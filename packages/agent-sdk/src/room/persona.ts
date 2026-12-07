@@ -7,6 +7,7 @@
 import { agentIdFromMxid, isAgentMxid, W4, type AgentInstallation, type AgentOwner, type Delegation } from "@w4/events";
 import type { AgentCore } from "../core.js";
 import { isTransientError, withRetry } from "../util/async.js";
+import { errorText } from "../log.js";
 
 export interface AppliedPersona {
   /** What it's called here. */
@@ -51,7 +52,7 @@ export async function applyPersona(core: AgentCore, roomId: string, owner: strin
   try {
     return await publish(core, roomId, owner);
   } catch (err) {
-    core.log?.warn("persona not applied", { room: roomId, error: String((err as Error)?.message ?? err) });
+    core.log?.warn("persona not applied", { room: roomId, error: errorText(err) });
     return null;
   }
 }
@@ -68,12 +69,12 @@ async function publish(core: AgentCore, roomId: string, owner: string): Promise<
   if (member && (member.displayname !== name || member.avatar_url !== avatar)) {
     await client
       .sendStateEvent(roomId, "m.room.member", core.userId, { ...member, membership: "join", displayname: name, ...(avatar ? { avatar_url: avatar } : {}) })
-      .catch((err: unknown) => core.log.warn("couldn't set my name here", { room: roomId, error: String((err as Error)?.message ?? err) }));
+      .catch((err: unknown) => core.log.warn("couldn't set my name here", { room: roomId, error: errorText(err) }));
   }
   // Rooms made before owners existed may not let agents write this: the name above still shows.
   await client
     .sendStateEvent(roomId, W4.AGENT_OWNER, core.userId, ownerState(owner, persona, agentIdFromMxid(core.userId)))
-    .catch((err: unknown) => core.log.debug("couldn't record my owner here", { room: roomId, error: String((err as Error)?.message ?? err) }));
+    .catch((err: unknown) => core.log.debug("couldn't record my owner here", { room: roomId, error: errorText(err) }));
   core.rooms.invalidate(roomId);
   core.log.info("persona applied", { room: roomId, name });
   return { name, owner };
@@ -106,7 +107,7 @@ export async function syncRoomNames(core: AgentCore): Promise<number> {
       core.rooms.invalidate(roomId);
       renamed++;
     } catch (err) {
-      core.log.warn("couldn't set my name here", { room: roomId, error: String((err as Error)?.message ?? err) });
+      core.log.warn("couldn't set my name here", { room: roomId, error: errorText(err) });
     }
   }
   core.log.info("names in rooms checked", { rooms: rooms.length, renamed });

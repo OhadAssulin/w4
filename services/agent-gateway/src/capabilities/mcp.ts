@@ -2,8 +2,8 @@
 // and called on the server; tools that declare an MCP Apps UI resource
 // (`_meta.ui.resourceUri`) get their ui:// resource fetched for app cards.
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import type { CapabilityManifest, ToolResult } from "@w4/events";
-import type { Logger } from "@w4/agent-sdk";
+import { APP_MIME, type CapabilityManifest, type ToolResult } from "@w4/events";
+import { errorText, type Logger } from "@w4/agent-sdk";
 import { textResult, type Capability, type CapabilityTool, type UiResource } from "./types.js";
 
 const TOOLS_TTL_MS = 5 * 60_000;
@@ -67,7 +67,7 @@ export class McpCapability implements Capability {
     try {
       return await fn(await this.connect());
     } catch (err) {
-      this.log.warn("MCP call failed, reconnecting once", { capability: this.id, error: String((err as Error)?.message ?? err) });
+      this.log.warn("MCP call failed, reconnecting once", { capability: this.id, error: errorText(err) });
       await this.reset();
       return fn(await this.connect());
     }
@@ -96,7 +96,7 @@ export class McpCapability implements Capability {
         ...(res.isError ? { isError: true } : {}),
       };
     } catch (err) {
-      return textResult(`The ${this.manifest.name} capability failed: ${String((err as Error)?.message ?? err)}`, undefined, true);
+      return textResult(`The ${this.manifest.name} capability failed: ${errorText(err)}`, undefined, true);
     }
   }
 
@@ -107,7 +107,7 @@ export class McpCapability implements Capability {
       const html = c.text ?? (c.blob ? Buffer.from(c.blob, "base64").toString("utf8") : undefined);
       if (!html) continue;
       const ui = (c._meta?.ui ?? {}) as { csp?: { connectDomains?: string[]; resourceDomains?: string[] } };
-      return { html, mimeType: c.mimeType ?? "text/html;profile=mcp-app", csp: ui.csp };
+      return { html, mimeType: c.mimeType ?? APP_MIME, csp: ui.csp };
     }
     return null;
   }

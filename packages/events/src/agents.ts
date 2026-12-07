@@ -51,9 +51,12 @@ export type AgentRuntime = z.infer<typeof AgentRuntime>;
 export const AgentFeature = z.enum(["convert_to_ui"]);
 export type AgentFeature = z.infer<typeof AgentFeature>;
 
+/** An Agent Store id (agents and capabilities): a URL-safe slug, "noa", "acme-travel". */
+export const AGENT_ID_RE = /^[a-z0-9][a-z0-9-]{1,38}$/;
+
 export const AgentManifest = z.object({
   /** URL-safe slug, unique in the registry: "noa", "acme-travel". */
-  id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/),
+  id: z.string().regex(AGENT_ID_RE),
   name: z.string().min(1).max(40),
   /** One line for store cards. */
   tagline: z.string().max(140),
@@ -101,7 +104,7 @@ export type AgentRecord = z.infer<typeof AgentRecord>;
 
 /** A capability = an MCP server an agent can be given in a conversation. */
 export const CapabilityManifest = z.object({
-  id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/),
+  id: z.string().regex(AGENT_ID_RE),
   name: z.string(),
   tagline: z.string(),
   icon: z.string().default("puzzle"),
@@ -132,6 +135,13 @@ export type AgentCredentials = z.infer<typeof AgentCredentials>;
 export const agentLocalpart = (agentId: string) => `agent-${agentId}`;
 export const isAgentMxid = (mxid: string) => /^@agent-[a-z0-9-]+:/.test(mxid);
 export const agentIdFromMxid = (mxid: string) => mxid.match(/^@agent-([a-z0-9-]+):/)?.[1] ?? null;
+/** An agent's Matrix user id on this homeserver. */
+export const agentMxid = (agentId: string, serverName: string) => `@${agentLocalpart(agentId)}:${serverName}`;
+/** The agent id when `mxid` is an agent of this homeserver (`@agent-<id>:<serverName>` exactly), else null. */
+export function localAgentId(mxid: string, serverName: string): string | null {
+  const id = agentIdFromMxid(mxid);
+  return id && mxid === agentMxid(id, serverName) ? id : null;
+}
 
 // ---------- Live agent activity ----------
 

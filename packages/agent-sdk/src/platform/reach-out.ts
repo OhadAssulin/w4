@@ -1,11 +1,13 @@
 // Contacting people, groups and other agents on someone's behalf. W4 asks the
 // person's permissions first (POST /agent-api/outreach); the homeserver
 // refuses invites no grant covers, so skipping the check doesn't help.
-import { agentStateKey, isAgentMxid, LAYOUT_EDIT_LEVEL, W4, withLayoutEditor, type AgentMode, type Delegation, type OutreachDecision, type OutreachTarget, type PowerLevelsContent, type RoomMeta } from "@w4/events";
+import { agentStateKey, isAgentMxid, ROOM_STATE_LEVELS, W4, withLayoutEditor, type AgentMode, type Delegation, type OutreachDecision, type OutreachTarget, type PowerLevelsContent, type RoomMeta } from "@w4/events";
 import type { AgentCore } from "../core.js";
 import { RoomHandle } from "../room/handle.js";
 import { applyPersona } from "../room/persona.js";
 import type { PlatformApi } from "./api.js";
+import { errorText } from "../log.js";
+import { localpartOf } from "../matrix/rooms.js";
 
 export interface ReachOutInput {
   /** The person the agent acts for. They must have added the agent, and they join the conversation too. */
@@ -32,30 +34,13 @@ export interface ReachOutResult {
   denied: OutreachTarget[];
 }
 
-// Same protective defaults the W4 apps use for rooms they create.
-const STATE_PL = {
-  "m.room.power_levels": 100,
-  "m.room.encryption": 100,
-  "m.room.history_visibility": 100,
-  "m.room.tombstone": 100,
-  "m.room.server_acl": 100,
-  "m.room.join_rules": 100,
-  [W4.DELEGATION]: 100,
-  [W4.ROOM]: 0,
-  [W4.AGENT_MODE]: 0,
-  [W4.AGENT_CAPABILITIES]: 0,
-  [W4.AGENT_OWNER]: 0,
-  [W4.MANDATE]: 0,
-  // Room layouts: changed by the person it acts for (granted below) and whoever they let.
-  [W4.LAYOUT]: LAYOUT_EDIT_LEVEL,
-  "m.room.name": 0,
-  "m.room.topic": 0,
-  "m.room.avatar": 0,
-};
+// Same protective defaults the W4 apps use for rooms they create. The layout level
+// is granted below to the person it acts for (and whoever they let).
+const STATE_PL = { ...ROOM_STATE_LEVELS, [W4.DELEGATION]: 100 };
 
 async function ownerName(core: AgentCore, userId: string): Promise<string> {
   const profile = (await core.client.getUserProfile(userId).catch(() => ({}))) as { displayname?: string };
-  return profile.displayname || userId.replace(/^@/, "").split(":")[0] || "someone";
+  return profile.displayname || localpartOf(userId) || "someone";
 }
 
 export async function reachOut(core: AgentCore, api: PlatformApi, input: ReachOutInput): Promise<ReachOutResult> {
@@ -128,6 +113,6 @@ async function grantLayout(core: AgentCore, roomId: string, userId: string): Pro
     const pl = (await core.client.getRoomStateEvent(roomId, "m.room.power_levels", "")) as PowerLevelsContent;
     await core.client.sendStateEvent(roomId, "m.room.power_levels", "", withLayoutEditor(pl, userId, true) as Record<string, unknown>);
   } catch (err) {
-    core.log.warn("couldn't let them edit the layout", { room: roomId, error: String((err as Error)?.message ?? err) });
+    core.log.warn("couldn't let them edit the layout", { room: roomId, error: errorText(err) });
   }
 }
