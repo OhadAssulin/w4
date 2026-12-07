@@ -36,6 +36,10 @@ export default defineConfig({
     optimizeDeps: { exclude: ["@matrix-org/matrix-sdk-crypto-wasm"] },
     build: {
       target: "chrome140",
+      // Every launch parses the whole UI bundle: minified, that's a fraction of the work. Source maps keep
+      // DevTools on the original code (only read when DevTools is open). `pnpm dev` isn't minified.
+      minify: true,
+      sourcemap: true,
       rollupOptions: { input: { index: resolve(root, "src/renderer/index.html"), autofill: resolve(root, "src/renderer/autofill.html") } },
     },
     worker: { format: "es" },
