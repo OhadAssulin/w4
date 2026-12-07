@@ -4,6 +4,7 @@
 // sites you told the browser never to save become W4's "never save" list. The
 // same login in both files comes once: the newest password wins.
 import { join } from "node:path";
+import { webOrigin } from "@w4/vault";
 import { chromeTimeToMs, decryptValue, WrongKeyError } from "./chrome-crypto";
 import { allRows, big, bytes, int, text, withSnapshot, type Row } from "./sqlite-snapshot";
 import type { ImportedLogin } from "./types";
@@ -15,13 +16,7 @@ const SELECT = `SELECT signon_realm, username_value, password_value, blacklisted
 
 /** "https://github.com/" → "https://github.com"; "android://h@com.app/" → "android://h@com.app"; null for anything else. */
 export function originOfRealm(realm: string): string | null {
-  if (/^https?:\/\//i.test(realm)) {
-    try {
-      return new URL(realm).origin;
-    } catch {
-      return null;
-    }
-  }
+  if (/^https?:\/\//i.test(realm)) return webOrigin(realm);
   if (realm.startsWith("android://")) return realm.replace(/\/+$/, "");
   return null;
 }

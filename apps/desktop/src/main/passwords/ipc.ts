@@ -2,16 +2,16 @@
 // UI's own page is heard and every payload is validated. Passwords leave the
 // main process only when you ask to see one (after Touch ID); copying happens
 // here, so a copied password never reaches the UI.
-import { clipboard, dialog, ipcMain, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from "electron";
+import { clipboard, dialog, ipcMain, type BrowserWindow } from "electron";
 import { writeFileSync } from "node:fs";
 import { z } from "zod";
 import { displayHost, ProfileId, webOrigin } from "@w4/vault";
 import { IMPORT_KINDS } from "../../shared/import";
 import { PW, type PasswordsState } from "../../shared/passwords";
-import { isRendererUrl } from "../config";
 import { detectBrowsers, importBase } from "../import/sources";
 import { runImport } from "../import/run";
 import { importSinks } from "../import/sinks";
+import { isTrustedSender, RectSchema, trustedHandle } from "../ipc-guard";
 import type { TabManager } from "../oldweb/tabs";
 import type { Autofill } from "./autofill/controller";
 import { confirmOwner } from "./touch-id";
@@ -31,7 +31,6 @@ const Patch = z.object({
 const Plan = z
   .array(z.object({ browser: z.string().max(40), profileDir: z.string().max(100), target: ProfileId, kinds: z.array(z.enum(IMPORT_KINDS as [string, ...string[]])).min(1) }))
   .max(50);
-const RectSchema = z.object({ x: z.number().finite(), y: z.number().finite(), width: z.number().min(0), height: z.number().min(0) });
 const CLIPBOARD_CLEAR_MS = 60_000;
 
 /** "github.com", "https://github.com/login" → "https://github.com" (null if it isn't a website address). */
@@ -56,15 +55,11 @@ function csv(rows: string[][]): string {
 }
 
 export function registerPasswordsIpc(win: BrowserWindow, autofill: Autofill, tabs: TabManager): void {
-  const trusted = (e: IpcMainEvent | IpcMainInvokeEvent) => e.sender === win.webContents && isRendererUrl(e.senderFrame?.url ?? "");
-  const handle = (channel: string, fn: (arg: unknown) => unknown) =>
-    ipcMain.handle(channel, (e, arg) => {
-      if (!trusted(e)) throw new Error("untrusted sender");
-      return fn(arg);
-    });
+  const trusted = trustedHandle(win);
+  const handle = (channel: string, fn: (arg: unknown) => unknown) => trusted(channel, (_e, arg) => fn(arg));
   const on = (channel: string, fn: (arg: unknown) => unknown) =>
     ipcMain.on(channel, (e, arg) => {
-      if (!trusted(e)) return;
+      if (!isTrustedSender(win, e)) return;
       void Promise.resolve()
         .then(() => fn(arg))
         .catch((err: Error) => console.warn(`[passwords] rejected ${channel}:`, err.message));
@@ -100,8 +95,10 @@ export function registerPasswordsIpc(win: BrowserWindow, autofill: Autofill, tab
     const done = await (await store()).update(id, { ...rest, ...(origins ? { origins: [...new Set(origins as string[])] } : {}) });
     return done ? { ok: true } : { ok: false, error: "That password isn't there any more." };
   });
-  handle(PW.remove, async (arg) => void (await (await store()).remove(Id.parse(arg))));
-  handle(PW.removeNever, async (arg) => void (await (await store()).remove(Id.parse(arg))));
+  // A saved login and a "never save" site are both items: one remove for either.
+  const remove = async (arg: unknown) => void (await (await store()).remove(Id.parse(arg)));
+  handle(PW.remove, remove);
+  handle(PW.removeNever, remove);
   handle(PW.reveal, async (arg) => {
     const login = await (await store()).login(Id.parse(arg));
     if (!login || !(await confirmOwner(`show your password for ${displayHost(login.origins[0] ?? "")}`))) return null;

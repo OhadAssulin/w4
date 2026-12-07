@@ -2,6 +2,7 @@
 // not hidden ones (subframes, redirects), ranked like W4's own ⌘T history
 // (visits and recency) and cut to the best `limit`, which is what W4 keeps.
 import { join } from "node:path";
+import { frecency } from "../../shared/search";
 import { chromeTimeToMs } from "./chrome-crypto";
 import { allRows, big, int, text, withSnapshot } from "./sqlite-snapshot";
 import type { ImportedVisit } from "./types";
@@ -15,9 +16,8 @@ export function readHistory(profilePath: string, limit = 2000, now = Date.now())
     const url = text(row.url);
     if (url.length > 8192) continue;
     const lastVisit = chromeTimeToMs(big(row.last_visit_time)) ?? 0;
-    const visits = Math.max(1, int(row.visit_count));
-    const ageDays = (now - lastVisit) / 86_400_000;
-    scored.push({ visit: { url, title: text(row.title).slice(0, 500), visits, lastVisit }, score: Math.log2(1 + visits) * 6 + Math.max(0, 14 - ageDays) });
+    const visit = { url, title: text(row.title).slice(0, 500), visits: Math.max(1, int(row.visit_count)), lastVisit };
+    scored.push({ visit, score: frecency(visit, now) });
   }
   return scored
     .sort((a, b) => b.score - a.score)

@@ -1,5 +1,6 @@
 import { BrowserWindow, screen, session } from "electron";
 import { join } from "node:path";
+import { IPC } from "../shared/ipc";
 import { desktopConfig, rendererUrl } from "./config";
 import { hardenUi, uiCsp } from "./security";
 import { restoreBounds, trackBounds } from "./window-state";
@@ -38,10 +39,10 @@ export function createMainWindow(): BrowserWindow {
   win.once("ready-to-show", () => {
     if (!config.harness || visibleHarness) win.show();
   });
-  win.on("focus", () => win.webContents.send("window:focus", true));
-  win.on("blur", () => win.webContents.send("window:focus", false));
-  win.on("enter-full-screen", () => win.webContents.send("window:fullscreen-changed", true));
-  win.on("leave-full-screen", () => win.webContents.send("window:fullscreen-changed", false));
+  win.on("focus", () => win.webContents.send(IPC.focus, true));
+  win.on("blur", () => win.webContents.send(IPC.focus, false));
+  win.on("enter-full-screen", () => win.webContents.send(IPC.windowFullScreenChanged, true));
+  win.on("leave-full-screen", () => win.webContents.send(IPC.windowFullScreenChanged, false));
   void win.loadURL(rendererUrl());
   return win;
 }

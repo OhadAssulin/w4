@@ -6,9 +6,10 @@
 // page editors move it to loads (programmatically, which a lock doesn't stop).
 import { WebContentsView, type BrowserWindow, type MenuItemConstructorOptions, type WebContents } from "electron";
 import { attachHistoryKeys, attachPageMenu, pageMenu, pageMenuOptions, type PageMenuOptions } from "./context-menu";
-import type { AreaViewUpdate, OldWebCommand, PageShot, Rect } from "../../shared/ipc";
+import { IPC, type AreaViewUpdate, type OldWebCommand, type PageShot, type Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
-import { roundRect, shotOf, webPreferences } from "./tabs";
+import { loadPage, runCommand } from "./page-nav";
+import { placeView, shotOf, webPreferences } from "./tabs";
 
 interface AreaView {
   view: WebContentsView;
@@ -33,7 +34,7 @@ export class AreaViews {
     const known = this.views.get(key);
     if (known) {
       known.locked = locked;
-      if (known.view.webContents.getURL() !== url) void known.view.webContents.loadURL(url).catch(() => undefined);
+      if (known.view.webContents.getURL() !== url) loadPage(known.view.webContents, url);
       return;
     }
     const view = new WebContentsView({ webPreferences: webPreferences(workspace) });
@@ -43,12 +44,12 @@ export class AreaViews {
     this.views.set(key, area);
     this.win.contentView.addChildView(view);
     this.wire(key, area);
-    void view.webContents.loadURL(url).catch(() => undefined);
+    loadPage(view.webContents, url);
   }
 
   load(key: string, url: string): void {
     const area = this.views.get(key);
-    if (area && area.view.webContents.getURL() !== url) void area.view.webContents.loadURL(url).catch(() => undefined);
+    if (area && area.view.webContents.getURL() !== url) loadPage(area.view.webContents, url);
   }
 
   setLocked(key: string, locked: boolean): void {
@@ -87,21 +88,15 @@ export class AreaViews {
   }
 
   private place(area: AreaView): void {
-    const show = area.bounds !== null && !this.covered;
-    area.view.setVisible(show);
-    if (show && area.bounds) area.view.setBounds(roundRect(area.bounds));
+    placeView(area.view, this.covered ? null : area.bounds);
   }
 
   command(key: string, cmd: OldWebCommand): void {
     const area = this.views.get(key);
     if (!area) return;
-    const wc = area.view.webContents;
     // Back and forward are navigation too: not for a locked (followed) area.
     if (area.locked && (cmd === "back" || cmd === "forward")) return;
-    if (cmd === "back" && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
-    if (cmd === "forward" && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
-    if (cmd === "reload") wc.reload();
-    if (cmd === "stop") wc.stop();
+    runCommand(area.view.webContents, cmd);
   }
 
   close(key: string): void {
@@ -141,9 +136,9 @@ export class AreaViews {
         canGoForward: wc.navigationHistory.canGoForward(),
         ...patch,
       };
-      this.win.webContents.send("areaview:update", update);
+      this.win.webContents.send(IPC.areaViewUpdate, update);
     };
-    const blocked = (url: string) => !this.win.isDestroyed() && this.win.webContents.send("areaview:blocked", { key, url });
+    const blocked = (url: string) => !this.win.isDestroyed() && this.win.webContents.send(IPC.areaViewBlocked, { key, url });
     wc.on("will-navigate", (event, url) => {
       if (!isWebUrl(url)) return event.preventDefault();
       if (area.locked) {
@@ -160,7 +155,7 @@ export class AreaViews {
     wc.setWindowOpenHandler(({ url }) => {
       if (isWebUrl(url)) {
         if (area.locked) blocked(url);
-        else void wc.loadURL(url).catch(() => undefined);
+        else loadPage(wc, url);
       }
       return { action: "deny" };
     });

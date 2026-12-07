@@ -4,15 +4,13 @@ import { app } from "electron";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { isSearchUrl } from "../../shared/search";
+import type { HistoryHit } from "../../shared/ipc";
+import { historyHost, isSearchUrl, rankVisits } from "../../shared/search";
 import { bookmarks } from "./bookmarks";
 
 const MAX = 2000;
 const Visit = z.object({ url: z.string().max(8192), title: z.string().max(500), visits: z.number().int(), lastVisit: z.number() });
 export type Visit = z.infer<typeof Visit>;
-export interface HistoryHit extends Visit {
-  host: string;
-}
 
 const file = () => join(app.getPath("userData"), "oldweb-history.json");
 let visits: Map<string, Visit> | null = null;
@@ -46,19 +44,12 @@ app.on("will-quit", flush);
 
 /** "https://www.github.com/x#y" → "https://www.github.com/x" (one entry per page). */
 const key = (url: string) => url.replace(/#.*$/, "");
-const hostOf = (url: string) => {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
-};
 
 export function recordVisit(url: string, title?: string): void {
   if (!/^https?:\/\//.test(url) || isSearchUrl(url)) return;
   const k = key(url);
   const prev = all().get(k);
-  all().set(k, { url: k, title: title || prev?.title || hostOf(k), visits: (prev?.visits ?? 0) + 1, lastVisit: Date.now() });
+  all().set(k, { url: k, title: title || prev?.title || historyHost(k), visits: (prev?.visits ?? 0) + 1, lastVisit: Date.now() });
   save();
 }
 
@@ -78,7 +69,7 @@ export function importVisits(list: { url: string; title: string; visits: number;
     const prev = all().get(k);
     all().set(k, {
       url: k,
-      title: (prev?.title || v.title || hostOf(k)).slice(0, 500),
+      title: (prev?.title || v.title || historyHost(k)).slice(0, 500),
       visits: Math.max(prev?.visits ?? 0, Math.round(v.visits)),
       lastVisit: Math.max(prev?.lastVisit ?? 0, v.lastVisit),
     });
@@ -96,28 +87,9 @@ function unvisitedBookmarks(): Visit[] {
 
 /** Best matches for what's typed: host prefix first, then title/URL, weighted by visits and recency. */
 export function searchHistory(query: string, limit = 8): HistoryHit[] {
-  const q = query.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "");
-  const now = Date.now();
-  const scored: Array<{ hit: HistoryHit; score: number }> = [];
-  for (const v of [...all().values(), ...unvisitedBookmarks()]) {
-    const host = hostOf(v.url);
-    const path = v.url.replace(/^https?:\/\/(www\.)?/, "").toLowerCase();
-    let match = 0;
-    if (!q) match = 1;
-    else if (host.startsWith(q)) match = 100 - Math.min(30, host.length - q.length);
-    else if (path.startsWith(q)) match = 70;
-    else if (v.title.toLowerCase().split(/\s+/).some((w) => w.startsWith(q))) match = 55;
-    else if (path.includes(q) || v.title.toLowerCase().includes(q)) match = 35;
-    if (!match) continue;
-    const ageDays = (now - v.lastVisit) / 86_400_000;
-    const frecency = Math.log2(1 + v.visits) * 6 + Math.max(0, 14 - ageDays);
-    scored.push({ hit: { ...v, host }, score: match + frecency });
-  }
   // One row per site for bare-host matches: prefer its most visited page.
   const seen = new Set<string>();
-  return scored
-    .sort((a, b) => b.score - a.score)
-    .filter(({ hit }) => (seen.has(hit.url) ? false : (seen.add(hit.url), true)))
-    .slice(0, limit)
-    .map((x) => x.hit);
+  return rankVisits([...all().values(), ...unvisitedBookmarks()], query)
+    .filter((hit) => (seen.has(hit.url) ? false : (seen.add(hit.url), true)))
+    .slice(0, limit);
 }

@@ -2,6 +2,7 @@
 // page's isolated world), the fill dropdown (preload/popup.ts) and the main
 // process (main/passwords/autofill/). A frame's origin always comes from
 // Electron (the sender frame), never from these messages.
+import type { FieldRole, FormKind } from "@w4/vault/dom";
 import type { Rect } from "./ipc";
 
 export const AF = {
@@ -24,8 +25,8 @@ export const AF = {
   popup: "w4-autofill:popup",
 } as const;
 
-export type FieldRole = "username" | "password" | "new-password";
-export type FormKind = "signin" | "signup" | "username";
+// Login-form detection's own words for a field and a form.
+export type { FieldRole, FormKind };
 
 export interface FieldFocus {
   role: FieldRole;

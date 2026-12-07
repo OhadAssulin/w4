@@ -22,15 +22,3 @@ export function saveServer(origin: string | null): void {
   if (origin === null) rmSync(file(), { force: true });
   else writeFileSync(file(), JSON.stringify({ url: origin }, null, 2));
 }
-
-/** True when the origin answers like a W4 server (API through the entry point). */
-export async function isW4Server(origin: string): Promise<boolean> {
-  try {
-    const res = await fetch(`${origin}/auth/providers`, { signal: AbortSignal.timeout(6000) });
-    if (!res.ok) return false;
-    const body = (await res.json()) as { oidc?: unknown };
-    return Array.isArray(body.oidc);
-  } catch {
-    return false;
-  }
-}

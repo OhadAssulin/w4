@@ -3,7 +3,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import type { DesktopConfig } from "../../../desktop/src/shared/ipc";
-import { normalizeServerUrl } from "../../../desktop/src/shared/server-url";
+import { callsUrlFor, normalizeServerUrl } from "../../../desktop/src/shared/server-url";
 import { HARNESS_URL } from "./harness";
 
 const KEY = "w4.server";
@@ -30,7 +30,7 @@ export async function loadConfig(): Promise<DesktopConfig> {
     serverUrl: saved,
     apiUrl: server,
     homeserverUrl: server,
-    callsUrl: `${server.replace(/^http/, "ws")}/livekit/sfu`,
+    callsUrl: callsUrlFor(server),
     /** "ios" or "android". */
     platform: Capacitor.getPlatform(),
     appVersion: "0.1.0",

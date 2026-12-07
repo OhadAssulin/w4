@@ -1,6 +1,7 @@
 // W4 API calls straight from the web view (the API allows the app's origin),
 // and the social event stream (Server-Sent Events) with reconnects.
 import type { ApiRequest, ApiResponse } from "../../../desktop/src/shared/ipc";
+import { sseData } from "../../../desktop/src/shared/sse";
 
 export function apiClient(base: string) {
   const listeners = new Set<(json: string) => void>();
@@ -38,11 +39,7 @@ export function apiClient(base: string) {
         while ((idx = buffer.indexOf("\n\n")) >= 0) {
           const block = buffer.slice(0, idx);
           buffer = buffer.slice(idx + 2);
-          const data = block
-            .split("\n")
-            .filter((l) => l.startsWith("data:"))
-            .map((l) => l.slice(5).trimStart())
-            .join("\n");
+          const data = sseData(block);
           if (data) for (const cb of listeners) cb(data);
         }
       }

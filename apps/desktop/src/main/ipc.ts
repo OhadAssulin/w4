@@ -1,9 +1,11 @@
 // IPC handlers. Every payload is validated: the UI is treated as untrusted input.
-import { app, ipcMain, shell, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from "electron";
+import { app, ipcMain, shell, type BrowserWindow } from "electron";
 import { z } from "zod";
+import { ProfileId } from "@w4/vault";
 import { IPC } from "../shared/ipc";
 import { apiRequest, ApiRequestSchema, SocialStream } from "./api-proxy";
-import { desktopConfig, isRendererUrl } from "./config";
+import { desktopConfig } from "./config";
+import { isTrustedSender, RectSchema, trustedHandle, type Handle } from "./ipc-guard";
 import { clearNotifications, setBadge, showNotification } from "./notifications";
 import type { TabManager } from "./oldweb/tabs";
 import type { AreaViews } from "./oldweb/area-views";
@@ -11,9 +13,9 @@ import { setAddressBarShown } from "./oldweb/context-menu";
 import { searchHistory } from "./oldweb/history";
 import { registerAppDocument, releaseAppDocument } from "./protocols";
 import { isWebUrl } from "./security";
-import { isW4Server, saveServer } from "./server-setting";
+import { saveServer } from "./server-setting";
 import { clearSession, loadSession, saveSession, StoredSessionSchema } from "./session-store";
-import { normalizeServerUrl } from "../shared/server-url";
+import { isW4Server, normalizeServerUrl } from "../shared/server-url";
 import type { ServerSetResult } from "../shared/ipc";
 
 const Domain = z.string().max(253);
@@ -30,31 +32,23 @@ const NotifySchema = z.object({
   silent: z.boolean().optional(),
   replyable: z.boolean().optional(),
 });
-const RectSchema = z
-  .object({ x: z.number().finite(), y: z.number().finite(), width: z.number().min(0), height: z.number().min(0) })
-  .nullable();
+/** Where a page is drawn, or null when it's hidden. */
+const MaybeRect = RectSchema.nullable();
 const TabId = z.number().int().positive();
 const Input = z.string().min(1).max(4096);
 const Command = z.enum(["back", "forward", "reload", "stop"]);
 /** A profile id (custom profiles too). */
-const Workspace = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
-
-type Sender = IpcMainEvent | IpcMainInvokeEvent;
+const Workspace = ProfileId;
 
 /** A room layout's area: "<room id>/<area id>". */
 const AreaKey = z.string().min(3).max(400);
 const WebUrl = z.string().max(4096).refine((u) => isWebUrl(u), "not a web page");
 
 export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaViews): void {
-  const trusted = (e: Sender) => e.sender === win.webContents && isRendererUrl(e.senderFrame?.url ?? "");
-  const handle = (channel: string, fn: (e: IpcMainInvokeEvent, arg: unknown) => unknown) =>
-    ipcMain.handle(channel, (e, arg) => {
-      if (!trusted(e)) throw new Error("untrusted sender");
-      return fn(e, arg);
-    });
+  const handle = trustedHandle(win);
   const on = (channel: string, fn: (arg: unknown) => void) =>
     ipcMain.on(channel, (e, arg) => {
-      if (!trusted(e)) return;
+      if (!isTrustedSender(win, e)) return;
       try {
         fn(arg);
       } catch (err) {
@@ -124,12 +118,11 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaVie
   on(IPC.oldWebCommand, (arg) => tabs.command(Command.parse(arg)));
   on(IPC.oldWebReload, (arg) => tabs.reload(TabId.parse(arg)));
   on(IPC.oldWebAddressBar, (arg) => setAddressBarShown(z.boolean().parse(arg)));
-  on(IPC.oldWebBounds, (arg) => tabs.setBounds(RectSchema.parse(arg)));
+  on(IPC.oldWebBounds, (arg) => tabs.setBounds(MaybeRect.parse(arg)));
   registerPages(on, handle, tabs, areas);
 }
 
 type On = (channel: string, fn: (arg: unknown) => void) => void;
-type Handle = (channel: string, fn: (e: IpcMainInvokeEvent, arg: unknown) => unknown) => void;
 
 /** Native pages over the UI: covering them for their snapshots, and room layouts' website areas. */
 function registerPages(on: On, handle: Handle, tabs: TabManager, areas: AreaViews): void {
@@ -156,7 +149,7 @@ function registerPages(on: On, handle: Handle, tabs: TabManager, areas: AreaView
     areas.setLocked(a.key, a.locked);
   });
   on(IPC.areaViewBounds, (arg) => {
-    const a = z.object({ key: AreaKey, rect: RectSchema }).parse(arg);
+    const a = z.object({ key: AreaKey, rect: MaybeRect }).parse(arg);
     areas.setBounds(a.key, a.rect);
   });
   on(IPC.areaViewCommand, (arg) => {

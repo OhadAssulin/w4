@@ -33,6 +33,14 @@ const passwords: PasswordsBridge = {
   onManage: (cb) => subscribe(PW.manage, () => cb()),
 };
 
+/** The count the dock badge was last given. The UI reports it on every update; only a change goes to main. */
+let lastBadge: number | undefined;
+function setBadge(count: number): void {
+  if (count === lastBadge) return;
+  lastBadge = count;
+  ipcRenderer.send(IPC.badge, count);
+}
+
 const browserImport: BrowserImportBridge = {
   detect: () => ipcRenderer.invoke(PW.importDetect),
   run: (plan) => ipcRenderer.invoke(PW.importRun, plan),
@@ -70,7 +78,7 @@ const bridge: W4Bridge = {
   onNotificationClick: (cb) => subscribe(IPC.notificationClick, cb),
   onNotificationReply: (cb) => subscribe(IPC.notificationReply, cb),
   clearNotifications: (roomId) => ipcRenderer.send(IPC.notificationsClear, roomId),
-  setBadge: (count) => ipcRenderer.send(IPC.badge, count),
+  setBadge,
   onFocusChange: (cb) => subscribe(IPC.focus, cb),
   window: {
     setFullScreen: (on) => ipcRenderer.send(IPC.windowFullScreen, on),

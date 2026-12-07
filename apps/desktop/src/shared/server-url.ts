@@ -29,6 +29,23 @@ export function normalizeServerUrl(input: string): string | null {
   return url.origin;
 }
 
+/** Where calls connect (LiveKit signalling) on a W4 server: through its entry point. */
+export function callsUrlFor(server: string): string {
+  return `${server.replace(/^http/, "ws")}/livekit/sfu`;
+}
+
+/** True when the origin answers like a W4 server (API through the entry point). */
+export async function isW4Server(origin: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${origin}/auth/providers`, { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return false;
+    const body = (await res.json()) as { oidc?: unknown };
+    return Array.isArray(body.oidc);
+  } catch {
+    return false;
+  }
+}
+
 /** Short label for the UI: "192.168.1.20:8080", "w4.example.com". */
 export function serverLabel(origin: string): string {
   return origin.replace(/^https?:\/\//, "");

@@ -6,6 +6,7 @@ import { app, clipboard, Menu, type BrowserWindow, type MenuItemConstructorOptio
 import { IPC } from "../../shared/ipc";
 import { searchUrl } from "../../shared/search";
 import { isWebUrl } from "../security";
+import { runCommand } from "./page-nav";
 
 export interface PageMenuOptions {
   win: BrowserWindow;
@@ -94,14 +95,11 @@ export function attachHistoryKeys(wc: WebContents, locked?: () => boolean): void
     if (input.type !== "keyDown" || (input.key !== "ArrowLeft" && input.key !== "ArrowRight") || input.shift) return;
     const chord = mac ? input.meta && !input.alt && !input.control : input.alt && !input.meta && !input.control;
     if (!chord || locked?.()) return;
-    const back = input.key === "ArrowLeft";
+    const cmd = input.key === "ArrowLeft" ? "back" : "forward";
     void wc
       .executeJavaScript(EDITING, true)
       .then((editing: boolean) => {
-        if (editing) return;
-        const nav = wc.navigationHistory;
-        if (back && nav.canGoBack()) nav.goBack();
-        if (!back && nav.canGoForward()) nav.goForward();
+        if (!editing) runCommand(wc, cmd);
       })
       .catch(() => undefined);
   });

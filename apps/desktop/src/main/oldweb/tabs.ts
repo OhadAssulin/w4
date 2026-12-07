@@ -6,10 +6,11 @@
 import { WebContentsView, session, type BrowserWindow, type MenuItemConstructorOptions, type Session, type WebContents } from "electron";
 import { join } from "node:path";
 import { attachHistoryKeys, attachPageMenu, pageMenu, pageMenuOptions, type PageMenuOptions } from "./context-menu";
-import { searchUrl } from "../../shared/search";
-import type { OldWebCommand, OldWebState, PageShot, Rect } from "../../shared/ipc";
+import { normalizeUrl } from "../../shared/search";
+import { IPC, type OldWebCommand, type OldWebState, type PageShot, type Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
 import { recordTitle, recordVisit } from "./history";
+import { loadPage, runCommand } from "./page-nav";
 import { loadTabs, saveTabs, type SavedTab } from "./saved-tabs";
 import { chromeUserAgent } from "./user-agent";
 
@@ -29,13 +30,6 @@ export async function shotOf(view: WebContentsView, rect: Rect): Promise<PageSho
   const image = await view.webContents.capturePage(undefined, { stayHidden: true }).catch(() => null);
   if (!image || image.isEmpty()) return null;
   return { rect, url: `data:image/jpeg;base64,${image.toJPEG(82).toString("base64")}` };
-}
-
-export function normalizeUrl(input: string): string {
-  const text = input.trim();
-  if (/^https?:\/\//i.test(text)) return text;
-  if (/^[^\s]+\.[^\s]{2,}$/.test(text) || /^localhost(:\d+)?(\/|$)/.test(text)) return `https://${text}`;
-  return searchUrl(text);
 }
 
 /**
@@ -127,7 +121,7 @@ export class TabManager {
     tab.loading = true;
     this.win.contentView.addChildView(view);
     this.wire(tab, view);
-    void view.webContents.loadURL(tab.url).catch(() => undefined);
+    loadPage(view.webContents, tab.url);
   }
 
   private sleep(tab: Tab): void {
@@ -177,7 +171,7 @@ export class TabManager {
       const k = input.key.toLowerCase();
       if (!FORWARDED_KEYS.has(k)) return;
       event.preventDefault();
-      if (!this.win.isDestroyed()) this.win.webContents.send("oldweb:shortcut", { key: k, shift: input.shift });
+      if (!this.win.isDestroyed()) this.win.webContents.send(IPC.oldWebShortcut, { key: k, shift: input.shift });
     });
     wc.setWindowOpenHandler(({ url }) => {
       if (isWebUrl(url)) this.create(url, tab.workspace);
@@ -255,7 +249,7 @@ export class TabManager {
     const tab = this.tabs.get(id);
     if (!tab?.pinnedUrl) return;
     tab.url = tab.pinnedUrl;
-    if (tab.view) void tab.view.webContents.loadURL(tab.pinnedUrl).catch(() => undefined);
+    if (tab.view) loadPage(tab.view.webContents, tab.pinnedUrl);
     this.activate(id);
   }
 
@@ -265,17 +259,12 @@ export class TabManager {
       this.create(input, workspace);
       return;
     }
-    void tab.view.webContents.loadURL(normalizeUrl(input)).catch(() => undefined);
+    loadPage(tab.view.webContents, normalizeUrl(input));
   }
 
   command(cmd: OldWebCommand): void {
     const wc = this.active()?.view?.webContents;
-    if (!wc) return;
-    const nav = wc.navigationHistory;
-    if (cmd === "back" && nav.canGoBack()) nav.goBack();
-    if (cmd === "forward" && nav.canGoForward()) nav.goForward();
-    if (cmd === "reload") wc.reload();
-    if (cmd === "stop") wc.stop();
+    if (wc) runCommand(wc, cmd);
   }
 
   setBounds(rect: Rect | null): void {
@@ -326,10 +315,7 @@ export class TabManager {
 
   private layout(): void {
     for (const tab of this.tabs.values()) {
-      if (!tab.view) continue;
-      const visible = tab.id === this.activeId && this.bounds !== null && !this.covered;
-      tab.view.setVisible(visible);
-      if (visible && this.bounds) tab.view.setBounds(roundRect(this.bounds));
+      if (tab.view) placeView(tab.view, tab.id === this.activeId && !this.covered ? this.bounds : null);
     }
   }
 
@@ -356,7 +342,7 @@ export class TabManager {
       openedAt: t.openedAt,
     }));
     const state: OldWebState = { tabs, activeId: this.activeId };
-    this.win.webContents.send("oldweb:update", state);
+    this.win.webContents.send(IPC.oldWebUpdate, state);
   }
 }
 
@@ -375,6 +361,12 @@ async function faviconDataUrl(url: string): Promise<string | null> {
   }
 }
 
-export function roundRect(r: Rect): Rect {
+function roundRect(r: Rect): Rect {
   return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
+}
+
+/** Shows a page at `rect` (on whole pixels), or hides it when `rect` is null. */
+export function placeView(view: WebContentsView, rect: Rect | null): void {
+  view.setVisible(rect !== null);
+  if (rect) view.setBounds(roundRect(rect));
 }

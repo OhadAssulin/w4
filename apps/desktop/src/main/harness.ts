@@ -6,13 +6,12 @@
 import { app, nativeImage, type BrowserWindow, type MenuItemConstructorOptions, type NativeImage, type WebContentsView } from "electron";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { TabManager } from "./oldweb/tabs";
 import type { AreaViews } from "./oldweb/area-views";
 import type { Autofill } from "./passwords/autofill/controller";
 import { passwordStep } from "./passwords/harness-steps";
 import type { Rect } from "../shared/ipc";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** A right-click on nothing in particular (no link, image, field or selection). */
 const PLAIN_CLICK = { x: 20, y: 20, linkURL: "", srcURL: "", mediaType: "none", isEditable: false, selectionText: "" } as Electron.ContextMenuParams;

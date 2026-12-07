@@ -12,12 +12,12 @@ import { IPC, type Rect } from "../../../shared/ipc";
 import { PW, type KeyState } from "../../../shared/passwords";
 import type { AreaViews } from "../../oldweb/area-views";
 import { isWebSession, type TabManager } from "../../oldweb/tabs";
+import { RectSchema } from "../../ipc-guard";
 import { currentVault } from "../vault";
 import type { VaultStore } from "../vault-store";
 import { Offers } from "./offers";
 import { PopupView } from "./popup-view";
 
-const RectSchema = z.object({ x: z.number().finite(), y: z.number().finite(), width: z.number().min(0), height: z.number().min(0) });
 const FocusSchema = z.object({
   role: z.enum(["username", "password", "new-password"]),
   formKind: z.enum(["signin", "signup", "username"]),

@@ -1,5 +1,6 @@
 import { app } from "electron";
 import type { DesktopConfig } from "../shared/ipc";
+import { callsUrlFor } from "../shared/server-url";
 import { savedServer } from "./server-setting";
 
 export function desktopConfig(): DesktopConfig {
@@ -10,7 +11,7 @@ export function desktopConfig(): DesktopConfig {
     apiUrl: trimSlash(process.env.W4_API_URL ?? server ?? "http://localhost:8787"),
     homeserverUrl: trimSlash(process.env.W4_HOMESERVER_URL ?? server ?? "http://localhost:8008"),
     // LiveKit signalling for calls: through the server's entry point, or straight to it locally.
-    callsUrl: trimSlash(process.env.W4_CALLS_URL ?? (server ? `${server.replace(/^http/, "ws")}/livekit/sfu` : "ws://localhost:7880")),
+    callsUrl: trimSlash(process.env.W4_CALLS_URL ?? (server ? callsUrlFor(server) : "ws://localhost:7880")),
     platform: process.platform,
     appVersion: app.getVersion(),
     harness: Boolean(process.env.W4_SCREENSHOT),

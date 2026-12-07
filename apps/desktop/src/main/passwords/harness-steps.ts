@@ -9,11 +9,10 @@
 //   pw-vault                  the saved logins: "host user (profile)"
 //   pw-frame-js:<code>        run code in the page's first iframe (cross-origin too) and return its result
 import type { WebContents } from "electron";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { TabManager } from "../oldweb/tabs";
 import type { Autofill } from "./autofill/controller";
 import { currentVault } from "./vault";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Where `selector` is in the page (CSS px), through the first iframe for "frame>>…". */
 async function centerOf(wc: WebContents, selector: string): Promise<{ x: number; y: number } | null> {

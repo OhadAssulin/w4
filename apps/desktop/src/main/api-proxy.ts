@@ -5,6 +5,7 @@ import type { WebContents } from "electron";
 import { z } from "zod";
 import type { ApiRequest, ApiResponse } from "../shared/ipc";
 import { IPC } from "../shared/ipc";
+import { sseData } from "../shared/sse";
 
 export const ApiRequestSchema = z.object({
   method: z.enum(["GET", "POST", "PATCH", "PUT", "DELETE"]),
@@ -72,11 +73,7 @@ export class SocialStream {
         while ((idx = buffer.indexOf("\n\n")) >= 0) {
           const block = buffer.slice(0, idx);
           buffer = buffer.slice(idx + 2);
-          const data = block
-            .split("\n")
-            .filter((l) => l.startsWith("data:"))
-            .map((l) => l.slice(5).trimStart())
-            .join("\n");
+          const data = sseData(block);
           if (data && !this.target.isDestroyed()) this.target.send(IPC.apiEvent, data);
         }
       }

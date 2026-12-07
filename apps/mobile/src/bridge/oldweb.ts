@@ -30,6 +30,12 @@ const HISTORY_KEY = "w4.oldweb.history";
 type Tab = Omit<OldWebTab, "sleeping"> & { awake: boolean };
 const readJson = async <T>(key: string, fallback: T): Promise<T> => JSON.parse((await Preferences.get({ key })).value ?? "null") ?? fallback;
 
+/** A tab just added at `url` (not yet woken); a pinned one is pinned at `url`. */
+function newTab(id: number, url: string, title: string, workspace: string, o: { pinned: boolean; loading: boolean }): Tab {
+  const now = Date.now();
+  return { id, url, title, favicon: null, loading: o.loading, canGoBack: false, canGoForward: false, pinned: o.pinned, pinnedUrl: o.pinned ? url : null, workspace, lastActiveAt: now, openedAt: now, awake: false };
+}
+
 class Tabs {
   tabs = new Map<number, Tab>();
   visits = new Map<string, Visit>();
@@ -83,7 +89,7 @@ class Tabs {
   create(url: string, workspace: string): void {
     const target = normalizeUrl(url);
     const id = this.nextId++;
-    this.tabs.set(id, { id, url: target, title: new URL(target).host, favicon: null, loading: true, canGoBack: false, canGoForward: false, pinned: false, pinnedUrl: null, workspace, lastActiveAt: Date.now(), openedAt: Date.now(), awake: false });
+    this.tabs.set(id, newTab(id, target, new URL(target).host, workspace, { pinned: false, loading: true }));
     this.activate(id);
   }
 
@@ -137,7 +143,7 @@ export async function createOldWeb(): Promise<W4Bridge["oldWeb"]> {
       const target = normalizeUrl(url);
       if ([...s.tabs.values()].some((t) => t.pinned && t.workspace === workspace && (t.pinnedUrl ?? t.url) === target)) return;
       const id = s.nextId++;
-      s.tabs.set(id, { id, url: target, title: title || new URL(target).host, favicon: null, loading: false, canGoBack: false, canGoForward: false, pinned: true, pinnedUrl: target, workspace, lastActiveAt: Date.now(), openedAt: Date.now(), awake: false });
+      s.tabs.set(id, newTab(id, target, title || new URL(target).host, workspace, { pinned: true, loading: false }));
       s.changed();
     },
     setPinned(id, pinned) {

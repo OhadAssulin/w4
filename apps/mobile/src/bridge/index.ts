@@ -5,7 +5,7 @@ import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import type { DeepLink, ServerSetResult, W4Bridge } from "../../../desktop/src/shared/ipc";
 import { parseDeepLink } from "../../../desktop/src/main/deeplinks";
-import { normalizeServerUrl } from "../../../desktop/src/shared/server-url";
+import { isW4Server, normalizeServerUrl } from "../../../desktop/src/shared/server-url";
 import { apiClient } from "./api";
 import { registerAppDocument, releaseAppDocument } from "./app-documents";
 import { loadConfig, saveServer } from "./config";
@@ -13,15 +13,6 @@ import { notifications } from "./notify";
 import { createOldWeb } from "./oldweb";
 import { createAreaViews } from "./area-views";
 import { clearSession, loadSession, saveSession } from "./session";
-
-async function isW4Server(origin: string): Promise<boolean> {
-  try {
-    const res = await fetch(`${origin}/auth/providers`, { signal: AbortSignal.timeout(6000) });
-    return res.ok && Array.isArray(((await res.json()) as { oidc?: unknown }).oidc);
-  } catch {
-    return false;
-  }
-}
 
 export async function installBridge(): Promise<void> {
   const config = await loadConfig();
