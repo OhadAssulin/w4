@@ -123,6 +123,22 @@ export type Sidebar = z.infer<typeof Sidebar>;
 export const RoomBackgrounds = z.record(z.string(), z.string().min(1).max(500));
 export type RoomBackgrounds = z.infer<typeof RoomBackgrounds>;
 
+/**
+ * w4.conversations account data: what happens to your conversations over time,
+ * on all your devices. Missing: the defaults, with auto-delete's clock not
+ * started yet (the first device to see that starts it).
+ */
+export const ConversationPrefs = z.object({
+  /** Conversations you start go straight into Pinned. */
+  autoPin: z.boolean().default(false),
+  /** Conversations outside Pinned are deleted (left and forgotten) after `deleteAfterDays` without activity. */
+  autoDelete: z.boolean().default(true),
+  deleteAfterDays: z.number().int().min(1).max(3650).default(30),
+  /** When auto-delete's clock started (ms since epoch): nothing is deleted sooner than `deleteAfterDays` after it. */
+  deleteSince: z.number().int().nonnegative().optional(),
+});
+export type ConversationPrefs = z.infer<typeof ConversationPrefs>;
+
 /** What you call someone and the picture you chose for them. Only you see it. */
 export const ContactOverride = z.object({
   name: z.string().trim().min(1).max(60).optional(),

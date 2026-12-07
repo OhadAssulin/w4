@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 import { bridge } from "./config";
+import { useConversationPrefs } from "./conversation-prefs";
 import { sidebarActions } from "./matrix/sidebar";
 import { profileId } from "./profile-ids";
 import { activeTab, useOldWeb } from "@/screens/oldweb/oldweb-store";
@@ -104,8 +105,9 @@ export function useProfileGuard(): void {
   }, [loaded, profiles, workspace]);
 }
 
-/** New conversations you start belong to the profile you're in. */
-export function claimForProfile(roomId: string): void {
+/** New conversations you start belong to the profile you're in, and go into Pinned if you chose that (Settings → Conversations). */
+export function claimNewRoom(roomId: string): void {
   const workspace = useUi.getState().workspace;
-  if (workspace !== HOME_PROFILE) void sidebarActions.moveTo(roomId, workspace).catch(() => undefined);
+  const pin = useConversationPrefs.getState().prefs.autoPin;
+  if (workspace !== HOME_PROFILE || pin) void sidebarActions.adopt(roomId, workspace, pin).catch(() => undefined);
 }

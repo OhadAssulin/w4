@@ -7,6 +7,7 @@ import {
   AppUpdate,
   ApprovalRequest,
   Contacts,
+  ConversationPrefs,
   ApprovalResponse,
   Delegation,
   Mandate,
@@ -41,6 +42,8 @@ export const parseLayoutSite = (c: unknown) => parse(LayoutSite, c);
 export const parseTopic = (c: unknown) => parse(Topic, c);
 export const parseContacts = (c: unknown) => parse(Contacts, c ?? {}) ?? {};
 export const parseBackgrounds = (c: unknown) => parse(RoomBackgrounds, c ?? {}) ?? {};
+/** w4.conversations; missing or unreadable: the defaults (auto-delete's clock not started). */
+export const parseConversationPrefs = (c: unknown): ConversationPrefs => parse(ConversationPrefs, c ?? {}) ?? ConversationPrefs.parse({});
 /** w4.sidebar; a folder that doesn't parse is dropped rather than costing you your pins and profiles. */
 export function parseSidebar(c: unknown): Sidebar {
   const whole = parse(Sidebar, c ?? {});

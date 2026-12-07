@@ -27,6 +27,16 @@ Postgres `5433`, Mailpit UI `8025` / SMTP `1025`. Secrets live in `/.env`
   closed is kept per device.
 - **Conversation backgrounds** are per-user account data too (`w4.backgrounds`:
   room id → a preset id or an mxc:// picture). Only you see yours.
+- **What happens to conversations over time** is per-user account data
+  (`w4.conversations`): `autoPin` (conversations you start go into Pinned;
+  off by default), and `autoDelete` / `deleteAfterDays` (on, 30): a
+  conversation outside Pinned (one in a pinned folder counts as pinned) with
+  no activity for that many days is left and forgotten, like Delete. Your
+  go-to agent's chat and the one you have open stay. `deleteSince` is when its
+  clock started: the first device to see the setting missing starts it, and
+  turning it on starts it again, so nothing goes sooner than
+  `deleteAfterDays` after that. Devices check after their first live sync
+  (never from the cached one) and then hourly.
 
 ## API service (`services/api`, Fastify, Postgres db `w4`)
 

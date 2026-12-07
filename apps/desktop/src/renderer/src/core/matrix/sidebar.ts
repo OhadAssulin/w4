@@ -18,6 +18,11 @@ export const sidebarActions = {
   togglePin: (roomId: string) => write(togglePin(current(), roomId)),
   pin: (roomId: string) => (current().pinned.includes(roomId) ? Promise.resolve() : write(togglePin(current(), roomId))),
   moveTo: (roomId: string, workspace: Workspace) => write(moveToWorkspace(current(), roomId, workspace)),
+  /** A conversation you just started: into `workspace`, and Pinned too if `pin` (one save). */
+  adopt: (roomId: string, workspace: Workspace, pin: boolean) => {
+    const moved = moveToWorkspace(current(), roomId, workspace);
+    return write(pin && !moved.pinned.includes(roomId) ? togglePin(moved, roomId) : moved);
+  },
   archive: (roomId: string, archived = true) => write(setArchived(current(), roomId, archived)),
   mute: (roomId: string, muted = true) => write(setMuted(current(), roomId, muted)),
   /** Saves your profiles (order, names, emoji, colours). */

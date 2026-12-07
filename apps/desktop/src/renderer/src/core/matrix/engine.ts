@@ -30,6 +30,8 @@ import type { RoomSummary } from "../types";
 import { autoJoinFriendInvites, watchFriendInvites } from "./auto-join";
 import { setContacts } from "../contacts";
 import { setBackgrounds } from "../backgrounds";
+import { setConversationPrefs } from "../conversation-prefs";
+import { startAutoDelete } from "./auto-delete";
 import { parseAppResult, parseSidebar } from "./content";
 import { onIncomingVerification } from "./incoming-verification";
 import { notifyIfNeeded } from "./notify";
@@ -210,6 +212,7 @@ async function onLiveEvent(c: MatrixClient, ev: MatrixEvent, room: Room): Promis
 }
 
 let stopContinuity: (() => void) | null = null;
+let stopAutoDelete: (() => void) | null = null;
 
 export function attachEngine(c: MatrixClient): void {
   client = c;
@@ -218,6 +221,7 @@ export function attachEngine(c: MatrixClient): void {
   useRooms.getState().setSidebar(parseSidebar(c.getAccountData(W4.SIDEBAR as never)?.getContent()));
   setContacts(c.getAccountData(W4.CONTACTS as never)?.getContent());
   setBackgrounds(c.getAccountData(W4.BACKGROUNDS as never)?.getContent());
+  setConversationPrefs(c.getAccountData(W4.CONVERSATIONS as never)?.getContent());
   c.on(ClientEvent.Sync, (state) => {
     const sync = state === SyncState.Error ? "offline" : state === SyncState.Reconnecting ? "offline" : "live";
     if (state === SyncState.Prepared || state === SyncState.Syncing) {
@@ -227,6 +231,8 @@ export function attachEngine(c: MatrixClient): void {
       }
       markAll();
     }
+    // Only after a live sync (Prepared can come from the cache): auto-delete then knows what's really quiet.
+    if (state === SyncState.Syncing && !stopAutoDelete) stopAutoDelete = startAutoDelete(c);
     useSession.getState().set({ sync: state === SyncState.Prepared || state === SyncState.Syncing ? "live" : sync });
   });
   c.on(RoomEvent.Timeline, (ev, room, toStart, _removed, data) => {
@@ -264,6 +270,7 @@ export function attachEngine(c: MatrixClient): void {
     if (ev.getType() === W4.SIDEBAR) useRooms.getState().setSidebar(parseSidebar(ev.getContent()));
     if (ev.getType() === W4.CONTACTS) setContacts(ev.getContent());
     if (ev.getType() === W4.BACKGROUNDS) setBackgrounds(ev.getContent());
+    if (ev.getType() === W4.CONVERSATIONS) setConversationPrefs(ev.getContent());
     onContinuityAccountData(ev.getType(), ev.getContent());
     if (ev.getType() === "m.direct") readDirectMap(c);
     markAll();
@@ -293,6 +300,8 @@ export function attachEngine(c: MatrixClient): void {
 export function detachEngine(): void {
   stopContinuity?.();
   stopContinuity = null;
+  stopAutoDelete?.();
+  stopAutoDelete = null;
   unsubscribeUi?.();
   unsubscribeUi = null;
   unsubscribeSocial?.();

@@ -175,6 +175,7 @@ node apps/desktop/scripts/import-test.mjs         # import from Chrome and Dia (
 node apps/desktop/scripts/folders-test.mjs        # folders in the sidebar: add from a conversation's ⋯ (new or existing), move, rename, pin, delete
 node apps/desktop/scripts/sidebar-drag-test.mjs   # drag conversations and folders: into folders, into Pinned, reorder; deleting a folder asks about its conversations
 node apps/desktop/scripts/sidebar-more-test.mjs   # backgrounds, Pinned and Recent in your order, websites kept as you left them (their right-click menu, ⌘← ⌘→, the address bar hidden), the undocked sidebar over websites, icons-only sidebar with tooltips, the W4 menu and logo tooltip, a conversation's title bar (pin, full screen, docked or undocked, rename a group), profiles remember, ⌘T Google, People by email
+node apps/desktop/scripts/conversations-test.mjs   # Settings → Conversations: pin the ones you start, delete quiet ones outside Pinned after X days (its clock starts with it)
 node apps/desktop/scripts/profiles-test.mjs       # profiles, sidebar width, icon-only Agent Store
 node apps/desktop/scripts/sidebar-modes-test.mjs  # sidebar docked, or undocked (slides out at the left edge)
 node apps/desktop/scripts/profile-edit-test.mjs   # edit a profile from Home, its menu and the undocked sidebar: every control answers
