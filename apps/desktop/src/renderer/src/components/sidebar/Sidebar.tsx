@@ -62,7 +62,8 @@ export function Sidebar({ floating = false }: { floating?: boolean }) {
   return (
     <aside
       ref={aside}
-      className={`relative flex h-full shrink-0 flex-col bg-sidebar ${phone ? "min-h-0 w-full flex-1" : floating ? "" : "border-r border-line"}`}
+      // Docked: a soft shadow off its right edge, lying over the conversation (z-10 lifts it above it).
+      className={`relative flex h-full shrink-0 flex-col bg-sidebar ${phone ? "min-h-0 w-full flex-1" : floating ? "" : "z-10 border-r border-line shadow-[4px_0_16px_-8px_rgba(20,16,36,0.22)]"}`}
       style={{ ...(phone ? {} : { width: width ?? fallback }), ...(tint ? { background: tint } : {}) }}
       aria-label="Conversations"
       data-compact={compact ? "" : undefined}
