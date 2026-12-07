@@ -8,13 +8,6 @@ import { sendStateRaw as sendState } from "./raw";
 import { dmRoomFor } from "./engine";
 import { claimNewRoom } from "../profiles";
 
-// Synapse replaces the default events map, so keep the protective defaults explicit.
-const W4_STATE_PL = {
-  ...ROOM_STATE_LEVELS,
-  // Calls (MatrixRTC): every member may announce they're in the call.
-  "org.matrix.msc3401.call.member": 0,
-};
-
 export interface CreateRoomInput {
   name?: string;
   meta: RoomMeta;
@@ -56,7 +49,7 @@ export async function createRoom(input: CreateRoomInput): Promise<string> {
         content: { mode: input.direct ? "direct" : "mention", setBy: client.getSafeUserId() } satisfies AgentMode,
       })),
     ],
-    power_level_content_override: { events: W4_STATE_PL, invite: 0, ...(editors ? { users: editors } : {}) },
+    power_level_content_override: { events: ROOM_STATE_LEVELS, invite: 0, ...(editors ? { users: editors } : {}) },
   };
   const { room_id } = await client.createRoom(opts);
   if (input.direct && input.invite[0]) await recordDirect(input.invite[0], room_id);

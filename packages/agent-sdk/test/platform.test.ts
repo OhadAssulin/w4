@@ -92,6 +92,9 @@ describe("reachOut", () => {
     expect(created[0]).toMatchObject({ name: "Yael for Alex", invite: ["@alex:w4.test", "@maya:w4.test"] });
     // Room v12+: the creator must not be listed in power_level_content_override.users.
     expect((created[0]?.power_level_content_override as Record<string, unknown>).users).toBeUndefined();
+    // Everyone may join a call, and only the agent records whom it started the conversation for.
+    const events = (created[0]?.power_level_content_override as { events: Record<string, number> }).events;
+    expect(events).toMatchObject({ "org.matrix.msc3401.call.member": 0, "w4.delegation": 100, "m.room.power_levels": 100 });
     const state = created[0]?.initial_state as { type: string; content: Record<string, unknown> }[];
     expect(state.find((s) => s.type === "w4.delegation")?.content).toEqual({ agent: "@agent-yael:w4.test", onBehalfOf: "@alex:w4.test", onBehalfOfName: "Alex", grantId: "og_1", purpose: "Dinner plans" });
     expect(sent).toHaveLength(1);

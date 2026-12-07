@@ -249,9 +249,9 @@ export const userLevel = (pl: PowerLevelsContent | null | undefined, userId: str
   creators.includes(userId) ? Number.POSITIVE_INFINITY : (pl?.users?.[userId] ?? pl?.users_default ?? 0);
 
 /**
- * Event power levels W4 rooms are created with. Synapse replaces the default
- * events map, so the protective defaults are spelled out. Creators add their own
- * entries (calls, delegation) on top.
+ * Event power levels W4 rooms are created with (by the apps and by agents).
+ * Synapse replaces the default events map, so the protective defaults are
+ * spelled out. Creators add their own entries (an agent's delegation) on top.
  */
 export const ROOM_STATE_LEVELS: Readonly<Record<string, number>> = {
   "m.room.power_levels": 100,
@@ -271,6 +271,8 @@ export const ROOM_STATE_LEVELS: Readonly<Record<string, number>> = {
   "m.room.name": 0,
   "m.room.topic": 0,
   "m.room.avatar": 0,
+  // Calls (MatrixRTC): every member may announce they're in the call.
+  "org.matrix.msc3401.call.member": 0,
 };
 
 /** The level that may send w4.layout (rooms from before layouts: the state default, 50). */
