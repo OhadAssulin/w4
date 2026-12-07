@@ -10,7 +10,9 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "test": "pnpm -r test",
-    "dev:livekit": "node scripts/livekit-dev.mjs"
+    "dev:livekit": "node scripts/livekit-dev.mjs",
+    "run:dev": "node scripts/restart-crew.mjs && pnpm --filter @w4/desktop dev",
+    "run:build_run": "node scripts/restart-crew.mjs && pnpm --filter @w4/desktop preview"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
