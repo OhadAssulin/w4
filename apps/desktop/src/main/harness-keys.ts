@@ -7,9 +7,12 @@
 //   window-fullscreen:on|off   the window's own full screen (as the green button would)
 //   expect-fullscreen:on|off   once macOS's animation is over, is the window full screen?
 //   web-fullscreen:on|off      the page asks for full screen itself (a video's button), or leaves it
+//   cursor:<x>,<y>|off         the real cursor, as the main process sees it (top-edge.ts), is there in the UI
+//   web-bounds                 where the website's page is drawn (UI px)
 import { Menu, type BrowserWindow, type WebContents } from "electron";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { TabManager } from "./oldweb/tabs";
+import { topEdgeOf } from "./top-edge";
 
 type Modifier = "shift" | "control" | "alt" | "meta";
 
@@ -72,6 +75,14 @@ export async function keyStep(step: string, win: BrowserWindow, tabs: TabManager
       await sleep(200);
       return "ok";
     }
+    case "cursor": {
+      const [x, y] = arg.split(",").map(Number);
+      topEdgeOf(win).simulate(arg === "off" || x === undefined || y === undefined ? null : { x, y });
+      await sleep(100);
+      return "ok";
+    }
+    case "web-bounds":
+      return JSON.stringify(tabs.activeBounds());
     case "window-state":
       return `fullscreen=${win.isFullScreen()} visible=${win.isVisible()} focused=${win.isFocused()} bounds=${JSON.stringify(win.getBounds())}`;
     case "window-fullscreen":

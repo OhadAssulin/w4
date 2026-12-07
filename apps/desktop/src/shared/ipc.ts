@@ -170,6 +170,8 @@ export const IPC = {
   oldWebAddressBarToggle: "oldweb:address-bar-toggle",
   pagesSnapshot: "pages:snapshot",
   pagesCover: "pages:cover",
+  pagesWatchTop: "pages:watch-top",
+  pagesTopEdge: "pages:top-edge",
   oldWebUpdate: "oldweb:update",
   apiRequest: "api:request",
   apiEventsOpen: "api:events-open",
@@ -284,6 +286,12 @@ export interface W4Bridge {
   pages?: {
     snapshot(): Promise<PageShot[]>;
     setCovered(on: boolean): void;
+    /**
+     * A website's title bar is hidden: the page takes the mouse, so the main process
+     * watches for the cursor at this zone's top edge (UI px; null: stop) and says so.
+     */
+    watchTop(zone: { x: number; y: number; width: number } | null): void;
+    onTopEdge(cb: () => void): () => void;
   };
   /**
    * Room layouts' website areas: one page per area (key), drawn where the area is.

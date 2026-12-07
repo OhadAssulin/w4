@@ -3,10 +3,11 @@
 // Undocked it's hidden and the conversation or page gets the room; move the cursor
 // to the top and it slides down over it; the moment the cursor leaves it, it slides
 // back up. Right-click it, or press your shortcut (⇧⌘B), to choose. Phones keep it (no hover there).
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { create } from "zustand";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { EDGE_PX, peekTimer, SLIDE_MS } from "@/components/common/peek";
+import { bridge } from "@/core/config";
 import { shortcutHint } from "@/core/shortcuts";
 import { usePhone } from "@/hooks/usePhone";
 import { useUi, type SidebarMode } from "@/stores/ui";
@@ -66,16 +67,47 @@ export function TitleBarFrame({ children, items, kind = "conversation" }: { chil
   );
 }
 
+/** Its menu, or what's opened from it (members, details, renaming), is up. */
+const busy = () => Boolean(document.querySelector("[role='menu'], [role='dialog']"));
+
+/**
+ * Over a website (a native page, which takes the mouse): tells the main process
+ * where the page's top edge is, so it can say when the cursor gets there.
+ */
+function useTopEdgeZone(frame: RefObject<HTMLDivElement | null>, on: boolean): void {
+  useEffect(() => {
+    const el = frame.current;
+    const pages = bridge.pages;
+    if (!on || !el || !pages) return;
+    const send = () => {
+      const r = el.getBoundingClientRect();
+      pages.watchTop(r.width > 0 ? { x: r.left, y: r.top, width: r.width } : null);
+    };
+    send();
+    // The column moves or resizes with the sidebar (docked, resized) and the window.
+    const ro = new ResizeObserver(send);
+    ro.observe(el);
+    window.addEventListener("resize", send);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", send);
+      pages.watchTop(null);
+    };
+  }, [frame, on]);
+}
+
 function Undocked({ children, kind, onContextMenu }: { children: ReactNode; kind: TitleBarKind; onContextMenu: (e: React.MouseEvent) => void }) {
   const open = useTitlePeek((s) => s.open);
   const frame = useRef<HTMLDivElement>(null);
+  // A website's page starts right at the top (no strip above it, which showed as a white bar).
+  const overPage = kind === "site" && Boolean(bridge.pages);
+  useTopEdgeZone(frame, overPage);
   useEffect(() => {
     const el = frame.current;
     const { show, hide, cancel } = peekTimer(
       () => !useTitlePeek.getState().open && useTitlePeek.setState({ open: true }),
       () => useTitlePeek.setState({ open: false }),
-      // Its menu, or what's opened from it (members, details, renaming), keeps it out.
-      () => Boolean(document.querySelector("[role='menu'], [role='dialog']")),
+      busy,
     );
     // At the conversation's top edge: down it comes. Out of it, below or off to the side: back up at once.
     const onMove = (e: MouseEvent) => {
@@ -89,15 +121,19 @@ function Undocked({ children, kind, onContextMenu }: { children: ReactNode; kind
       else cancel();
     };
     document.addEventListener("mousemove", onMove);
+    // Over a website the page has the mouse: the main process says when the cursor is at its top.
+    const offEdge = overPage ? bridge.pages?.onTopEdge(() => !busy() && show()) : undefined;
     return () => {
       cancel();
       document.removeEventListener("mousemove", onMove);
+      offEdge?.();
       useTitlePeek.setState({ open: false });
     };
-  }, []);
-  // A thin strip at the top (not a window drag area, which would get no mouse events), the bar hanging from it.
+  }, [overPage]);
+  // A conversation: a thin strip at the top (not a window drag area, which would get no mouse
+  // events), the bar hanging from it. A website: no strip, the bar hangs over the page.
   return (
-    <div ref={frame} className="no-drag relative z-30 h-[8px] shrink-0" data-title-bar="undocked" data-title-kind={kind} onContextMenu={onContextMenu}>
+    <div ref={frame} className={`no-drag relative z-30 shrink-0 ${overPage ? "h-0" : "h-[8px]"}`} data-title-bar="undocked" data-title-kind={kind} onContextMenu={onContextMenu}>
       <div
         data-open={open ? "" : undefined}
         style={{ transitionDuration: `${SLIDE_MS}ms` }}

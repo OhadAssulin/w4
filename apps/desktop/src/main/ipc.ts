@@ -16,6 +16,7 @@ import { isWebUrl } from "./security";
 import { saveServer } from "./server-setting";
 import { immersiveOf } from "./immersive";
 import { setBindings } from "./shortcuts";
+import { topEdgeOf } from "./top-edge";
 import { clearSession, loadSession, saveSession, StoredSessionSchema } from "./session-store";
 import { isW4Server, normalizeServerUrl } from "../shared/server-url";
 import type { ServerSetResult } from "../shared/ipc";
@@ -45,6 +46,8 @@ const Workspace = ProfileId;
 /** A room layout's area: "<room id>/<area id>". */
 const AreaKey = z.string().min(3).max(400);
 const WebUrl = z.string().max(4096).refine((u) => isWebUrl(u), "not a web page");
+const Coord = z.number().finite().min(-100_000).max(100_000);
+const TopZone = z.object({ x: Coord, y: Coord, width: Coord.nonnegative() }).nullable();
 
 export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaViews): void {
   const handle = trustedHandle(win);
@@ -123,18 +126,20 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaVie
   on(IPC.oldWebReload, (arg) => tabs.reload(TabId.parse(arg)));
   on(IPC.oldWebAddressBar, (arg) => setAddressBarShown(z.boolean().parse(arg)));
   on(IPC.oldWebBounds, (arg) => tabs.setBounds(MaybeRect.parse(arg)));
-  registerPages(on, handle, tabs, areas);
+  registerPages(win, on, handle, tabs, areas);
 }
 
 type On = (channel: string, fn: (arg: unknown) => void) => void;
 
 /** Native pages over the UI: covering them for their snapshots, and room layouts' website areas. */
-function registerPages(on: On, handle: Handle, tabs: TabManager, areas: AreaViews): void {
+function registerPages(win: BrowserWindow, on: On, handle: Handle, tabs: TabManager, areas: AreaViews): void {
   // Web UI over web UI: the pages' snapshots for the UI to draw, then they step aside.
   handle(IPC.pagesSnapshot, async () => {
     const [tab, shots] = await Promise.all([tabs.snapshot(), areas.snapshots()]);
     return [...(tab ? [tab] : []), ...shots];
   });
+  // A website's title bar is hidden: watch for the cursor at the page's top (top-edge.ts).
+  on(IPC.pagesWatchTop, (arg) => topEdgeOf(win).watch(TopZone.parse(arg)));
   on(IPC.pagesCover, (arg) => {
     const covered = z.boolean().parse(arg);
     tabs.setCovered(covered);

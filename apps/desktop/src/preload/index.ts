@@ -114,6 +114,8 @@ const bridge: W4Bridge = {
   pages: {
     snapshot: () => ipcRenderer.invoke(IPC.pagesSnapshot),
     setCovered: (on) => ipcRenderer.send(IPC.pagesCover, on),
+    watchTop: (zone) => ipcRenderer.send(IPC.pagesWatchTop, zone),
+    onTopEdge: (cb) => subscribe(IPC.pagesTopEdge, () => cb()),
   },
   passwords,
   browserImport,

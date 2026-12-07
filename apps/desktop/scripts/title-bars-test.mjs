@@ -1,7 +1,8 @@
 // Title bars and the address bar, shown or hidden, in the real app (real key presses):
 //  1. ⇧⌘B in a conversation hides every conversation's title bar, not websites'
 //  2. on a website, with the page focused: ⇧⌘B hides every website's title bar, ⇧⌘L the
-//     address bar; pointing at the top slides the title bar down
+//     address bar, and the page starts right at the top (no strip above it); the cursor at
+//     the page's top (the main process sees it there) slides the title bar down
 //  3. back in the conversation it's still hidden; ⇧⌘B shows it again
 //  4. Settings says so; a new shortcut (⌘T is refused, it's W4's), and the View menu follows
 //  5. after a restart all of it is as you left it; "Back to ⇧⌘B" puts the default back
@@ -61,14 +62,17 @@ const first = [
   "web-chord:shift+meta+L",
   `gone-el:${ADDRESS}`,
   "sleep:1200",
+  "web-bounds",
   "shot:04-site-bare",
-  // The cursor at the top: down it slides, over the page; away, back up.
-  "mouse:700,3",
+  // The cursor at the page's top (the page has the mouse; the main process sees it): down it
+  // slides, over the page; away, back up.
+  "cursor:700,2",
   `wait-el:${bar("site", "undocked")} [data-open]`,
   "sleep:700",
   "shot:05-site-peek",
   "mouse:700,500",
   `gone-el:${bar("site", "undocked")} [data-open]`,
+  "cursor:off",
   // Every website: another one is the same.
   `open-url:${SITE}two`,
   "wait:Second page",
@@ -142,6 +146,8 @@ mkdirSync(HARNESS, { recursive: true });
 rmSync(USER_DATA, { recursive: true, force: true });
 let failed = false;
 const menus = [];
+/** Where the page was drawn with both bars hidden. */
+const bounds = [];
 
 async function launch(name, steps) {
   const script = join(HARNESS, `title-bars-${name}.json`);
@@ -155,6 +161,7 @@ async function launch(name, steps) {
         const result = line.split(" → ")[1] ?? "";
         if (/^(not found|timeout|no input|still there|failed|no web page|unknown)/i.test(result)) failed = true;
         if (line.includes("[harness] app-menu →")) menus.push(result);
+        if (line.includes("[harness] web-bounds →")) bounds.push(result.split(" (")[0]);
       }
     };
     child.stdout.on("data", onData);
@@ -179,6 +186,11 @@ want.forEach((accel, i) => {
     console.log(`[title-bars] View menu #${i + 1}: wanted ${accel}, got ${menus[i]}`);
   }
 });
+// Both bars hidden: the page right at the top (no strip left above it).
+if (JSON.parse(bounds[0] ?? "null")?.y !== 0) {
+  failed = true;
+  console.log(`[title-bars] the page with both bars hidden: wanted it at the top (y 0), got ${bounds[0]}`);
+}
 console.log(`[title-bars] screenshots in ${OUT}`);
 console.log(failed ? "[title-bars] FAILED" : "[title-bars] PASS");
 process.exit(failed ? 1 : 0);
