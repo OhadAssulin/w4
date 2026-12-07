@@ -9,7 +9,7 @@
 //   pnpm --filter @w4/desktop build
 //   node apps/desktop/scripts/group-with-agent.mjs http://192.168.1.20:8080 [--watch]
 //
-// Needs the stack, API, and the crew (agents/crew) running, and EMAIL_SIGNIN=direct.
+// Needs the stack, API, and the crew running, and EMAIL_SIGNIN=direct.
 import { join } from "node:path";
 import { acceptRequest, duoArgs, runDuo, sendRequest, signUp } from "./lib/duo.mjs";
 

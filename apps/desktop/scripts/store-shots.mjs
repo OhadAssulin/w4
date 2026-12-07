@@ -1,19 +1,20 @@
 // Store screenshots for the crew, captured from the real app: a fresh
 // account opens each agent from the Agent Store (paying for the paid ones at
 // checkout), asks for something it's good at, and the conversation and the
-// app it builds are saved to agents/crew/screenshots for `crew register`.
+// app it builds are saved to the crew's screenshots folder (W4_CREW_SCREENSHOTS, or
+// ../w4-agents/crew/screenshots next to this repo) for its `register`.
 //   pnpm --filter @w4/desktop build && node scripts/store-shots.mjs [noa yael …]
-// Requires Synapse, the API and the crew running (pnpm --filter @w4/crew start).
+// Requires Synapse, the API and the crew running (`pnpm start` in its repo).
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { SIGNIN_STEPS } from "./harness-steps.mjs";
 import { electronEnv } from "./electron-env.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const HARNESS = join(ROOT, ".harness");
 const OUT = join(HARNESS, "store-shots");
-const CREW_SHOTS = join(ROOT, "../../agents/crew/screenshots");
+const CREW_SHOTS = process.env.W4_CREW_SCREENSHOTS ?? join(ROOT, "../../../w4-agents/crew/screenshots");
 const USER_DATA = join(HARNESS, "userdata-store-shots");
 const ELECTRON = join(ROOT, "node_modules/.bin/electron");
 const stamp = Date.now().toString(36);
@@ -89,13 +90,17 @@ await new Promise((resolve) => {
   });
 });
 
-mkdirSync(CREW_SHOTS, { recursive: true });
-for (const a of AGENTS) {
-  for (const name of [a.app, a.chat].filter(Boolean)) {
-    const file = join(OUT, `${name}.png`);
-    if (existsSync(file)) copyFileSync(file, join(CREW_SHOTS, `${name}.png`));
+// The crew's screenshots folder is in its own repo: copied there only if it's here.
+const crewHere = existsSync(dirname(CREW_SHOTS));
+if (crewHere) {
+  mkdirSync(CREW_SHOTS, { recursive: true });
+  for (const a of AGENTS) {
+    for (const name of [a.app, a.chat].filter(Boolean)) {
+      const file = join(OUT, `${name}.png`);
+      if (existsSync(file)) copyFileSync(file, join(CREW_SHOTS, `${name}.png`));
+    }
   }
 }
-console.log(`[store-shots] UI screenshots in ${OUT}; store screenshots copied to ${CREW_SHOTS}`);
+console.log(`[store-shots] UI screenshots in ${OUT}${crewHere ? `; store screenshots copied to ${CREW_SHOTS}` : " (no crew folder to copy them to)"}`);
 console.log(failed ? "[store-shots] something didn't go as planned (see above)" : "[store-shots] done");
 process.exit(failed ? 1 : 0);

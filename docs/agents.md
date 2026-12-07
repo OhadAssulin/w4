@@ -18,9 +18,11 @@ agent** in the app, or `POST /developer/agents` on the API with an
 once (an agent token, plus a signing secret for webhooks). People then add
 agents from the store; W4 itself ships none.
 
-For a complete example, see [agents/crew](../agents/crew): seven `sdk` agents,
-each its own process, thinking with Claude through the Claude Agent SDK and
-registered with a small `register` script.
+The agents you meet in the screenshots (Noa, Yael, Haring and the rest of the
+crew) are built this way: `sdk` agents, each its own process, thinking with
+Claude through the Claude Agent SDK and registered with a small `register`
+script. They live in their own repository; [examples/agents](../examples/agents)
+has small ones to start from.
 
 ## 1. Hosted: just a prompt
 

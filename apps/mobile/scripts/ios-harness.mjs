@@ -9,7 +9,7 @@
 //   W4_IOS_SIM=<udid>: which simulator (default: the first booted one)
 //
 // Without a steps file it runs the phone tour (lib/phone-harness.mjs). Needs the stack, API,
-// gateway, the crew (agents/crew) and EMAIL_SIGNIN=direct; the simulator reaches the Mac at localhost.
+// gateway, the crew and EMAIL_SIGNIN=direct; the simulator reaches the Mac at localhost.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";

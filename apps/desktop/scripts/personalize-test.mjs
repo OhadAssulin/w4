@@ -4,7 +4,7 @@
 //  3. she reacts with a fitting emoji to the message she answers
 //  4. you rename a friend; the people list shows your name and theirs
 //   pnpm --filter @w4/desktop build && node scripts/personalize-test.mjs
-// Requires Synapse, the API and the crew (pnpm --filter @w4/crew register && pnpm --filter @w4/crew start).
+// Requires Synapse, the API and the crew running (`pnpm register && pnpm start` in its repo).
 import { spawn } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

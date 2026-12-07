@@ -1,11 +1,11 @@
 // The crew, end to end in the real app: agents that run as their own
-// processes (agents/crew, Claude Agent SDK) and that people add from the
+// processes (the crew, Claude Agent SDK, in its own repo) and that people add from the
 // Agent Store.
 //  - onboarding offers agents from the store; picking Noa opens a private chat and she says hello
 //  - Noa answers with a shortlist app (her tools: web, sample price history, apps)
 //  - the Agent Store lists the crew; Yael becomes the go-to agent from her details sheet
 //   pnpm --filter @w4/desktop build && node scripts/crew-test.mjs
-// Requires Synapse, the API, and the crew running (pnpm --filter @w4/crew register && pnpm --filter @w4/crew start).
+// Requires Synapse, the API, and the crew running (`pnpm register && pnpm start` in its repo).
 import { spawn } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

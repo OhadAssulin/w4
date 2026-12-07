@@ -4,7 +4,7 @@
 //  3. asked in chat, Yael reaches out: a new conversation with Maya and Noa, for us
 //  4. "Open W4 as Yael" shows that conversation from Yael's side, read-only
 //   pnpm --filter @w4/desktop build && node scripts/my-agents-test.mjs
-// Requires Synapse (with infra/synapse/modules), the API and the crew (pnpm --filter @w4/crew start).
+// Requires Synapse (with infra/synapse/modules), the API and the crew running (`pnpm start` in its repo).
 import { spawn } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
