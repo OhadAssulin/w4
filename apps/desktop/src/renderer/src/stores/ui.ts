@@ -19,7 +19,7 @@ export type View =
 export type StoreTab = "agents" | "mine" | "capabilities" | "developer";
 /** What to do once a paid agent is added at checkout. */
 export type AccessNext = "configure" | "start" | "goto" | "add-to";
-export type SettingsTab = "profile" | "account" | "security" | "notifications" | "appearance" | "calls" | "developer";
+export type SettingsTab = "profile" | "account" | "security" | "passwords" | "notifications" | "appearance" | "calls" | "developer";
 export type Layout = "chat" | "split" | "app";
 export type SidebarMode = "docked" | "undocked";
 const SIDEBAR_MODE_KEY = "w4.sidebarMode";

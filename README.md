@@ -69,6 +69,8 @@ node scripts/e2e-agent-policy.mjs                 # agent contact permissions, e
 node apps/desktop/scripts/my-agents-test.mjs      # My agents, outreach, "W4 as an agent" (crew running)
 node apps/desktop/scripts/personalize-test.mjs    # your names and pictures, cropping, agent reactions
 node apps/desktop/scripts/threads-sites-test.mjs  # threads, websites in the sidebar, full screen
+node apps/desktop/scripts/passwords-test.mjs      # W4 Passwords: save after signing in, the fill dropdown, update, strong passwords, iframes, the address bar's key, never
+node apps/desktop/scripts/import-test.mjs         # import from Chrome and Dia (fake profiles): passwords, sign-ins, bookmarks, history; again adds nothing
 node apps/desktop/scripts/folders-test.mjs        # folders in the sidebar: add from a conversation's ⋯ (new or existing), move, rename, pin, delete
 node apps/desktop/scripts/sidebar-drag-test.mjs   # drag conversations and folders: into folders, into Pinned, reorder; deleting a folder asks about its conversations
 node apps/desktop/scripts/sidebar-more-test.mjs   # backgrounds, Pinned and Recent in your order, websites kept as you left them (their right-click menu, ⌘← ⌘→, the address bar hidden), the undocked sidebar over websites, icons-only sidebar with tooltips, the W4 menu and logo tooltip, a conversation's title bar (pin, full screen, docked or undocked, rename a group), profiles remember, ⌘T Google, People by email

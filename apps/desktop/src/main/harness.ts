@@ -8,6 +8,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TabManager } from "./oldweb/tabs";
 import type { AreaViews } from "./oldweb/area-views";
+import type { Autofill } from "./passwords/autofill/controller";
+import { passwordStep } from "./passwords/harness-steps";
 import type { Rect } from "../shared/ipc";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -29,7 +31,7 @@ function loadSteps(): string[] {
   return (process.env.W4_HARNESS_STEPS ?? "ready|shot:welcome").split("|").filter(Boolean);
 }
 
-export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: string, areas?: AreaViews): Promise<void> {
+export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: string, areas?: AreaViews, autofill?: Autofill): Promise<void> {
   mkdirSync(dir, { recursive: true });
   const exec = <T>(js: string) => win.webContents.executeJavaScript(js, true) as Promise<T>;
   const run = (step: string) => exec<string>(`window.__w4harness.run(${JSON.stringify(step)})`);
@@ -77,6 +79,8 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
         result = menu?.length ? menuStep(menu, label) : "not found: no website area";
       } else if (step.startsWith("web-js:")) {
         result = await inWebPage(tabs, step.slice("web-js:".length));
+      } else if (step.startsWith("pw-")) {
+        result = autofill ? await passwordStep(step, tabs, autofill) : "no autofill";
       } else if (step === "close-window" || step === "dock-click") {
         // The red button (on a Mac the window hides, W4 keeps running), then the Dock icon.
         if (step === "close-window") win.close();
@@ -99,7 +103,7 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
         try {
           // "shot:name@selector" crops to one element (e.g. @main: the conversation without the sidebar).
           const [name = "shot", selector] = step.slice(5).split("@");
-          const full = await capture(win, tabs, areas);
+          const full = await capture(win, tabs, areas, autofill);
           const image = selector ? await cropTo(win, full, selector) : full;
           writeFileSync(join(dir, `${name}.png`), image.toPNG());
         } catch (err) {
@@ -229,7 +233,7 @@ async function cropTo(win: BrowserWindow, image: NativeImage, selector: string):
 }
 
 /** Captures the UI at 1440 px wide and pastes the web pages showing (Old Web's tab, layouts' website areas) in place. */
-async function capture(win: BrowserWindow, tabs: TabManager, areas?: AreaViews): Promise<NativeImage> {
+async function capture(win: BrowserWindow, tabs: TabManager, areas?: AreaViews, autofill?: Autofill): Promise<NativeImage> {
   const [width = 1440] = win.getContentSize();
   const scale = 1440 / width;
   let image = (await win.webContents.capturePage()).resize({ width: 1440, quality: "best" });
@@ -237,16 +241,24 @@ async function capture(win: BrowserWindow, tabs: TabManager, areas?: AreaViews):
   const rect = tabs.activeBounds();
   const view = tabs.activeView();
   if (rect && view) pages.push({ view, bounds: rect });
+  // The fill dropdown, on top of the page: its own size (offscreen views paint at the window's), blended (it has a shadow).
+  const popup = autofill?.popup.webContents();
+  const popupBounds = autofill?.popup.bounds();
   for (const p of pages) {
     const target = { x: Math.round(p.bounds.x * scale), y: Math.round(p.bounds.y * scale), width: Math.round(p.bounds.width * scale), height: Math.round(p.bounds.height * scale) };
     if (target.width < 1 || target.height < 1) continue;
     const page = (await p.view.webContents.capturePage()).resize({ width: target.width, height: target.height, quality: "best" });
     image = composite(image, page, target);
   }
+  if (popup && popupBounds) {
+    const target = { x: Math.round(popupBounds.x * scale), y: Math.round(popupBounds.y * scale), width: Math.round(popupBounds.width * scale), height: Math.round(popupBounds.height * scale) };
+    const shot = (await popup.capturePage({ x: 0, y: 0, width: popupBounds.width, height: popupBounds.height })).resize({ width: target.width, height: target.height, quality: "best" });
+    image = composite(image, shot, target, true);
+  }
   return image;
 }
 
-function composite(base: NativeImage, overlay: NativeImage, at: { x: number; y: number }): NativeImage {
+function composite(base: NativeImage, overlay: NativeImage, at: { x: number; y: number }, blend = false): NativeImage {
   const { width: bw, height: bh } = base.getSize();
   const { width: ow, height: oh } = overlay.getSize();
   const out = Buffer.from(base.toBitmap());
@@ -254,7 +266,17 @@ function composite(base: NativeImage, overlay: NativeImage, at: { x: number; y: 
   for (let row = 0; row < oh && at.y + row < bh; row++) {
     const len = Math.min(ow, bw - at.x) * 4;
     if (len <= 0) break;
-    src.copy(out, ((at.y + row) * bw + at.x) * 4, row * ow * 4, row * ow * 4 + len);
+    const to = ((at.y + row) * bw + at.x) * 4;
+    const from = row * ow * 4;
+    if (!blend) {
+      src.copy(out, to, from, from + len);
+      continue;
+    }
+    // Premultiplied BGRA: out = src + out × (1 − src alpha).
+    for (let i = 0; i < len; i += 4) {
+      const a = src[from + i + 3]! / 255;
+      for (let c = 0; c < 4; c++) out[to + i + c] = Math.min(255, Math.round(src[from + i + c]! + out[to + i + c]! * (1 - a)));
+    }
   }
   return nativeImage.createFromBitmap(out, { width: bw, height: bh });
 }

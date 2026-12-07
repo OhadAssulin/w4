@@ -4,11 +4,11 @@
 // change the layout an area is locked: link clicks, form posts and new windows
 // don't navigate it (the UI offers to open them in a tab of their own); only the
 // page editors move it to loads (programmatically, which a lock doesn't stop).
-import { WebContentsView, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
+import { WebContentsView, type BrowserWindow, type MenuItemConstructorOptions, type WebContents } from "electron";
 import { attachHistoryKeys, attachPageMenu, pageMenu, pageMenuOptions, type PageMenuOptions } from "./context-menu";
 import type { AreaViewUpdate, OldWebCommand, PageShot, Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
-import { roundRect, shotOf, webSession } from "./tabs";
+import { roundRect, shotOf, webPreferences } from "./tabs";
 
 interface AreaView {
   view: WebContentsView;
@@ -36,9 +36,7 @@ export class AreaViews {
       if (known.view.webContents.getURL() !== url) void known.view.webContents.loadURL(url).catch(() => undefined);
       return;
     }
-    const view = new WebContentsView({
-      webPreferences: { sandbox: true, contextIsolation: true, session: webSession(workspace), offscreen: Boolean(process.env.W4_SCREENSHOT) },
-    });
+    const view = new WebContentsView({ webPreferences: webPreferences(workspace) });
     view.setBackgroundColor("#ffffff");
     view.setVisible(false);
     const area: AreaView = { view, locked, bounds: null, workspace };
@@ -112,6 +110,14 @@ export class AreaViews {
     this.views.delete(key);
     this.win.contentView.removeChildView(area.view);
     area.view.webContents.close();
+  }
+
+  /** The area showing `wc`: its profile and where it's drawn (null while hidden or covered). */
+  locate(wc: WebContents): { tabId: null; profile: string; bounds: Rect | null } | null {
+    for (const a of this.views.values()) {
+      if (a.view.webContents === wc) return { tabId: null, profile: a.workspace, bounds: a.bounds && !this.covered ? a.bounds : null };
+    }
+    return null;
   }
 
   /** The pages showing now, where (for the screenshot harness). */

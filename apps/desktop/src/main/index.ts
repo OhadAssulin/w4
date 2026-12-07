@@ -11,6 +11,8 @@ import { installMenu } from "./menu";
 import { installQuitFlush } from "./quit";
 import { TabManager } from "./oldweb/tabs";
 import { AreaViews } from "./oldweb/area-views";
+import { Autofill } from "./passwords/autofill/controller";
+import { registerPasswordsIpc } from "./passwords/ipc";
 import { handleAppProtocol, handleW4AppProtocol, registerSchemes } from "./protocols";
 import { uiCsp } from "./security";
 import { installMediaPermissions, useFakeMediaIfAsked } from "./media";
@@ -69,6 +71,9 @@ function start(): void {
   // A link opened from a website area's right-click menu: a tab of its own (in the sidebar).
   const areas = new AreaViews(win, (url, workspace) => void tabs.create(url, workspace));
   registerIpc(win, tabs, areas);
+  // W4 Passwords: autofill in websites, Settings → Passwords, import from other browsers.
+  const autofill = new Autofill(win, tabs, areas);
+  registerPasswordsIpc(win, autofill, tabs);
   ipcMain.on(IPC.deepLinkReady, (e) => {
     if (!win || e.sender !== win.webContents) return;
     rendererReady = true;
@@ -81,7 +86,7 @@ function start(): void {
     win = null;
   });
   deliver(findDeepLinkArg(process.argv));
-  if (config.harness && process.env.W4_SCREENSHOT) void runHarness(win, tabs, process.env.W4_SCREENSHOT, areas);
+  if (config.harness && process.env.W4_SCREENSHOT) void runHarness(win, tabs, process.env.W4_SCREENSHOT, areas, autofill);
 }
 
 app.on("window-all-closed", () => {

@@ -2,6 +2,7 @@
 // Exposes a minimal, explicit API (no raw ipcRenderer).
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 import { IPC, type DesktopConfig, type W4Bridge } from "../shared/ipc";
+import { PW, type BrowserImportBridge, type PasswordsBridge } from "../shared/passwords";
 
 function readConfig(): DesktopConfig {
   const arg = process.argv.find((a) => a.startsWith("--w4-config="));
@@ -14,6 +15,29 @@ function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
   ipcRenderer.on(channel, listener);
   return () => ipcRenderer.removeListener(channel, listener);
 }
+
+const passwords: PasswordsBridge = {
+  state: () => ipcRenderer.invoke(PW.state),
+  onChange: (cb) => subscribe(PW.changed, () => cb()),
+  add: (input) => ipcRenderer.invoke(PW.add, input),
+  update: (id, patch) => ipcRenderer.invoke(PW.update, { id, patch }),
+  remove: (id) => ipcRenderer.invoke(PW.remove, id),
+  removeNever: (id) => ipcRenderer.invoke(PW.removeNever, id),
+  reveal: (id) => ipcRenderer.invoke(PW.reveal, id),
+  copy: (id, what) => ipcRenderer.invoke(PW.copy, { id, what }),
+  exportCsv: () => ipcRenderer.invoke(PW.exportCsv),
+  onOffers: (cb) => subscribe(PW.offers, cb),
+  answerOffer: (id, answer) => ipcRenderer.send(PW.answerOffer, { id, answer }),
+  onKeys: (cb) => subscribe(PW.keys, cb),
+  openKey: (tabId, rect) => ipcRenderer.send(PW.openKey, { tabId, rect }),
+  onManage: (cb) => subscribe(PW.manage, () => cb()),
+};
+
+const browserImport: BrowserImportBridge = {
+  detect: () => ipcRenderer.invoke(PW.importDetect),
+  run: (plan) => ipcRenderer.invoke(PW.importRun, plan),
+  onProgress: (cb) => subscribe(PW.importProgress, cb),
+};
 
 const bridge: W4Bridge = {
   config: readConfig(),
@@ -79,6 +103,8 @@ const bridge: W4Bridge = {
     snapshot: () => ipcRenderer.invoke(IPC.pagesSnapshot),
     setCovered: (on) => ipcRenderer.send(IPC.pagesCover, on),
   },
+  passwords,
+  browserImport,
   areaViews: {
     open: (key, url, workspace, locked) => ipcRenderer.send(IPC.areaViewOpen, { key, url, workspace, locked }),
     load: (key, url) => ipcRenderer.send(IPC.areaViewLoad, { key, url }),

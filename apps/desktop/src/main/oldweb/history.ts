@@ -5,6 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { isSearchUrl } from "../../shared/search";
+import { bookmarks } from "./bookmarks";
 
 const MAX = 2000;
 const Visit = z.object({ url: z.string().max(8192), title: z.string().max(500), visits: z.number().int(), lastVisit: z.number() });
@@ -68,12 +69,37 @@ export function recordTitle(url: string, title: string): void {
   save();
 }
 
+/** Visits from another browser (import). Again is safe: an address keeps its most visits and its latest visit. */
+export function importVisits(list: { url: string; title: string; visits: number; lastVisit: number }[]): number {
+  let n = 0;
+  for (const v of list) {
+    if (!/^https?:\/\//.test(v.url) || isSearchUrl(v.url)) continue;
+    const k = key(v.url);
+    const prev = all().get(k);
+    all().set(k, {
+      url: k,
+      title: (prev?.title || v.title || hostOf(k)).slice(0, 500),
+      visits: Math.max(prev?.visits ?? 0, Math.round(v.visits)),
+      lastVisit: Math.max(prev?.lastVisit ?? 0, v.lastVisit),
+    });
+    n++;
+  }
+  save();
+  return n;
+}
+
+/** Imported bookmarks you haven't visited here, as visits that never happened (so they match, but rank below what you use). */
+function unvisitedBookmarks(): Visit[] {
+  const visited = all();
+  return [...bookmarks().values()].filter((b) => !visited.has(key(b.url))).map((b) => ({ url: b.url, title: b.title, visits: 0, lastVisit: 0 }));
+}
+
 /** Best matches for what's typed: host prefix first, then title/URL, weighted by visits and recency. */
 export function searchHistory(query: string, limit = 8): HistoryHit[] {
   const q = query.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "");
   const now = Date.now();
   const scored: Array<{ hit: HistoryHit; score: number }> = [];
-  for (const v of all().values()) {
+  for (const v of [...all().values(), ...unvisitedBookmarks()]) {
     const host = hostOf(v.url);
     const path = v.url.replace(/^https?:\/\/(www\.)?/, "").toLowerCase();
     let match = 0;

@@ -1,0 +1,17 @@
+{
+  "name": "@w4/vault",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "W4 Passwords: the vault's item format and encryption, site matching, strong passwords, and login-form detection (desktop and mobile)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./dom": "./src/dom/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": { "tldts": "^7.6.6", "zod": "^4.2.0" },
+  "devDependencies": { "vitest": "^4.0.0", "typescript": "^5.9.3" }
+}

@@ -7,6 +7,7 @@ import { bridge } from "@/core/config";
 import { exitFullScreen } from "@/core/fullscreen";
 import { useUi } from "@/stores/ui";
 import { AddressBar } from "./AddressBar";
+import { SaveBar } from "./SaveBar";
 import { activeTab, setSitePinned, useOldWeb } from "./oldweb-store";
 import { StartPage } from "./StartPage";
 import { useViewBounds } from "./useViewBounds";
@@ -111,6 +112,7 @@ export function OldWeb() {
           {addressBar && <AddressBar ref={address} />}
         </>
       )}
+      <SaveBar />
       <div ref={content} className="relative min-h-0 flex-1 bg-surface">
         {!showPage && <StartPage />}
         {showPage && overlay && !cover && <div className="absolute inset-0 bg-warm" aria-hidden="true" />}

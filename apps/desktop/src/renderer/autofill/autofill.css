@@ -1,0 +1,79 @@
+/* The fill dropdown: one card, rows like the sidebar's. Colours from the W4 theme. */
+@import "../src/styles/themes.css";
+
+html,
+body {
+  margin: 0;
+  background: transparent;
+  font: 13px/18px var(--w4-font);
+  color: var(--w4-ink);
+  -webkit-user-select: none;
+  user-select: none;
+  overflow: hidden;
+}
+#dropdown {
+  margin: 0 6px 6px;
+  border: 1px solid var(--w4-line);
+  border-radius: 10px;
+  background: var(--w4-surface);
+  box-shadow: 0 8px 24px rgb(20 30 45 / 16%), 0 1px 3px rgb(20 30 45 / 10%);
+  overflow: hidden;
+}
+.title {
+  padding: 8px 12px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--w4-faint);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 12px;
+  cursor: default;
+}
+.item.selected,
+.item:hover {
+  background: var(--w4-lavender-row, var(--w4-hover));
+}
+.icon {
+  display: flex;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--w4-lavender);
+  color: var(--w4-accent-icon);
+}
+.text {
+  min-width: 0;
+  flex: 1;
+}
+.label,
+.detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.label {
+  font-weight: 500;
+}
+.detail {
+  font-size: 12px;
+  color: var(--w4-muted);
+}
+.footer {
+  border-top: 1px solid var(--w4-line-soft);
+}
+.footer .item {
+  min-height: 34px;
+  color: var(--w4-ink-2);
+}
+.footer .icon {
+  background: none;
+}

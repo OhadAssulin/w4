@@ -3,7 +3,8 @@
 // persist across restarts (saved-tabs.ts) and sleep until opened, like Arc.
 // They use their own persistent session, so websites never share cookies or
 // storage with W4 itself, and logins survive restarts.
-import { WebContentsView, session, type BrowserWindow, type MenuItemConstructorOptions, type Session } from "electron";
+import { WebContentsView, session, type BrowserWindow, type MenuItemConstructorOptions, type Session, type WebContents } from "electron";
+import { join } from "node:path";
 import { attachHistoryKeys, attachPageMenu, pageMenu, pageMenuOptions, type PageMenuOptions } from "./context-menu";
 import { searchUrl } from "../../shared/search";
 import type { OldWebCommand, OldWebState, PageShot, Rect } from "../../shared/ipc";
@@ -51,10 +52,24 @@ export function webSession(profile?: string): Session {
   const s = session.fromPartition(partition);
   // Websites see Chrome, not Electron (some, like Google's sign-in, turn Electron away).
   s.setUserAgent(chromeUserAgent());
+  // W4 Passwords' autofill, in every frame's isolated world (see preload/autofill.ts).
+  s.registerPreloadScript({ type: "frame", id: "w4-autofill", filePath: join(import.meta.dirname, "../preload/autofill.cjs") });
   s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === "fullscreen"));
   sessions.set(partition, s);
   return s;
 }
+
+/** Is this one of the websites' sessions (not W4's own)? */
+export const isWebSession = (s: Session) => [...sessions.values()].includes(s);
+
+/** What website views need: sandboxed, isolated, the preload in iframes too (autofill), offscreen for the screenshot harness. */
+export const webPreferences = (profile?: string): Electron.WebPreferences => ({
+  sandbox: true,
+  contextIsolation: true,
+  nodeIntegrationInSubFrames: true,
+  session: webSession(profile),
+  offscreen: Boolean(process.env.W4_SCREENSHOT),
+});
 
 const hostOf = (url: string) => {
   try {
@@ -89,20 +104,24 @@ export class TabManager {
   }
 
   /** A site pinned on another of your devices: added here pinned and asleep (it loads when you open it). */
-  addPinned(url: string, title: string, workspace = "personal"): void {
+  addPinned(url: string, title: string, workspace = "personal"): boolean {
     const target = normalizeUrl(url);
-    if ([...this.tabs.values()].some((t) => t.pinned && t.workspace === workspace && (t.pinnedUrl ?? t.url) === target)) return;
+    if ([...this.tabs.values()].some((t) => t.pinned && t.workspace === workspace && (t.pinnedUrl ?? t.url) === target)) return false;
     const id = this.nextId++;
     this.tabs.set(id, { id, url: target, title: title || hostOf(target), favicon: null, pinned: true, pinnedUrl: target, workspace, lastActiveAt: Date.now(), openedAt: Date.now(), view: null, loading: false });
     this.changed();
+    return true;
+  }
+
+  /** How many sites are pinned (all profiles): pinned sites sync, 100 at most (w4.sites). */
+  pinnedCount(): number {
+    return [...this.tabs.values()].filter((t) => t.pinned).length;
   }
 
   private wake(tab: Tab): void {
     if (tab.view) return;
-    const view = new WebContentsView({
-      // The screenshot harness keeps the window hidden; offscreen rendering still paints.
-      webPreferences: { sandbox: true, contextIsolation: true, session: webSession(tab.workspace), offscreen: Boolean(process.env.W4_SCREENSHOT) },
-    });
+    // The screenshot harness keeps the window hidden; offscreen rendering still paints.
+    const view = new WebContentsView({ webPreferences: webPreferences(tab.workspace) });
     view.setBackgroundColor("#ffffff");
     tab.view = view;
     tab.loading = true;
@@ -289,6 +308,15 @@ export class TabManager {
   /** Where the active page is drawn (null while it's hidden, or covered by the UI). */
   activeBounds(): Rect | null {
     return this.active()?.view && !this.covered ? this.bounds : null;
+  }
+
+  /** The tab showing `wc`: its id, profile, and where it's drawn (null while hidden or covered). */
+  locate(wc: WebContents): { tabId: number; profile: string; bounds: Rect | null } | null {
+    for (const t of this.tabs.values()) {
+      if (t.view?.webContents !== wc) continue;
+      return { tabId: t.id, profile: t.workspace, bounds: t.id === this.activeId && !this.covered ? this.bounds : null };
+    }
+    return null;
   }
 
   /** The active tab's page (for the screenshot harness). */

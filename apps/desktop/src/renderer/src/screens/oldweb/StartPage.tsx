@@ -1,10 +1,23 @@
-import { ArrowRight, Lock } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, KeyRound, Lock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { openImport, passwords, startPasswords, usePasswords } from "@/core/passwords";
 import { goTo as go } from "./oldweb-store";
 
 const SUGGESTIONS = ["wikipedia.org", "news.ycombinator.com", "github.com", "developer.mozilla.org"];
 
 /** Shown when no website is open (or after "+ New tab"). Pure DOM, no WebContentsView. */
+/** While W4 has none of your passwords: bring them (and your sign-ins) from the browser you used before. */
+function ImportLink() {
+  const none = usePasswords((s) => s.loaded && s.state.available && s.state.logins.length === 0);
+  useEffect(() => startPasswords(), []);
+  if (!none || !passwords) return null;
+  return (
+    <button type="button" onClick={openImport} className="mt-6 flex items-center gap-2 rounded-[8px] px-3 py-2 text-[13px] text-accent-link hover:bg-lavender-card">
+      <KeyRound size={14} /> Bring your passwords and sign-ins from Chrome, Dia or Arc
+    </button>
+  );
+}
+
 export function StartPage() {
   const [value, setValue] = useState("");
   return (
@@ -51,6 +64,7 @@ export function StartPage() {
           </button>
         ))}
       </div>
+      <ImportLink />
       <p className="mt-10 flex items-center gap-1.5 text-[12px] text-faint">
         <Lock size={12} /> Websites run in their own private session and never see your conversations.
       </p>

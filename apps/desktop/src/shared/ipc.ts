@@ -1,5 +1,6 @@
 // Typed contract between the main process, the preload bridge and the UI.
 // Every payload crossing into main is validated there (see main/ipc.ts).
+import type { BrowserImportBridge, PasswordsBridge } from "./passwords";
 
 export interface DesktopConfig {
   /** Server picked on the welcome screen; null = this computer (localhost). */
@@ -272,6 +273,10 @@ export interface W4Bridge {
    * Locked (you follow the editors): the page can't be navigated from inside it.
    * Missing on builds without native support (the area offers to open the site instead).
    */
+  /** W4 Passwords (Settings → Passwords, save offers, the address bar's key). Missing where there's no vault yet (phones). */
+  passwords?: PasswordsBridge;
+  /** Import from Chrome, Dia, Arc… (macOS desktop). */
+  browserImport?: BrowserImportBridge;
   areaViews?: {
     open(key: string, url: string, workspace: string, locked: boolean): void;
     load(key: string, url: string): void;

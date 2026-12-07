@@ -161,6 +161,33 @@ Not imported, and the dialog says so:
 - **By hand, once per release:** import from the real Chrome and Dia on a Mac
   (the keychain prompt, real counts, a few real sites signed in).
 
+## Status (2026-12-07): built, phases 1–4 and the more-browsers table
+
+- **Where:** `apps/desktop/src/main/import/`.
+  - `sources.ts`: Chrome, Dia, Arc, Brave, Edge, Chromium, Vivaldi.
+  - `keychain.ts`: `@napi-rs/keyring`, async, so the main process doesn't freeze while the prompt is up.
+  - `chrome-crypto.ts`, `sqlite-snapshot.ts`, then `logins.ts`, `cookies.ts`, `bookmarks.ts`, `history.ts` and `run.ts`.
+  - `sinks.ts` hands the data to the vault, the profile's session, pinned sites (`TabManager.addPinned`, 100 max), `oldweb/bookmarks.ts` and `importVisits` in `oldweb/history.ts`.
+- **UI:**
+  - Settings → Passwords → Import… (`screens/settings/passwords/ImportPanel.tsx`).
+  - The Old Web start page's "Bring your passwords and sign-ins from Chrome, Dia or Arc" link, shown while you have no passwords.
+- **Packaged builds:** they turn on cookie encryption (`electronFuses.enableCookieEncryption` in `apps/desktop/package.json`).
+- **Tests:**
+  - 23 unit tests in `src/main/import/*.test.ts`.
+  - `apps/desktop/scripts/import-test.mjs`: fake Chrome and Dia profiles (`scripts/lib/fake-chromium-profile.mjs`, Chrome's real schemas) through the real app.
+- **Decisions taken:** the defaults above.
+  - Bookmarks: the bar's top level is pinned, and everything else is searchable in ⌘T.
+  - Target profile: the one with the same name, else Personal for `Default`, else a new profile.
+  - Sign-ins: on.
+  - Dia's `StorableProfileContainers.json` is empty on the Mac checked, so names come from `Local State`.
+- **Not checked yet:**
+  - **By hand:** a real keychain prompt and a real Chrome or Dia profile.
+  - **In a packaged build:** the cookie-encryption fuse.
+- **Not built:**
+  - CSV import (phase 6).
+  - Arc's spaces and pinned tabs.
+  - Windows.
+
 ## Open questions (with the default we'd take)
 
 - **Bookmarks beyond the bar:** pin only the bar's top level, and put the rest

@@ -27,6 +27,7 @@ import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 import { bridge } from "@/core/config";
 import { HandoffBanner } from "@/components/continuity/HandoffBanner";
+import { startPasswords } from "@/core/passwords";
 
 /** On launch, pick up where you left off: open the most recent conversation. */
 function useOpenLastRoom(phone: boolean) {
@@ -82,6 +83,8 @@ function PageEffects() {
   const addressBar = useUi((s) => s.addressBar);
   useEffect(() => bridge.oldWeb.setAddressBarShown(addressBar), [addressBar]);
   useEffect(() => bridge.oldWeb.onAddressBarToggle(() => useUi.getState().setAddressBar(!useUi.getState().addressBar)), []);
+  // W4 Passwords: save offers, the address bar's key, "Manage passwords…".
+  useEffect(() => startPasswords(), []);
   return null;
 }
 

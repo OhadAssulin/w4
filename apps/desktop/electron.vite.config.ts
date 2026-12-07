@@ -9,16 +9,22 @@ export default defineConfig({
   main: {
     build: {
       // Workspace packages ship TypeScript sources: bundle them instead of requiring at runtime.
-      externalizeDeps: { exclude: ["@w4/events"] },
+      externalizeDeps: { exclude: ["@w4/events", "@w4/vault"] },
       rollupOptions: { input: { index: resolve(root, "src/main/index.ts") } },
     },
   },
   preload: {
     build: {
-      // Sandboxed preloads must be a single CommonJS file.
+      // Sandboxed preloads must be a single CommonJS file each (no shared chunks).
       externalizeDeps: false,
+      isolatedEntries: true,
       rollupOptions: {
-        input: { index: resolve(root, "src/preload/index.ts") },
+        // index: the UI's bridge. autofill: every website frame. popup: the fill dropdown.
+        input: {
+          index: resolve(root, "src/preload/index.ts"),
+          autofill: resolve(root, "src/preload/autofill.ts"),
+          popup: resolve(root, "src/preload/popup.ts"),
+        },
         output: { format: "cjs", entryFileNames: "[name].cjs" },
       },
     },
@@ -30,7 +36,7 @@ export default defineConfig({
     optimizeDeps: { exclude: ["@matrix-org/matrix-sdk-crypto-wasm"] },
     build: {
       target: "chrome140",
-      rollupOptions: { input: { index: resolve(root, "src/renderer/index.html") } },
+      rollupOptions: { input: { index: resolve(root, "src/renderer/index.html"), autofill: resolve(root, "src/renderer/autofill.html") } },
     },
     worker: { format: "es" },
   },

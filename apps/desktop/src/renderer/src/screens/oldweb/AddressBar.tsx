@@ -1,6 +1,7 @@
-import { ArrowLeft, ArrowRight, Earth, RotateCw, Share, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Earth, KeyRound, RotateCw, Share, X } from "lucide-react";
 import { forwardRef, useEffect, useState } from "react";
 import { bridge } from "@/core/config";
+import { passwords, usePasswords } from "@/core/passwords";
 import { useUi } from "@/stores/ui";
 import { activeTab, goTo, useOldWeb } from "./oldweb-store";
 
@@ -24,6 +25,8 @@ export const AddressBar = forwardRef<HTMLInputElement>(function AddressBar(_prop
   const tab = state.draft ? undefined : activeTab(state);
   const [value, setValue] = useState(tab?.url ?? "");
   const [editing, setEditing] = useState(false);
+  // The page has a login form you have logins for: a key, like Chrome's.
+  const logins = usePasswords((s) => (tab ? (s.keys[tab.id] ?? 0) : 0));
 
   useEffect(() => {
     if (!editing) setValue(tab?.url ?? "");
@@ -77,6 +80,20 @@ export const AddressBar = forwardRef<HTMLInputElement>(function AddressBar(_prop
           </span>
         )}
       </form>
+      {tab && logins > 0 && passwords && (
+        <button
+          type="button"
+          aria-label="Passwords for this site"
+          title={`Passwords for this site (${logins})`}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            passwords?.openKey(tab.id, { x: r.left, y: r.top, width: r.width, height: r.height });
+          }}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] text-accent-icon transition-colors hover:bg-lavender-card hover:text-accent"
+        >
+          <KeyRound size={16} strokeWidth={1.7} />
+        </button>
+      )}
       <NavButton label="Go" disabled={!value.trim()} onClick={() => goTo(value)}>
         <ArrowRight size={17} strokeWidth={1.7} />
       </NavButton>

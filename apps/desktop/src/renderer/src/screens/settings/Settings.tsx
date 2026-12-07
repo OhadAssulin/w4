@@ -1,4 +1,4 @@
-import { Bell, Code, LogOut, Palette, Phone, Settings as SettingsIcon, ShieldCheck, User, UserCog } from "lucide-react";
+import { Bell, Code, KeyRound, LogOut, Palette, Phone, Settings as SettingsIcon, ShieldCheck, User, UserCog } from "lucide-react";
 import type { ReactNode } from "react";
 import { useUi, type SettingsTab } from "@/stores/ui";
 import { AccountTab } from "./AccountTab";
@@ -6,6 +6,7 @@ import { AppearanceTab } from "./AppearanceTab";
 import { CallsTab } from "./CallsTab";
 import { DeveloperTab } from "./DeveloperTab";
 import { NotificationsTab } from "./NotificationsTab";
+import { PasswordsTab } from "./PasswordsTab";
 import { ScreenHeader } from "./parts";
 import { ProfileTab } from "./ProfileTab";
 import { SecurityTab } from "./SecurityTab";
@@ -14,6 +15,7 @@ const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
   { id: "profile", label: "Profile", icon: <User size={17} strokeWidth={1.6} /> },
   { id: "account", label: "Account", icon: <UserCog size={17} strokeWidth={1.6} /> },
   { id: "security", label: "Security", icon: <ShieldCheck size={17} strokeWidth={1.6} /> },
+  { id: "passwords", label: "Passwords", icon: <KeyRound size={17} strokeWidth={1.6} /> },
   { id: "appearance", label: "Appearance", icon: <Palette size={17} strokeWidth={1.6} /> },
   { id: "notifications", label: "Notifications", icon: <Bell size={17} strokeWidth={1.6} /> },
   { id: "calls", label: "Calls", icon: <Phone size={17} strokeWidth={1.6} /> },
@@ -32,6 +34,8 @@ function Body({ tab }: { tab: SettingsTab }) {
       return <CallsTab />;
     case "appearance":
       return <AppearanceTab />;
+    case "passwords":
+      return <PasswordsTab />;
     case "developer":
       return <DeveloperTab />;
     default:

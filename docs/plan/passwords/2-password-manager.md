@@ -213,6 +213,34 @@ Like Chrome's signon realms:
   disappear when the page covers it. Send scroll and resize events from the
   preload, rate-limited.
 
+## Status (2026-12-07): phases 1–5 built
+
+- **Shared core, `packages/vault`:**
+  - The item format and AES-GCM.
+  - Matching (with `tldts`).
+  - Strong passwords.
+  - Login-form detection and filling (`@w4/vault/dom`).
+- **Main process, `apps/desktop/src/main/passwords/`:**
+  - `vault-store.ts`, `vault-file.ts` and `vault.ts` (one vault per account).
+  - `autofill/controller.ts`, `autofill/popup-view.ts` and `autofill/offers.ts`.
+  - `ipc.ts`, `touch-id.ts`, and `harness-steps.ts` (the `pw-*` harness steps).
+- **Pages:**
+  - The website preload is `src/preload/autofill.ts`, registered on every website session. `nodeIntegrationInSubFrames` lets it run in iframes; Node itself stays off in every frame, since pages are sandboxed.
+  - The dropdown is `src/renderer/autofill.html` with `src/preload/popup.ts`.
+- **UI:** Settings → Passwords, `SaveBar.tsx` under the address bar, and the key in `AddressBar.tsx`.
+- **Tests:**
+  - Unit tests: `packages/vault/test/*` (14) and `src/main/passwords/vault-store.test.ts`.
+  - `apps/desktop/scripts/passwords-test.mjs` covers: save, a failed sign-in (no offer), the dropdown, ↓ Enter, update, a strong password, a same-origin iframe, the key filling a cross-origin iframe, a single-page-app sign-in, never, and Settings → Show.
+- **How it differs from the text above:**
+  - **When the save bar shows:** after the sign-in goes through. Either the page navigates and the next page (or frame) on that site has no login form, or the password field goes away (single-page apps). A login form coming back means the sign-in failed, so nothing is offered.
+  - **Signing out keeps the vault file.** It's encrypted and per account, and it's this Mac's only copy until plan 3.
+  - **No Touch ID:** Macs without it aren't asked, because Electron has no Mac-password prompt.
+  - **Room layouts' website areas** fill from the dropdown, but don't show save offers (the bar lives in the Old Web screen).
+  - **The "Scout can see this page" confirm** isn't built, because agent page access doesn't exist yet. Add it together with that feature.
+- **Not built:**
+  - Phase 6: checkup, breach checks, one-time codes, addresses and cards.
+  - The passkeys spike.
+
 ## Open questions (with the default we'd take)
 
 - **Profiles strictly separate?** Default: yes, like Dia; Settings can move an
