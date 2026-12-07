@@ -14,6 +14,7 @@ import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import { useUi } from "@/stores/ui";
 import { currentProfiles } from "@/core/profiles";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
+import { UniformTiles } from "@/components/common/tiles";
 import { useTheme } from "@/core/theme";
 import { folderPickerItems, recentSortItems, renameItems, roomFolderItems, runEdit as run } from "./folder-menus";
 import { useCompact } from "./compact";
@@ -119,7 +120,9 @@ function CompactRow({ room, active, unread, onOpen, bind }: { room: RoomSummary;
       bind={bind}
       name={room.name}
     >
-      <RoomAvatar room={room} size={38} />
+      <UniformTiles.Provider value>
+        <RoomAvatar room={room} size={38} />
+      </UniformTiles.Provider>
       {(unread || room.membership === "invite") && (
         <span className="absolute top-0.5 right-0.5 min-w-[17px] rounded-full border-2 border-sidebar bg-accent px-1 text-center text-[10px] leading-[13px] font-semibold text-surface">
           {count}
@@ -165,7 +168,11 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folde
             } ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
           >
             {active && <span className="absolute inset-y-0 left-0 w-[3px] bg-accent-bar" />}
-            {modern ? <RoomAvatar room={room} size={40} /> : <NamedIcon name={room.icon} size={20} className="shrink-0 text-accent-icon" />}
+            {modern ? (
+              <UniformTiles.Provider value>
+                <RoomAvatar room={room} size={40} />
+              </UniformTiles.Provider>
+            ) : <NamedIcon name={room.icon} size={20} className="shrink-0 text-accent-icon" />}
             <span className="min-w-0 flex-1">
               <span className={`block truncate text-[15px] leading-[20px] font-semibold ${active ? "text-accent-strong" : "text-ink"}`}>
                 {room.name}

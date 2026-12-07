@@ -11,6 +11,7 @@ import { AgentAvatar } from "./AgentAvatar";
 import { Avatar } from "./Avatar";
 import { NamedIcon } from "./Icon";
 import { hashTint, tintStyle, type TintName } from "./tints";
+import { tileRadius, UNIFORM_TILE, useUniformTiles } from "./tiles";
 
 /** Agents whose emoji has a matching line icon are drawn with it (the W4 look); others show their emoji. */
 const EMOJI_ICONS: Record<string, string> = {
@@ -24,11 +25,12 @@ const EMOJI_ICONS: Record<string, string> = {
 };
 
 export function TintedIcon({ icon, tint, size, square }: { icon: string; tint: TintName; size: number; square?: boolean }) {
+  const uniform = useUniformTiles();
   return (
     <span
       aria-hidden="true"
       className="inline-flex shrink-0 items-center justify-center"
-      style={{ ...tintStyle(tint), width: size, height: size, borderRadius: square ? Math.round(size * 0.28) : 9999 }}
+      style={{ ...(uniform ? UNIFORM_TILE : tintStyle(tint)), width: size, height: size, borderRadius: uniform || square ? tileRadius(size) : 9999 }}
     >
       <NamedIcon name={icon} size={Math.round(size * 0.5)} strokeWidth={1.7} />
     </span>

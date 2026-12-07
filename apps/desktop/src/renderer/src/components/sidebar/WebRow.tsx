@@ -1,6 +1,7 @@
 import { Earth, Ellipsis, Globe, Link, Map as MapIcon, Pin, PinOff, RotateCcw, RotateCw, Share, X } from "lucide-react";
 import { ProfileIcon } from "@/components/profiles/ProfileIcon";
 import { hashTint, tintStyle } from "@/components/common/tints";
+import { tileRadius, UNIFORM_TILE, UniformTiles, useUniformTiles } from "@/components/common/tiles";
 import { useTheme } from "@/core/theme";
 import { memo } from "react";
 import { useRowMenu } from "@/hooks/useRowMenu";
@@ -40,7 +41,9 @@ function isMaps(url: string): boolean {
 }
 
 /** W4 / Dark: a site as a tinted rounded square (its favicon, or a globe or map). */
+/** A website's tile: its favicon on a tint of its own, or on the uniform tile in a sidebar row (tiles.ts). */
 export function SiteTile({ tab, size = 40 }: { tab: Pick<OldWebTab, "favicon" | "url">; size?: number }) {
+  const uniform = useUniformTiles();
   const host = siteHost(tab.url);
   const maps = isMaps(tab.url);
   const tint = maps ? "olive" : /^(localhost|127\.|10\.|192\.168\.)/.test(host) ? "blue" : hashTint(host);
@@ -48,7 +51,7 @@ export function SiteTile({ tab, size = 40 }: { tab: Pick<OldWebTab, "favicon" | 
     <span
       aria-hidden="true"
       className="inline-flex shrink-0 items-center justify-center"
-      style={{ ...tintStyle(tint), width: size, height: size, borderRadius: Math.round(size * 0.28) }}
+      style={{ ...(uniform ? UNIFORM_TILE : tintStyle(tint)), width: size, height: size, borderRadius: tileRadius(size) }}
     >
       {tab.favicon ? (
         <img src={tab.favicon} alt="" width={Math.round(size * 0.5)} height={Math.round(size * 0.5)} className="rounded-[3px]" />
@@ -130,7 +133,9 @@ export const WebRow = memo(function WebRow({ tab, active, zone }: { tab: OldWebT
           onClick={() => showSite(tab.id)}
           bind={menu.bind}
         >
-          <SiteTile tab={tab} />
+          <UniformTiles.Provider value>
+            <SiteTile tab={tab} size={38} />
+          </UniformTiles.Provider>
         </CompactTile>
       ) : (
         <>
@@ -145,7 +150,13 @@ export const WebRow = memo(function WebRow({ tab, active, zone }: { tab: OldWebT
             } ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
           >
             {active && <span className="absolute inset-y-0 left-0 w-[3px] bg-accent-bar" />}
-            {modern ? <SiteTile tab={tab} /> : <SiteIcon tab={tab} />}
+            {modern ? (
+              <UniformTiles.Provider value>
+                <SiteTile tab={tab} />
+              </UniformTiles.Provider>
+            ) : (
+              <SiteIcon tab={tab} />
+            )}
             <span className="min-w-0 flex-1">
               <span className={`block truncate text-[15px] leading-[20px] font-semibold ${active ? "text-accent-strong" : "text-ink"}`}>
                 {tab.title || siteHost(tab.url)}

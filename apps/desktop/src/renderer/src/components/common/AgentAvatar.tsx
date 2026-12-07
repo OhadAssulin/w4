@@ -1,4 +1,7 @@
-// The W4 agent face: a friendly robot on a soft tile, tinted per agent.
+// The W4 agent face: a friendly robot on a soft tile, tinted per agent (in a
+// sidebar row: on the uniform tile, see tiles.ts).
+import { tileRadius, UNIFORM_TILE, useUniformTiles } from "./tiles";
+
 interface Props {
   size?: number;
   color?: string;
@@ -9,8 +12,9 @@ interface Props {
 const DEFAULT_TINT = "#ebe3f1";
 
 export function AgentAvatar({ size = 24, color, emoji, rounded = "full" }: Props) {
-  const tint = color || DEFAULT_TINT;
-  const radius = rounded === "full" ? "9999px" : `${Math.round(size * 0.22)}px`;
+  const uniform = useUniformTiles();
+  const tint = uniform ? UNIFORM_TILE.background : color || DEFAULT_TINT;
+  const radius = uniform ? `${tileRadius(size)}px` : rounded === "full" ? "9999px" : `${Math.round(size * 0.22)}px`;
   if (emoji && emoji !== "🤖" && !/^(https?:|mxc:)/.test(emoji)) {
     return (
       <span
