@@ -84,7 +84,7 @@ const tour = (k) => [
   "go:home",
   "wait-view:home",
   // 4. The open box: a plain keyword is a Google search; + starts a conversation.
-  "click:Search, ask, open…",
+  "click:Search…",
   "type:Open a person, agent, conversation or website=best pizza in tel aviv",
   "wait-el:[role='option'][data-kind='search'][aria-selected='true']",
   "sleep:500",

@@ -278,7 +278,7 @@ const steps = [
   "gone-el:[data-page-shot]",
   "room:Paris trip",
   "wait-view:room",
-  "wait-el:[aria-label='Search, ask, open… (⌘K)']",
+  "wait-el:[aria-label='Search… (⌘K)']",
   "sleep:600",
   "shot:06-compact",
   "drag-sidebar:300",

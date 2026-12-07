@@ -12,7 +12,7 @@ function items(): MenuItem[] {
   return [
     { label: "New conversation", hint: "⌘N", onSelect: () => ui.set({ modal: { type: "new-conversation" } }) },
     { label: "Open a person, agent or website", hint: "⌘T", onSelect: () => ui.set({ launcherOpen: true }) },
-    { label: "Search, ask, open…", hint: "⌘K", onSelect: () => ui.set({ paletteOpen: true }) },
+    { label: "Search…", hint: "⌘K", onSelect: () => ui.set({ paletteOpen: true }) },
     { label: "People", divider: true, onSelect: () => ui.go({ type: "people" }) },
     { label: "Agent Store", onSelect: () => ui.go({ type: "store" }) },
     {

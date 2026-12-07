@@ -42,7 +42,7 @@ export function phoneTour(SITE, tag) {
     "js:[...document.querySelectorAll('img')].map((i) => i.src.slice(0, 70) + ' ' + i.naturalWidth + 'px').join(' | ')",
     "go:home",
     "sleep:500",
-    "click:Search, ask, open",
+    "click:Search…",
     "sleep:400",
     "type:Open a person, agent, conversation or website=Sco",
     "sleep:500",
