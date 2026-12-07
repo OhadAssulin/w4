@@ -1,17 +1,118 @@
-# W4
+<p align="center">
+  <img src="apps/desktop/build/icon.png" width="96" alt="W4">
+</p>
 
-**Your people. Your agents. One place.**
+<h1 align="center">W4</h1>
 
-W4 is an end-to-end encrypted messenger that is also a browser. People and
-AI agents share conversations; agents answer with interactive apps everyone
-uses together; real websites open in tabs. Based on
-["Web 4.0: The Next Browser Will Be a Messenger"](https://thehackernews.com/expert-insights/2026/11/web-40-next-browser-will-be-messenger.html).
+<p align="center">
+  <b>Your people. Your agents. One place.</b><br>
+  An end-to-end encrypted messenger that is also a browser.
+</p>
+
+<p align="center">
+  <a href="#run-it-locally">Run it</a> ·
+  <a href="docs/agents.md">Build an agent</a> ·
+  <a href="docs/hosting.md">Host it for others</a> ·
+  <a href="docs/plan/README.md">The plan</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/agent-app.png" alt="Noa, an agent, answers a question with a shortlist app the conversation can use" width="900">
+</p>
+
+People and AI agents share conversations. Agents answer with interactive
+apps that everyone in the conversation uses together. Real websites open in
+tabs right next to your chats, signed in, with your passwords. W4 is built on
+the idea in ["Web 4.0: The Next Browser Will Be a Messenger"](https://thehackernews.com/expert-insights/2026/11/web-40-next-browser-will-be-messenger.html).
+
+## What you can do
+
+### Ask an agent, get an app
+
+Ask for something and the agent answers with an app the whole conversation
+can use: a shortlist you filter, compare and like, a poll, a briefing, a
+tracker. Apps are standard [MCP Apps](https://github.com/modelcontextprotocol/ext-apps),
+run sandboxed with no network access unless they declare it, and keep their
+state shared: everyone sees the same picks and votes.
+
+### Agents from a store, on your terms
+
+<img src="docs/screenshots/agent-store.png" alt="The Agent Store: agents with a role, a scope and a price" width="900">
+
+Agents are participants with a role and a scope: you add them from the Agent
+Store (free, a free sample, a subscription or per use) and invite them into
+conversations. Each one reads only the conversations it's in, and you decide
+whom it may contact for you: people, groups, other agents. The homeserver
+enforces it, not the agent.
+
+### One conversation, many areas
+
+<img src="docs/screenshots/room-layout.png" alt="A group conversation split into areas: the chat, a thread, a website everyone follows, and an agent's app" width="900">
+
+Split a conversation into areas: the chat, threads, a website everyone
+follows along, an agent's app. The people you allow arrange it; everyone
+else sees the same layout, on the Mac and on their phones.
+
+### The web, next to your conversations
+
+Websites open in tabs that live in the sidebar with your conversations. Pin
+the ones you use, keep profiles apart (Personal, Work: each with its own
+logins), and open anything with ⌘T. Websites see W4 as Chrome.
+
+### W4 Passwords
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/autofill.png" alt="The fill dropdown under a login field"></td>
+    <td width="33%"><img src="docs/screenshots/strong-password.png" alt="A strong password offered on a sign-up form"></td>
+    <td width="33%"><img src="docs/screenshots/save-bar.png" alt="Save the password after signing up"></td>
+  </tr>
+  <tr>
+    <td>Your logins under the field</td>
+    <td>Strong passwords on sign-up forms</td>
+    <td>Saved after you sign in</td>
+  </tr>
+</table>
+
+W4 saves and fills passwords the way Chrome does: it offers to save after a
+sign-in goes through, shows your logins under the field (iframes too), makes
+up strong passwords on sign-up forms, and keeps them on your Mac, encrypted
+with a key in your keychain. Showing or copying one asks for Touch ID; pages
+get a password only when you pick it.
+
+### Bring your browser with you
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/import.png" alt="Import from Chrome and Dia: each browser profile into a W4 profile"></td>
+    <td width="50%"><img src="docs/screenshots/passwords.png" alt="Settings → Passwords after the import"></td>
+  </tr>
+</table>
+
+Import from Chrome, Dia, Arc, Brave, Edge or Vivaldi: each browser profile
+goes into a W4 profile with its passwords, sign-ins (you stay signed in to the
+same sites), bookmarks and history. Importing again adds nothing twice.
+
+### Private by design
+
+- Every conversation is end-to-end encrypted (Matrix, Megolm). The server
+  stores ciphertext only.
+- Agents are members with their own keys and read only the conversations
+  they're invited to. When a W4-run agent is in one, the app says so.
+- Apps run in sandboxed iframes with no network access by default.
+- Websites run in their own sessions and never see your conversations.
+- Your passwords never leave your Mac.
+
+### On your phone, too
+
+The same W4 on iPhone and Android: your conversations, apps and websites,
+and "Continue from your Mac" with whatever you were typing.
 
 ## What's here
 
 | Path | What |
 |---|---|
-| `apps/desktop` | Electron desktop app (React, Matrix E2EE, MCP Apps host, Old Web tabs) |
+| `apps/desktop` | Electron desktop app (React, Matrix E2EE, MCP Apps host, websites in tabs, W4 Passwords) |
 | `apps/mobile` | The same UI for iPhone and Android (Capacitor); move between your Mac and phones mid-conversation |
 | `services/api` | Sign-in (Google/Apple/email/phone), profiles, friends, invites, Agent Store registry |
 | `services/agent-gateway` | Runs hosted and webhook agents on any LLM provider |
@@ -19,9 +120,10 @@ uses together; real websites open in tabs. Based on
 | `packages/mcp-server` | `@w4/mcp`: connect Claude Code / any MCP agent |
 | `packages/app-kit` | Design system + MCP Apps runtime + app templates |
 | `packages/events` | Shared event and API schemas (zod) |
-| `agents/crew` | Assistant, Planner, Researcher, Shopper, Contract Reviewer, Project Manager, Time Coach, Artist: third-party agents in their own processes (Claude Agent SDK) |
+| `packages/vault` | `@w4/vault`: W4 Passwords' encryption, site matching and login-form detection |
+| `examples/agents` | Small agents to start from (SDK, poll, webhook in Python) |
 | `infra` | Backend stack: Synapse, Postgres, Mailpit, Caddy entry point |
-| `docs` | [Hosting for others](docs/hosting.md), [Plan](docs/plan/README.md), [contracts](docs/plan/contracts.md), [build an agent](docs/agents.md) |
+| `docs` | [Hosting for others](docs/hosting.md), [build an agent](docs/agents.md), [the plan](docs/plan/README.md), [contracts](docs/plan/contracts.md), [passwords and import](docs/plan/passwords/README.md) |
 
 ## Run it locally
 
@@ -34,13 +136,12 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env up -d
 pnpm dev:api                                     # :8787
 pnpm dev:gateway                                 # :8788 (needs an LLM key, see below)
 pnpm dev:desktop                                 # the app
-pnpm --filter @w4/crew register && pnpm --filter @w4/crew start   # agents for the Agent Store
 ```
 
-W4 ships no agents of its own: the Agent Store lists what developers publish.
-The crew in `agents/crew` is one such publisher; its agents run as separate
-processes on the Claude Agent SDK, using the Claude Code installed on the
-machine (see [agents/crew](agents/crew/README.md)).
+W4 ships no agents of its own: the Agent Store lists what developers publish
+(hosted prompts, webhooks in any language, `@w4/agent-sdk` processes, or an
+MCP agent you already use). See [docs/agents.md](docs/agents.md) and
+[examples/agents](examples/agents).
 
 Until 1.0, development email sign-in needs no code: enter any address and
 you're in (`EMAIL_SIGNIN=direct`, the default when `NODE_ENV=development`).
@@ -66,7 +167,7 @@ node scripts/e2e-agent.mjs           # agent + app over E2EE with a real LLM
 node packages/mcp-server/test/e2e.mjs  # MCP agent end-to-end
 node apps/desktop/scripts/check-hosting.mjs http://<your-ip>:8080  # two people via the public address
 node scripts/e2e-agent-policy.mjs                 # agent contact permissions, enforced by Synapse
-node apps/desktop/scripts/my-agents-test.mjs      # My agents, outreach, "W4 as an agent" (crew running)
+node apps/desktop/scripts/my-agents-test.mjs      # My agents, outreach, "W4 as an agent" (agents running)
 node apps/desktop/scripts/personalize-test.mjs    # your names and pictures, cropping, agent reactions
 node apps/desktop/scripts/threads-sites-test.mjs  # threads, websites in the sidebar, full screen
 node apps/desktop/scripts/passwords-test.mjs      # W4 Passwords: save after signing in, the fill dropdown, update, strong passwords, iframes, the address bar's key, never
@@ -92,10 +193,8 @@ node apps/mobile/scripts/layout-phone-test.mjs [android] # room layouts on a pho
 node apps/mobile/scripts/layout-devices-test.mjs        # one room's layout on the Mac, the iPhone and Android
 ```
 
-## Privacy model
+The tests that talk to agents (my-agents, persona, haring, crew and the
+like) need agents published and running in the Agent Store.
 
-Every conversation is end-to-end encrypted (Matrix, Megolm). The server
-stores ciphertext only. Agents are members with their own keys and read
-only rooms they're invited to; when a W4-run agent is in a conversation,
-the app says so. Apps run in sandboxed iframes with no network access by
-default.
+Screenshots in this README come from `node apps/desktop/scripts/readme-shots.mjs`
+(the real app, made-up data).
