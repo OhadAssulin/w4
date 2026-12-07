@@ -6,6 +6,7 @@ import { Menu } from "@/components/common/Menu";
 import { useRowMenu } from "@/hooks/useRowMenu";
 import { deleteProfile, switchProfile, useActiveProfile, useProfiles } from "@/core/profiles";
 import { useUi } from "@/stores/ui";
+import { ProfileIcon } from "./ProfileIcon";
 
 function ProfileButton({ p, active, index }: { p: SidebarProfile; active: boolean; index: number }) {
   const { anchor, close, bind } = useRowMenu();
@@ -20,10 +21,11 @@ function ProfileButton({ p, active, index }: { p: SidebarProfile; active: boolea
         onClick={() => switchProfile(p.id)}
         onDoubleClick={() => useUi.getState().set({ modal: { type: "profile", id: p.id } })}
         {...bind}
-        className={`relative flex h-9 w-9 select-none [-webkit-touch-callout:none] shrink-0 items-center justify-center rounded-[10px] text-[18px] transition-all ${active ? "scale-100" : "opacity-60 grayscale-[35%] hover:opacity-100 hover:grayscale-0"}`}
-        style={active ? { background: `color-mix(in srgb, ${p.color} 18%, transparent)`, boxShadow: `inset 0 0 0 1.5px ${p.color}` } : undefined}
+        // Black and white: the icon, and the one you're in marked in ink, not the profile's colour.
+        className={`relative flex h-9 w-9 select-none [-webkit-touch-callout:none] shrink-0 items-center justify-center rounded-[10px] text-[18px] text-ink transition-all ${active ? "scale-100" : "opacity-55 hover:opacity-100"}`}
+        style={active ? { background: "color-mix(in srgb, var(--w4-ink) 9%, transparent)", boxShadow: "inset 0 0 0 1.5px color-mix(in srgb, var(--w4-ink) 70%, transparent)" } : undefined}
       >
-        {p.emoji ?? p.name.slice(0, 1).toUpperCase()}
+        <ProfileIcon profile={p} fallback={p.name.slice(0, 1).toUpperCase()} />
       </button>
       {anchor && (
         <Menu

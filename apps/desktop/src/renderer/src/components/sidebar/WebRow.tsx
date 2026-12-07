@@ -1,4 +1,5 @@
 import { Earth, Ellipsis, Globe, Link, Map as MapIcon, Pin, PinOff, RotateCcw, RotateCw, Share, X } from "lucide-react";
+import { ProfileIcon } from "@/components/profiles/ProfileIcon";
 import { hashTint, tintStyle } from "@/components/common/tints";
 import { useTheme } from "@/core/theme";
 import { memo } from "react";
@@ -78,7 +79,7 @@ function siteMenuItems(tab: OldWebTab, zone: "pinned" | "recent"): MenuItem[] {
       .filter((p) => p.id !== tab.workspace)
       .map((p, i) => ({
         label: `Move to ${p.name}`,
-        icon: <span className="w-[15px] text-center text-[13px] leading-none">{p.emoji ?? "•"}</span>,
+        icon: <ProfileIcon profile={p} className="w-[15px] text-center text-[13px] leading-none" />,
         divider: i === 0,
         onSelect: () => {
           bridge.oldWeb.moveTo(tab.id, p.id);

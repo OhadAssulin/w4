@@ -1,4 +1,5 @@
 // A profile's name, emoji and colour; create one, edit it, or delete it.
+import { ProfileEmoji } from "./ProfileIcon";
 import { HOME_PROFILE } from "@w4/events";
 import { Check, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -79,7 +80,7 @@ export function ProfileModal({ id, onClose }: { id?: string; onClose: () => void
                 onClick={() => setEmoji(e)}
                 className={`flex h-10 w-10 items-center justify-center rounded-[10px] text-[20px] transition-colors ${emoji === e ? "bg-lavender-card ring-2 ring-accent" : "hover:bg-hover"}`}
               >
-                {e}
+                <ProfileEmoji emoji={e} />
               </button>
             ))}
           </div>

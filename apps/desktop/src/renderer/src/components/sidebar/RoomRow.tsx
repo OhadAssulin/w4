@@ -1,4 +1,5 @@
 import { Archive, ArchiveRestore, Bell, BellOff, Check, Ellipsis, LogOut, Pin, PinOff } from "lucide-react";
+import { ProfileIcon } from "@/components/profiles/ProfileIcon";
 import { memo, useState } from "react";
 import { NamedIcon } from "@/components/common/Icon";
 import { Menu, type MenuItem } from "@/components/common/Menu";
@@ -39,7 +40,7 @@ function menuItems(room: RoomSummary, openPicker: () => void, zone: RowZone): Me
       .filter((p) => p.id !== room.workspace)
       .map((p, i) => ({
         label: `Move to ${p.name}`,
-        icon: <span className="w-[15px] text-center text-[13px] leading-none">{p.emoji ?? "•"}</span>,
+        icon: <ProfileIcon profile={p} className="w-[15px] text-center text-[13px] leading-none" />,
         divider: i === 0,
         onSelect: () => run(sidebarActions.moveTo(room.roomId, p.id), `Moved to ${p.name}`),
       })),

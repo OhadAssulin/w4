@@ -1,5 +1,6 @@
 // Commands for controls the W4/Dark layout leaves off screen (attach, layouts,
 // permissions, workspaces, sidebar). They live in ⌘K in every theme.
+import { ProfileIcon } from "@/components/profiles/ProfileIcon";
 import { LayoutGrid, MessageCircle, PanelLeft, PanelRight, Paperclip, Plus, ShieldCheck } from "lucide-react";
 import { currentProfiles, switchProfile } from "@/core/profiles";
 import { useComposerBus } from "@/components/conversation/composer-bus";
@@ -51,7 +52,7 @@ export function hiddenCommands(): { conversation: PaletteItem[]; more: PaletteIt
       group: "Actions",
       label: `Switch to ${p.name}`,
       hint: i < 9 ? `⌃${i + 1}` : undefined,
-      icon: <span className="w-4 text-center text-[14px] leading-none">{p.emoji ?? "•"}</span>,
+      icon: <ProfileIcon profile={p} className="w-4 text-center text-[14px] leading-none" />,
       run: () => switchProfile(p.id),
     }));
   spaces.push({ id: "profile-new", group: "Actions", label: "New profile…", icon: <Plus size={16} />, run: () => useUi.getState().set({ modal: { type: "profile" } }) });
