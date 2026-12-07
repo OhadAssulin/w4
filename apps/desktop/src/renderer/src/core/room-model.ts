@@ -12,6 +12,21 @@ const DEFAULT_ICONS: Record<RoomKind, string> = {
   activity: "sparkles",
 };
 
+/** The icon a conversation of this kind gets when it has none of its own. */
+export function defaultIcon(kind: RoomKind): string {
+  return DEFAULT_ICONS[kind];
+}
+
+/** A one-to-one chat: with a person (`dm`) or an agent. */
+export function isOneToOne(kind: RoomKind): boolean {
+  return kind === "dm" || kind === "agent";
+}
+
+/** A conversation with several people in it (a group or an activity). */
+export function isGroupKind(kind: RoomKind): boolean {
+  return kind === "group" || kind === "activity";
+}
+
 /** The room list line. `withSender: false` (one-to-one chats in W4/Dark) drops "Name:" like WhatsApp. */
 export function previewText(last: LastEvent | null, typingNames: string[] = [], withSender = true): string {
   if (typingNames.length === 1) return withSender ? `${typingNames[0]} is typing…` : "typing…";
@@ -83,18 +98,17 @@ export function summarize(s: RoomSnapshot, sidebar: Sidebar, isAgent: (userId: s
   return {
     ...s,
     kind,
-    icon: s.meta?.icon || DEFAULT_ICONS[kind],
+    icon: s.meta?.icon || defaultIcon(kind),
     preview: s.membership === "invite" ? `${s.inviterName ?? "Someone"} invited you` : previewText(s.lastEvent, s.typingNames),
     previewPlain:
       s.membership === "invite"
         ? `${s.inviterName ?? "Someone"} invited you`
-        : previewText(s.lastEvent, s.typingNames, kind === "group" || kind === "activity"),
+        : previewText(s.lastEvent, s.typingNames, isGroupKind(kind)),
     lastTs: s.lastEvent?.ts ?? s.createdTs,
     pinned: sidebar.pinned.includes(s.roomId),
     workspace: profileOfRoom(sidebar, s.roomId),
     archived: sidebar.archived.includes(s.roomId),
     muted: (sidebar.muted ?? []).includes(s.roomId),
-    isAgentRoom: kind === "agent",
   };
 }
 

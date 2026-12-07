@@ -1,30 +1,16 @@
 // Creating conversations (always encrypted), inviting, leaving and room state.
-import { agentStateKey, LAYOUT_EDIT_LEVEL, W4, type AgentMode, type RoomMeta } from "@w4/events";
+import { agentStateKey, LAYOUT_EDIT_LEVEL, ROOM_STATE_LEVELS, W4, type AgentMode, type RoomMeta } from "@w4/events";
 import { EventType, Preset, Visibility, type ICreateRoomOpts } from "matrix-js-sdk";
 import { isAgent } from "../identity";
+import { defaultIcon } from "../room-model";
 import { mx } from "./client";
+import { sendStateRaw as sendState } from "./raw";
 import { dmRoomFor } from "./engine";
 import { claimForProfile } from "../profiles";
 
 // Synapse replaces the default events map, so keep the protective defaults explicit.
 const W4_STATE_PL = {
-  "m.room.power_levels": 100,
-  "m.room.encryption": 100,
-  "m.room.history_visibility": 100,
-  "m.room.tombstone": 100,
-  "m.room.server_acl": 100,
-  "m.room.join_rules": 100,
-  [W4.ROOM]: 0,
-  [W4.AGENT_MODE]: 0,
-  [W4.AGENT_CAPABILITIES]: 0,
-  // An agent records whose it is here (keyed by its own id, so only it can write its own).
-  [W4.AGENT_OWNER]: 0,
-  [W4.MANDATE]: 0,
-  // The room's layout: its creator, and whoever they let (room layouts, below moderator).
-  [W4.LAYOUT]: LAYOUT_EDIT_LEVEL,
-  "m.room.name": 0,
-  "m.room.topic": 0,
-  "m.room.avatar": 0,
+  ...ROOM_STATE_LEVELS,
   // Calls (MatrixRTC): every member may announce they're in the call.
   "org.matrix.msc3401.call.member": 0,
 };
@@ -34,10 +20,6 @@ export interface CreateRoomInput {
   meta: RoomMeta;
   invite: string[];
   direct?: boolean;
-}
-
-function sendState(roomId: string, type: string, content: Record<string, unknown>, key = ""): Promise<unknown> {
-  return (mx().sendStateEvent as unknown as (r: string, t: string, c: unknown, k: string) => Promise<unknown>)(roomId, type, content, key);
 }
 
 /**
@@ -94,7 +76,7 @@ export async function ensureDm(userId: string): Promise<{ roomId: string; create
   const existing = dmRoomFor(userId);
   if (existing) return { roomId: existing, created: false };
   const kind = isAgent(userId) ? "agent" : "dm";
-  const roomId = await createRoom({ meta: { kind, icon: "message-circle" }, invite: [userId], direct: true });
+  const roomId = await createRoom({ meta: { kind, icon: defaultIcon(kind) }, invite: [userId], direct: true });
   return { roomId, created: true };
 }
 
@@ -134,11 +116,6 @@ export async function setAgentCapabilities(roomId: string, agent: string, capabi
 
 export async function loadMembers(roomId: string): Promise<void> {
   await mx().getRoom(roomId)?.loadMembersIfNeeded();
-}
-
-export function roomMemberIds(roomId: string): string[] {
-  const room = mx().getRoom(roomId);
-  return room?.getMembers().filter((m) => m.membership === "join" || m.membership === "invite").map((m) => m.userId) ?? [];
 }
 
 export async function removeMember(roomId: string, userId: string): Promise<void> {

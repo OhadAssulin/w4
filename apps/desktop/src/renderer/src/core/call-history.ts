@@ -90,6 +90,11 @@ export function callResults(starts: CallStart[], presence: CallPresence[], decli
 }
 
 /** "3 min", "45 s", "1 h 05 min" */
+/** A call notification (m.rtc.notification) for a video call, not a voice one. */
+export function isVideoCall(content: Record<string, unknown>): boolean {
+  return /video/.test(String(content["m.call.intent"] ?? ""));
+}
+
 export function formatCallDuration(ms: number): string {
   const s = Math.round(ms / 1000);
   if (s < 60) return `${s} s`;

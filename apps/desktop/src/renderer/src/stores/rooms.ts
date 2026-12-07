@@ -24,7 +24,3 @@ export const useRooms = create<RoomsState>((set) => ({
   setLoaded: (loaded) => set({ loaded }),
   reset: () => set({ rooms: {}, sidebar: EMPTY, loaded: false }),
 }));
-
-export function roomList(state: RoomsState): RoomSummary[] {
-  return Object.values(state.rooms);
-}

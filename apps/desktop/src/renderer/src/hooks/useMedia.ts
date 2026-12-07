@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import type { EncryptedFile } from "@/core/matrix/attachments";
-import { encryptedMediaUrl, mediaUrl } from "@/core/matrix/media";
+import { loadedMediaUrl, mediaUrl } from "@/core/matrix/media";
 
-/** Resolves an mxc:// URL to a displayable blob: URL. */
+/** Resolves an mxc:// URL to a displayable blob: URL (at once when it's loaded already: no placeholder flash). */
 export function useMediaUrl(mxc: string | null | undefined, size?: number): string | null {
-  const [url, setUrl] = useState<string | null>(null);
+  const [url, setUrl] = useState<string | null>(() => loadedMediaUrl(mxc, size) ?? null);
   useEffect(() => {
+    const known = loadedMediaUrl(mxc, size);
+    if (known !== undefined) {
+      setUrl(known);
+      return;
+    }
     let live = true;
     setUrl(null);
     if (mxc) void mediaUrl(mxc, size).then((u) => live && setUrl(u));
@@ -13,18 +17,5 @@ export function useMediaUrl(mxc: string | null | undefined, size?: number): stri
       live = false;
     };
   }, [mxc, size]);
-  return url;
-}
-
-export function useEncryptedMedia(file: EncryptedFile | null, mimetype: string): string | null {
-  const [url, setUrl] = useState<string | null>(null);
-  const key = file?.url;
-  useEffect(() => {
-    let live = true;
-    if (file) void encryptedMediaUrl(file, mimetype).then((u) => live && setUrl(u));
-    return () => {
-      live = false;
-    };
-  }, [key, mimetype]);
   return url;
 }

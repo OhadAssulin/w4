@@ -58,6 +58,8 @@ export const useCalls = create<CallsState>((set) => ({
   setActive: (patch) => set((s) => (s.active ? { active: { ...s.active, ...patch } } : {})),
   setInCall: (roomId, userIds) =>
     set((s) => {
+      // Nobody in a call that wasn't one: nothing changes (every room reports in when calls are watched).
+      if (!userIds.length && !Object.hasOwn(s.inCall, roomId)) return s;
       const inCall = { ...s.inCall };
       if (userIds.length) inCall[roomId] = userIds;
       else delete inCall[roomId];

@@ -6,6 +6,7 @@ import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
 import { ownerOf } from "../ownership";
 import { mx } from "./client";
+import { sendRaw } from "./raw";
 
 /** `renamed`: its old and new name. A conversation named after it (just you and it) takes the new one. */
 export async function refreshAgentPersona(agentMxid: string, renamed?: { from: string; to: string }): Promise<void> {
@@ -16,7 +17,7 @@ export async function refreshAgentPersona(agentMxid: string, renamed?: { from: s
   const content: AgentRefresh = { agent: agentMxid };
   await Promise.all(
     rooms.map(async (r) => {
-      await (mx().sendEvent as unknown as (room: string, type: string, c: unknown) => Promise<unknown>)(r.roomId, W4.AGENT_REFRESH, content).catch(() => undefined);
+      await sendRaw(r.roomId, W4.AGENT_REFRESH, content).catch(() => undefined);
       const solo = r.members.length === 1 && r.members[0]?.userId === agentMxid;
       if (renamed && renamed.from !== renamed.to && solo && r.name === renamed.from) await mx().setRoomName(r.roomId, renamed.to).catch(() => undefined);
     }),

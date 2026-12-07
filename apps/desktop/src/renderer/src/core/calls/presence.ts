@@ -3,6 +3,7 @@ import { EventType, type MatrixClient, type MatrixEvent, type Room } from "matri
 import { MatrixRTCSessionEvent, MatrixRTCSessionManagerEvents, type MatrixRTCSession } from "matrix-js-sdk/lib/matrixrtc/index.js";
 import { useUi } from "@/stores/ui";
 import { bridge } from "../config";
+import { isVideoCall } from "../call-history";
 import { currentCallRoom, leaveCall } from "./controller";
 import { startRinging, stopRinging } from "./ringtone";
 import { useCalls } from "./store";
@@ -64,7 +65,7 @@ export function onCallEvent(c: MatrixClient, ev: MatrixEvent, room: Room): boole
   const sentAt = Math.min(content.sender_ts ?? ev.getTs(), ev.getTs() + 5_000);
   const expiresAt = sentAt + Math.min(content.lifetime ?? DEFAULT_LIFETIME_MS, 120_000);
   if (expiresAt <= Date.now()) return true;
-  const video = /video/.test(content["m.call.intent"] ?? "");
+  const video = isVideoCall(content);
   const name = room.getMember(sender)?.name ?? sender;
   if (content.notification_type === "ring") {
     useCalls.getState().set({ incoming: { roomId: room.roomId, eventId: ev.getId() ?? "", senderId: sender, video, expiresAt } });

@@ -3,6 +3,8 @@ import { mx, maybeMx } from "./client";
 import { decryptAttachment, encryptAttachment, type EncryptedFile } from "./attachments";
 
 const cache = new Map<string, Promise<string | null>>();
+/** What `cache` settled to, so a picture already loaded shows on the first render. */
+const settled = new Map<string, string | null>();
 
 async function fetchMxc(mxc: string, thumb?: number): Promise<ArrayBuffer | null> {
   const client = maybeMx();
@@ -16,18 +18,32 @@ async function fetchMxc(mxc: string, thumb?: number): Promise<ArrayBuffer | null
   return res.arrayBuffer();
 }
 
+const isMxc = (url: string | null | undefined): url is string => Boolean(url?.startsWith("mxc://"));
+/** Anything that isn't mxc:// is used as is when it's a web, data or blob URL. */
+const direct = (url: string | null | undefined) => (url && /^(https?:|data:|blob:)/.test(url) ? url : null);
+const mediaKey = (mxc: string, size?: number) => `${mxc}@${size ?? 0}`;
+
 /** blob: URL for an mxc:// image (thumbnail when size is given). */
 export function mediaUrl(mxc: string | null | undefined, size?: number): Promise<string | null> {
-  if (!mxc || !mxc.startsWith("mxc://")) return Promise.resolve(mxc && /^(https?:|data:|blob:)/.test(mxc) ? mxc : null);
-  const key = `${mxc}@${size ?? 0}`;
+  if (!isMxc(mxc)) return Promise.resolve(direct(mxc));
+  const key = mediaKey(mxc, size);
   let p = cache.get(key);
   if (!p) {
     p = fetchMxc(mxc, size)
       .then((buf) => (buf ? URL.createObjectURL(new Blob([buf])) : null))
-      .catch(() => null);
+      .catch(() => null)
+      .then((url) => {
+        settled.set(key, url);
+        return url;
+      });
     cache.set(key, p);
   }
   return p;
+}
+
+/** What `mediaUrl` resolves to, if that's known already (undefined: still loading, or never asked). */
+export function loadedMediaUrl(mxc: string | null | undefined, size?: number): string | null | undefined {
+  return isMxc(mxc) ? settled.get(mediaKey(mxc, size)) : direct(mxc);
 }
 
 export function encryptedMediaUrl(file: EncryptedFile, mimetype: string): Promise<string | null> {

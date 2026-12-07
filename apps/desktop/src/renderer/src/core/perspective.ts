@@ -1,15 +1,12 @@
 // An agent's conversations, as far as you can see them: rooms you share with
 // it, including ones it started for you. Pure (unit tested).
+import { sharedRooms } from "./ownership";
 import type { RoomSummary } from "./types";
 
 const present = (m: { membership: string }) => m.membership === "join" || m.membership === "invite";
 
 /** Rooms the agent is in, most recent first. */
-export function agentRooms(rooms: RoomSummary[], agentMxid: string): RoomSummary[] {
-  return rooms
-    .filter((r) => r.membership === "join" && r.members.some((m) => m.userId === agentMxid && present(m)))
-    .sort((a, b) => b.lastTs - a.lastTs);
-}
+export const agentRooms = (rooms: RoomSummary[], agentMxid: string): RoomSummary[] => sharedRooms(rooms, agentMxid);
 
 /** It started this conversation for you. */
 export const startedForMe = (room: RoomSummary, agentMxid: string, me: string | null) =>

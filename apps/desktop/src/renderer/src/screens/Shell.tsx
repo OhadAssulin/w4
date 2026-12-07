@@ -7,7 +7,7 @@ import { CommandPalette } from "@/components/palette/CommandPalette";
 import { FloatingSidebar } from "@/components/sidebar/FloatingSidebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { useFullScreenSync } from "@/core/fullscreen";
-import { rememberRoom, useProfileGuard } from "@/core/profiles";
+import { launchRoom, rememberRoom, useProfileGuard } from "@/core/profiles";
 import { rememberView } from "@/core/last-view";
 import { usePageCover } from "@/core/page-cover";
 import { useAreaViewJanitor } from "@/core/layout/use-area-view";
@@ -22,7 +22,6 @@ import { People } from "./people/People";
 import { Settings } from "./settings/Settings";
 import { AgentStore } from "./store/AgentStore";
 import { PerspectiveShell } from "./perspective/PerspectiveShell";
-import { buildSections } from "@/core/room-model";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 import { bridge } from "@/core/config";
@@ -37,11 +36,7 @@ function useOpenLastRoom(phone: boolean) {
     if (!loaded || phone) return;
     const ui = useUi.getState();
     if (ui.view.type !== "home") return;
-    const { rooms, sidebar } = useRooms.getState();
-    const s = buildSections(Object.values(rooms), sidebar, ui.workspace);
-    // The conversation you left open in this profile (older builds kept one for all).
-    const last = localStorage.getItem(`w4.lastRoom.${ui.workspace}`) ?? localStorage.getItem("w4.lastRoom");
-    const target = (last && rooms[last]?.workspace === ui.workspace ? last : null) ?? s.pinned[0]?.roomId ?? s.recent[0]?.roomId;
+    const target = launchRoom(ui.workspace);
     if (target) ui.go({ type: "room", roomId: target });
   }, [loaded, phone]);
   const view = useUi((s) => s.view);
@@ -51,7 +46,6 @@ function useOpenLastRoom(phone: boolean) {
     // Phones show the list between things: that's not what you had open.
     if (!phone || view.type !== "home") rememberView(useUi.getState().workspace, view);
     if (view.type !== "room") return;
-    localStorage.setItem("w4.lastRoom", view.roomId);
     rememberRoom(useUi.getState().workspace, view.roomId);
   }, [view, site, phone]);
 }

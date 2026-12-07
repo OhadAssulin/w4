@@ -39,10 +39,6 @@ export function setTheme(id: ThemeId): void {
   for (const cb of listeners) cb();
 }
 
-export function themeId(): ThemeId {
-  return current;
-}
-
 /** New and Dark share the newer layout; Classic keeps the original one. */
 export const isModern = (id: ThemeId = current) => id !== "classic";
 

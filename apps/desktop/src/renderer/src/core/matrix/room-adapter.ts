@@ -7,6 +7,7 @@ import { fallbackName, isAgent } from "../identity";
 import { nameAfterAgent } from "../room-model";
 import type { LastEvent, MemberSummary, PreviewKind, RoomSnapshot } from "../types";
 import { formatDuration } from "../media/waveform";
+import { isVideoCall } from "../call-history";
 import { attachmentOf } from "./attachment-content";
 import { HIDDEN_TYPES, parseAgentMode, parseAgentOwner, parseAppMessage, parseApprovalRequest, parseDelegation, parseRoomLayout, parseRoomMeta, parseSpend, stripReplyFallback } from "./content";
 
@@ -67,7 +68,7 @@ export function previewOf(ev: MatrixEvent, room: Room, me: string): LastEvent | 
     }
   } else if (type === EventType.RTCNotification) {
     kind = "call";
-    body = /video/.test(String(content["m.call.intent"] ?? "")) ? "Video call" : "Call";
+    body = isVideoCall(content) ? "Video call" : "Call";
   } else if (type === W4.APPROVAL_REQUEST) {
     kind = "approval";
     body = parseApprovalRequest(content)?.title ?? "";
@@ -119,7 +120,7 @@ function agentOwnersOf(room: Room): Record<string, AgentOwner> {
 }
 
 /** w4.agent.mode per agent (people write it with agentStateKey(), agents with their mxid). */
-function agentModesOf(room: Room): Record<string, AgentMode["mode"]> {
+export function agentModesOf(room: Room): Record<string, AgentMode["mode"]> {
   const out: Record<string, AgentMode["mode"]> = {};
   for (const ev of room.currentState.getStateEvents(W4.AGENT_MODE)) {
     const m = parseAgentMode(ev.getContent());
@@ -189,7 +190,6 @@ export function snapshotRoom(room: Room, me: string, dmUserId: string | null): R
     lastEvent,
     createdTs: createEvent?.getTs() ?? events[0]?.getTs() ?? 0,
     unread: membership === "join" ? unreadCount(room, events, me) : 0,
-    highlight: room.getUnreadNotificationCount("highlight" as never) > 0,
     typingNames: typing.map((m) => m.name),
     typingMembers: typing,
     dmUserId,

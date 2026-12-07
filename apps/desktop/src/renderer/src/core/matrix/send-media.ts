@@ -3,6 +3,7 @@
 import type { ProbedMedia } from "../media/probe";
 import { buildMediaContent, type OutgoingMediaContent } from "./attachment-content";
 import { mx } from "./client";
+import { sendRaw } from "./raw";
 import { maxUploadSize, uploadEncrypted, uploadPlain, type OnProgress } from "./media";
 import { formatBytes } from "../media/waveform";
 
@@ -52,5 +53,5 @@ export async function sendMedia(roomId: string, blob: Blob, media: ProbedMedia, 
     replyTo: opts.replyTo,
   });
   // The SDK's typed event map doesn't know the voice-message extension keys.
-  await (mx().sendEvent as unknown as (r: string, t: string, c: Record<string, unknown>) => Promise<unknown>)(roomId, "m.room.message", content);
+  await sendRaw(roomId, "m.room.message", content);
 }

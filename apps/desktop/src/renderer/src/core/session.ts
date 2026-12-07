@@ -23,6 +23,8 @@ import { connectSocialEvents, disconnectSocialEvents, loadSocial } from "./socia
 const set = (patch: Parameters<ReturnType<typeof useSession.getState>["set"]>[0]) => useSession.getState().set(patch);
 
 export async function boot(): Promise<void> {
+  // Fetch and compile the crypto library while the keychain is read: signing in needs it next (it loads once).
+  void import("@matrix-org/matrix-sdk-crypto-wasm").then((m) => m.initAsync()).catch(() => undefined);
   const stored = await bridge.session.load();
   if (!stored) {
     set({ phase: "signed-out" });
@@ -65,9 +67,17 @@ export async function signIn(result: LoginResult): Promise<void> {
 
 function waitForFirstSync(timeoutMs: number): Promise<void> {
   return new Promise((resolve) => {
-    const started = Date.now();
-    const tick = () => (isPrepared() || Date.now() - started > timeoutMs ? resolve() : setTimeout(tick, 100));
-    tick();
+    if (isPrepared()) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    // The engine marks the room list loaded the moment the first sync is prepared.
+    const unsubscribe = useRooms.subscribe(() => {
+      if (isPrepared()) done();
+    });
   });
 }
 
@@ -76,6 +86,8 @@ async function connect(stored: StoredSession, isNew: boolean): Promise<void> {
   set({ phase: "connecting", userId: stored.userId, deviceId: stored.deviceId, isNew, sync: "syncing" });
   setRefreshHandler(markAll);
   const startedAt = performance.now();
+  // Only needs the API token: ask while Matrix starts.
+  const mePromise = api.me().catch(() => null);
   const client = await startMatrix(stored, attachEngine);
   client.on(HttpApiEvent.SessionLoggedOut, () => {
     void signOut(true).then(() => set({ error: "You were signed out. Please sign in again." }));
@@ -83,7 +95,7 @@ async function connect(stored: StoredSession, isNew: boolean): Promise<void> {
   void loadAgents();
   void loadSocial();
   connectSocialEvents(stored.accessToken);
-  const [me, profile] = await Promise.all([api.me().catch(() => null), myProfile()]);
+  const [me, profile] = await Promise.all([mePromise, myProfile()]);
   set({ me, displayName: me?.displayName || profile.displayName, avatarUrl: me?.avatarUrl ?? profile.avatarUrl });
   await waitForFirstSync(isNew ? 15_000 : 4_000);
   const firstSyncMs = Math.round(performance.now() - startedAt);

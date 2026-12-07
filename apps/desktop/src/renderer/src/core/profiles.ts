@@ -30,19 +30,31 @@ export function useActiveProfile(): SidebarProfile {
   return profiles.find((p) => p.id === id) ?? profiles[0] ?? DEFAULT_PROFILES[0]!;
 }
 
-/** The profile this device opened last (falls back to Personal if it's gone). */
-export const savedProfile = (): string => localStorage.getItem(KEY) || HOME_PROFILE;
+const lastRoomKey = (profile: string) => `w4.lastRoom.${profile}`;
+/** Older builds kept one last conversation for all profiles. */
+const LEGACY_LAST_ROOM = "w4.lastRoom";
 
 /** Remembers the conversation you had open in each profile (Shell calls it). */
-export const rememberRoom = (profile: string, roomId: string) => localStorage.setItem(`w4.lastRoom.${profile}`, roomId);
+export function rememberRoom(profile: string, roomId: string): void {
+  localStorage.setItem(LEGACY_LAST_ROOM, roomId);
+  localStorage.setItem(lastRoomKey(profile), roomId);
+}
 
 /** Where to land in a profile: the conversation you left open there, else its most recent one. */
 function landingRoom(id: string): string | null {
   const { rooms, sidebar } = useRooms.getState();
-  const left = localStorage.getItem(`w4.lastRoom.${id}`);
+  const left = localStorage.getItem(lastRoomKey(id));
   if (left && rooms[left] && profileOfRoom(sidebar, left) === id) return left;
   const s = buildSections(Object.values(rooms), sidebar, id);
   return s.pinned[0]?.roomId ?? s.recent[0]?.roomId ?? null;
+}
+
+/** On launch: the conversation you left open in this profile (or, from older builds, anywhere), else its first pinned or most recent one. */
+export function launchRoom(workspace: string): string | undefined {
+  const { rooms, sidebar } = useRooms.getState();
+  const s = buildSections(Object.values(rooms), sidebar, workspace);
+  const last = localStorage.getItem(lastRoomKey(workspace)) ?? localStorage.getItem(LEGACY_LAST_ROOM);
+  return (last && rooms[last]?.workspace === workspace ? last : null) ?? s.pinned[0]?.roomId ?? s.recent[0]?.roomId;
 }
 
 export function switchProfile(id: string): void {

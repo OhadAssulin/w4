@@ -5,6 +5,7 @@ import { W4, type ContactOverride, type Contacts } from "@w4/events";
 import { useContacts } from "@/stores/contacts";
 import { parseContacts } from "./matrix/content";
 import { markAllRooms } from "./matrix/refresh";
+import { writeAccountData } from "./continuity/account-data";
 
 /** The name you gave them, if any. */
 export const nickname = (userId: string): string | undefined => useContacts.getState().overrides[userId]?.name;
@@ -45,5 +46,5 @@ export async function saveContact(userId: string, patch: { name?: string | null;
   markAllRooms();
   // Loaded here so the pure helpers above stay usable without a Matrix client (tests).
   const { mx } = await import("./matrix/client");
-  await (mx().setAccountData as unknown as (t: string, c: Contacts) => Promise<unknown>)(W4.CONTACTS, next);
+  await writeAccountData(mx(), W4.CONTACTS, next);
 }

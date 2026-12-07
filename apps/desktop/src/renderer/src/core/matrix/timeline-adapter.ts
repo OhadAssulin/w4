@@ -1,7 +1,7 @@
 // Room timeline (matrix-js-sdk events) → RoomTimeline (plain data).
 import { agentFromStateKey, W4, type AppUpdate, type Mandate, type PowerLevelsContent, type Spend } from "@w4/events";
 import { EventStatus, EventTimeline, EventType, type MatrixEvent, type Room } from "matrix-js-sdk";
-import { callResults, type CallDecline, type CallPresence } from "../call-history";
+import { callResults, isVideoCall, type CallDecline, type CallPresence } from "../call-history";
 import { sanitize } from "../markdown";
 import { mentionsUser } from "../mentions";
 import { isAgent } from "../identity";
@@ -11,7 +11,6 @@ import type { AppState, ApprovalItem, CallItem, Reaction, RoomTimeline, SendStat
 import { attachmentOf } from "./attachment-content";
 import {
   parseAgentCapabilities,
-  parseAgentMode,
   parseAppMessage,
   parseAppUpdate,
   parseApprovalRequest,
@@ -23,7 +22,7 @@ import {
   stripHtmlReplyFallback,
   stripReplyFallback,
 } from "./content";
-import { memberName, roomCreators } from "./room-adapter";
+import { agentModesOf, memberName, roomCreators } from "./room-adapter";
 import { acceptedSite } from "../layout/layout-names";
 
 function status(ev: MatrixEvent): SendStatus {
@@ -157,7 +156,7 @@ function convertCall(room: Room, ev: MatrixEvent, me: string, acc: Collected): C
     return null;
   }
   if (type !== EventType.RTCNotification || ev.isRedacted()) return null;
-  const video = /video/.test(String(content["m.call.intent"] ?? ""));
+  const video = isVideoCall(content);
   return { ...base(room, ev, me), kind: "call", video, outcome: "missed", declinedByName: null, durationMs: null, latest: false };
 }
 
@@ -280,7 +279,7 @@ export function buildTimeline(room: Room, me: string, paginating: boolean): Room
     mandates,
     spends: acc.spends,
     // Keys may be the agent mxid (written by the agent) or agentStateKey() (written by people).
-    agentModes: Object.fromEntries(roomStateList(room, W4.AGENT_MODE, parseAgentMode).map(([k, v]) => [agentFromStateKey(k), v.mode])),
+    agentModes: agentModesOf(room),
     threads,
     sites: acc.sites,
     agentCapabilities: Object.fromEntries(

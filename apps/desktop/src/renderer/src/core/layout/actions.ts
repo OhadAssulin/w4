@@ -2,8 +2,6 @@
 // change it, a website area's page, and topics. The structure is room state (the
 // homeserver checks who sends it); pages and topic names are encrypted events.
 import {
-  creatorsOf,
-  layoutLevel,
   mayGrantLayout,
   layoutProblem,
   LAYOUT_EDIT_LEVEL,
@@ -14,13 +12,11 @@ import {
 } from "@w4/events";
 import { MatrixEvent } from "matrix-js-sdk";
 import { mx } from "../matrix/client";
+import { sendRaw as sendEvent, sendStateRaw as sendState } from "../matrix/raw";
 import { parseLayoutSite } from "../matrix/content";
+import { roomCreators } from "../matrix/room-adapter";
 
 type Content = Record<string, unknown>;
-const sendState = (roomId: string, type: string, content: Content, key = "") =>
-  (mx().sendStateEvent as unknown as (r: string, t: string, c: Content, k: string) => Promise<{ event_id: string }>)(roomId, type, content, key);
-const sendEvent = (roomId: string, type: string, content: Content) =>
-  (mx().sendEvent as unknown as (r: string, t: string, c: Content) => Promise<{ event_id: string }>)(roomId, type, content);
 
 function powerLevels(roomId: string): PowerLevelsContent {
   const ev = mx().getRoom(roomId)?.currentState.getStateEvents("m.room.power_levels", "");
@@ -34,8 +30,8 @@ function powerLevels(roomId: string): PowerLevelsContent {
 async function ensureLayoutLevel(roomId: string): Promise<void> {
   const pl = powerLevels(roomId);
   if (pl.events?.[W4.LAYOUT] !== undefined) return;
-  const create = mx().getRoom(roomId)?.currentState.getStateEvents("m.room.create", "");
-  const creators = create ? creatorsOf({ sender: create.getSender(), content: create.getContent() }) : [];
+  const room = mx().getRoom(roomId);
+  const creators = room ? roomCreators(room) : [];
   if (!mayGrantLayout(pl, mx().getSafeUserId(), creators)) return;
   await sendState(roomId, "m.room.power_levels", { ...pl, events: { ...(pl.events ?? {}), [W4.LAYOUT]: LAYOUT_EDIT_LEVEL } });
 }
@@ -58,9 +54,6 @@ export async function setLayoutEditor(roomId: string, userId: string, on: boolea
   const pl = powerLevels(roomId);
   await sendState(roomId, "m.room.power_levels", withLayoutEditor(pl, userId, on) as Content);
 }
-
-/** The level needed to change the layout here (for "who can edit"). */
-export const layoutLevelOf = (roomId: string) => layoutLevel(powerLevels(roomId));
 
 /** A website area's page, encrypted in the timeline; the area's ref points at it. Returns its event id. */
 export async function shareSite(roomId: string, area: string, url: string, title?: string): Promise<string> {

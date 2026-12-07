@@ -20,6 +20,7 @@ import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
 import { useTimeline } from "@/stores/timeline";
 import { activeRoomId, useUi } from "@/stores/ui";
+import { share, shareTimeline } from "./share";
 import { appCalls } from "../apps/registry";
 import { bridge } from "../config";
 import { isAgent } from "../identity";
@@ -40,6 +41,8 @@ import { restoreHistoryFromBackup } from "./crypto";
 const dirtyList = new Set<string>();
 const dirtyTimeline = new Set<string>();
 const paginating = new Set<string>();
+/** Cached timelines not on screen that missed a rebuild: rebuilt when they're shown again. */
+const staleTimeline = new Set<string>();
 let allDirty = true;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let prepared = false;
@@ -91,35 +94,72 @@ function visibleRooms(c: MatrixClient): Room[] {
   });
 }
 
+/** Room summaries for the visible rooms, reusing the previous ones wherever nothing changed (null: nothing did). */
+function summarizeRooms(c: MatrixClient, me: string): Record<string, RoomSummary> | null {
+  const { sidebar, rooms: prev } = useRooms.getState();
+  const prevIds = Object.keys(prev);
+  const next: Record<string, RoomSummary> = {};
+  let changed = false;
+  visibleRooms(c).forEach((room, i) => {
+    const id = room.roomId;
+    const old = prev[id];
+    const fresh =
+      allDirty || dirtyList.has(id) || !old ? summarize(snapshotRoom(room, me, dmByRoom.get(id) ?? null), sidebar, isAgent) : old;
+    next[id] = old ? share(old, fresh) : fresh;
+    if (next[id] !== old || prevIds[i] !== id) changed = true;
+  });
+  return changed || prevIds.length !== Object.keys(next).length ? next : null;
+}
+
+/** The rooms whose timeline is on screen: the one you're in, and the one you see as an agent. */
+function shownRooms(ui: ReturnType<typeof useUi.getState>): Set<string> {
+  const shown = new Set<string>();
+  const watched = activeRoomId(ui.view);
+  if (watched) shown.add(watched);
+  if (ui.perspective?.roomId) shown.add(ui.perspective.roomId);
+  return shown;
+}
+
+function rebuildTimeline(c: MatrixClient, roomId: string, me: string): void {
+  const room = c.getRoom(roomId);
+  if (!room) return;
+  staleTimeline.delete(roomId);
+  const prev = useTimeline.getState().byRoom[roomId];
+  useTimeline.getState().setTimeline(roomId, shareTimeline(prev, buildTimeline(room, me, paginating.has(roomId))));
+}
+
 function flush(): void {
   timer = null;
   const c = client;
   if (!c) return;
   const me = c.getSafeUserId();
-  const { sidebar } = useRooms.getState();
-  const prev = useRooms.getState().rooms;
-  const next: Record<string, RoomSummary> = {};
-  for (const room of visibleRooms(c)) {
-    const id = room.roomId;
-    const old = prev[id];
-    next[id] =
-      allDirty || dirtyList.has(id) || !old ? summarize(snapshotRoom(room, me, dmByRoom.get(id) ?? null), sidebar, isAgent) : old;
-  }
-  const watched = activeRoomId(useUi.getState().view);
-  const timelines = allDirty ? new Set(Object.keys(useTimeline.getState().byRoom)) : new Set(dirtyTimeline);
+  const rooms = summarizeRooms(c, me);
+  const ui = useUi.getState();
+  const watched = activeRoomId(ui.view);
+  const shown = shownRooms(ui);
+  const { byRoom } = useTimeline.getState();
+  const timelines = allDirty ? new Set(Object.keys(byRoom)) : new Set(dirtyTimeline);
   if (watched && (allDirty || dirtyTimeline.has(watched))) timelines.add(watched);
+  for (const id of staleTimeline) if (shown.has(id)) timelines.add(id);
   allDirty = false;
   dirtyList.clear();
   dirtyTimeline.clear();
-  useRooms.getState().setRooms(next);
+  if (rooms) useRooms.getState().setRooms(rooms);
   for (const roomId of timelines) {
-    const room = c.getRoom(roomId);
-    if (room && (roomId === watched || useTimeline.getState().byRoom[roomId])) {
-      useTimeline.getState().setTimeline(roomId, buildTimeline(room, me, paginating.has(roomId)));
-    }
+    if (roomId !== watched && !byRoom[roomId]) continue;
+    // Off screen: rebuilt when it's shown again (nothing reads it until then).
+    if (!shown.has(roomId)) staleTimeline.add(roomId);
+    else rebuildTimeline(c, roomId, me);
   }
-  bridge.setBadge(badgeEnabled() ? totalUnread(Object.values(next)) : 0);
+  bridge.setBadge(badgeEnabled() ? totalUnread(Object.values(useRooms.getState().rooms)) : 0);
   if (watched) maybeSendReceipt(c, watched);
+}
+
+/** A room just came on screen: bring a stale (or missing) timeline up to date before it renders. */
+function showTimeline(roomId: string | null, buildMissing: boolean): void {
+  const c = client;
+  if (!c || !roomId) return;
+  if (staleTimeline.has(roomId) || (buildMissing && !useTimeline.getState().byRoom[roomId])) rebuildTimeline(c, roomId, c.getSafeUserId());
 }
 
 let lastReceipt = "";
@@ -242,8 +282,10 @@ export function attachEngine(c: MatrixClient): void {
   unsubscribeUi = useUi.subscribe((s, p) => {
     if (s.view !== p.view) {
       const id = activeRoomId(s.view);
+      showTimeline(id, true);
       if (id) markRoom(id);
     }
+    if (s.perspective?.roomId !== p.perspective?.roomId) showTimeline(s.perspective?.roomId ?? null, false);
     if (s.focused && !p.focused) markAll();
   });
 }
@@ -261,4 +303,5 @@ export function detachEngine(): void {
   prepared = false;
   dirtyList.clear();
   dirtyTimeline.clear();
+  staleTimeline.clear();
 }

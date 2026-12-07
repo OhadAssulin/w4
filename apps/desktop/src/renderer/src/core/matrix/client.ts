@@ -65,9 +65,17 @@ export async function startMatrix(s: StoredSession, beforeStart?: (c: MatrixClie
     cryptoCallbacks,
     verificationMethods: ["m.sas.v1"],
   });
-  // The store must be attached to the client before it loads its cache.
-  await store.startup();
-  await client.initRustCrypto({ cryptoDatabasePrefix: cryptoPrefix(s), storageKey: fromB64(s.storageKey) });
+  // The store must be attached to the client before it loads its cache (createClient did that). Loading the
+  // cache and opening the crypto store don't depend on each other: do both at once. The store's error still wins.
+  const [cache, crypto] = await Promise.allSettled([
+    store.startup(),
+    client.initRustCrypto({ cryptoDatabasePrefix: cryptoPrefix(s), storageKey: fromB64(s.storageKey) }),
+  ]);
+  if (cache.status === "rejected") {
+    if (crypto.status === "fulfilled") client.stopClient();
+    throw cache.reason;
+  }
+  if (crypto.status === "rejected") throw crypto.reason;
   current = client;
   currentSession = s;
   beforeStart?.(client);

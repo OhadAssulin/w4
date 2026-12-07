@@ -1,6 +1,6 @@
 // Crypto UX: recovery key + cross-signing at onboarding, recovery on new
 // devices, and SAS emoji verification with another device.
-import { decodeRecoveryKey, type GeneratedSecretStorageKey } from "matrix-js-sdk/lib/crypto-api";
+import { decodeRecoveryKey, type CryptoApi, type GeneratedSecretStorageKey } from "matrix-js-sdk/lib/crypto-api";
 import { mx } from "./client";
 import { provideSecretKey } from "./secret-keys";
 
@@ -46,33 +46,27 @@ export function formatRecoveryKey(key: string): string {
 export async function bootstrapEncryption(): Promise<string> {
   const crypto = mx().getCrypto();
   if (!crypto) throw new Error("Encryption is not available");
-  let generated: GeneratedSecretStorageKey | null = null;
   await crypto.bootstrapCrossSigning({
     authUploadDeviceSigningKeys: async (makeRequest) => {
       await makeRequest(null);
     },
   });
-  await crypto.bootstrapSecretStorage({
-    setupNewSecretStorage: true,
-    setupNewKeyBackup: true,
-    createSecretStorageKey: async () => {
-      generated = await crypto.createRecoveryKeyFromPassphrase();
-      provideSecretKey(generated.privateKey);
-      return generated;
-    },
-  });
-  const key = (generated as GeneratedSecretStorageKey | null)?.encodedPrivateKey;
-  if (!key) throw new Error("Couldn't create a recovery key");
-  return formatRecoveryKey(key);
+  return newSecretStorage(crypto, true);
 }
 
 /** Replaces the recovery key (keeps existing cross-signing identity and backup). */
 export async function resetRecoveryKey(): Promise<string> {
   const crypto = mx().getCrypto();
   if (!crypto) throw new Error("Encryption is not available");
+  return newSecretStorage(crypto, false);
+}
+
+/** New secret storage under a new recovery key (and a new key backup with `withBackup`): the key, formatted to show. */
+async function newSecretStorage(crypto: CryptoApi, withBackup: boolean): Promise<string> {
   let generated: GeneratedSecretStorageKey | null = null;
   await crypto.bootstrapSecretStorage({
     setupNewSecretStorage: true,
+    ...(withBackup ? { setupNewKeyBackup: true } : {}),
     createSecretStorageKey: async () => {
       generated = await crypto.createRecoveryKeyFromPassphrase();
       provideSecretKey(generated.privateKey);

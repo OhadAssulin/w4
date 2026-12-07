@@ -5,10 +5,11 @@ import { addToFolder, createFolder, deleteFolder, moveFolder, newFolderId, remov
 import { moveToWorkspace, removeProfile, setArchived, setMuted, togglePin } from "../room-model";
 import { dropFolder, dropRoom, dropSite, type DropTarget } from "../sidebar-drop";
 import { mx } from "./client";
+import { writeAccountData } from "../continuity/account-data";
 
 async function write(next: Sidebar): Promise<void> {
   useRooms.getState().setSidebar(next);
-  await (mx().setAccountData as unknown as (t: string, c: Sidebar) => Promise<unknown>)(W4.SIDEBAR, next);
+  await writeAccountData(mx(), W4.SIDEBAR, next);
 }
 
 const current = () => useRooms.getState().sidebar;

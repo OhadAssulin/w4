@@ -62,7 +62,6 @@ export interface RoomSnapshot {
   lastEvent: LastEvent | null;
   createdTs: number;
   unread: number;
-  highlight: boolean;
   typingNames: string[];
   /** Who is typing right now (people and agents), for the bubble in the timeline. */
   typingMembers: MemberSummary[];
@@ -83,7 +82,6 @@ export interface RoomSummary extends RoomSnapshot {
   archived: boolean;
   /** New messages here don't notify. */
   muted: boolean;
-  isAgentRoom: boolean;
 }
 
 export interface Reaction {

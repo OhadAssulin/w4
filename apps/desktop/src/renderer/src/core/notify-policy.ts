@@ -1,6 +1,7 @@
 // Whether a new message notifies, and what the notification says. Pure (unit tested).
 import type { NotifyPrefs } from "./preferences";
-import { previewText } from "./room-model";
+import { sameDay } from "./format";
+import { isOneToOne, previewText } from "./room-model";
 import type { LastEvent, RoomKind } from "./types";
 
 export interface NotifyContext {
@@ -53,7 +54,7 @@ export interface NotificationText {
 
 export function notificationText(prefs: NotifyPrefs, ctx: NotifyContext): NotificationText {
   const p = ctx.preview;
-  const oneToOne = ctx.kind === "dm" || ctx.kind === "agent";
+  const oneToOne = isOneToOne(ctx.kind);
   if (prefs.preview === "none") return { title: "W4", body: isApproval(p) ? "Something needs your approval" : "New message" };
   const title = isApproval(p) ? "Needs your approval" : p.senderName || ctx.roomName || "W4";
   const subtitle = oneToOne ? undefined : ctx.roomName || undefined;
@@ -69,7 +70,7 @@ export function notificationText(prefs: NotifyPrefs, ctx: NotifyContext): Notifi
 export function pauseLabel(until: number, now: number): string {
   const d = new Date(until);
   const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return new Date(now).toDateString() === d.toDateString() ? `Until ${time}` : `Until tomorrow, ${time}`;
+  return sameDay(now, until) ? `Until ${time}` : `Until tomorrow, ${time}`;
 }
 
 /** The next 8:00 local time after `now`. */

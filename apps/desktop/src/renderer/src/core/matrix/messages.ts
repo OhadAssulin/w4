@@ -7,13 +7,11 @@ import { newCallId } from "../app-calls";
 import { looksLikeMarkdown, renderMarkdown } from "../markdown";
 import { resolveMentions, type MentionCandidate } from "../mentions";
 import { mx } from "./client";
+import { sendRaw } from "./raw";
 
 type Content = Record<string, unknown>;
 
-// Custom W4 event types aren't in the SDK's typed event map.
-function send(roomId: string, type: string, content: Content): Promise<{ event_id: string }> {
-  return (mx().sendEvent as unknown as (r: string, t: string, c: Content) => Promise<{ event_id: string }>)(roomId, type, content);
-}
+const send = (roomId: string, type: string, content: Content) => sendRaw(roomId, type, content);
 
 export function buildTextContent(text: string, mentions: MentionCandidate[]): Content {
   const resolved = resolveMentions(text, mentions);
