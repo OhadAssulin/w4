@@ -10,6 +10,7 @@ import type { OldWebCommand, OldWebState, PageShot, Rect } from "../../shared/ip
 import { isWebUrl } from "../security";
 import { recordTitle, recordVisit } from "./history";
 import { loadTabs, saveTabs, type SavedTab } from "./saved-tabs";
+import { chromeUserAgent } from "./user-agent";
 
 /** Browser shortcuts that should reach W4 even while a website has focus. */
 const FORWARDED_KEYS = new Set(["t", "k", "l", "w", "d", "r", "[", "]", "n", ",", "\\"]);
@@ -48,6 +49,8 @@ export function webSession(profile?: string): Session {
   const known = sessions.get(partition);
   if (known) return known;
   const s = session.fromPartition(partition);
+  // Websites see Chrome, not Electron (some, like Google's sign-in, turn Electron away).
+  s.setUserAgent(chromeUserAgent());
   s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === "fullscreen"));
   sessions.set(partition, s);
   return s;

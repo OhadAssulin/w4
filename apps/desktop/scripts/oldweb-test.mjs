@@ -7,6 +7,7 @@
 //   2nd launch: both sites are back in the sidebar (asleep); the pinned one wakes
 //               on page 2; "Back to pinned page" returns to where it was pinned,
 //               still signed in (the cookie comes back, the visit count goes on).
+// Every request reaches the site as Chrome's (no "Electron" or "W4" in its user agent).
 //
 //   pnpm --filter @w4/desktop build && node apps/desktop/scripts/oldweb-test.mjs
 import { spawn } from "node:child_process";
@@ -24,9 +25,11 @@ const me = { name: "Ava Stone", handle: `ava_${stamp}`, email: `ava.web.${stamp}
 
 const ICON = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAJ0lEQVR4nGNkYPj/n4ECwESJ5lEDRg0YNWDUgFEDRg0YNWDUAEoBAMA6Ah/XEN8iAAAAAElFTkSuQmCC", "base64");
 const cookiesSeen = [];
+const agentsSeen = new Set();
 const page = (title, body) => `<!doctype html><title>${title}</title><link rel="icon" href="/favicon.png"><body style="font:16px system-ui;padding:40px">${body}</body>`;
 const server = createServer((req, res) => {
   const cookie = /w4login=([^;]+)/.exec(req.headers.cookie ?? "")?.[1] ?? null;
+  agentsSeen.add(req.headers["user-agent"] ?? "");
   if (req.url === "/favicon.png") return res.writeHead(200, { "content-type": "image/png" }).end(ICON);
   if (req.url === "/" ) cookiesSeen.push(cookie);
   const headers = { "content-type": "text/html", ...(cookie ? {} : { "set-cookie": `w4login=signed-in-${stamp}; Max-Age=86400; Path=/` }) };
@@ -109,5 +112,9 @@ server.close();
 const kept = cookiesSeen.length >= 2 && cookiesSeen.at(-1) === `signed-in-${stamp}`;
 console.log(`cookies the site saw on "/": ${JSON.stringify(cookiesSeen)} → ${kept ? "session kept across restart" : "SESSION LOST"}`);
 if (!kept) failures.push("session not kept");
+const agents = [...agentsSeen];
+const chromeLike = agents.length > 0 && agents.every((ua) => / Chrome\/\d+\.0\.0\.0 Safari\/537\.36$/.test(ua) && !/Electron|W4/.test(ua));
+console.log(`user agents the site saw: ${JSON.stringify(agents)} → ${chromeLike ? "Chrome's" : "NOT CHROME'S"}`);
+if (!chromeLike) failures.push("websites don't see Chrome's user agent");
 console.log(failures.length ? `FAILED:\n${failures.join("\n")}` : `OLD WEB WORKED. Screenshots in ${OUT}`);
 process.exit(failures.length ? 1 : 0);
