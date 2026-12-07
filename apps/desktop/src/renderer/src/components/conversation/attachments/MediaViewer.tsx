@@ -1,9 +1,9 @@
 // Full-window viewer for a photo or video: dark stage, Esc or click outside to
 // close, save to disk.
 import { Download, X } from "lucide-react";
-import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { formatBytes } from "@/core/media/waveform";
+import { useEscape } from "@/hooks/useEscape";
 import type { Attachment } from "@/core/types";
 import { useUi } from "@/stores/ui";
 import { saveAttachment } from "./media-src";
@@ -16,15 +16,7 @@ interface Props {
 }
 
 export function MediaViewer({ a, src, sender, onClose }: Props) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+  useEscape(onClose);
 
   const save = async () => {
     if (!(await saveAttachment(a, a.name))) useUi.getState().toast(`Couldn't save ${a.name}`, "error");

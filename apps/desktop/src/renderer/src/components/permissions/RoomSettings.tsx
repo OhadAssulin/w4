@@ -1,7 +1,9 @@
+import { W4 } from "@w4/events";
 import { LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NamedIcon, ROOM_ICON_CHOICES } from "@/components/common/Icon";
 import { canSetState, leave, renameRoom, setRoomMeta } from "@/core/matrix/rooms-admin";
+import { isOneToOne } from "@/core/room-model";
 import type { RoomSummary } from "@/core/types";
 import { useUi } from "@/stores/ui";
 
@@ -9,9 +11,9 @@ export function RoomSettings({ room }: { room: RoomSummary }) {
   const [name, setName] = useState(room.name);
   const toast = useUi((s) => s.toast);
   useEffect(() => setName(room.name), [room.name]);
-  const direct = room.kind === "dm" || room.kind === "agent";
+  const direct = isOneToOne(room.kind);
   const canRename = !direct && canSetState(room.roomId, "m.room.name");
-  const canIcon = canSetState(room.roomId, "w4.room");
+  const canIcon = canSetState(room.roomId, W4.ROOM);
   const saveName = () => {
     if (name.trim() && name.trim() !== room.name) void renameRoom(room.roomId, name.trim()).catch(() => toast("Couldn't rename", "error"));
   };

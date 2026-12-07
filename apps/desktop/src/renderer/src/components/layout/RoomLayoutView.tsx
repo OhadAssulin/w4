@@ -4,6 +4,7 @@
 import { layoutAreas, setSplitSizes, type LayoutNode, type LayoutSplit, type RoomLayout } from "@w4/events";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { sameJson } from "@/core/continuity/sync-model";
 import { pruneLocalSizes, sizesFor, type LocalSizes } from "@/core/layout/local-sizes";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { usePhone } from "@/hooks/usePhone";
@@ -34,7 +35,7 @@ function useLocalSizes(roomId: string, layout: RoomLayout) {
   const stored = useLayoutSizes((s) => s.byRoom[roomId]);
   useEffect(() => {
     const pruned = pruneLocalSizes(localSizesOf(roomId), layout);
-    if (JSON.stringify(pruned) !== JSON.stringify(localSizesOf(roomId))) setLocalSizes(roomId, pruned);
+    if (!sameJson(pruned, localSizesOf(roomId))) setLocalSizes(roomId, pruned);
   }, [roomId, layout]);
   const save = useCallback((splitId: string, sizes: number[]) => setLocalSizes(roomId, { ...localSizesOf(roomId), [splitId]: sizes }), [roomId]);
   return { mine: stored ?? {}, save };

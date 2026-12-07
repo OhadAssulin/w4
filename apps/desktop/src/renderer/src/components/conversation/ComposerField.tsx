@@ -3,12 +3,13 @@
 // files, and room for the voice-message bar.
 import { ImagePlus, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { isOneToOne } from "@/core/room-model";
 import type { RoomSummary } from "@/core/types";
 import { MentionMenu } from "./MentionMenu";
 import type { useComposerState } from "./useComposerState";
 
 export function placeholder(room: RoomSummary): string {
-  if (room.kind === "dm" || room.kind === "agent") return `Message ${room.name}…`;
+  if (isOneToOne(room.kind)) return `Message ${room.name}…`;
   return "Message everyone…";
 }
 

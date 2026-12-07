@@ -2,7 +2,8 @@ import { ChevronDown, Earth, Minimize2, ShieldCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { BackButton } from "@/components/common/BackButton";
 import { FullScreenButton, PinButton } from "@/components/common/TitleBarButtons";
-import { siteHost, SiteIcon } from "@/components/sidebar/WebRow";
+import { SiteIcon } from "@/components/sidebar/WebRow";
+import { hostOf } from "@/core/layout/layout-names";
 import { bridge } from "@/core/config";
 import { exitFullScreen } from "@/core/fullscreen";
 import { useUi } from "@/stores/ui";
@@ -22,7 +23,7 @@ function OldWebHeader() {
       {tab ? <SiteIcon tab={tab} /> : <Earth size={20} strokeWidth={1.5} className="shrink-0 text-muted" />}
       <div className="min-w-0 flex-1 pl-0.5">
         <h1 className="truncate text-[17px] leading-[22px] font-semibold tracking-[-0.01em] text-ink">
-          {tab ? tab.title || siteHost(tab.url) : "New tab"}
+          {tab ? tab.title || hostOf(tab.url) : "New tab"}
         </h1>
         <button
           type="button"
@@ -32,7 +33,7 @@ function OldWebHeader() {
           className="-ml-1 mt-px flex items-center gap-1.5 rounded-[5px] px-1 text-[13px] leading-[18px] text-muted enabled:hover:bg-hover enabled:hover:text-ink"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-online" />
-          {tab ? `${siteHost(tab.url)} · Just you` : "Just you"}
+          {tab ? `${hostOf(tab.url)} · Just you` : "Just you"}
           <ChevronDown size={13} />
         </button>
       </div>
@@ -82,7 +83,7 @@ function FullScreenBar() {
   return (
     <div className="drag flex h-[30px] shrink-0 items-center gap-2 border-b border-line-soft bg-header px-3 text-[12px] text-muted">
       {tab && <SiteIcon tab={tab} size={14} />}
-      <span className="min-w-0 flex-1 truncate">{tab ? tab.title || siteHost(tab.url) : ""}</span>
+      <span className="min-w-0 flex-1 truncate">{tab ? tab.title || hostOf(tab.url) : ""}</span>
       <button type="button" onClick={exitFullScreen} className="no-drag flex h-6 items-center gap-1.5 rounded-[6px] px-2 text-ink-2 hover:bg-hover">
         <Minimize2 size={13} /> Exit full screen <kbd className="text-faint">Esc</kbd>
       </button>

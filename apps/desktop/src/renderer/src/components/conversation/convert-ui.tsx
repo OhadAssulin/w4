@@ -30,7 +30,12 @@ export function convertMenuItems(roomId: string, item: MessageItem): MenuItem[] 
 /** Under the message while its agent builds the UI that will replace it. */
 export function ConvertingLine({ item }: { item: MessageItem }) {
   const at = useConverting((s) => s.at[item.id] ?? 0);
-  const now = useNow(at ? 5_000 : 600_000);
-  if (!at || now - at > CONVERT_PENDING_MS) return null;
-  return <p className="mt-1 animate-pulse px-1 text-[12px] text-muted">{item.senderName} is turning this into a UI…</p>;
+  // Only a message being converted keeps a clock (not every row in the conversation).
+  return at ? <PendingLine at={at} senderName={item.senderName} /> : null;
+}
+
+function PendingLine({ at, senderName }: { at: number; senderName: string }) {
+  const now = useNow(5_000);
+  if (now - at > CONVERT_PENDING_MS) return null;
+  return <p className="mt-1 animate-pulse px-1 text-[12px] text-muted">{senderName} is turning this into a UI…</p>;
 }

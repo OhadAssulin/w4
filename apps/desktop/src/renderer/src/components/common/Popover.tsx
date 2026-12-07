@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useEscape } from "@/hooks/useEscape";
 import { useDismiss } from "./dismiss";
 
 interface Props {
@@ -33,15 +34,7 @@ export function Popover({ anchor, onClose, children, side = "above", align = "ce
     setPos({ left: Math.max(8, Math.min(raw, window.innerWidth - w - 8)), top: Math.max(8, top) });
   }, [anchor, side, align, gap]);
   useDismiss(ref, onClose, { anchor, away: menu, press: "pointerdown" });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+  useEscape(onClose);
   return createPortal(
     <div
       ref={ref}

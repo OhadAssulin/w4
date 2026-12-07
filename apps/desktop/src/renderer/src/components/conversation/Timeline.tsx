@@ -1,6 +1,7 @@
 import { ArrowDown } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { paginate } from "@/core/matrix/engine";
+import { isGroupKind } from "@/core/room-model";
 import { buildRows, type TimelineRow } from "@/core/timeline-model";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useNow } from "@/hooks/useNow";
@@ -65,7 +66,7 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
   const rows = useMemo(() => buildRows(timeline.items, now), [timeline.items, now]);
   const roomId = room.roomId;
   const { modern } = useTheme();
-  const bubble = useMemo(() => ({ group: room.kind === "group" || room.kind === "activity" }), [room.kind]);
+  const bubble = useMemo(() => ({ group: isGroupKind(room.kind) }), [room.kind]);
 
   useEffect(() => {
     atBottom.current = true;

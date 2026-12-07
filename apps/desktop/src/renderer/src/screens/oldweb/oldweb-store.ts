@@ -75,16 +75,28 @@ export function newTab(): void {
   useUi.getState().set({ launcherOpen: true, paletteOpen: false });
 }
 
-let subscribed = false;
+/** Same fields, same values (a tab's fields are all plain values). */
+function sameTab(a: OldWebTab, b: OldWebTab): boolean {
+  const keys = Object.keys(b) as (keyof OldWebTab)[];
+  return keys.length === Object.keys(a).length && keys.every((k) => Object.is(a[k], b[k]));
+}
+
+/** The new list, keeping each tab that didn't change as the same object (so its memo'd sidebar row doesn't redraw). */
+function reuseTabs(prev: OldWebTab[], next: OldWebTab[]): OldWebTab[] {
+  const byId = new Map(prev.map((t) => [t.id, t]));
+  return next.map((t) => {
+    const old = byId.get(t.id);
+    return old && sameTab(old, t) ? old : t;
+  });
+}
 
 function subscribe(): void {
-  if (subscribed || typeof window === "undefined" || !window.w4) return;
-  subscribed = true;
+  if (typeof window === "undefined" || !window.w4) return;
   bridge.oldWeb.onUpdate((next) => {
     const prev = useOldWeb.getState();
     // A new or different tab became active: leave the start page.
     const switched = next.activeId !== prev.activeId || next.tabs.length > prev.tabs.length;
-    useOldWeb.setState({ tabs: next.tabs, activeId: next.activeId, draft: switched ? false : prev.draft, loaded: true });
+    useOldWeb.setState({ tabs: reuseTabs(prev.tabs, next.tabs), activeId: next.activeId, draft: switched ? false : prev.draft, loaded: true });
   });
 }
 

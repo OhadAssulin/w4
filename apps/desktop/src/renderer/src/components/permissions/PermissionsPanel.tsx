@@ -4,6 +4,7 @@ import { Avatar } from "@/components/common/Avatar";
 import { IconButton } from "@/components/common/Button";
 import { BudgetMeter } from "@/components/conversation/BudgetMeter";
 import { isFirstPartyAgent } from "@/core/identity";
+import { isOneToOne } from "@/core/room-model";
 import { activeMandates } from "@/core/timeline-model";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useSession } from "@/stores/session";
@@ -51,7 +52,7 @@ export function PermissionsPanel({ room, timeline }: { room: RoomSummary; timeli
   const people = room.members.filter((m) => !m.isAgent);
   const agents = room.members.filter((m) => m.isAgent);
   const mandates = activeMandates(timeline.mandates);
-  const direct = room.kind === "dm" || room.kind === "agent";
+  const direct = isOneToOne(room.kind);
   return (
     <aside
       className="animate-fade-up absolute inset-y-0 right-0 z-20 flex w-[380px] flex-col border-l border-line bg-surface shadow-[-18px_0_40px_-30px_rgba(37,25,52,0.35)]"

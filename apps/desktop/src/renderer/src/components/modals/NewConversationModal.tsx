@@ -4,6 +4,7 @@ import { NamedIcon, ROOM_ICON_CHOICES } from "@/components/common/Icon";
 import { Modal } from "@/components/common/Modal";
 import { api, errorMessage } from "@/core/api";
 import { createRoom, ensureDm } from "@/core/matrix/rooms-admin";
+import { defaultIcon } from "@/core/room-model";
 import { useUi } from "@/stores/ui";
 import { ParticipantPicker, useCandidates, type Candidate } from "./ParticipantPicker";
 import { checkoutFirst } from "@/screens/store/access";
@@ -25,7 +26,7 @@ export function NewConversationModal({ initialAgent, initialUser, onClose }: Pro
   const single = selected.length === 1 && !name.trim() ? selected[0] : undefined;
   const hasAgent = selected.some((c) => c.isAgent);
   const kind = single ? (single.isAgent ? "agent" : "dm") : hasAgent && name.trim() ? "activity" : "group";
-  const defaultIcon = kind === "group" ? "users" : kind === "activity" ? "sparkles" : "message-circle";
+  const kindIcon = defaultIcon(kind);
 
   const create = async () => {
     if (checkoutFirst(selected.map((c) => c.userId))) return;
@@ -38,7 +39,7 @@ export function NewConversationModal({ initialAgent, initialUser, onClose }: Pro
       } else {
         roomId = await createRoom({
           name: name.trim() || selected.map((c) => c.name.split(" ")[0]).join(", "),
-          meta: { kind, icon: icon ?? defaultIcon },
+          meta: { kind, icon: icon ?? kindIcon },
           invite: selected.map((c) => c.userId),
         });
       }
@@ -93,7 +94,7 @@ export function NewConversationModal({ initialAgent, initialUser, onClose }: Pro
                   type="button"
                   aria-label={`Icon ${i}`}
                   onClick={() => setIcon(i)}
-                  className={`flex h-9 items-center justify-center rounded-[7px] ${(icon ?? defaultIcon) === i ? "bg-lavender-row text-accent-strong" : "text-accent-icon hover:bg-lavender-card"}`}
+                  className={`flex h-9 items-center justify-center rounded-[7px] ${(icon ?? kindIcon) === i ? "bg-lavender-row text-accent-strong" : "text-accent-icon hover:bg-lavender-card"}`}
                 >
                   <NamedIcon name={i} size={17} />
                 </button>

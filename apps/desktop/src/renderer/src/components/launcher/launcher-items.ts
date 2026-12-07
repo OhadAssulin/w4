@@ -2,7 +2,8 @@
 // open sites and sites you've visited, plus "open this address" and web search.
 // One best "top hit" across all of them drives the inline autocomplete.
 import { fuzzyScore, looksLikeUrl } from "@/core/fuzzy";
-import { ensureDm } from "@/core/matrix/rooms-admin";
+import { hostOf as host } from "@/core/layout/layout-names";
+import { openDm } from "@/components/common/open-dm";
 import type { RoomSummary } from "@/core/types";
 import { openSite, showSite } from "@/screens/oldweb/oldweb-store";
 import { useAgents } from "@/stores/agents";
@@ -35,19 +36,6 @@ export interface LauncherItem {
 }
 
 const ui = () => useUi.getState();
-const host = (url: string) => {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-};
-
-function openDm(userId: string): void {
-  void ensureDm(userId)
-    .then(({ roomId }) => ui().go({ type: "room", roomId }))
-    .catch(() => ui().toast("Couldn't open that conversation", "error"));
-}
 
 /** A site matched by its host first ("git" → github.com), then by title. */
 function siteScore(url: string, title: string, q: string): number {

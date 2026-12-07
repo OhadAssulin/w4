@@ -22,10 +22,9 @@ import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useRooms } from "@/stores/rooms";
 import { useSidebarDrag } from "@/stores/sidebar-drag";
 import { useUi } from "@/stores/ui";
-import { waitUntil } from "./dom";
+import { sleep, waitUntil } from "./dom";
 
 type Point = { x: number; y: number };
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const roomId = (name: string) => Object.values(useRooms.getState().rooms).find((r) => r.name === name)?.roomId;
 const folderId = (name: string) => useRooms.getState().sidebar.folders.find((f) => f.name === name)?.id;
 const q = (sel: string) => document.querySelector<HTMLElement>(sel);

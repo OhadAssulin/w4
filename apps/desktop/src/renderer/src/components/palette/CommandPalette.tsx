@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useListNav } from "@/hooks/useListNav";
 import { useUi } from "@/stores/ui";
 import { paletteItems } from "./palette-items";
 
@@ -12,20 +13,13 @@ export function CommandPalette() {
 
 function Palette() {
   const [q, setQ] = useState("");
-  const [index, setIndex] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const close = () => useUi.getState().set({ paletteOpen: false });
   const items = useMemo(() => paletteItems(q.trim()), [q]);
-  useEffect(() => setIndex(0), [q]);
+  const { index, setIndex, run, navKey } = useListNav(items, close, q);
   useEffect(() => {
     listRef.current?.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: "nearest" });
   }, [index]);
-  const run = (i: number) => {
-    const item = items[i];
-    if (!item) return;
-    close();
-    item.run();
-  };
   let lastGroup = "";
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-scrim/20 pt-[13vh]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
@@ -39,18 +33,7 @@ function Palette() {
             placeholder="Search conversations, people, agents — or type a URL"
             aria-label="Search, ask, open"
             className="flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-faint"
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setIndex((i) => Math.min(items.length - 1, i + 1));
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setIndex((i) => Math.max(0, i - 1));
-              } else if (e.key === "Enter") {
-                e.preventDefault();
-                run(index);
-              } else if (e.key === "Escape") close();
-            }}
+            onKeyDown={navKey}
           />
           <kbd className="rounded-[5px] border border-line px-1.5 font-sans text-[11px] text-faint">esc</kbd>
         </div>

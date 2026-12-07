@@ -5,6 +5,7 @@ import { Avatar } from "@/components/common/Avatar";
 import { NamedIcon } from "@/components/common/Icon";
 import { bridge } from "@/core/config";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
+import { useListNav } from "@/hooks/useListNav";
 import { useUi } from "@/stores/ui";
 import type { HistoryHit } from "../../../../shared/ipc";
 import { launcherItems, type LauncherItem } from "./launcher-items";
@@ -73,7 +74,6 @@ function ResultList({ items, index, onHover, onRun }: { items: LauncherItem[]; i
 /** The ⌘T box (like Dia): open a person, agent, conversation or website, with inline autocomplete. */
 function LauncherBox() {
   const [q, setQ] = useState("");
-  const [index, setIndex] = useState(0);
   // Deleting turns autocomplete off until the next character is typed.
   const [noComplete, setNoComplete] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -81,7 +81,7 @@ function LauncherBox() {
   const history = useHistory(q.trim());
   const items = useMemo(() => launcherItems(q, tabs, history), [q, tabs, history]);
   const close = () => useUi.getState().set({ launcherOpen: false });
-  useEffect(() => setIndex(0), [q]);
+  const { index, setIndex, run, navKey } = useListNav(items, close, q);
 
   const top = items[0];
   const typed = q;
@@ -89,12 +89,6 @@ function LauncherBox() {
   const completion = [top?.complete, top?.label].find((c) => c && c.toLowerCase().startsWith(typed.toLowerCase()));
   const suffix = !noComplete && typed && index === 0 && completion ? completion.slice(typed.length) : "";
 
-  const run = (i: number) => {
-    const item = items[i];
-    if (!item) return;
-    close();
-    item.run();
-  };
   const accept = () => {
     if (!suffix) return false;
     setQ(typed + suffix);
@@ -126,18 +120,9 @@ function LauncherBox() {
                 setQ(e.target.value);
               }}
               onKeyDown={(e) => {
-                if (e.key === "ArrowDown") {
-                  e.preventDefault();
-                  setIndex((i) => Math.min(items.length - 1, i + 1));
-                } else if (e.key === "ArrowUp") {
-                  e.preventDefault();
-                  setIndex((i) => Math.max(0, i - 1));
-                } else if (e.key === "Tab" || (e.key === "ArrowRight" && e.currentTarget.selectionStart === q.length)) {
+                if (e.key === "Tab" || (e.key === "ArrowRight" && e.currentTarget.selectionStart === q.length)) {
                   if (accept()) e.preventDefault();
-                } else if (e.key === "Enter") {
-                  e.preventDefault();
-                  run(index);
-                } else if (e.key === "Escape") close();
+                } else navKey(e);
               }}
               className="relative w-full bg-transparent text-[17px] text-ink outline-none placeholder:text-faint"
             />

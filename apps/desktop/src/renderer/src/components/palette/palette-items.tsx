@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Avatar } from "@/components/common/Avatar";
 import { NamedIcon } from "@/components/common/Icon";
 import { looksLikeUrl, rank } from "@/core/fuzzy";
-import { ensureDm } from "@/core/matrix/rooms-admin";
+import { openDm } from "@/components/common/open-dm";
 import { useAgents } from "@/stores/agents";
 import { useRooms } from "@/stores/rooms";
 import { useSocial } from "@/stores/social";
@@ -25,12 +25,6 @@ export interface PaletteItem {
 }
 
 const ui = () => useUi.getState();
-
-function openDm(userId: string): void {
-  void ensureDm(userId)
-    .then(({ roomId }) => ui().go({ type: "room", roomId }))
-    .catch(() => ui().toast("Couldn't open that conversation", "error"));
-}
 
 /** Keeps each group together (ranking can interleave them), groups in first-seen order. */
 function byGroup(items: PaletteItem[]): PaletteItem[] {

@@ -7,9 +7,7 @@
 //   quiet:<ms>             waits, then says how many notifications were sent
 import { sentNotifications } from "@/core/matrix/notify";
 import { usePreferences, type NotifyPrefs } from "@/core/preferences";
-import { waitUntil } from "./dom";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+import { sleep, waitUntil } from "./dom";
 
 function paint(g: CanvasRenderingContext2D, t: number): void {
   const grad = g.createLinearGradient(0, 0, 1200, 800);

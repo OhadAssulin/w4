@@ -1,7 +1,7 @@
 // DOM helpers for the screenshot harness: find by visible text / label, type into React inputs.
 import { deadInWindow } from "./app-region";
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function waitUntil(check: () => boolean, timeout = 20_000): Promise<boolean> {
   const until = Date.now() + timeout;

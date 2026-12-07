@@ -2,7 +2,7 @@
 // layout) the controls to change it, split it, hide its header or take it out.
 // The name bar is for topics and apps (unless an editor hid it): the conversation
 // needs none, and a website's header is its address bar (WebsiteArea).
-import { removeArea, showsHeader, splitArea, updateArea, type LayoutArea } from "@w4/events";
+import { newPartId, removeArea, showsHeader, splitArea, updateArea, type LayoutArea } from "@w4/events";
 import { AppWindow, Columns2, Globe, Hash, MessageCircle, Pencil, Rows2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/common/Button";
@@ -33,7 +33,7 @@ export function AreaFrame({ room, timeline, area, editing, single, pickNow, onPi
     onPicked?.();
   };
   const split = (dir: "row" | "column") => {
-    const id = `a${Math.random().toString(36).slice(2, 9)}`;
+    const id = newPartId();
     updateDraft(room.roomId, (l) => splitArea(l, area.id, dir, { id, kind: "chat" }));
     onPicked?.(id);
   };

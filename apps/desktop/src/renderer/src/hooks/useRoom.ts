@@ -33,7 +33,3 @@ export function useRoomTimeline(roomId: string): RoomTimeline {
   }, [roomId]);
   return useTimeline((s) => s.byRoom[roomId]) ?? EMPTY;
 }
-
-export function useIsAgentDm(room: RoomSummary | undefined): boolean {
-  return room?.kind === "agent";
-}

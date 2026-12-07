@@ -1,19 +1,15 @@
 import { Lock, LockOpen } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Avatar } from "@/components/common/Avatar";
 import { useCalls, type CallParticipant } from "@/core/calls/store";
 import { firstName } from "@/core/format";
 import type { RoomSummary } from "@/core/types";
+import { useNow } from "@/hooks/useNow";
 import { useSession } from "@/stores/session";
 import { CallControls } from "./CallControls";
 import { CallTile } from "./CallTile";
 
 function useDuration(startedAt: number | undefined): string {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
+  const now = useNow(1000);
   if (!startedAt) return "";
   const s = Math.max(0, Math.floor((now - startedAt) / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;

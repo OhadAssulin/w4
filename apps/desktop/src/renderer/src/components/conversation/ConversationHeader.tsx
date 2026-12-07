@@ -4,6 +4,7 @@ import { IconButton } from "@/components/common/Button";
 import { Segmented } from "@/components/common/Fields";
 import { NamedIcon } from "@/components/common/Icon";
 import { firstName, participantLine } from "@/core/format";
+import { isGroupKind } from "@/core/room-model";
 import type { RoomSummary } from "@/core/types";
 import { useUi, type Layout } from "@/stores/ui";
 import { BackButton } from "@/components/common/BackButton";
@@ -26,7 +27,7 @@ interface Props {
 /** W4 / Dark: the conversation's face and name (members on click) on the left; pin, full screen, calls on the right. */
 function ModernHeader({ room }: { room: RoomSummary }) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
-  const group = room.kind === "group" || room.kind === "activity";
+  const group = isGroupKind(room.kind);
   const who = participants(room);
   const line = !group ? null : room.typingNames.length > 0 ? room.previewPlain : who && who !== room.name ? who : null;
   return (

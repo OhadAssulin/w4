@@ -1,7 +1,7 @@
 // A room layout on a phone: one area at a time, as tabs along the top (swipe or
 // tap between them). Editing is a list (add, change, remove, reorder); splitting
 // side by side is for wider screens.
-import { addArea, layoutAreas, removeArea, swapAreas, updateArea, type LayoutArea, type RoomLayout } from "@w4/events";
+import { addArea, layoutAreas, newPartId, removeArea, swapAreas, updateArea, type LayoutArea, type RoomLayout } from "@w4/events";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button, IconButton } from "@/components/common/Button";
@@ -66,7 +66,7 @@ function ListEditor({ room, timeline, layout }: { room: RoomSummary; timeline: R
           </div>
         );
       })}
-      <Button className="mt-1 w-full" icon={<Plus size={15} />} onClick={(e) => setPicker({ anchor: e.currentTarget.getBoundingClientRect(), area: null, id: `a${Math.random().toString(36).slice(2, 9)}` })}>
+      <Button className="mt-1 w-full" icon={<Plus size={15} />} onClick={(e) => setPicker({ anchor: e.currentTarget.getBoundingClientRect(), area: null, id: newPartId() })}>
         Add an area
       </Button>
       {picker && (

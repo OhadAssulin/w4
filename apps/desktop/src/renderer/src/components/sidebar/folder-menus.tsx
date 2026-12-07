@@ -1,11 +1,14 @@
 // Menus for sidebar folders: a conversation's "Add to folder" (an existing
 // folder or a new one), and a folder's own options.
-import type { SidebarFolder } from "@w4/events";
+import type { SidebarFolder, SidebarProfile } from "@w4/events";
 import { ArrowDown, ArrowUp, Check, Clock, Folder, FolderInput, FolderMinus, FolderPlus, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import type { MenuItem } from "@/components/common/Menu";
+import { ProfileIcon } from "@/components/profiles/ProfileIcon";
 import { markRead, sidebarActions } from "@/core/matrix/sidebar";
 import { canSetState } from "@/core/matrix/rooms-admin";
 import { folderPinKey } from "@/core/pinned-order";
+import { currentProfiles } from "@/core/profiles";
+import { isGroupKind } from "@/core/room-model";
 import type { RoomSummary } from "@/core/types";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
@@ -15,6 +18,18 @@ import { shownLists } from "./shown-lists";
 export function runEdit(p: Promise<unknown>, done?: string): void {
   const toast = useUi.getState().toast;
   void p.then(() => done && toast(done)).catch(() => toast("That didn't work. Try again.", "error"));
+}
+
+/** "Move to <profile>" for each of your other profiles (a conversation's or a website's menu). */
+export function moveToProfileItems(workspace: string, onMove: (profile: SidebarProfile) => void): MenuItem[] {
+  return currentProfiles()
+    .filter((p) => p.id !== workspace)
+    .map((p, i) => ({
+      label: `Move to ${p.name}`,
+      icon: <ProfileIcon profile={p} className="w-[15px] text-center text-[13px] leading-none" />,
+      divider: i === 0,
+      onSelect: () => onMove(p),
+    }));
 }
 
 const newFolder = (room: RoomSummary) => useUi.getState().set({ modal: { type: "folder", roomId: room.roomId } });
@@ -95,6 +110,6 @@ export function recentSortItems(zone: string): MenuItem[] {
 
 /** "Rename…" on a group conversation you may rename (one-to-one chats go by the person or agent). */
 export function renameItems(room: RoomSummary): MenuItem[] {
-  if ((room.kind !== "group" && room.kind !== "activity") || room.membership !== "join" || !canSetState(room.roomId, "m.room.name")) return [];
+  if (!isGroupKind(room.kind) || room.membership !== "join" || !canSetState(room.roomId, "m.room.name")) return [];
   return [{ label: "Rename…", icon: <Pencil size={15} />, onSelect: () => useUi.getState().set({ modal: { type: "rename-room", roomId: room.roomId } }) }];
 }

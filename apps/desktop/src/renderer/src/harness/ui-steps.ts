@@ -8,10 +8,8 @@ import { setTheme, type ThemeId } from "@/core/theme";
 import type { TimelineItem } from "@/core/types";
 import { useTimeline } from "@/stores/timeline";
 import { useUi } from "@/stores/ui";
-import { findClickable, waitUntil } from "./dom";
+import { findClickable, sleep, waitUntil } from "./dom";
 import { deadInWindow, regionAt } from "./app-region";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function messageWith(text: string): Extract<TimelineItem, { kind: "message" | "app" }> | undefined {
   const ui = useUi.getState();
@@ -89,19 +87,6 @@ async function openReactors(text: string): Promise<string> {
   if (!(await waitUntil(() => Boolean(el.querySelector("[aria-label$='See who reacted']")), 20_000))) return "not found: reaction pill";
   clickIn(el, "[aria-label$='See who reacted']");
   return "ok";
-}
-
-/** A long press on a phone, as touch events. */
-async function longPress(text: string): Promise<string> {
-  const item = messageWith(text);
-  const el = item && bubble(item.id);
-  if (!item || !el) return `not found: message "${text}"`;
-  const r = el.getBoundingClientRect();
-  const touch = new Touch({ identifier: 1, target: el, clientX: r.left + 20, clientY: r.top + 10 });
-  el.dispatchEvent(new TouchEvent("touchstart", { touches: [touch], targetTouches: [touch], changedTouches: [touch], bubbles: true }));
-  await sleep(600);
-  el.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: [touch], bubbles: true }));
-  return document.querySelector("[aria-label='React'][role='toolbar']") ? "ok" : "not found: sheet";
 }
 
 /** The last message on screen showing that text: in the conversation or an open thread. */
@@ -258,8 +243,6 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
       return pickImage(arg);
     case "drag-sidebar":
       return dragSidebar(Number(arg));
-    case "press":
-      return longPress(arg);
     case "msg-context":
       return messageContext(arg);
     case "msg-more":

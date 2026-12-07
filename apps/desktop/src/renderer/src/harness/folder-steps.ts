@@ -11,9 +11,7 @@
 //   wait-no-room:<name>            until that conversation is gone from your list (left, deleted)
 import { createRoom } from "@/core/matrix/rooms-admin";
 import { useRooms } from "@/stores/rooms";
-import { findClickable, waitUntil } from "./dom";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+import { findClickable, sleep, waitUntil } from "./dom";
 
 /** What the sidebar shows (the DOM, not the store): each folder, open or closed, and its rows. */
 function shownFolders(): string {

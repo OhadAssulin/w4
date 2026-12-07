@@ -1,5 +1,4 @@
-import { Archive, ArchiveRestore, Bell, BellOff, Check, Ellipsis, LogOut, Pin, PinOff } from "lucide-react";
-import { ProfileIcon } from "@/components/profiles/ProfileIcon";
+import { Archive, ArchiveRestore, Bell, BellOff, Check, LogOut, Pin, PinOff } from "lucide-react";
 import { memo, useState } from "react";
 import { NamedIcon } from "@/components/common/Icon";
 import { Menu, type MenuItem } from "@/components/common/Menu";
@@ -7,16 +6,17 @@ import { folderOf, foldersIn } from "@/core/folders";
 import { listTime } from "@/core/format";
 import { leave } from "@/core/matrix/rooms-admin";
 import { markRead, sidebarActions } from "@/core/matrix/sidebar";
+import { isOneToOne } from "@/core/room-model";
 import type { RoomSummary } from "@/core/types";
 import { useRowMenu } from "@/hooks/useRowMenu";
 import { useRooms } from "@/stores/rooms";
 import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import { useUi } from "@/stores/ui";
-import { currentProfiles } from "@/core/profiles";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
 import { UniformTiles } from "@/components/common/tiles";
 import { useTheme } from "@/core/theme";
-import { folderPickerItems, recentSortItems, renameItems, roomFolderItems, runEdit as run } from "./folder-menus";
+import { folderPickerItems, moveToProfileItems, recentSortItems, renameItems, roomFolderItems, runEdit as run } from "./folder-menus";
+import { RowButton, RowLines, RowOptionsButton } from "./RowParts";
 import { useCompact } from "./compact";
 import { CompactTile } from "./CompactTile";
 
@@ -37,14 +37,7 @@ function menuItems(room: RoomSummary, openPicker: () => void, zone: RowZone): Me
       onSelect: () => run(sidebarActions.togglePin(room.roomId)),
     },
     ...roomFolderItems(room, folders, current, openPicker),
-    ...currentProfiles()
-      .filter((p) => p.id !== room.workspace)
-      .map((p, i) => ({
-        label: `Move to ${p.name}`,
-        icon: <ProfileIcon profile={p} className="w-[15px] text-center text-[13px] leading-none" />,
-        divider: i === 0,
-        onSelect: () => run(sidebarActions.moveTo(room.roomId, p.id), `Moved to ${p.name}`),
-      })),
+    ...moveToProfileItems(room.workspace, (p) => run(sidebarActions.moveTo(room.roomId, p.id), `Moved to ${p.name}`)),
     ...recentSortItems(zone),
     { label: "Mark as read", icon: <Check size={15} />, divider: true, onSelect: () => run(markRead(room.roomId)) },
     {
@@ -58,7 +51,7 @@ function menuItems(room: RoomSummary, openPicker: () => void, zone: RowZone): Me
       onSelect: () => run(sidebarActions.archive(room.roomId, !room.archived), room.archived ? undefined : "Archived"),
     },
     {
-      label: room.kind === "dm" || room.kind === "agent" ? "Leave chat" : "Leave conversation",
+      label: isOneToOne(room.kind) ? "Leave chat" : "Leave conversation",
       icon: <LogOut size={15} />,
       danger: true,
       onSelect: () => {
@@ -157,49 +150,24 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folde
         <CompactRow room={room} active={active} unread={unread} onOpen={onOpen} bind={menu.bind} />
       ) : (
         <>
-          <button
-            type="button"
-            onClick={() => onOpen(room.roomId)}
-            {...menu.bind}
-            aria-current={active ? "page" : undefined}
-            title={room.name}
-            className={`relative flex w-full items-center overflow-hidden text-left transition-colors ${menu.phone ? "select-none [-webkit-touch-callout:none]" : ""} ${
-              modern ? "h-[64px] gap-3 rounded-[10px] pr-3 pl-[10px]" : "h-[58px] gap-[10px] rounded-[8px] pr-2.5 pl-[11px]"
-            } ${active ? "bg-lavender-row" : "hover:bg-hover"}`}
-          >
-            {active && <span className="absolute inset-y-0 left-0 w-[3px] bg-accent-bar" />}
+          <RowButton modern={modern} active={active} phone={menu.phone} bind={menu.bind} onClick={() => onOpen(room.roomId)} title={room.name}>
             {modern ? (
               <UniformTiles.Provider value>
                 <RoomAvatar room={room} size={40} />
               </UniformTiles.Provider>
             ) : <NamedIcon name={room.icon} size={20} className="shrink-0 text-accent-icon" />}
-            <span className="min-w-0 flex-1">
-              <span className={`block truncate text-[15px] leading-[20px] font-semibold ${active ? "text-accent-strong" : "text-ink"}`}>
-                {room.name}
-              </span>
-              <span className={`block truncate text-[13px] leading-[18px] ${unread ? "font-medium text-ink-2" : "text-muted"}`}>
-                {room.typingNames.length > 0 ? (
-                  <span className="text-accent">{modern ? room.previewPlain : room.preview}</span>
-                ) : modern ? (
-                  room.previewPlain
-                ) : (
-                  room.preview
-                )}
-              </span>
-            </span>
+            <RowLines name={room.name} active={active} strong={unread}>
+              {room.typingNames.length > 0 ? (
+                <span className="text-accent">{modern ? room.previewPlain : room.preview}</span>
+              ) : modern ? (
+                room.previewPlain
+              ) : (
+                room.preview
+              )}
+            </RowLines>
             <RowEnd room={room} active={active} unread={unread} modern={modern} />
-          </button>
-          <button
-            type="button"
-            aria-label={`Options for ${room.name}`}
-            title="Options"
-            onClick={(e) => menu.openAt(e.currentTarget)}
-            className={`absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted hover:bg-hover hover:text-ink ${
-              menu.anchor || picker ? "flex" : "invisible group-hover:visible"
-            }`}
-          >
-            <Ellipsis size={16} />
-          </button>
+          </RowButton>
+          <RowOptionsButton name={room.name} shown={Boolean(menu.anchor || picker)} onOpen={menu.openAt} />
         </>
       )}
       {menu.anchor && <Menu anchor={menu.anchor} items={menuItems(room, () => setPicker(menu.anchor), zone)} onClose={menu.close} align={compact ? "start" : "end"} />}

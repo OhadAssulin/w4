@@ -6,6 +6,7 @@ import { Button } from "@/components/common/Button";
 import { NamedIcon } from "@/components/common/Icon";
 import { myNameFor, saveAgentPermissions, useMyNameFor } from "@/core/agents";
 import { errorMessage } from "@/core/api";
+import { isGroupKind } from "@/core/room-model";
 import { useAgents } from "@/stores/agents";
 import { useRooms } from "@/stores/rooms";
 import { useSocial } from "@/stores/social";
@@ -14,6 +15,7 @@ import { AgentTile } from "../AgentTile";
 import { Panel, RadioRow } from "./Panel";
 import { PickList, type PickItem } from "./PickList";
 import { displayName } from "@/core/contacts";
+import { sameJson } from "@/core/continuity/sync-model";
 
 function usePickItems(agent: AgentRecord) {
   const friends = useSocial((s) => s.friends);
@@ -28,7 +30,7 @@ function usePickItems(agent: AgentRecord) {
       icon: <Avatar userId={f.profile.userId} name={f.profile.displayName} url={f.profile.avatarUrl} size={24} />,
     }));
     const groups: PickItem[] = Object.values(rooms)
-      .filter((r) => r.membership === "join" && (r.kind === "group" || r.kind === "activity"))
+      .filter((r) => r.membership === "join" && isGroupKind(r.kind))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((r) => ({
         id: r.roomId,
@@ -46,8 +48,6 @@ function usePickItems(agent: AgentRecord) {
   }, [friends, rooms, catalog, installs, agent.id, agent.mxid, agent.name]);
 }
 
-const same = (a: AgentPermissions, b: AgentPermissions) => JSON.stringify(a) === JSON.stringify(b);
-
 /** Whom the agent may contact on your behalf: people and groups, and other agents. */
 export function PermissionsPanel({ agent }: { agent: AgentRecord }) {
   const saved = useAgents((s) => s.installs[agent.id]?.permissions) ?? DEFAULT_PERMISSIONS;
@@ -55,7 +55,7 @@ export function PermissionsPanel({ agent }: { agent: AgentRecord }) {
   const [busy, setBusy] = useState(false);
   const items = usePickItems(agent);
   useEffect(() => setP(saved), [saved]);
-  const dirty = !same(p, saved);
+  const dirty = !sameJson(p, saved);
   const n = useMyNameFor(agent);
   const save = async () => {
     setBusy(true);
