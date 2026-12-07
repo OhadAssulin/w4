@@ -107,6 +107,10 @@ const bridge: W4Bridge = {
     searchHistory: (query) => ipcRenderer.invoke(IPC.oldWebHistory, query),
     onShortcut: (cb) => subscribe(IPC.oldWebShortcut, cb),
   },
+  shortcuts: {
+    set: (bindings) => ipcRenderer.send(IPC.shortcutsSet, bindings),
+    onCommand: (cb) => subscribe(IPC.uiCommand, cb),
+  },
   pages: {
     snapshot: () => ipcRenderer.invoke(IPC.pagesSnapshot),
     setCovered: (on) => ipcRenderer.send(IPC.pagesCover, on),

@@ -59,6 +59,11 @@ Websites open in tabs that live in the sidebar with your conversations. Pin
 the ones you use, keep profiles apart (Personal, Work: each with its own
 logins), and open anything with ⌘T. Websites see W4 as Chrome.
 
+Hide the title bar (⇧⌘B) or the address bar (⇧⌘L) and the page gets the
+room: once for every website, and separately for every conversation, until
+you show it again. Pointing at the top slides a hidden title bar back down.
+Change the keys in Settings → Shortcuts.
+
 ### W4 Passwords
 
 <table>
@@ -178,6 +183,8 @@ node apps/desktop/scripts/sidebar-more-test.mjs   # backgrounds, Pinned and Rece
 node apps/desktop/scripts/conversations-test.mjs   # Settings → Conversations: pin the ones you start, delete quiet ones outside Pinned after X days (its clock starts with it)
 node apps/desktop/scripts/profiles-test.mjs       # profiles, sidebar width, icon-only Agent Store
 node apps/desktop/scripts/sidebar-modes-test.mjs  # sidebar docked, or undocked (slides out at the left edge)
+node apps/desktop/scripts/title-bars-test.mjs     # ⇧⌘B / ⇧⌘L hide every conversation's or website's title bar and the address bar (a page focused too), Settings, a new shortcut, the View menu, kept after a restart
+node apps/desktop/scripts/fullscreen-test.mjs     # a website's full screen, left by its button or Esc, keeps the window in the full screen you had it in (a visible window)
 node apps/desktop/scripts/profile-edit-test.mjs   # edit a profile from Home, its menu and the undocked sidebar: every control answers
 node apps/desktop/scripts/room-layout-test.mjs http://localhost:8080  # room layouts: areas for everyone, follow-along websites, editors, an agent's app
 node apps/desktop/scripts/persona-test.mjs        # name your Artist (gender, picture), his profile, rename him

@@ -1,11 +1,14 @@
 import { ChevronDown, Earth, Minimize2, ShieldCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { BackButton } from "@/components/common/BackButton";
+import type { MenuItem } from "@/components/common/Menu";
 import { FullScreenButton, PinButton } from "@/components/common/TitleBarButtons";
+import { TitleBarFrame } from "@/components/conversation/TitleBarFrame";
 import { SiteIcon } from "@/components/sidebar/WebRow";
 import { hostOf } from "@/core/layout/layout-names";
 import { bridge } from "@/core/config";
 import { exitFullScreen } from "@/core/fullscreen";
+import { shortcutHint } from "@/core/shortcuts";
 import { useUi } from "@/stores/ui";
 import { AddressBar } from "./AddressBar";
 import { SaveBar } from "./SaveBar";
@@ -50,6 +53,12 @@ function OldWebHeader() {
       </span>
     </header>
   );
+}
+
+/** Right-click the title bar: the address bar too (then hiding the title bar itself, see TitleBarFrame). */
+function siteBarItems(): MenuItem[] {
+  const ui = useUi.getState();
+  return [{ label: ui.addressBar ? "Hide the address bar" : "Show the address bar", hint: shortcutHint("toggle-address-bar"), onSelect: () => ui.setAddressBar(!ui.addressBar) }];
 }
 
 function useOldWebShortcuts(address: React.RefObject<HTMLInputElement | null>): void {
@@ -109,7 +118,10 @@ export function OldWeb() {
         <FullScreenBar />
       ) : (
         <>
-          <OldWebHeader />
+          {/* Docked or undocked for every website (right-click it, or your shortcut, ⇧⌘B). */}
+          <TitleBarFrame kind="site" items={siteBarItems}>
+            <OldWebHeader />
+          </TitleBarFrame>
           {addressBar && <AddressBar ref={address} />}
         </>
       )}

@@ -15,6 +15,7 @@ import { PageShots } from "@/components/web/PageShots";
 import { useOldWeb } from "./oldweb/oldweb-store";
 import { usePhone } from "@/hooks/usePhone";
 import { useShortcuts } from "@/hooks/useShortcuts";
+import { useShortcutKeysEffect } from "@/core/shortcuts";
 import { ConversationView } from "./ConversationView";
 import { Home } from "./Home";
 import { OldWeb } from "./oldweb/OldWeb";
@@ -89,6 +90,8 @@ export function Shell() {
   const perspective = useUi((s) => s.perspective);
   const immersive = useUi((s) => s.immersive);
   useShortcuts();
+  // Yours (Settings → Shortcuts): the title bar, the address bar.
+  useShortcutKeysEffect();
   useOpenLastRoom(phone);
   useFullScreenSync();
   useProfileGuard();

@@ -13,6 +13,7 @@ import { recordTitle, recordVisit } from "./history";
 import { loadPage, runCommand } from "./page-nav";
 import { loadTabs, saveTabs, type SavedTab } from "./saved-tabs";
 import { chromeUserAgent } from "./user-agent";
+import { takeW4Key } from "../shortcuts";
 
 /** Browser shortcuts that should reach W4 even while a website has focus. */
 const FORWARDED_KEYS = new Set(["t", "k", "l", "w", "d", "r", "[", "]", "n", ",", "\\"]);
@@ -161,12 +162,8 @@ export class TabManager {
     });
     // The page has keyboard focus here, so ⌘T / ⌘K / ⌘L… would never reach the UI.
     wc.on("before-input-event", (event, input) => {
-      // Esc leaves full screen even while the page has focus.
-      if (input.type === "keyDown" && input.key === "Escape" && !input.meta && !input.control && this.win.isFullScreen()) {
-        event.preventDefault();
-        this.win.setFullScreen(false);
-        return;
-      }
+      // Your shortcuts (Settings → Shortcuts), and Esc in W4's full screen, first.
+      if (takeW4Key(this.win, event, input)) return;
       if (input.type !== "keyDown" || !(input.meta || input.control) || input.alt) return;
       const k = input.key.toLowerCase();
       if (!FORWARDED_KEYS.has(k)) return;

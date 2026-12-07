@@ -10,6 +10,7 @@ import { IPC, type AreaViewUpdate, type OldWebCommand, type PageShot, type Rect 
 import { isWebUrl } from "../security";
 import { loadPage, runCommand } from "./page-nav";
 import { placeView, shotOf, webPreferences } from "./tabs";
+import { attachW4Keys } from "../shortcuts";
 
 interface AreaView {
   view: WebContentsView;
@@ -125,6 +126,8 @@ export class AreaViews {
     const wc = area.view.webContents;
     attachPageMenu(wc, this.menuOptions(area));
     attachHistoryKeys(wc, () => area.locked);
+    // Your shortcuts (the title bar, the address bar) and Esc in W4's full screen, with the page focused too.
+    attachW4Keys(wc, this.win);
     const send = (patch: Partial<AreaViewUpdate> = {}) => {
       if (this.win.isDestroyed() || !this.views.has(key)) return;
       const update: AreaViewUpdate = {

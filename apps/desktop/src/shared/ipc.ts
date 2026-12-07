@@ -1,6 +1,7 @@
 // Typed contract between the main process, the preload bridge and the UI.
 // Every payload crossing into main is validated there (see main/ipc.ts).
 import type { BrowserImportBridge, PasswordsBridge } from "./passwords";
+import type { Bindings, ShortcutId } from "./shortcuts";
 
 export interface DesktopConfig {
   /** Server picked on the welcome screen; null = this computer (localhost). */
@@ -80,6 +81,9 @@ export interface HistoryHit {
 
 export type OldWebCommand = "back" | "forward" | "reload" | "stop";
 
+/** What the main process asks the UI to do: one of your shortcuts (pressed in a website, or from the View menu), or leave W4's full screen (Esc in a website). */
+export type UiCommand = ShortcutId | "exit-full-screen";
+
 /** A room layout's website area, as its page reports. */
 export interface AreaViewUpdate {
   key: string;
@@ -145,6 +149,8 @@ export const IPC = {
   windowFullScreen: "window:fullscreen",
   windowTrafficLights: "window:traffic-lights",
   windowFullScreenChanged: "window:fullscreen-changed",
+  shortcutsSet: "shortcuts:set",
+  uiCommand: "ui:command",
   appRegister: "apps:register",
   appRelease: "apps:release",
   oldWebOpen: "oldweb:open",
@@ -218,6 +224,10 @@ export interface W4Bridge {
   onSystemBack?(cb: () => boolean): () => void;
   /** The window's (macOS) full screen. */
   window: {
+    /**
+     * W4's full screen, on or off. The window goes full screen for it unless it
+     * already was, and leaves full screen afterwards only if it went for it.
+     */
     setFullScreen(on: boolean): void;
     /** macOS's window buttons: hidden while the sidebar is undocked and tucked away (they live in the sidebar). */
     setTrafficLights(visible: boolean): void;
@@ -257,6 +267,13 @@ export interface W4Bridge {
     searchHistory(query: string): Promise<HistoryHit[]>;
     /** A W4 shortcut (⌘T, ⌘K, ⌘L…) pressed while a website had focus. */
     onShortcut(cb: (shortcut: { key: string; shift: boolean }) => void): () => void;
+  };
+  /** Your shortcuts you can change (Settings → Shortcuts). Missing on phones. */
+  shortcuts?: {
+    /** Tells the main process: it catches them while a website has the keyboard, and shows them in the View menu. */
+    set(bindings: Bindings): void;
+    /** A shortcut pressed while a website had the keyboard, chosen from the View menu, or Esc in a website in W4's full screen. */
+    onCommand(cb: (command: UiCommand) => void): () => void;
   };
   /**
    * Native pages (the website you're on, website areas) are drawn above the UI.

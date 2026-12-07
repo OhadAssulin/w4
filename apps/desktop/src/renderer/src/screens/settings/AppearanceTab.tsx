@@ -1,6 +1,9 @@
 import { Check } from "lucide-react";
 import { setTheme, THEMES, useTheme, type ThemeId } from "@/core/theme";
+import { isPhonePlatform } from "../../../../shared/platform";
+import { config } from "@/core/config";
 import { Section } from "./parts";
+import { TitleBarsSection } from "./TitleBarsSection";
 
 /** A tiny picture of the theme: sidebar, a received and a sent bubble. */
 const SWATCH: Record<ThemeId, { side: string; main: string; inB: string; outB: string; accent: string; line: string }> = {
@@ -29,27 +32,31 @@ function Preview({ id }: { id: ThemeId }) {
 export function AppearanceTab() {
   const { id } = useTheme();
   return (
-    <Section title="Appearance" description="How W4 looks on this device.">
-      <div className="grid grid-cols-3 gap-3 max-[700px]:grid-cols-1" role="radiogroup" aria-label="Theme">
-        {THEMES.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="radio"
-            aria-checked={id === t.id}
-            aria-label={`${t.label} theme`}
-            onClick={() => setTheme(t.id)}
-            className={`rounded-[12px] border p-2.5 text-left transition-colors ${id === t.id ? "border-accent bg-lavender-card shadow-[var(--w4-focus)]" : "border-line bg-surface hover:border-lavender-card-line"}`}
-          >
-            <Preview id={t.id} />
-            <span className="mt-2.5 flex items-center gap-1.5 px-0.5 text-[14px] font-semibold text-ink">
-              {t.label}
-              {id === t.id && <Check size={14} className="text-accent" />}
-            </span>
-            <span className="mt-0.5 block px-0.5 text-[12px] leading-[17px] text-muted">{t.description}</span>
-          </button>
-        ))}
-      </div>
-    </Section>
+    <>
+      <Section title="Appearance" description="How W4 looks on this device.">
+        <div className="grid grid-cols-3 gap-3 max-[700px]:grid-cols-1" role="radiogroup" aria-label="Theme">
+          {THEMES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={id === t.id}
+              aria-label={`${t.label} theme`}
+              onClick={() => setTheme(t.id)}
+              className={`rounded-[12px] border p-2.5 text-left transition-colors ${id === t.id ? "border-accent bg-lavender-card shadow-[var(--w4-focus)]" : "border-line bg-surface hover:border-lavender-card-line"}`}
+            >
+              <Preview id={t.id} />
+              <span className="mt-2.5 flex items-center gap-1.5 px-0.5 text-[14px] font-semibold text-ink">
+                {t.label}
+                {id === t.id && <Check size={14} className="text-accent" />}
+              </span>
+              <span className="mt-0.5 block px-0.5 text-[12px] leading-[17px] text-muted">{t.description}</span>
+            </button>
+          ))}
+        </div>
+      </Section>
+      {/* Phones keep their title bars (there's no pointing at the top there). */}
+      {!isPhonePlatform(config.platform) && <TitleBarsSection />}
+    </>
   );
 }

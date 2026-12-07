@@ -14,6 +14,8 @@ import { searchHistory } from "./oldweb/history";
 import { registerAppDocument, releaseAppDocument } from "./protocols";
 import { isWebUrl } from "./security";
 import { saveServer } from "./server-setting";
+import { immersiveOf } from "./immersive";
+import { setBindings } from "./shortcuts";
 import { clearSession, loadSession, saveSession, StoredSessionSchema } from "./session-store";
 import { isW4Server, normalizeServerUrl } from "../shared/server-url";
 import type { ServerSetResult } from "../shared/ipc";
@@ -88,8 +90,10 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaVie
   on(IPC.notify, (arg) => showNotification(win, NotifySchema.parse(arg)));
   on(IPC.notificationsClear, (arg) => clearNotifications(z.string().max(255).parse(arg)));
   on(IPC.badge, (arg) => setBadge(z.number().int().parse(arg)));
-  // A hidden window (the screenshot harness) stays as it is; the UI still goes chrome-less.
-  on(IPC.windowFullScreen, (arg) => win.isVisible() && win.setFullScreen(z.boolean().parse(arg)));
+  // W4's full screen: the window leaves full screen afterwards only if it went for it (immersive.ts).
+  on(IPC.windowFullScreen, (arg) => immersiveOf(win).set(z.boolean().parse(arg)));
+  // Your shortcuts: caught in websites, shown in the View menu (parseBindings keeps only valid ones).
+  on(IPC.shortcutsSet, (arg) => setBindings(arg));
   on(IPC.windowTrafficLights, (arg) => process.platform === "darwin" && win.setWindowButtonVisibility(z.boolean().parse(arg)));
   on(IPC.oldWebOpen, (arg) => {
     const { url, workspace } = z.object({ url: Input, workspace: Workspace }).parse(arg);

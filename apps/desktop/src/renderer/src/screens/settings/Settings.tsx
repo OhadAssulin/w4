@@ -1,6 +1,8 @@
-import { Bell, Code, KeyRound, LogOut, MessagesSquare, Palette, Phone, Settings as SettingsIcon, ShieldCheck, User, UserCog } from "lucide-react";
+import { Bell, Code, Keyboard, KeyRound, LogOut, MessagesSquare, Palette, Phone, Settings as SettingsIcon, ShieldCheck, User, UserCog } from "lucide-react";
 import type { ReactNode } from "react";
+import { config } from "@/core/config";
 import { useUi, type SettingsTab } from "@/stores/ui";
+import { isPhonePlatform } from "../../../../shared/platform";
 import { AccountTab } from "./AccountTab";
 import { AppearanceTab } from "./AppearanceTab";
 import { CallsTab } from "./CallsTab";
@@ -11,6 +13,7 @@ import { PasswordsTab } from "./PasswordsTab";
 import { ScreenHeader } from "./parts";
 import { ProfileTab } from "./ProfileTab";
 import { SecurityTab } from "./SecurityTab";
+import { ShortcutsTab } from "./ShortcutsTab";
 
 const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
   { id: "profile", label: "Profile", icon: <User size={17} strokeWidth={1.6} /> },
@@ -18,6 +21,7 @@ const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
   { id: "security", label: "Security", icon: <ShieldCheck size={17} strokeWidth={1.6} /> },
   { id: "passwords", label: "Passwords", icon: <KeyRound size={17} strokeWidth={1.6} /> },
   { id: "appearance", label: "Appearance", icon: <Palette size={17} strokeWidth={1.6} /> },
+  { id: "shortcuts", label: "Shortcuts", icon: <Keyboard size={17} strokeWidth={1.6} /> },
   { id: "conversations", label: "Conversations", icon: <MessagesSquare size={17} strokeWidth={1.6} /> },
   { id: "notifications", label: "Notifications", icon: <Bell size={17} strokeWidth={1.6} /> },
   { id: "calls", label: "Calls", icon: <Phone size={17} strokeWidth={1.6} /> },
@@ -36,6 +40,8 @@ function Body({ tab }: { tab: SettingsTab }) {
       return <CallsTab />;
     case "appearance":
       return <AppearanceTab />;
+    case "shortcuts":
+      return <ShortcutsTab />;
     case "conversations":
       return <ConversationsTab />;
     case "passwords":
@@ -55,7 +61,8 @@ export function Settings({ tab = "profile" }: { tab?: SettingsTab }) {
       <ScreenHeader icon={<SettingsIcon size={20} strokeWidth={1.6} />} title="Settings" />
       <div className="flex min-h-0 flex-1 max-[700px]:flex-col">
         <nav className="flex w-[220px] shrink-0 flex-col gap-0.5 border-r border-line-soft px-3 py-5 max-[700px]:w-full max-[700px]:flex-row max-[700px]:overflow-x-auto max-[700px]:border-r-0 max-[700px]:border-b max-[700px]:py-2" aria-label="Settings sections">
-          {TABS.map((t) => (
+          {/* Phones have no keyboard shortcuts. */}
+          {TABS.filter((t) => t.id !== "shortcuts" || !isPhonePlatform(config.platform)).map((t) => (
             <button
               key={t.id}
               type="button"

@@ -19,12 +19,13 @@ export type View =
 export type StoreTab = "agents" | "mine" | "capabilities" | "developer";
 /** What to do once a paid agent is added at checkout. */
 export type AccessNext = "configure" | "start" | "goto" | "add-to";
-export type SettingsTab = "profile" | "account" | "security" | "passwords" | "notifications" | "appearance" | "conversations" | "calls" | "developer";
+export type SettingsTab = "profile" | "account" | "security" | "passwords" | "notifications" | "appearance" | "shortcuts" | "conversations" | "calls" | "developer";
 export type Layout = "chat" | "split" | "app";
 export type SidebarMode = "docked" | "undocked";
 const SIDEBAR_MODE_KEY = "w4.sidebarMode";
 const ADDRESS_BAR_KEY = "w4.addressBar";
 const TITLE_BAR_KEY = "w4.titleBar";
+const SITE_TITLE_BAR_KEY = "w4.siteTitleBar";
 
 export type Modal =
   | { type: "new-conversation"; agentMxid?: string; userId?: string }
@@ -92,6 +93,9 @@ interface UiState {
    */
   titleBar: SidebarMode;
   setTitleBar: (mode: SidebarMode) => void;
+  /** Websites' title bar (the site, Pin, full screen): docked or undocked, for every website, like conversations'. On this device. */
+  siteTitleBar: SidebarMode;
+  setSiteTitleBar: (mode: SidebarMode) => void;
   workspace: Workspace;
   modal: Modal | null;
   perspective: Perspective | null;
@@ -130,6 +134,7 @@ export const useUi = create<UiState>((set, get) => ({
   sidebarMode: localStorage.getItem(SIDEBAR_MODE_KEY) === "undocked" ? "undocked" : "docked",
   addressBar: localStorage.getItem(ADDRESS_BAR_KEY) !== "hidden",
   titleBar: localStorage.getItem(TITLE_BAR_KEY) === "undocked" ? "undocked" : "docked",
+  siteTitleBar: localStorage.getItem(SITE_TITLE_BAR_KEY) === "undocked" ? "undocked" : "docked",
   // The profile this device opened last (core/profiles.ts writes it).
   workspace: localStorage.getItem("w4.profile") || "personal",
   modal: null,
@@ -172,6 +177,10 @@ export const useUi = create<UiState>((set, get) => ({
   setTitleBar: (mode) => {
     localStorage.setItem(TITLE_BAR_KEY, mode);
     set({ titleBar: mode });
+  },
+  setSiteTitleBar: (mode) => {
+    localStorage.setItem(SITE_TITLE_BAR_KEY, mode);
+    set({ siteTitleBar: mode });
   },
   moveAppInline: (roomId, appEventId) => {
     set((s) => ({ appPlaces: savePlaces(withPlace(s.appPlaces, appEventId, "inline")) }));

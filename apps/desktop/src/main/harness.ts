@@ -11,6 +11,7 @@ import type { TabManager } from "./oldweb/tabs";
 import type { AreaViews } from "./oldweb/area-views";
 import type { Autofill } from "./passwords/autofill/controller";
 import { passwordStep } from "./passwords/harness-steps";
+import { keyStep } from "./harness-keys";
 import type { Rect } from "../shared/ipc";
 
 /** A right-click on nothing in particular (no link, image, field or selection). */
@@ -44,7 +45,11 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
     for (const step of loadSteps()) {
       const started = Date.now();
       let result: string;
-      if (step.startsWith("mail-code:")) {
+      // Real key presses, the View menu, the window's full screen (harness-keys.ts).
+      const keyResult = await keyStep(step, win, tabs);
+      if (keyResult !== null) {
+        result = keyResult;
+      } else if (step.startsWith("mail-code:")) {
         const code = await mailCode(step.slice("mail-code:".length), started);
         result = await run(`code:${code}`);
       } else if (step.startsWith("app-js:")) {
