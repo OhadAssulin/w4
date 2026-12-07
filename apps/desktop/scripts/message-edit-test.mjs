@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Editing and deleting your own messages, and profiles from the members list, with
 // two real apps (lib/duo.mjs). In Ava and Ben's conversation:
-//  1. Ava right-clicks her "Lunch at noon?" and edits it: Ben sees the new text, "(edited)".
+//  1. Ava right-clicks her "Lunch at noon?" and edits it: Ben sees the new text, "Edited" by its time.
 //  2. Ava deletes "Oops, wrong chat" from its hover menu: asked first ("No" keeps it,
 //     "Yes" deletes it); Ben sees "This message was deleted".
 //  3. ↑ in Ava's empty composer edits her last message.
@@ -34,7 +34,7 @@ const benSteps = [
   "key:Enter",
   "sent",
   `wait:${LUNCH_EDITED}`,
-  "wait:(edited)",
+  "wait:Edited ",
   "wait:This message was deleted",
   `gone:${OOPS}`,
   `wait:${FIXED}`,
@@ -74,7 +74,7 @@ const avaSteps = [
   `input-value:${composer(ben)}`,
   `type:${composer(ben)}=${LUNCH_EDITED}`,
   "key:Enter",
-  "wait:(edited)",
+  "wait:Edited ",
   `gone:${LUNCH}`,
   // 2. Delete from the hover menu: it asks first.
   `type:${composer(ben)}=${OOPS}`,

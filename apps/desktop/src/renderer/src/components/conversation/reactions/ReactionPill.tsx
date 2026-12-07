@@ -58,8 +58,11 @@ function Reactors({ roomId, eventId, reactions, onClose }: { roomId: string; eve
   );
 }
 
-/** WhatsApp's pill on the bubble's bottom edge: top emojis and a count. Tap to see who reacted. */
-export function ReactionPill({ roomId, eventId, reactions, own }: { roomId: string; eventId: string; reactions: Reaction[]; own: boolean }) {
+/**
+ * WhatsApp's pill on the bubble's bottom edge: top emojis and a count. Tap to see who reacted.
+ * `clearTime`: on the bubble's left for yours too, off the time in its bottom-right corner.
+ */
+export function ReactionPill({ roomId, eventId, reactions, own, clearTime = false }: { roomId: string; eventId: string; reactions: Reaction[]; own: boolean; clearTime?: boolean }) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   if (!reactions.length) return null;
   const { top, total, mine } = summarizeReactions(reactions);
@@ -69,8 +72,9 @@ export function ReactionPill({ roomId, eventId, reactions, own }: { roomId: stri
         type="button"
         aria-label={`${total} reaction${total === 1 ? "" : "s"}: ${top.join(" ")}. See who reacted`}
         onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
-        className={`absolute -bottom-[15px] ${own ? "right-2.5" : "left-2.5"} z-[2] flex h-[26px] items-center gap-[1px] rounded-full border-2 border-bg px-[7px] text-[14px] leading-none shadow-[0_1px_3px_rgba(18,26,36,0.18)] ${
-          mine ? "bg-bubble-out" : "bg-bubble-in"
+        className={`absolute -bottom-[15px] ${own && !clearTime ? "right-2.5" : "left-2.5"} z-[2] flex h-[26px] items-center gap-[1px] rounded-full border-2 border-bg px-[7px] text-[14px] leading-none shadow-[0_1px_3px_rgba(18,26,36,0.18)] ${
+          // Yours among them: a light accent tint (your bubbles' solid colour would hide the count).
+          mine ? "bg-lavender-card" : "bg-bubble-in"
         }`}
       >
         {top.map((k) => (

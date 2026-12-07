@@ -7,6 +7,7 @@ import type { MessageItem, UndecryptableItem } from "@/core/types";
 import { usePhone } from "@/hooks/usePhone";
 import { AttachmentView, isVisual } from "./attachments/AttachmentView";
 import { useBubbleContext } from "./bubble-context";
+import { MetaLine, MetaSpacer, MetaTime, metaText, withMetaSpacer } from "./bubble-meta";
 import { ItemHeader } from "./ItemHeader";
 import { onContentClick } from "./links";
 import { MessageActions } from "./MessageActions";
@@ -18,16 +19,40 @@ import { SenderName } from "./SenderName";
 import { ThreadChip } from "./thread/ThreadChip";
 import { useSession } from "@/stores/session";
 
-function Body({ item }: { item: MessageItem }) {
+/** `meta` (bubbles): the time's text, which keeps room for itself at the end; cards show "(edited)" instead. */
+function Body({ item, meta }: { item: MessageItem; meta?: string }) {
   const phone = usePhone();
-  if (item.redacted) return <p className="text-[15px] text-faint italic">This message was deleted</p>;
-  if (item.attachment) return <AttachmentView a={item.attachment} sender={item.senderName} />;
-  const html = item.html ?? (item.isAgent ? renderMarkdown(item.body) : null);
+  if (item.redacted) {
+    return (
+      <p className="text-[15px] text-faint italic">
+        This message was deleted
+        {meta && <MetaSpacer text={meta} />}
+      </p>
+    );
+  }
+  if (item.attachment) {
+    return (
+      <>
+        <AttachmentView a={item.attachment} sender={item.senderName} />
+        {meta && !isVisual(item.attachment) && <MetaLine />}
+      </>
+    );
+  }
+  const raw = item.html ?? (item.isAgent ? renderMarkdown(item.body) : null);
+  const spaced = raw && meta ? withMetaSpacer(raw, meta) : null;
   // On a phone, press-and-hold opens the reactions sheet (Copy is in it), so no text selection.
   return (
     <div onClick={onContentClick} className={`${phone ? "[-webkit-touch-callout:none]" : "selectable"} prose-msg text-[16px] leading-[24px] break-words`}>
-      {html ? <div dangerouslySetInnerHTML={{ __html: html }} /> : <p className="whitespace-pre-wrap">{item.body}</p>}
-      {item.edited && <span className="ml-1 text-[12px] text-faint">(edited)</span>}
+      {raw ? (
+        <div dangerouslySetInnerHTML={{ __html: spaced?.html ?? raw }} />
+      ) : (
+        <p className="whitespace-pre-wrap">
+          {item.body}
+          {meta && <MetaSpacer text={meta} />}
+        </p>
+      )}
+      {spaced && !spaced.inline && <MetaLine />}
+      {!meta && item.edited && <span className="ml-1 text-[12px] text-faint">(edited)</span>}
     </div>
   );
 }
@@ -64,29 +89,38 @@ function useSheet(roomId: string, item: MessageItem) {
   });
 }
 
-/** W4 / Dark: WhatsApp-like bubbles, mine on the right. Groups name the sender. */
+/**
+ * W4 / Dark: WhatsApp-like bubbles at the column's sides, yours on the right in a
+ * solid colour, everyone else's on the left. In a group the sender's name (in their
+ * colour) heads their first bubble; the time sits bottom-right inside each one.
+ */
 function BubbleMessage({ roomId, item, showHeader }: { roomId: string; item: MessageItem; showHeader: boolean }) {
   const own = item.isMine;
   const { group } = useBubbleContext();
   const { bind, sheet } = useSheet(roomId, item);
   const reacted = item.reactions.length > 0;
-  const time = new Date(item.ts).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  const full = new Date(item.ts).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  const visual = isVisual(item.attachment) && !item.redacted;
+  const meta = metaText(item);
+  const name = group && showHeader && !own && <SenderName userId={item.senderId} name={item.senderName} isAgent={item.isAgent} roomId={roomId} inside />;
   return (
-    <div className={`flex ${own ? "justify-end pl-[14%]" : "justify-start pr-[14%]"} ${showHeader ? "mt-3" : "mt-1"} ${reacted ? "mb-[18px]" : ""}`}>
-      <div className={`flex min-w-0 flex-col ${own ? "items-end" : "items-start"}`}>
-        {group && showHeader && !own && <SenderName userId={item.senderId} name={item.senderName} isAgent={item.isAgent} roomId={roomId} />}
+    <div className={`flex ${own ? "justify-end pl-[18%]" : "justify-start pr-[18%]"} ${showHeader ? "mt-3" : "mt-1"} ${reacted ? "mb-[18px]" : ""}`}>
+      {/* Long messages wrap at a readable width, however wide the window. */}
+      <div className={`flex max-w-[760px] min-w-0 flex-col ${own ? "items-end" : "items-start"}`}>
         <div {...bind} data-event={item.id} className={`group/msg relative max-w-full ${item.status === "sending" ? "opacity-70" : ""}`}>
           <MessageActions roomId={roomId} item={item} placement="beside" />
           <div
-            title={time}
-            className={`rounded-[18px] ${isVisual(item.attachment) && !item.redacted ? "p-[4px]" : "px-[15px] py-[9px]"} ${
-              own ? "bg-bubble-out text-bubble-out-ink" : "border border-bubble-in-line bg-bubble-in text-ink"
+            data-bubble={own ? "own" : "theirs"}
+            className={`relative min-w-[64px] rounded-[18px] ${visual ? "p-[4px]" : "px-[13px] pt-[7px] pb-[8px]"} ${
+              own ? "bubble-own bg-bubble-out text-bubble-out-ink" : "border border-bubble-in-line bg-bubble-in text-ink"
             } ${item.mentionsMe ? "ring-2 ring-accent/35" : ""}`}
           >
+            {name && (visual ? <div className="px-2 pt-1">{name}</div> : name)}
             <ReplyQuote item={item} />
-            <Body item={item} />
+            <Body item={item} meta={meta} />
+            <MetaTime text={meta} title={full} overMedia={visual} />
           </div>
-          <ReactionPill roomId={roomId} eventId={item.id} reactions={item.reactions} own={own} />
+          <ReactionPill roomId={roomId} eventId={item.id} reactions={item.reactions} own={own} clearTime />
         </div>
         <FailedLine roomId={roomId} item={item} />
         <ConvertingLine item={item} />
@@ -147,7 +181,7 @@ export function UndecryptableRow({ item, showHeader }: { item: UndecryptableItem
       )}
     </div>
   );
-  if (modern) return <div className={`flex ${item.isMine ? "justify-end pl-[14%]" : "pr-[14%]"} ${showHeader ? "mt-3" : "mt-1"}`}>{note}</div>;
+  if (modern) return <div className={`flex ${item.isMine ? "justify-end pl-[18%]" : "pr-[18%]"} ${showHeader ? "mt-3" : "mt-1"}`}>{note}</div>;
   return (
     <div className={`${item.isMine ? "pl-[34px]" : "pr-[16px]"} ${showHeader ? "mt-[18px]" : "mt-1.5"}`}>
       {showHeader && <ItemHeader senderId={item.senderId} name={item.senderName} avatar={item.senderAvatar} isAgent={item.isAgent} isMine={item.isMine} ts={item.ts} />}

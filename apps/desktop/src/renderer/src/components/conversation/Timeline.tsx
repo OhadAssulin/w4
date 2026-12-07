@@ -2,14 +2,16 @@ import { ArrowDown } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { paginate } from "@/core/matrix/engine";
 import { isGroupKind } from "@/core/room-model";
+import { assignNameColors, nameColor } from "@/core/name-colors";
 import { buildRows, type TimelineRow } from "@/core/timeline-model";
 import { scrollAction } from "@/core/timeline-scroll";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useNow } from "@/hooks/useNow";
 import { useTheme } from "@/core/theme";
+import { useSession } from "@/stores/session";
 import { AppCardView } from "./AppCardView";
 import { useRevealEvent } from "./reveal";
-import { BubbleContext } from "./bubble-context";
+import { BubbleContext, type BubbleContextValue } from "./bubble-context";
 import { CallEventRow } from "./CallEventRow";
 import { ApprovalCard } from "./ApprovalCard";
 import { EmptyTimeline } from "./EmptyTimeline";
@@ -57,6 +59,16 @@ function TimelineSkeleton() {
   );
 }
 
+/** Groups name senders; everyone but you gets a colour of their own in this conversation. */
+export function useBubbleValue(room: RoomSummary): BubbleContextValue {
+  const me = useSession((s) => s.userId);
+  const ids = room.members.map((m) => m.userId).filter((id) => id !== me).join("\n");
+  return useMemo(() => {
+    const colors = assignNameColors(ids ? ids.split("\n") : []);
+    return { group: isGroupKind(room.kind), nameColor: (userId: string) => nameColor(colors.get(userId), userId) };
+  }, [room.kind, ids]);
+}
+
 export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeline: RoomTimeline; narrow: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
@@ -68,7 +80,7 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
   const rows = useMemo(() => buildRows(timeline.items, now), [timeline.items, now]);
   const roomId = room.roomId;
   const { modern } = useTheme();
-  const bubble = useMemo(() => ({ group: isGroupKind(room.kind) }), [room.kind]);
+  const bubble = useBubbleValue(room);
 
   useEffect(() => {
     atBottom.current = true;
@@ -128,7 +140,8 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
   return (
     <div className="relative min-h-0 flex-1">
       <div ref={ref} onScroll={onScroll} className="scroll-thin h-full overflow-y-auto [overflow-anchor:none]" role="log" aria-label={`Messages in ${room.name}`}>
-        <div className={`mx-auto pb-6 ${narrow ? "max-w-none px-6" : `${modern ? "max-w-[1040px] px-7" : "max-w-[760px] px-8"} max-[700px]:px-4`}`}>
+        {/* Bubbles (W4, Dark) reach the column's sides, like WhatsApp: yours on the right, everyone else's on the left. */}
+        <div className={`mx-auto pb-6 ${narrow ? "max-w-none px-3" : modern ? "max-w-none px-5 max-[700px]:px-2.5" : "max-w-[760px] px-8 max-[700px]:px-4"}`}>
           {timeline.paginating && <p className="pt-4 text-center text-[12px] text-faint">Loading earlier messages…</p>}
           {!timeline.loaded ? (
             <TimelineSkeleton />
@@ -141,7 +154,11 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
               ))}
             </BubbleContext.Provider>
           )}
-          {timeline.loaded && <TypingBubble room={room} group={bubble.group} />}
+          {timeline.loaded && (
+            <BubbleContext.Provider value={bubble}>
+              <TypingBubble room={room} group={bubble.group} />
+            </BubbleContext.Provider>
+          )}
         </div>
       </div>
       {showJump && (

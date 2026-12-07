@@ -187,6 +187,38 @@ body > :not(#root),
   display: none;
 }
 
+/* A bubble's time: the invisible copy at the end of its text that keeps room for it (bubble-meta.tsx). */
+.msg-meta-spacer {
+  display: inline-block;
+  visibility: hidden;
+  margin-left: 12px;
+  font-size: 11px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Your own bubbles (W4, Dark): a solid colour with light text. What's inside them
+   (links, quotes, code, mentions, a file's tile, a voice message) reads light on it too. */
+.bubble-own {
+  --w4-ink: var(--w4-bubble-out-ink);
+  --w4-ink-2: color-mix(in srgb, var(--w4-bubble-out-ink) 90%, transparent);
+  --w4-muted: color-mix(in srgb, var(--w4-bubble-out-ink) 76%, transparent);
+  --w4-faint: color-mix(in srgb, var(--w4-bubble-out-ink) 66%, transparent);
+  --w4-accent: var(--w4-bubble-out-accent);
+  --w4-accent-icon: var(--w4-bubble-out-ink);
+  --w4-accent-soft: color-mix(in srgb, var(--w4-bubble-out-ink) 50%, transparent);
+  --w4-accent-link: var(--w4-bubble-out-link);
+  --w4-lavender: rgb(255 255 255 / 0.16);
+  --w4-lavender-line: rgb(255 255 255 / 0.4);
+  --w4-lavender-tile: rgb(255 255 255 / 0.14);
+  --w4-seg: rgb(255 255 255 / 0.16);
+  --w4-panel: rgb(0 0 0 / 0.18);
+  --w4-line: rgb(255 255 255 / 0.22);
+  --w4-line-soft: rgb(255 255 255 / 0.16);
+  --w4-hover: rgb(255 255 255 / 0.1);
+}
+
 /* Rendered message markdown */
 .prose-msg p {
   margin: 0;

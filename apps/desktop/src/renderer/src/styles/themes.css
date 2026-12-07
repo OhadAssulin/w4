@@ -58,8 +58,11 @@
   --w4-call-soft: #8fd19e;
   --w4-bubble-in: #eef2f6;
   --w4-bubble-in-line: #d9e1ea;
-  --w4-bubble-out: #dde6f0;
-  --w4-bubble-out-ink: #1b2633;
+  /* Yours: W4's navy, white text (a clear difference from everyone else's grey). */
+  --w4-bubble-out: #223e63;
+  --w4-bubble-out-ink: #ffffff;
+  --w4-bubble-out-link: #bcd6f6;
+  --w4-bubble-out-accent: #4f86c6;
   --w4-logo-ring: #2a4d72;
   --w4-logo-dot: #2a4d72;
   --w4-scrollbar: #cdd6e0;
@@ -190,8 +193,10 @@
   --w4-call-soft: #8fd19e;
   --w4-bubble-in: #1b2530;
   --w4-bubble-in-line: #263240;
-  --w4-bubble-out: #24364d;
-  --w4-bubble-out-ink: #e7edf3;
+  --w4-bubble-out: #2f5f99;
+  --w4-bubble-out-ink: #f5f8fc;
+  --w4-bubble-out-link: #d6e8ff;
+  --w4-bubble-out-accent: #6d9fe0;
   --w4-logo-ring: #adc9e3;
   --w4-logo-dot: #adc9e3;
   --w4-scrollbar: #2f3b49;

@@ -188,6 +188,17 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
       el.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false, clientX: x, clientY: y }));
       return "ok";
     }
+    case "box": {
+      // box:<css selector>: where each match is and its colours, e.g. how close bubbles come to the column's sides.
+      const all = [...document.querySelectorAll<HTMLElement>(arg)].filter((el) => el.getClientRects().length);
+      return JSON.stringify(
+        all.map((el) => {
+          const r = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), bg: cs.backgroundColor, color: cs.color };
+        }),
+      );
+    }
     case "input-value": {
       // input-value:<label or placeholder>: what's in that field (e.g. a draft that came from another device).
       const el = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].find(

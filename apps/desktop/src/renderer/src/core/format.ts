@@ -23,17 +23,22 @@ export function messageTime(ts: number, now = Date.now()): string {
   return new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
+/** A bubble's time, as WhatsApp shows it: "13:46" (even for one just sent). */
+export function clockTime(ts: number): string {
+  return new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
+/** A day separator, as WhatsApp: "Today", "Yesterday", "Thursday" this week, then "Mon, 30 Nov" ("Mon, 30 Nov 2025" another year). */
 export function dayLabel(ts: number, now = Date.now()): string {
   const days = Math.round((startOfDay(now) - startOfDay(ts)) / DAY);
   if (days <= 0) return "Today";
   if (days === 1) return "Yesterday";
-  const sameYear = new Date(ts).getFullYear() === new Date(now).getFullYear();
-  return new Date(ts).toLocaleDateString("en-US", {
-    weekday: days < 7 ? "long" : undefined,
-    month: "long",
-    day: "numeric",
-    year: sameYear ? undefined : "numeric",
-  });
+  const d = new Date(ts);
+  if (days < 7) return d.toLocaleDateString("en-US", { weekday: "long" });
+  const weekday = d.toLocaleDateString("en-US", { weekday: "short" });
+  const month = d.toLocaleDateString("en-US", { month: "short" });
+  const year = d.getFullYear() === new Date(now).getFullYear() ? "" : ` ${d.getFullYear()}`;
+  return `${weekday}, ${d.getDate()} ${month}${year}`;
 }
 
 export function sameDay(a: number, b: number): boolean {

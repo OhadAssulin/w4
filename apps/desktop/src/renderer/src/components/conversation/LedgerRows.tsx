@@ -56,6 +56,13 @@ export function SystemLine({ item }: { item: SystemItem }) {
 
 export function DaySeparator({ label }: { label: string }) {
   const { modern } = useTheme();
-  if (modern) return <p className="mt-7 mb-3 text-center text-[12px] font-medium tracking-[0.16em] text-muted uppercase first:mt-5">{label}</p>;
+  // W4 / Dark: a pill, like WhatsApp's ("Today", "Mon, 30 Nov").
+  if (modern) {
+    return (
+      <div className="mt-6 mb-3 flex justify-center first:mt-4" role="separator" aria-label={label}>
+        <span className="rounded-[8px] border border-line-soft bg-surface px-3 py-[5px] text-[12.5px] leading-[16px] font-medium text-ink-2 shadow-[0_1px_2px_rgba(16,24,40,0.07)]">{label}</span>
+      </div>
+    );
+  }
   return <p className="mt-6 mb-1 text-center text-[13px] text-muted first:mt-2">{label}</p>;
 }

@@ -6,7 +6,7 @@ import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useNow } from "@/hooks/useNow";
 import { BubbleContext } from "../bubble-context";
 import { useReadOnly } from "../read-only";
-import { Row } from "../Timeline";
+import { Row, useBubbleValue } from "../Timeline";
 import { ThreadComposer } from "./ThreadComposer";
 
 export function ThreadBody({ room, timeline, rootId, label = "Thread messages" }: { room: RoomSummary; timeline: RoomTimeline; rootId: string; label?: string }) {
@@ -16,8 +16,9 @@ export function ThreadBody({ room, timeline, rootId, label = "Thread messages" }
   const rootRows = useMemo(() => (root ? buildRows([{ ...root, thread: undefined }], now) : []), [root, now]);
   const replyRows = useMemo(() => buildRows(replies, now).filter((r) => r.type !== "day"), [replies, now]);
   const scroller = useRef<HTMLDivElement>(null);
-  // Many people in a thread: name each sender, like a group.
-  const bubble = useMemo(() => ({ group: true }), []);
+  // Many people in a thread: name each sender (in their colours in the conversation), like a group.
+  const colors = useBubbleValue(room);
+  const bubble = useMemo(() => ({ ...colors, group: true }), [colors]);
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;

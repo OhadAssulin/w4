@@ -150,7 +150,8 @@ export function Composer({ room, timeline, narrow = true }: { room: RoomSummary;
   const c = useComposer(room);
   const { modern } = useTheme();
   const suggestions = latestSuggestions(timeline.items);
-  const width = narrow ? "" : `mx-auto ${modern ? "max-w-[1040px] px-2" : "max-w-[760px] px-2.5"}`;
+  // W4 / Dark: as wide as the conversation, its edges in line with the bubbles' (Timeline).
+  const width = narrow || modern ? "" : "mx-auto max-w-[760px] px-2.5";
   if (modern) return <QuietComposer c={c} width={width} />;
 
   const pickSuggestion = (sug: Suggestion) => {

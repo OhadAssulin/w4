@@ -184,6 +184,7 @@ node apps/desktop/scripts/conversations-test.mjs   # Settings → Conversations:
 node apps/desktop/scripts/profiles-test.mjs       # profiles, sidebar width, icon-only Agent Store
 node apps/desktop/scripts/sidebar-modes-test.mjs  # sidebar docked, or undocked (slides out at the left edge)
 node apps/desktop/scripts/title-bars-test.mjs     # ⇧⌘B / ⇧⌘L hide every conversation's or website's title bar and the address bar (a page focused too), Settings, a new shortcut, the View menu, kept after a restart
+node apps/desktop/scripts/bubbles-test.mjs        # chat bubbles like WhatsApp's: yours on the right in navy, theirs on the left, at the sides; times inside, day pills; the Dark theme
 node apps/desktop/scripts/fullscreen-test.mjs     # a website's full screen, left by its button or Esc, keeps the window in the full screen you had it in (a visible window)
 node apps/desktop/scripts/profile-edit-test.mjs   # edit a profile from Home, its menu and the undocked sidebar: every control answers
 node apps/desktop/scripts/room-layout-test.mjs http://localhost:8080  # room layouts: areas for everyone, follow-along websites, editors, an agent's app
