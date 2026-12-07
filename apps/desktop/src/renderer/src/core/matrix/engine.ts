@@ -141,14 +141,13 @@ function flush(): void {
   const shown = shownRooms(ui);
   const { byRoom } = useTimeline.getState();
   const timelines = allDirty ? new Set(Object.keys(byRoom)) : new Set(dirtyTimeline);
-  if (watched && (allDirty || dirtyTimeline.has(watched))) timelines.add(watched);
-  for (const id of staleTimeline) if (shown.has(id)) timelines.add(id);
+  for (const id of shown) if (allDirty || dirtyTimeline.has(id) || staleTimeline.has(id)) timelines.add(id);
   allDirty = false;
   dirtyList.clear();
   dirtyTimeline.clear();
   if (rooms) useRooms.getState().setRooms(rooms);
   for (const roomId of timelines) {
-    if (roomId !== watched && !byRoom[roomId]) continue;
+    if (!shown.has(roomId) && !byRoom[roomId]) continue;
     // Off screen: rebuilt when it's shown again (nothing reads it until then).
     if (!shown.has(roomId)) staleTimeline.add(roomId);
     else rebuildTimeline(c, roomId, me);
@@ -157,11 +156,11 @@ function flush(): void {
   if (watched) maybeSendReceipt(c, watched);
 }
 
-/** A room just came on screen: bring a stale (or missing) timeline up to date before it renders. */
-function showTimeline(roomId: string | null, buildMissing: boolean): void {
+/** A room just came on screen: bring its timeline up to date (or build it) before it renders. */
+function showTimeline(roomId: string | null): void {
   const c = client;
   if (!c || !roomId) return;
-  if (staleTimeline.has(roomId) || (buildMissing && !useTimeline.getState().byRoom[roomId])) rebuildTimeline(c, roomId, c.getSafeUserId());
+  if (staleTimeline.has(roomId) || !useTimeline.getState().byRoom[roomId]) rebuildTimeline(c, roomId, c.getSafeUserId());
 }
 
 let lastReceipt = "";
@@ -289,10 +288,10 @@ export function attachEngine(c: MatrixClient): void {
   unsubscribeUi = useUi.subscribe((s, p) => {
     if (s.view !== p.view) {
       const id = activeRoomId(s.view);
-      showTimeline(id, true);
+      showTimeline(id);
       if (id) markRoom(id);
     }
-    if (s.perspective?.roomId !== p.perspective?.roomId) showTimeline(s.perspective?.roomId ?? null, false);
+    if (s.perspective?.roomId !== p.perspective?.roomId) showTimeline(s.perspective?.roomId ?? null);
     if (s.focused && !p.focused) markAll();
   });
 }

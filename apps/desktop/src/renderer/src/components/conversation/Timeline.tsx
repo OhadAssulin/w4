@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { paginate } from "@/core/matrix/engine";
 import { isGroupKind } from "@/core/room-model";
 import { buildRows, type TimelineRow } from "@/core/timeline-model";
+import { scrollAction } from "@/core/timeline-scroll";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useNow } from "@/hooks/useNow";
 import { useTheme } from "@/core/theme";
@@ -61,6 +62,7 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
   const atBottom = useRef(true);
   const prevHeight = useRef(0);
   const prevFirst = useRef<string | null>(null);
+  const prevLast = useRef<string | null>(null);
   const [showJump, setShowJump] = useState(false);
   const now = useNow(60_000);
   const rows = useMemo(() => buildRows(timeline.items, now), [timeline.items, now]);
@@ -71,6 +73,7 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
   useEffect(() => {
     atBottom.current = true;
     prevFirst.current = null;
+    prevLast.current = null;
   }, [roomId]);
 
   // Keep the view pinned to the bottom for new messages; keep position when older ones load above.
@@ -78,11 +81,17 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
     const el = ref.current;
     if (!el) return;
     const first = timeline.items[0]?.key ?? null;
-    if (atBottom.current) el.scrollTop = el.scrollHeight;
-    else if (prevFirst.current && first !== prevFirst.current) el.scrollTop += el.scrollHeight - prevHeight.current;
-    else if (timeline.items.at(-1)?.isMine) el.scrollTop = el.scrollHeight;
+    const lastItem = timeline.items.at(-1);
+    const last = lastItem?.key ?? null;
+    const action = scrollAction(
+      { atBottom: atBottom.current, first: prevFirst.current, last: prevLast.current },
+      { first, last, lastIsMine: Boolean(lastItem?.isMine) },
+    );
+    if (action === "bottom") el.scrollTop = el.scrollHeight;
+    else if (action === "keep") el.scrollTop += el.scrollHeight - prevHeight.current;
     prevHeight.current = el.scrollHeight;
     prevFirst.current = first;
+    prevLast.current = last;
   }, [timeline.items]);
 
   useRevealEvent(roomId, ref, atBottom);
