@@ -1,4 +1,5 @@
 // "Edit layout" in a conversation's header: for its creator and whoever they let.
+import { useUi } from "@/stores/ui";
 import { LayoutDashboard, RotateCcw } from "lucide-react";
 import { IconButton } from "@/components/common/Button";
 import { useReadOnly } from "@/components/conversation/read-only";
@@ -43,8 +44,9 @@ function LayoutControl({ room }: { room: RoomSummary }) {
   if (!room.canEditLayout || readOnly) {
     if (!room.layout) return null;
     const who = `Only ${editorNames(room, me)} can change the layout`;
+    // On hover, or tapped (a phone has no hover): who can.
     return (
-      <span role="img" aria-label={who} title={who} className="flex h-8 w-8 items-center justify-center text-faint">
+      <span role="img" aria-label={who} title={who} onClick={() => useUi.getState().toast(who)} className="flex h-8 w-8 items-center justify-center text-faint">
         <LayoutDashboard size={17} strokeWidth={1.6} />
       </span>
     );
