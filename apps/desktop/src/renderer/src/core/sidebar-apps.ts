@@ -32,7 +32,7 @@ export function addApp(sidebar: Sidebar, app: Omit<SidebarApp, "openedAt" | "las
   return { ...sidebar, apps };
 }
 
-/** Closes app tabs (`keys`: "app:<eventId>"): out of the sidebar, and of every order. */
+/** Closes app tabs (`keys`: "app:<eventId>"): out of the sidebar, every order, and your names for them. */
 export function closeApps(sidebar: Sidebar, keys: string[]): Sidebar {
   const gone = new Set(keys);
   if (!(sidebar.apps ?? []).some((a) => gone.has(appKey(a.eventId)))) return sidebar;
@@ -43,6 +43,7 @@ export function closeApps(sidebar: Sidebar, keys: string[]): Sidebar {
     pinned: sidebar.pinned.filter(keep),
     ...(sidebar.favorites ? { favorites: sidebar.favorites.filter(keep) } : {}),
     ...(sidebar.recent ? { recent: sidebar.recent.filter(keep) } : {}),
+    ...(sidebar.titles ? { titles: Object.fromEntries(Object.entries(sidebar.titles).filter(([k]) => keep(k))) } : {}),
   };
 }
 

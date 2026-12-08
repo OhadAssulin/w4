@@ -388,7 +388,7 @@ const steps = [
   "wait-el:[data-title-bar='docked']",
   // 11. Renaming a group: from its menu in the sidebar, and from its title bar.
   "click:Options for Lisbon",
-  `click-in:${MENU}|Rename…`,
+  `click-in:${MENU}|Rename for everyone…`,
   "wait:Rename conversation",
   "type:Conversation name=Lisboa",
   "dialog-click:Save",

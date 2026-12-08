@@ -3,6 +3,7 @@ import { CheckoutModal } from "@/screens/store/Checkout";
 import { AddAgentToRoomModal } from "./AddAgentToRoomModal";
 import { DeleteFolderModal } from "./DeleteFolderModal";
 import { RenameRoomModal } from "./RenameRoomModal";
+import { RenameTabModal } from "@/components/sidebar/tab-names";
 import { FolderModal } from "./FolderModal";
 import { InviteLinkModal } from "./InviteLinkModal";
 import { PersonalizeModal } from "./PersonalizeModal";
@@ -39,6 +40,9 @@ export function ModalHost() {
       return <FolderModal roomId={modal.roomId} id={modal.id} onClose={close} />;
     case "rename-room":
       return <RenameRoomModal roomId={modal.roomId} onClose={close} />;
+    case "rename-tab":
+      // Keyed: renaming another tab is a new dialog (never the last one's name, or its save in flight).
+      return <RenameTabModal key={modal.siteId ?? modal.key} tabKey={modal.key} siteId={modal.siteId} current={modal.current} own={modal.own} onClose={close} />;
     case "delete-folder":
       return <DeleteFolderModal id={modal.id} onClose={close} />;
     case "share-url":

@@ -18,6 +18,7 @@ import { useTheme } from "@/core/theme";
 import { folderPickerItems, moveToProfileItems, recentSortItems, renameItems, roomFolderItems, runEdit as run } from "./folder-menus";
 import { RowButton, RowLines, RowOptionsButton } from "./RowParts";
 import { favoriteRoomItem } from "./favorite-actions";
+import { renameTabItems, useTabName } from "./tab-names";
 import { useCompact } from "./compact";
 import { CompactTile } from "./CompactTile";
 
@@ -31,7 +32,8 @@ function menuItems(room: RoomSummary, openPicker: () => void, zone: RowZone): Me
   const pinned = useRooms.getState().sidebar.pinned.includes(room.roomId);
   const { folders, current } = folderState(room);
   const items: MenuItem[] = [
-    ...renameItems(room),
+    ...(room.membership === "join" ? renameTabItems(room.roomId, room.name) : []),
+    ...renameItems(room, "Rename for everyone…"),
     {
       label: pinned ? "Unpin" : "Pin to top",
       icon: pinned ? <PinOff size={15} /> : <Pin size={15} />,
@@ -104,13 +106,13 @@ function RowEnd({ room, active, unread, modern }: { room: RoomSummary; active: b
 }
 
 /** A narrow sidebar's row: the conversation's picture, its name in the tooltip, unread on the corner. */
-function CompactRow({ room, active, unread, onOpen, bind }: { room: RoomSummary; active: boolean; unread: boolean; onOpen: (roomId: string) => void; bind: object }) {
+function CompactRow({ room, name, active, unread, onOpen, bind }: { room: RoomSummary; name: string; active: boolean; unread: boolean; onOpen: (roomId: string) => void; bind: object }) {
   const count = room.membership === "invite" ? "!" : room.unread > 9 ? "9+" : String(room.unread);
   return (
     <CompactTile
       active={active}
-      label={unread ? `${room.name}, ${room.unread} unread` : room.name}
-      tooltip={unread ? `${room.name} · ${room.unread} unread` : room.name}
+      label={unread ? `${name}, ${room.unread} unread` : name}
+      tooltip={unread ? `${name} · ${room.unread} unread` : name}
       onClick={() => onOpen(room.roomId)}
       bind={bind}
       name={room.name}
@@ -129,7 +131,9 @@ function CompactRow({ room, active, unread, onOpen, bind }: { room: RoomSummary;
 }
 
 export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folderId }: Props) {
-  const menu = useRowMenu(zone === "invite" ? undefined : () => ({ item: { kind: "room", roomId: room.roomId }, label: room.name }));
+  // Your name for it, if you gave it one (only you see it).
+  const name = useTabName(room.roomId, room.name);
+  const menu = useRowMenu(zone === "invite" ? undefined : () => ({ item: { kind: "room", roomId: room.roomId }, label: name }));
   const [picker, setPicker] = useState<DOMRect | null>(null);
   const dragged = useSidebarDrag((s) => isDragged(s, "room", room.roomId));
   const compact = useCompact();
@@ -149,16 +153,16 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folde
       data-active={active ? "" : undefined}
     >
       {compact ? (
-        <CompactRow room={room} active={active} unread={unread} onOpen={onOpen} bind={menu.bind} />
+        <CompactRow room={room} name={name} active={active} unread={unread} onOpen={onOpen} bind={menu.bind} />
       ) : (
         <>
-          <RowButton modern={modern} active={active} phone={menu.phone} bind={menu.bind} onClick={() => onOpen(room.roomId)} title={room.name}>
+          <RowButton modern={modern} active={active} phone={menu.phone} bind={menu.bind} onClick={() => onOpen(room.roomId)} title={name}>
             {modern ? (
               <UniformTiles.Provider value>
                 <RoomAvatar room={room} size={40} />
               </UniformTiles.Provider>
             ) : <NamedIcon name={room.icon} size={20} className="shrink-0 text-accent-icon" />}
-            <RowLines name={room.name} active={active} strong={unread}>
+            <RowLines name={name} active={active} strong={unread}>
               {room.typingNames.length > 0 ? (
                 <span className="text-accent">{modern ? room.previewPlain : room.preview}</span>
               ) : modern ? (
@@ -169,7 +173,7 @@ export const RoomRow = memo(function RoomRow({ room, active, onOpen, zone, folde
             </RowLines>
             <RowEnd room={room} active={active} unread={unread} modern={modern} />
           </RowButton>
-          <RowOptionsButton name={room.name} shown={Boolean(menu.anchor || picker)} onOpen={menu.openAt} />
+          <RowOptionsButton name={name} shown={Boolean(menu.anchor || picker)} onOpen={menu.openAt} />
         </>
       )}
       {menu.anchor && <Menu anchor={menu.anchor} items={menuItems(room, () => setPicker(menu.anchor), zone)} onClose={menu.close} align={compact ? "start" : "end"} />}

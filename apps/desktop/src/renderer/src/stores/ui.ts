@@ -44,6 +44,11 @@ export type Modal =
   | { type: "folder"; roomId?: string; id?: string }
   /** Naming a group conversation (everyone sees it). */
   | { type: "rename-room"; roomId: string }
+  /**
+   * Your name for a sidebar tab (only you see it): `key` its key in w4.sidebar `titles`, or
+   * `siteId` an open website that isn't pinned (named on this device); `own`: its own name.
+   */
+  | { type: "rename-tab"; key: string; siteId?: number; current: string; own: string }
   /** Deleting a folder: keep its conversations (back to Recent) or delete them too. */
   | { type: "delete-folder"; id: string }
   | { type: "share-url"; url: string; title?: string }

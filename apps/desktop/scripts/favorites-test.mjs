@@ -4,7 +4,8 @@
 //     out to Pinned (its menu) and to Recent (dragging)
 //  2. Recent in your order: a chat with a new message goes back to the top
 //  3. a new message in Pinned shows its count there and doesn't move it; on a favorite, on its corner
-//  4. Settings → Conversations: "Delete quiet chats" and "Delete quiet websites" (7 days);
+//  4. "Rename…" a favorite, a chat (then "Reset name") and an open website: only you see it
+//  5. Settings → Conversations: "Delete quiet chats" and "Delete quiet websites" (7 days);
 //     as if 8 days from now, the open website closes and the favorite one stays
 //   pnpm --filter @w4/desktop build && node scripts/favorites-test.mjs
 // Requires Synapse, the API and the crew (Noa, at sign-up, answers).
@@ -111,6 +112,31 @@ const steps = [
   "wait-el:[data-fav-unread]",
   "sleep:500",
   "shot:07-favorite-unread",
+  // Your names for tabs (only you see them): a favorite, a chat in Recent (then its own again), an open website.
+  "context:Bravo",
+  `click-in:${MENU}|Rename…`,
+  "wait:Only you see this name",
+  "type:Tab name=Bravo (mine)",
+  "dialog-click:Save",
+  "gone-el:[role='dialog']",
+  "wait-el:[data-fav-key] [aria-label='Bravo (mine)']",
+  "click:Options for Foxtrot",
+  `click-in:${MENU}|Rename…`,
+  "type:Tab name=Weekend plans",
+  "dialog-click:Save",
+  "gone-el:[role='dialog']",
+  "wait-el:[aria-label='Options for Weekend plans']",
+  "click:Options for News Test",
+  `click-in:${MENU}|Rename…`,
+  "type:Tab name=Morning news",
+  "dialog-click:Save",
+  "gone-el:[role='dialog']",
+  "wait-el:[aria-label='Options for Morning news']",
+  "sleep:400",
+  "shot:07b-renamed",
+  "click:Options for Weekend plans",
+  `click-in:${MENU}|Reset name`,
+  "wait-el:[aria-label='Options for Foxtrot']",
   // 4. Settings, then quiet websites as if 8 days from now.
   "go:settings=conversations",
   "wait:Delete quiet websites",

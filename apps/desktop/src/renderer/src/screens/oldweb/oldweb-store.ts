@@ -7,6 +7,8 @@ import { sidebarActions } from "@/core/matrix/sidebar";
 import { sitePinKey } from "@/core/pinned-order";
 import { tabRecentKey } from "@/core/recent-order";
 import type { DropTarget } from "@/core/sidebar-drop";
+import { useSiteNames } from "@/stores/site-names";
+import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 
 interface OldWebState {
@@ -55,8 +57,26 @@ export function goTo(input: string): void {
  */
 export function placeSite(tab: OldWebTab, target: DropTarget, shown: string[] = []): Promise<void> {
   const pin = target.kind === "pinned" || target.kind === "favorites";
-  if ((pin || target.kind === "recent") && tab.pinned !== pin) bridge.oldWeb.setPinned(tab.id, pin);
-  return sidebarActions.dropSite(sitePinKey(tab), target, shown, tabRecentKey(tab.id));
+  const pinning = (pin || target.kind === "recent") && tab.pinned !== pin;
+  if (pinning) bridge.oldWeb.setPinned(tab.id, pin);
+  const placed = sidebarActions.dropSite(sitePinKey(tab), target, shown, tabRecentKey(tab.id));
+  return pinning ? placed.then(() => carryName(tab, pin)) : placed;
+}
+
+/** Your name for a website goes with it: pinned, to your account (by its address); unpinned, back to this device. */
+function carryName(tab: OldWebTab, pinned: boolean): Promise<void> {
+  const key = sitePinKey(tab);
+  const names = useSiteNames.getState();
+  if (pinned) {
+    const name = names.byTab[tab.id];
+    if (!name) return Promise.resolve();
+    names.set(tab.id, null);
+    return sidebarActions.setTabName(key, name);
+  }
+  const name = useRooms.getState().sidebar.titles?.[key];
+  if (!name) return Promise.resolve();
+  names.set(tab.id, name);
+  return sidebarActions.setTabName(key, null);
 }
 
 /** Pins a website (last in Pinned) or unpins it. */
@@ -98,6 +118,8 @@ function subscribe(): void {
     // A new or different tab became active: leave the start page.
     const switched = next.activeId !== prev.activeId || next.tabs.length > prev.tabs.length;
     useOldWeb.setState({ tabs: reuseTabs(prev.tabs, next.tabs), activeId: next.activeId, draft: switched ? false : prev.draft, loaded: true });
+    // Names of tabs you've closed go too (not on the first update: tabs may still be coming back from disk).
+    if (prev.loaded) useSiteNames.getState().keepOnly(next.tabs.map((t) => t.id));
   });
 }
 

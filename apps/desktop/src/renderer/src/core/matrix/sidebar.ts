@@ -4,6 +4,7 @@ import { useRooms } from "@/stores/rooms";
 import type { SidebarApp } from "@w4/events";
 import { addFavorite, favoriteToPinned } from "../favorites";
 import { addApp, closeApps, touchApp } from "../sidebar-apps";
+import { setTabName } from "../tab-names";
 import { addToFolder, createFolder, deleteFolder, moveFolder, newFolderId, removeFromFolder, renameFolder, setFolderPinned, setFolderSort } from "../folders";
 import { moveToWorkspace, removeProfile, setArchived, setMuted, togglePin } from "../room-model";
 import { dropApp, dropFolder, dropRoom, dropSite, type DropTarget } from "../sidebar-drop";
@@ -71,6 +72,11 @@ export const sidebarActions = {
   /** Closes app tabs ("app:<eventId>"): the apps stay in their conversations. */
   closeApps: (keys: string[]) => {
     const next = closeApps(current(), keys);
+    return next === current() ? Promise.resolve() : write(next);
+  },
+  /** Your name for a sidebar tab (a room id, "app:<eventId>", a pinned website's "site:<url>"); null: its own again. */
+  setTabName: (key: string, name: string | null) => {
+    const next = setTabName(current(), key, name);
     return next === current() ? Promise.resolve() : write(next);
   },
   /** You opened an app tab (saved at most hourly: "Delete quiet apps" goes by it). */

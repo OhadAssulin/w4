@@ -14,6 +14,7 @@ import { useUi } from "@/stores/ui";
 import type { OldWebTab } from "../../../../shared/ipc";
 import { runEdit } from "./folder-menus";
 import { shownLists } from "./shown-lists";
+import { renameSiteItems, renameTabItems } from "./tab-names";
 
 const FULL = `Favorites are full: ${MAX_FAVORITES} at most. Remove one first.`;
 
@@ -60,6 +61,7 @@ export function favoriteSiteItem(tab: OldWebTab): MenuItem {
 export function favoriteRoomMenu(room: RoomSummary): MenuItem[] {
   return [
     { label: "Remove from favorites", icon: <StarOff size={15} />, onSelect: () => unfavorite(room.roomId) },
+    ...renameTabItems(room.roomId, room.name),
     { label: "Mark as read", icon: <Check size={15} />, divider: true, onSelect: () => runEdit(markRead(room.roomId)) },
     {
       label: room.muted ? "Unmute notifications" : "Mute notifications",
@@ -87,6 +89,7 @@ export function favoriteSiteMenu(tab: OldWebTab): MenuItem[] {
   return [
     { label: "Reload", icon: <RotateCw size={15} />, onSelect: () => bridge.oldWeb.reload(tab.id) },
     { label: "Remove from favorites", icon: <StarOff size={15} />, divider: true, onSelect: () => unfavorite(sitePinKey(tab)) },
+    ...renameSiteItems(tab),
     ...(away ? [{ label: "Back to favorite page", icon: <RotateCcw size={15} />, onSelect: () => (bridge.oldWeb.resetToPinned(tab.id), showSite(tab.id)) }] : []),
     {
       label: "Copy link",

@@ -10,7 +10,8 @@ import { NamedIcon } from "@/components/common/Icon";
 import { closeAppTab } from "@/components/sidebar/app-tab-actions";
 import { appsOf } from "@/core/layout/layout-model";
 import { paginate } from "@/core/matrix/engine";
-import { findApp } from "@/core/sidebar-apps";
+import { appKey, findApp } from "@/core/sidebar-apps";
+import { useTabName } from "@/components/sidebar/tab-names";
 import { useRoom, useRoomTimeline } from "@/hooks/useRoom";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
@@ -34,7 +35,8 @@ export function AppTabView({ roomId, eventId }: { roomId: string; eventId: strin
   const tab = useRooms((s) => findApp(s.sidebar, eventId));
   const item = appsOf(timeline).find((a) => a.id === eventId);
   const looking = useFindCard(roomId, Boolean(item), timeline.canPaginate);
-  const title = item?.card.title ?? tab?.title ?? "App";
+  // The tab's name: yours, if you gave it one.
+  const title = useTabName(appKey(eventId), item?.card.title ?? tab?.title ?? "App");
   const icon = item?.card.icon ?? tab?.icon ?? "app-window";
   const close = () => closeAppTab({ roomId, eventId });
   return (

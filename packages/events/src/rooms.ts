@@ -144,6 +144,11 @@ export const Sidebar = z.object({
   favorites: z.array(z.string()).max(100).optional(),
   /** Agents' apps you made tabs of, in the order you added them. */
   apps: z.array(SidebarApp).max(100).optional(),
+  /**
+   * Your names for sidebar tabs (only you see them): a room id, "app:<eventId>" or a
+   * pinned website's "site:<url>" → the name. A chat's own name stays as it is.
+   */
+  titles: z.record(z.string(), z.string().max(200)).optional(),
 });
 export type Sidebar = z.infer<typeof Sidebar>;
 

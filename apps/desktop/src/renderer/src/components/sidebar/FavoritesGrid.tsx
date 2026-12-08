@@ -9,7 +9,6 @@ import { useTooltip } from "@/components/common/Tooltip";
 import { favoriteColumns, type FavoriteEntry } from "@/core/favorites";
 import { sitePinKey } from "@/core/pinned-order";
 import type { RoomSummary } from "@/core/types";
-import { hostOf } from "@/core/layout/layout-names";
 import { useRowMenu } from "@/hooks/useRowMenu";
 import { showSite } from "@/screens/oldweb/oldweb-store";
 import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
@@ -20,6 +19,7 @@ import { appKey } from "@/core/sidebar-apps";
 import { appTabMenu, openAppTab } from "./app-tab-actions";
 import { AppIcon } from "./AppRow";
 import { favoriteRoomMenu, favoriteSiteMenu } from "./favorite-actions";
+import { useAppName, useSiteName, useTabName } from "./tab-names";
 import { SiteIcon } from "./WebRow";
 
 interface TileProps {
@@ -69,11 +69,12 @@ function Tile({ favKey, label, active, dragged, onClick, bind, unread = 0, name,
 }
 
 const RoomFavorite = memo(function RoomFavorite({ room, active, onOpen }: { room: RoomSummary; active: boolean; onOpen: (roomId: string) => void }) {
-  const menu = useRowMenu(() => ({ item: { kind: "room", roomId: room.roomId }, label: room.name }));
+  const name = useTabName(room.roomId, room.name);
+  const menu = useRowMenu(() => ({ item: { kind: "room", roomId: room.roomId }, label: name }));
   const dragged = useSidebarDrag((s) => isDragged(s, "room", room.roomId));
   return (
     <>
-      <Tile favKey={room.roomId} label={room.name} name={room.name} active={active} dragged={dragged} onClick={() => onOpen(room.roomId)} bind={menu.bind} unread={active ? 0 : room.unread}>
+      <Tile favKey={room.roomId} label={name} name={room.name} active={active} dragged={dragged} onClick={() => onOpen(room.roomId)} bind={menu.bind} unread={active ? 0 : room.unread}>
         <RoomAvatar room={room} size={28} />
       </Tile>
       {menu.anchor && <Menu anchor={menu.anchor} items={favoriteRoomMenu(room)} onClose={menu.close} align="start" />}
@@ -83,7 +84,7 @@ const RoomFavorite = memo(function RoomFavorite({ room, active, onOpen }: { room
 
 const SiteFavorite = memo(function SiteFavorite({ tab, active }: { tab: OldWebTab; active: boolean }) {
   const key = sitePinKey(tab);
-  const name = tab.title || hostOf(tab.url);
+  const name = useSiteName(tab);
   const menu = useRowMenu(() => ({ item: { kind: "site", tabId: tab.id, key }, label: name }));
   const dragged = useSidebarDrag((s) => isDragged(s, "site", tab.id));
   return (
@@ -98,11 +99,12 @@ const SiteFavorite = memo(function SiteFavorite({ tab, active }: { tab: OldWebTa
 
 const AppFavorite = memo(function AppFavorite({ app, active }: { app: SidebarApp; active: boolean }) {
   const key = appKey(app.eventId);
-  const menu = useRowMenu(() => ({ item: { kind: "app", key }, label: app.title }));
+  const title = useAppName(app);
+  const menu = useRowMenu(() => ({ item: { kind: "app", key }, label: title }));
   const dragged = useSidebarDrag((s) => isDragged(s, "app", key));
   return (
     <>
-      <Tile favKey={key} label={app.title} active={active} dragged={dragged} onClick={() => openAppTab(app)} bind={menu.bind}>
+      <Tile favKey={key} label={title} active={active} dragged={dragged} onClick={() => openAppTab(app)} bind={menu.bind}>
         <AppIcon app={app} size={28} />
       </Tile>
       {menu.anchor && <Menu anchor={menu.anchor} items={appTabMenu(app)} onClose={menu.close} align="start" width={230} />}

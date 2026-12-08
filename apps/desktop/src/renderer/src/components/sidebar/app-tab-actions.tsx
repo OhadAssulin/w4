@@ -12,6 +12,7 @@ import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 import { runEdit } from "./folder-menus";
 import { shownLists } from "./shown-lists";
+import { renameTabItems } from "./tab-names";
 
 /** Is this app (its card's event id) a sidebar tab? */
 export const useInSidebar = (eventId: string): boolean => useRooms((s) => Boolean(findApp(s.sidebar, eventId)));
@@ -66,6 +67,7 @@ export function appTabMenu(app: SidebarApp): MenuItem[] {
           onSelect: () => runEdit(sidebarActions.dropApp(key, pinned ? { kind: "recent" } : { kind: "pinned" }, lists().pinned.map((e) => e.key))),
         },
     ...(favorite ? [] : [{ label: "Add to favorites", icon: <Star size={15} />, onSelect: toFavorites }]),
+    ...renameTabItems(key, app.title),
     { label: "Open its conversation", icon: <MessageCircle size={15} />, divider: true, onSelect: () => useUi.getState().go({ type: "room", roomId: app.roomId }) },
     { label: "Close tab", icon: <X size={15} />, divider: true, onSelect: () => closeAppTab(app) },
   ];

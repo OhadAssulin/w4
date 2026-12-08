@@ -108,8 +108,11 @@ export function recentSortItems(zone: string): MenuItem[] {
   return [{ label: "Sort Recent by activity", icon: <Clock size={15} />, divider: true, onSelect: () => runEdit(sidebarActions.sortRecent()) }];
 }
 
-/** "Rename…" on a group conversation you may rename (one-to-one chats go by the person or agent). */
-export function renameItems(room: RoomSummary): MenuItem[] {
+/**
+ * "Rename…" on a group conversation you may rename, for everyone in it (one-to-one chats go
+ * by the person or agent); the sidebar's says "Rename for everyone…" beside your own "Rename…".
+ */
+export function renameItems(room: RoomSummary, label = "Rename…"): MenuItem[] {
   if (!isGroupKind(room.kind) || room.membership !== "join" || !canSetState(room.roomId, "m.room.name")) return [];
-  return [{ label: "Rename…", icon: <Pencil size={15} />, onSelect: () => useUi.getState().set({ modal: { type: "rename-room", roomId: room.roomId } }) }];
+  return [{ label, icon: <Pencil size={15} />, onSelect: () => useUi.getState().set({ modal: { type: "rename-room", roomId: room.roomId } }) }];
 }

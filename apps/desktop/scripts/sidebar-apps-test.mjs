@@ -2,7 +2,7 @@
 // Agents' apps as sidebar tabs, in the real app. Noa makes a shortlist app:
 //  1. "Add to sidebar" from its card's menu: a tab in Recent; clicking it shows the
 //     app on its own (live), with its conversation a click away
-//  2. the filters beside the profile's name: apps, chats, websites, all
+//  2. the filters beside the profile's name: apps, chats, websites, all; your name for the tab
 //  3. the tab pinned, then a favorite (from its menu); closed from its header
 //     (the app stays in the conversation); added again
 //  4. "Delete quiet apps": off by default; on, as if 8 days from now, the tab closes
@@ -53,6 +53,14 @@ const steps = [
   "wait:No websites here",
   "click:Show all",
   "wait-el:[data-app]",
+  // Your name for it: in the sidebar and over the app.
+  `click-el:${OPTIONS}`,
+  `click-in:${MENU}|Rename…`,
+  "type:Tab name=My guitars",
+  "dialog-click:Save",
+  "gone-el:[role='dialog']",
+  "wait-el:[aria-label='Options for My guitars']",
+  "wait-text-in:[data-app-tab] h1|My guitars",
   // 3. Pinned, then a favorite; closed from its header; added again.
   `click-el:${OPTIONS}`,
   `click-in:${MENU}|Pin to top`,

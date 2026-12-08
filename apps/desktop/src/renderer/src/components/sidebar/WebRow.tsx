@@ -13,6 +13,7 @@ import { CompactTile } from "./CompactTile";
 import { moveToProfileItems, recentSortItems } from "./folder-menus";
 import { RowButton, RowLines, RowOptionsButton } from "./RowParts";
 import { favoriteSiteItem } from "./favorite-actions";
+import { renameSiteItems, useSiteName } from "./tab-names";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { bridge } from "@/core/config";
 import { setSitePinned, showSite } from "@/screens/oldweb/oldweb-store";
@@ -68,6 +69,7 @@ function siteMenuItems(tab: OldWebTab, zone: "pinned" | "recent"): MenuItem[] {
       onSelect: () => setSitePinned(tab, !tab.pinned),
     },
     favoriteSiteItem(tab),
+    ...renameSiteItems(tab),
     ...(awayFromPin
       ? [{ label: "Back to pinned page", icon: <RotateCcw size={15} />, onSelect: () => (bridge.oldWeb.resetToPinned(tab.id), showSite(tab.id)) }]
       : []),
@@ -96,7 +98,8 @@ function siteMenuItems(tab: OldWebTab, zone: "pinned" | "recent"): MenuItem[] {
 export const WebRow = memo(function WebRow({ tab, active, zone }: { tab: OldWebTab; active: boolean; zone: "pinned" | "recent" }) {
   const key = sitePinKey(tab);
   const host = hostOf(tab.url);
-  const name = tab.title || host;
+  // Your name for it, if you gave it one (only you see it).
+  const name = useSiteName(tab);
   const menu = useRowMenu(() => ({ item: { kind: "site", tabId: tab.id, key }, label: name }));
   const dragged = useSidebarDrag((s) => isDragged(s, "site", tab.id));
   const compact = useCompact();

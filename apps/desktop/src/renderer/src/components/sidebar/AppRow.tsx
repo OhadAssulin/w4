@@ -13,6 +13,7 @@ import { useRooms } from "@/stores/rooms";
 import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import { appTabMenu, openAppTab } from "./app-tab-actions";
 import { useCompact } from "./compact";
+import { useAppName } from "./tab-names";
 import { CompactTile } from "./CompactTile";
 import { RowButton, RowLines, RowOptionsButton } from "./RowParts";
 
@@ -28,7 +29,8 @@ export function AppIcon({ app, size = 40 }: { app: Pick<SidebarApp, "icon">; siz
 export const AppRow = memo(function AppRow({ app, active, zone }: { app: SidebarApp; active: boolean; zone: "pinned" | "recent" }) {
   const key = appKey(app.eventId);
   const roomName = useRooms((s) => s.rooms[app.roomId]?.name);
-  const menu = useRowMenu(() => ({ item: { kind: "app", key }, label: app.title }));
+  const title = useAppName(app);
+  const menu = useRowMenu(() => ({ item: { kind: "app", key }, label: title }));
   const dragged = useSidebarDrag((s) => isDragged(s, "app", key));
   const compact = useCompact();
   const { modern } = useTheme();
@@ -45,19 +47,19 @@ export const AppRow = memo(function AppRow({ app, active, zone }: { app: Sidebar
       data-active={active ? "" : undefined}
     >
       {compact ? (
-        <CompactTile active={active} label={app.title} tooltip={`${app.title} · ${where}`} onClick={() => openAppTab(app)} bind={menu.bind}>
+        <CompactTile active={active} label={title} tooltip={`${title} · ${where}`} onClick={() => openAppTab(app)} bind={menu.bind}>
           <AppIcon app={app} size={38} />
         </CompactTile>
       ) : (
         <>
-          <RowButton modern={modern} active={active} phone={menu.phone} bind={menu.bind} onClick={() => openAppTab(app)} title={app.title}>
+          <RowButton modern={modern} active={active} phone={menu.phone} bind={menu.bind} onClick={() => openAppTab(app)} title={title}>
             {modern ? <AppIcon app={app} /> : <NamedIcon name={app.icon ?? "app-window"} size={20} className="shrink-0 text-accent-icon" />}
-            <RowLines name={app.title} active={active}>
+            <RowLines name={title} active={active}>
               {where}
             </RowLines>
             {modern && zone === "pinned" && <Pin size={17} strokeWidth={1.6} className="shrink-0 text-muted group-hover:invisible" aria-label="Pinned" />}
           </RowButton>
-          <RowOptionsButton name={app.title} shown={Boolean(menu.anchor)} onOpen={menu.openAt} />
+          <RowOptionsButton name={title} shown={Boolean(menu.anchor)} onOpen={menu.openAt} />
         </>
       )}
       {menu.anchor && <Menu anchor={menu.anchor} items={appTabMenu(app)} onClose={menu.close} align={compact ? "start" : "end"} width={230} />}
