@@ -36,8 +36,8 @@ What the picker would show from this proxy:
 | Claude | Sonnet | 5.5 (`bedrock-claude-sonnet-5-5`), 5, 4.6, 4.5, 4 |
 | Claude | Haiku | 5.5 (`bedrock-claude-haiku-5-5`), 4.5 |
 
-The proxy also serves models that aren't in the v1 picker: GPT **Terra** (5.6), Claude **Fable** (5, 5.1, 5.2),
-GPT 5.5 (no family), Llama, GLM, Amazon Ergo, embeddings and batch-only aliases.
+The picker also offers GPT **Terra** (5.6) and Claude **Fable** (5, 5.1, 5.2) when a connection serves them
+(decided 2026-12-08). It leaves out GPT 5.5 (no family), Llama, GLM, Amazon Ergo, embeddings and batch-only aliases.
 
 Gotchas this turned up:
 
@@ -83,7 +83,13 @@ Pure TypeScript using only `fetch` (no vendor SDKs), so the same code runs in No
 | `lang.ts` | the script a text is written in (Hebrew, Arabic, Cyrillic, CJK…), for Translate (plan 3) |
 | `ics.ts` | calendar files for plan 5 |
 | `prompts/*.ts` | one file per feature |
-| `types.ts` | `AiConnection`, `ModelChoice`, `AiFeature`, `AiRequest`, `AiEvent`, `AiBridge` |
+| `client.ts` | `streamText`: picks the adapter for the connection, one retry on 429/5xx before anything streamed, a 120 s idle timeout |
+| `tasks.ts` | `TaskSchema`: what the UI asks for, one task per feature, with the size caps (validated in main and the phone bridge) |
+| `run.ts` | `runTask`: a task → its result; map-reduce for long conversations, translation in parts, follow-ups |
+| `types.ts` | `AiConnection`, `ModelChoice`, `AiFeature`, `AiRequest`, `AiEvent`, `AiError` |
+
+Built in phase 1 (2026-12-08): 119 unit tests, plus `pnpm --filter @w4/ai test:live`, which runs Claude Haiku 5.5 and
+GPT-6.2 Astra through this Mac's LiteLLM (streamed summaries with citations, structured action items, translation): all pass.
 
 Why not reuse the gateway's LLM layer (`services/agent-gateway/src/llm`): it's built on the
 `openai` and `@anthropic-ai/sdk` SDKs for agents (tools, server tools, retries, fallbacks). These

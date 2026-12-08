@@ -25,6 +25,7 @@
     "@capacitor/preferences": "^8.0.1",
     "@capacitor/share": "^8.0.3",
     "@capacitor/status-bar": "^8.0.4",
+    "@w4/ai": "workspace:*",
     "@w4/vault": "workspace:*",
     "zod": "^4.2.0"
   },

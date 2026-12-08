@@ -23,6 +23,7 @@
     "@modelcontextprotocol/core": "^2.4.0",
     "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@napi-rs/keyring": "^2.1.2",
+    "@w4/ai": "workspace:*",
     "@w4/app-kit": "workspace:*",
     "@w4/events": "workspace:*",
     "@w4/vault": "workspace:*",

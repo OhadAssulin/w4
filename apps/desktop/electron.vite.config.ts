@@ -9,7 +9,7 @@ export default defineConfig({
   main: {
     build: {
       // Workspace packages ship TypeScript sources: bundle them instead of requiring at runtime.
-      externalizeDeps: { exclude: ["@w4/events", "@w4/vault"] },
+      externalizeDeps: { exclude: ["@w4/ai", "@w4/events", "@w4/vault"] },
       rollupOptions: { input: { index: resolve(root, "src/main/index.ts") } },
     },
   },

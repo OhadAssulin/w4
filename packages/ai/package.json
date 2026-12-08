@@ -1,0 +1,23 @@
+{
+  "name": "@w4/ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "App AI: the model catalog, streaming adapters (chat completions, responses, messages), structured output, transcripts, prompts, script detection and calendar files, for Electron main and the phones' web view",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "test:live": "W4_AI_LIVE=1 vitest run test/live.test.ts"
+  },
+  "dependencies": {
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "vitest": "^4.0.0",
+    "typescript": "^5.9.3"
+  }
+}

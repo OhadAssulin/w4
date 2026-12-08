@@ -1,7 +1,7 @@
 // W4 API calls straight from the web view (the API allows the app's origin),
 // and the social event stream (Server-Sent Events) with reconnects.
 import type { ApiRequest, ApiResponse } from "../../../desktop/src/shared/ipc";
-import { sseData } from "../../../desktop/src/shared/sse";
+import { sseData } from "@w4/ai";
 
 export function apiClient(base: string) {
   const listeners = new Set<(json: string) => void>();

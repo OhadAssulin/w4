@@ -31,7 +31,7 @@ Status: planned (2026-12-08). The decisions below are the product owner's.
 | How does W4 reach a model? | (1) **This device's setup**: the LiteLLM/Bedrock config Claude Code already uses on this computer (desktop only). (2) **An API key**: OpenAI (GPT) or Anthropic (Claude). |
 | Platforms | **Mac (and Windows/Linux), iPhone and Android in the first version.** Phones support only the API key. |
 | What follows you across devices | **The API key does** (with its model choice), end-to-end encrypted to your own verified devices. **The device setup never leaves the device.** |
-| Choosing a model | **Vendor** (GPT, Claude) → **family** (Sol, Astra, Luna; Opus, Sonnet, Haiku) → **version**. |
+| Choosing a model | **Vendor** (GPT, Claude) → **family** (Sol, Astra, Luna, Terra; Opus, Sonnet, Haiku, Fable) → **version**. |
 | When is text sent? | **Only when you ask.** Nothing runs in the background. Catch me up **offers a chip** and runs only when tapped; translation is **on request**, with no auto-translate. |
 | Action items, sent to the chat | A **shared checklist app** everyone in the room can tick. |
 | Search by meaning | **Dropped for now.** |
@@ -90,7 +90,7 @@ path in phase 2, so every later phase ships on all three.
 | # | Phase | Done when |
 |---|---|---|
 | 0 | **Spikes** (1 day): direct OpenAI ids and `/v1/responses`; CORS from both phone web views; `net.fetch` through Zscaler; paging without moving the timeline; structured output on the direct APIs; **people-owned shared apps** ([plan 5](5-action-items.md#spike-a-shared-app-without-an-agent)) | each has a yes or no, written in its plan |
-| 1 | `@w4/ai` package | unit tests pass |
+| 1 | `@w4/ai` package | unit tests pass (**done** 2026-12-08) |
 | 2 | Connection: desktop main, the phone bridge, Settings → AI with the App AI switch and the model picker | desktop and phone harness: on/off hides everything; detect, test, pick |
 | 3 | The AI card, Summarize selection, Send to chat | harness on all three |
 | 4 | Summarize conversation, Catch me up | harness (300 messages, then 140 unread) |
@@ -100,10 +100,23 @@ path in phase 2, so every later phase ships on all three.
 | 8 | Key sync to your verified devices | Mac → phone → removal |
 | 9 | Later: direct Bedrock with an AWS profile; a manual LiteLLM URL and key; a model per feature | — |
 
-## Open questions
+## Spike results (phase 0, 2026-12-08)
 
-- Should the App AI switch be per device (proposed: each device opts in to sending text), or follow the synced key?
-- Should GPT Terra and Claude Fable be in the picker? This Mac's proxy serves both. The catalog handles them; v1 shows the six families asked for.
-- Is Claude Sonnet, newest, the right default model?
-- Should others in the room be told when someone uses AI on the conversation? (v1: no. A result is marked only when it's sent to the chat.)
-- Should the tokens or cost of each request be shown? (LiteLLM returns usage.)
+| Spike | Result |
+|---|---|
+| CORS from both phone web views | **Yes.** Preflights from `capacitor://localhost` and `https://localhost` pass for OpenAI `/v1/chat/completions`, `/v1/responses`, `/v1/models` and Anthropic `/v1/messages`; Zscaler lets them through. Phones fetch directly, streaming. |
+| This Mac's LiteLLM | **Yes.** 54 aliases from `/v1/model/info` (modes chat, responses, batch, embedding); `/v1/chat/completions` streams SSE for Claude and GPT aliases. A fixture without secrets is in `packages/ai/test/fixtures`. |
+| Direct OpenAI ids, `/v1/responses`, structured output on the direct APIs | **Not checkable here** (no direct keys on this Mac). Built from the APIs' documented shapes and tested against the fake server; to be confirmed with a real key. |
+| Paging without moving the timeline | **No** through `paginate` (it scrolls the live timeline back). History for summaries is read with `createMessagesRequest` and decrypted per event instead. |
+| People-owned shared apps | `reduceAppStates` takes any sender's update and keeps the highest version, whole. A `people` card needs per-item merging (newest write per key, by server time) and updates only from joined members: built in phase 7. |
+| `net.fetch` through Zscaler | Checked in phase 2, from Electron main. |
+
+## Decided (2026-12-08)
+
+The open questions, answered by the product owner:
+
+- **The App AI switch is per device.** Each device opts in to sending text; a synced key turns nothing on.
+- **GPT Terra and Claude Fable are in the picker** when the connection serves them, with the six families.
+- **The default model is Claude Sonnet, newest** (or the first family the connection serves).
+- **Others in the room aren't told** when someone uses AI on the conversation. A result is marked only when it's sent to the chat.
+- **No tokens or cost on the card** in v1.

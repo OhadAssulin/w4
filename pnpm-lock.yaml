@@ -47,6 +47,9 @@ importers:
       '@napi-rs/keyring':
         specifier: ^2.1.2
         version: 2.1.2
+      '@w4/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@w4/app-kit':
         specifier: workspace:*
         version: link:../../packages/app-kit
@@ -162,6 +165,9 @@ importers:
       '@capacitor/status-bar':
         specifier: ^8.0.4
         version: 8.0.4(@capacitor/core@8.6.3)
+      '@w4/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@w4/vault':
         specifier: workspace:*
         version: link:../../packages/vault
@@ -205,6 +211,22 @@ importers:
       '@w4/events':
         specifier: workspace:*
         version: link:../events
+      zod:
+        specifier: ^4.2.0
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.7
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/ai:
+    dependencies:
       zod:
         specifier: ^4.2.0
         version: 4.6.7
