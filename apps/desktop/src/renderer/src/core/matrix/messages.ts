@@ -1,6 +1,6 @@
 // Sending: text (markdown + mentions), reactions, typing, app calls, approvals. Media: send-media.ts.
 import type { Reaction } from "../types";
-import { W4, type ApprovalResponse, type AppCall, type ConvertRequest, type ToolResult } from "@w4/events";
+import { W4, type AiGenerated, type ApprovalResponse, type AppCall, type ConvertRequest, type ToolResult } from "@w4/events";
 import type { MatrixEvent } from "matrix-js-sdk";
 import { appCalls } from "../apps/registry";
 import { newCallId } from "../app-calls";
@@ -26,9 +26,20 @@ export function buildTextContent(text: string, mentions: MentionCandidate[]): Co
   return content;
 }
 
-/** `thread`: the root to reply in, and the latest message there (the fallback reply for clients without threads). */
-export async function sendText(roomId: string, text: string, mentions: MentionCandidate[] = [], replyTo?: string, thread?: { root: string; latest: string }): Promise<void> {
+/**
+ * `thread`: the root to reply in, and the latest message there (the fallback reply for clients without threads).
+ * `generated`: it came from an App AI result (Send to chat), so every client marks it.
+ */
+export async function sendText(
+  roomId: string,
+  text: string,
+  mentions: MentionCandidate[] = [],
+  replyTo?: string,
+  thread?: { root: string; latest: string },
+  generated?: AiGenerated | null,
+): Promise<void> {
   const content = buildTextContent(text.trim(), mentions);
+  if (generated) content[W4.AI_GENERATED_KEY] = generated;
   if (thread) content["m.relates_to"] = threadRelation(thread.root, replyTo ?? thread.latest, !replyTo);
   else if (replyTo) content["m.relates_to"] = { "m.in_reply_to": { event_id: replyTo } };
   await send(roomId, "m.room.message", content);

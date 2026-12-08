@@ -1,10 +1,11 @@
-import { AlertCircle, Lock } from "lucide-react";
+import { AlertCircle, Lock, Sparkles } from "lucide-react";
 import { memo } from "react";
 import { renderMarkdown } from "@/core/markdown";
 import { discardFailed, retry } from "@/core/matrix/messages";
 import { useTheme } from "@/core/theme";
 import type { MessageItem, UndecryptableItem } from "@/core/types";
-import { usePhone } from "@/hooks/usePhone";
+import { isPhone, usePhone } from "@/hooks/usePhone";
+import { useAi } from "@/core/ai/store";
 import { AttachmentView, isVisual } from "./attachments/AttachmentView";
 import { useBubbleContext } from "./bubble-context";
 import { MetaLine, MetaSpacer, MetaTime, metaText, withMetaSpacer } from "./bubble-meta";
@@ -57,6 +58,19 @@ function Body({ item, meta }: { item: MessageItem; meta?: string }) {
   );
 }
 
+const GENERATED_LABELS: Record<string, string> = { summary: "AI summary", "catch-up": "AI catch-up", checklist: "AI checklist" };
+
+/** Sent from an App AI result: which feature and model, for everyone (not gated: it describes this message). */
+function GeneratedLine({ item }: { item: MessageItem }) {
+  if (!item.generated || item.redacted) return null;
+  return (
+    <p data-ai-generated="" className="mb-1 flex items-center gap-1 text-[12px] leading-[16px] opacity-70">
+      <Sparkles size={12} aria-hidden="true" />
+      {GENERATED_LABELS[item.generated.feature] ?? "AI"} · {item.generated.model}
+    </p>
+  );
+}
+
 function ReplyQuote({ item }: { item: MessageItem }) {
   if (!item.replyTo) return null;
   return (
@@ -79,12 +93,14 @@ function FailedLine({ roomId, item }: { roomId: string; item: MessageItem }) {
 }
 
 function useSheet(roomId: string, item: MessageItem) {
+  // Phones: Summarize the whole message from the long-press sheet, when App AI can.
+  const summarize = useAi((s) => s.can("summaries")) && isPhone();
   return useMessageSheet({
     roomId,
     eventId: item.id,
     reactions: item.reactions,
     own: item.isMine,
-    items: messageMenuItems(roomId, item),
+    items: messageMenuItems(roomId, item, { summarize }),
     enabled: item.status === "sent" && !item.redacted,
   });
 }
@@ -117,6 +133,7 @@ function BubbleMessage({ roomId, item, showHeader }: { roomId: string; item: Mes
           >
             {name && (visual ? <div className="px-2 pt-1">{name}</div> : name)}
             <ReplyQuote item={item} />
+            <GeneratedLine item={item} />
             <Body item={item} meta={meta} />
             <MetaTime text={meta} title={full} overMedia={visual} />
           </div>
@@ -146,6 +163,7 @@ function CardMessage({ roomId, item, showHeader }: { roomId: string; item: Messa
           }`}
         >
           <ReplyQuote item={item} />
+          <GeneratedLine item={item} />
           <Body item={item} />
         </div>
         <ReactionPill roomId={roomId} eventId={item.id} reactions={item.reactions} own={own} />

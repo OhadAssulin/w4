@@ -49,6 +49,7 @@ const ai: AiBridge = {
   run: (id, task) => ipcRenderer.send(AI.run, { id, task }),
   cancel: (id) => ipcRenderer.send(AI.cancel, id),
   onEvent: (cb) => subscribe(AI.event, cb),
+  onPageAction: (cb) => subscribe(AI.pageAction, cb),
 };
 
 /** The count the dock badge was last given. The UI reports it on every update; only a change goes to main. */

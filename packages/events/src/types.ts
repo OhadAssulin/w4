@@ -43,6 +43,8 @@ export const W4 = {
   LAYOUT_SITE: "w4.layout.site",
   /** Content key on a message: it starts a topic (a named thread a chat area can show). */
   TOPIC_KEY: "w4.topic",
+  /** Content key on a message: App AI wrote it (the sender sent an AI result to the chat). Shown to everyone. */
+  AI_GENERATED_KEY: "ai.w4.generated",
   /** Account data: names and pictures you gave people and agents (private to you). */
   CONTACTS: "w4.contacts",
   /** Account data: per-user sidebar organisation (pins, workspaces). */

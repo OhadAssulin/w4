@@ -1,6 +1,6 @@
 // Plain data the UI renders. Built from matrix-js-sdk objects by the adapters,
 // so components never touch the SDK.
-import type { AppCard, ApprovalRequest, Delegation, Mandate, RoomLayout, RoomMeta, Spend, Suggestion, ToolResult, Workspace, AgentOwner, AgentMode } from "@w4/events";
+import type { AppCard, ApprovalRequest, Delegation, Mandate, RoomLayout, RoomMeta, Spend, Suggestion, ToolResult, Workspace, AgentOwner, AgentMode, AiGenerated } from "@w4/events";
 
 export type RoomKind = RoomMeta["kind"];
 
@@ -158,6 +158,8 @@ export interface MessageItem extends ItemBase {
   mentionsMe: boolean;
   /** It starts a topic (w4.topic): a named thread a chat area can show. */
   topic?: string;
+  /** The sender sent it from an App AI result (ai.w4.generated): "AI summary · Claude Sonnet 5.5" on the bubble. */
+  generated?: AiGenerated;
 }
 
 export interface AppItem extends ItemBase {

@@ -37,6 +37,16 @@ export function pageMenuOptions(win: BrowserWindow, openTab: (url: string) => vo
 }
 const short = (s: string) => (s.length > 32 ? `${s.slice(0, 30)}…` : s);
 
+/** App AI on a page's selection (main/index.ts sets it once App AI is up): asked at every right-click, so it follows the gate. */
+export interface PageAi {
+  canSummarize(): boolean;
+  summarize(selection: { text: string; title: string; url: string }): void;
+}
+let pageAi: PageAi | null = null;
+export function setPageAi(ai: PageAi | null): void {
+  pageAi = ai;
+}
+
 /** The menu for a right-click at `params` (pure apart from what its items do). */
 export function pageMenu(wc: WebContents, params: Electron.ContextMenuParams, o: PageMenuOptions): MenuItemConstructorOptions[] {
   const nav = wc.navigationHistory;
@@ -63,7 +73,13 @@ export function pageMenu(wc: WebContents, params: Electron.ContextMenuParams, o:
     items.push({ role: "undo" }, { role: "redo" }, { type: "separator" }, { role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "selectAll" }, { type: "separator" });
   } else if (params.selectionText.trim()) {
     const text = params.selectionText.trim();
-    items.push({ role: "copy" }, { label: `Search Google for “${short(text)}”`, click: () => o.openTab(searchUrl(text)) }, { type: "separator" });
+    const ai = pageAi?.canSummarize() ? pageAi : null;
+    items.push(
+      { role: "copy" },
+      ...(ai ? [{ label: `Summarize “${short(text)}”`, click: () => ai.summarize({ text, title: wc.getTitle(), url: wc.getURL() }) }] : []),
+      { label: `Search Google for “${short(text)}”`, click: () => o.openTab(searchUrl(text)) },
+      { type: "separator" },
+    );
   }
   items.push(
     { label: "Back", enabled: !locked && nav.canGoBack(), click: () => nav.goBack() },

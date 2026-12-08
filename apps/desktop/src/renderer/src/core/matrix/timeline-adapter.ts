@@ -1,5 +1,5 @@
 // Room timeline (matrix-js-sdk events) → RoomTimeline (plain data).
-import { agentFromStateKey, W4, type AppUpdate, type Mandate, type PowerLevelsContent, type Spend } from "@w4/events";
+import { agentFromStateKey, parseAiGenerated, W4, type AiGenerated, type AppUpdate, type Mandate, type PowerLevelsContent, type Spend } from "@w4/events";
 import { EventStatus, EventTimeline, EventType, type MatrixEvent, type Room } from "matrix-js-sdk";
 import { callResults, isVideoCall, type CallDecline, type CallPresence } from "../call-history";
 import { sanitize } from "../markdown";
@@ -109,7 +109,14 @@ function messageItem(room: Room, ev: MatrixEvent, me: string): TimelineItem {
     attachment: attachmentOf(content),
     mentionsMe: b.senderId !== me && mentionsUser(content, me),
     ...topicOf(content),
+    ...generatedOf(content),
   };
+}
+
+/** A message sent from an App AI result (ai.w4.generated). */
+function generatedOf(content: Record<string, unknown>): { generated?: AiGenerated } {
+  const g = parseAiGenerated(content[W4.AI_GENERATED_KEY]);
+  return g ? { generated: g } : {};
 }
 
 /** A message that starts a topic (w4.topic). */

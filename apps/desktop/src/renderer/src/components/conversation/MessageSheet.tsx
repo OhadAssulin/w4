@@ -8,6 +8,7 @@ import { usePhone } from "@/hooks/usePhone";
 import { summarizeReactions } from "@/core/reactions";
 import type { Reaction } from "@/core/types";
 import { useReadOnly } from "./read-only";
+import { selectionItems, selectionSpansMessages, timelineOf } from "./selection-menu";
 import { EmojiPicker } from "./reactions/EmojiPicker";
 import { ReactionBar } from "./reactions/ReactionBar";
 import { react } from "./reactions/ReactionPicker";
@@ -92,34 +93,39 @@ export function MessageSheet({ roomId, eventId, reactions, rect, own, items, onC
   );
 }
 
-/** Text selected inside this message, if any (right-click then copies just that). */
-function selectionIn(el: HTMLElement): string {
-  const sel = window.getSelection();
-  const text = sel?.toString() ?? "";
-  return text && sel?.anchorNode && el.contains(sel.anchorNode) ? text : "";
-}
-
 /** Long-press (phones) opens the sheet for the pressed bubble; right-click (desktop) the same actions at the cursor. */
 export function useMessageSheet(opts: Omit<Props, "rect" | "onClose"> & { enabled: boolean }) {
   const [rect, setRect] = useState<DOMRect | null>(null);
-  const [menu, setMenu] = useState<{ at: DOMRect; selected: string } | null>(null);
+  const [menu, setMenu] = useState<{ at: DOMRect; items: MenuItem[] } | null>(null);
   const phone = usePhone();
   const readOnly = useReadOnly();
   const press = useLongPress((el) => setRect(el.getBoundingClientRect()));
   const { enabled, ...rest } = opts;
   const on = enabled && !readOnly;
   const onContextMenu = (e: React.MouseEvent<HTMLElement>) => {
-    if (rest.items.length === 0) return;
+    const root = timelineOf(e.currentTarget) ?? e.currentTarget;
+    const at = { x: e.clientX, y: e.clientY };
+    // Text selected here (or across messages): Copy and Summarize come first, then this message's actions,
+    // unless the selection covers several messages (then only the selection's).
+    const across = selectionSpansMessages(root);
+    const selection = selectionInBubble(e.currentTarget) || across ? selectionItems(rest.roomId, root, at) : null;
+    const items = selection ? (across ? selection : [...selection, ...rest.items]) : rest.items;
+    if (items.length === 0) return;
     e.preventDefault();
-    setMenu({ at: new DOMRect(e.clientX, e.clientY, 0, 0), selected: selectionIn(e.currentTarget) });
+    setMenu({ at: new DOMRect(e.clientX, e.clientY, 0, 0), items });
   };
-  const copy = (text: string): MenuItem => ({ label: "Copy", onSelect: () => void navigator.clipboard.writeText(text) });
   return {
     bind: on ? (phone ? press : { onContextMenu }) : {},
     sheet: rect ? (
       <MessageSheet {...rest} rect={rect} onClose={() => setRect(null)} />
     ) : menu ? (
-      <Menu anchor={menu.at} items={menu.selected ? [copy(menu.selected), ...rest.items] : rest.items} onClose={() => setMenu(null)} width={200} />
+      <Menu anchor={menu.at} items={menu.items} onClose={() => setMenu(null)} width={200} />
     ) : null,
   };
+}
+
+/** Text is selected inside this message. */
+function selectionInBubble(el: HTMLElement): boolean {
+  const sel = window.getSelection();
+  return Boolean(sel?.toString().trim() && sel.anchorNode && el.contains(sel.anchorNode));
 }

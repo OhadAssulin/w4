@@ -2,6 +2,7 @@
 // the same core (main/ai/core.ts). The record, keys included, lives in the Keychain / Android Keystore; requests
 // go from this web view straight to OpenAI or Anthropic, streaming (both accept browser requests). There's no
 // device setup on a phone. Harness builds point every API at the Mac's harness server (/llm, a fake model).
+import { Preferences } from "@capacitor/preferences";
 import { SecureStorage } from "@aparajita/capacitor-secure-storage";
 import type { AiEvent } from "@w4/ai";
 import type { AiBridge, AiState } from "../../../desktop/src/shared/ai";
@@ -11,6 +12,22 @@ import { HARNESS_URL } from "./harness";
 import { loadSession } from "./session";
 
 const KEY = "w4.ai";
+const INSTALLED = "w4.ai.installed";
+
+/**
+ * Keychain items outlive the app (on iPhone they survive uninstalling it), Preferences don't: on the first
+ * launch of an install, a record left by an earlier one (its keys, choices, "seen" notes) is dropped, as
+ * the session is (session.ts).
+ */
+let checked: Promise<void> | null = null;
+function forgetPreviousInstall(): Promise<void> {
+  checked ??= (async () => {
+    if ((await Preferences.get({ key: INSTALLED })).value) return;
+    await SecureStorage.remove(KEY).catch(() => undefined);
+    await Preferences.set({ key: INSTALLED, value: String(Date.now()) });
+  })();
+  return checked;
+}
 
 function listeners<T>() {
   const set = new Set<(v: T) => void>();
@@ -25,6 +42,7 @@ function listeners<T>() {
 
 const storage = {
   async load(): Promise<unknown> {
+    await forgetPreviousInstall();
     const value = await SecureStorage.get(KEY).catch(() => null);
     return typeof value === "string" ? JSON.parse(value) : value;
   },

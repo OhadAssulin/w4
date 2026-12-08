@@ -18,6 +18,7 @@ import { EmptyTimeline } from "./EmptyTimeline";
 import { DaySeparator, MandateRow, SpendRow, SystemLine } from "./LedgerRows";
 import { MessageRow, UndecryptableRow } from "./MessageRow";
 import { TypingBubble } from "./TypingBubble";
+import { useSelectionMenu } from "./selection-menu";
 
 /** One timeline row (also used by the thread panel). */
 export function Row({ row, roomId, timeline }: { row: TimelineRow; roomId: string; timeline: RoomTimeline }) {
@@ -76,6 +77,7 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
   const prevFirst = useRef<string | null>(null);
   const prevLast = useRef<string | null>(null);
   const [showJump, setShowJump] = useState(false);
+  const selection = useSelectionMenu(room.roomId, ref);
   const now = useNow(60_000);
   const rows = useMemo(() => buildRows(timeline.items, now), [timeline.items, now]);
   const roomId = room.roomId;
@@ -139,7 +141,7 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
 
   return (
     <div className="relative min-h-0 flex-1">
-      <div ref={ref} onScroll={onScroll} className="scroll-thin h-full overflow-y-auto [overflow-anchor:none]" role="log" aria-label={`Messages in ${room.name}`}>
+      <div ref={ref} onScroll={onScroll} onContextMenu={selection.onContextMenu} className="scroll-thin h-full overflow-y-auto [overflow-anchor:none]" role="log" aria-label={`Messages in ${room.name}`}>
         {/* Bubbles (W4, Dark) reach the column's sides, like WhatsApp: yours on the right, everyone else's on the left. */}
         <div className={`mx-auto pb-6 ${narrow ? "max-w-none px-3" : modern ? "max-w-none px-5 max-[700px]:px-2.5" : "max-w-[760px] px-8 max-[700px]:px-4"}`}>
           {timeline.paginating && <p className="pt-4 text-center text-[12px] text-faint">Loading earlier messages…</p>}
@@ -161,6 +163,7 @@ export function Timeline({ room, timeline, narrow }: { room: RoomSummary; timeli
           )}
         </div>
       </div>
+      {selection.menu}
       {showJump && (
         <button
           type="button"

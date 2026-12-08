@@ -6,6 +6,7 @@ import { IPC } from "../shared/ipc";
 import { AI } from "../shared/ai";
 import { registerAiIpc } from "./ai/ipc";
 import { openAiService } from "./ai/service";
+import { setPageAi } from "./oldweb/context-menu";
 import { desktopConfig } from "./config";
 import { findDeepLinkArg, parseDeepLink } from "./deeplinks";
 import { runHarness } from "./harness";
@@ -81,6 +82,8 @@ function start(): void {
   const toUi = (channel: string, payload: unknown) => win && !win.isDestroyed() && win.webContents.send(channel, payload);
   const ai = openAiService({ testing: config.harness || config.dev, onChange: (s) => toUi(AI.changed, s), onEvent: (e) => toUi(AI.event, e) });
   registerAiIpc(win, ai);
+  // A website selection's right-click menu offers Summarize while App AI can.
+  void ai.then((core) => setPageAi({ canSummarize: () => core.can("summaries"), summarize: (sel) => toUi(AI.pageAction, sel) }));
   ipcMain.on(IPC.deepLinkReady, (e) => {
     if (!win || e.sender !== win.webContents) return;
     rendererReady = true;

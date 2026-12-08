@@ -56,8 +56,11 @@ export const signUp = (p) => [
 export const sendRequest = (to) => ["go:people", `type:Search people=${to.handle}`, "click:Add", "sleep:800"];
 export const acceptRequest = () => ["go:people", "wait:Requests (1)", "click:Accept", "sleep:1500"];
 
-/** Launches Ben, then Ava once Ben is signed in; resolves when both scripts finish. */
-export async function runDuo({ out, args, benSteps, avaSteps, success }) {
+/**
+ * Launches Ben, then Ava once Ben is signed in; resolves when both scripts finish. `after()` may check more
+ * once both are done (e.g. what a fake server received) and returns more failures.
+ */
+export async function runDuo({ out, args, benSteps, avaSteps, success, after }) {
   const onDone = new Map();
   const launch = (person, steps, onLine) => {
     const dir = join(out, person.key);
@@ -97,6 +100,7 @@ export async function runDuo({ out, args, benSteps, avaSteps, success }) {
   await benReady;
   const avaDone = launch(args.ava, avaSteps);
   const failures = [...(await benDone), ...(await avaDone)];
+  if (after) failures.push(...(await after()));
   console.log(failures.length ? `FAILED:\n${failures.join("\n")}` : `${success} Screenshots in ${out}`);
   if (args.watch) console.log("Both windows stay open — keep going in either one. Quit them with ⌘Q.");
   else process.exit(failures.length ? 1 : 0);

@@ -43,6 +43,12 @@ works, a model is picked, and the feature's switch is on ([the switch](README.md
   are cut, and the card says so.
 - It answers in the text's language, so Hebrew stays Hebrew.
 
+Built in phase 3 (2026-12-08): `core/ai/cards.ts` (one card at a time, its request and follow-ups),
+`components/ai/AiCard.tsx` and `AiText.tsx` (citations as chips on the sanitized output), `core/ai/selection.ts`
+and `summarize.ts`, the website menu's item through `setPageAi` in `main/oldweb/context-menu.ts`. Harness:
+`apps/desktop/scripts/ai-summaries-test.mjs` (two accounts; it also checks that only the selections reached the
+model) and the long-press in `apps/mobile/scripts/ai-phone-test.mjs`.
+
 ## Summarize the conversation so far
 
 **Entry points:** the conversation header's menu ("Summarize conversation"), ⌘K ("Summarize this
@@ -100,7 +106,7 @@ has no "New messages" line today. If one is added, the chip moves to it.
 thread) so you can edit it before sending. The sent event carries
 `"ai.w4.generated": { "model": "Claude Sonnet 5.5", "feature": "summary" }`. Every W4 client shows a
 small "AI summary · Claude Sonnet 5.5" line on that bubble (`bubble-meta.tsx`), whether or not App AI
-is on there. If you edit the text away completely, the marker drops. Citation chips become plain text.
+is on there. If you edit the text away completely, the marker drops. Citations are removed: others can't open them.
 
 ## Testing
 

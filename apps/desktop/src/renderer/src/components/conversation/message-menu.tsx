@@ -1,4 +1,4 @@
-import { Copy, Download, MessagesSquare, Pencil, Reply, Trash2 } from "lucide-react";
+import { Copy, Download, MessagesSquare, Pencil, Reply, Sparkles, Trash2 } from "lucide-react";
 import type { MenuItem } from "@/components/common/Menu";
 import { redact } from "@/core/matrix/messages";
 import type { MessageItem } from "@/core/types";
@@ -7,6 +7,7 @@ import { useUi } from "@/stores/ui";
 import { saveAttachment } from "./attachments/media-src";
 import { composerScope, useComposerBus } from "./composer-bus";
 import { convertMenuItems } from "./convert-ui";
+import { summarizeMessageText } from "@/core/ai/summarize";
 
 /** Your own sent text: not a file, a notice or a topic's opening line (renamed from the layout, not edited as text). */
 export const canEdit = (item: MessageItem) => item.isMine && item.status === "sent" && !item.redacted && !item.attachment && !item.notice && !item.topic;
@@ -27,8 +28,11 @@ function remove(roomId: string, item: MessageItem) {
   redact(roomId, item.id).catch(() => useUi.getState().toast("Couldn't delete the message. Check your connection.", "error"));
 }
 
-/** Reply, copy, convert to UI, edit and delete: the hover menu and right-click on desktop, the long-press sheet on a phone. */
-export function messageMenuItems(roomId: string, item: MessageItem): MenuItem[] {
+/**
+ * Reply, copy, convert to UI, edit and delete: the hover menu and right-click on desktop, the long-press sheet on a phone.
+ * `ai.summarize`: App AI's Summarize for the whole message (phones, where the sheet takes the place of a selection).
+ */
+export function messageMenuItems(roomId: string, item: MessageItem, ai?: { summarize: boolean }): MenuItem[] {
   // Replies inside a thread go to the thread's composer.
   const scope = composerScope(roomId, item.threadRoot);
   return [
@@ -59,6 +63,9 @@ export function messageMenuItems(roomId: string, item: MessageItem): MenuItem[] 
             icon: <Copy size={15} />,
             onSelect: () => void navigator.clipboard.writeText(item.body).then(() => useUi.getState().toast("Copied")),
           },
+          ...(ai?.summarize && item.body.trim()
+            ? [{ label: "Summarize", icon: <Sparkles size={15} />, onSelect: () => summarizeMessageText(roomId, item.id, item.body, null, true) }]
+            : []),
         ]),
     ...convertMenuItems(roomId, item),
     ...(canEdit(item)

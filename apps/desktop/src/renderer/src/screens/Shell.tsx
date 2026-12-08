@@ -29,7 +29,8 @@ import { useUi } from "@/stores/ui";
 import { bridge } from "@/core/config";
 import { HandoffBanner } from "@/components/continuity/HandoffBanner";
 import { startPasswords } from "@/core/passwords";
-import { startAi } from "@/core/ai/store";
+import { startAppAi } from "@/core/ai/start";
+import { AiCard } from "@/components/ai/AiCard";
 
 /** On launch, pick up where you left off: open the most recent conversation. */
 function useOpenLastRoom(phone: boolean) {
@@ -85,8 +86,9 @@ function PageEffects() {
   // W4 Passwords: save offers, the address bar's key, "Manage passwords…".
   useEffect(() => startPasswords(), []);
   // App AI: the gate's state, so entry points show only when a feature can run.
-  useEffect(() => startAi(), []);
-  return null;
+  useEffect(() => startAppAi(), []);
+  // The private AI card (a portal into <body>, over everything).
+  return <AiCard />;
 }
 
 export function Shell() {

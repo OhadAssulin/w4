@@ -79,6 +79,10 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
           : view.webContents.listenerCount("context-menu") === 0
             ? "failed: the page has no right-click menu"
             : menuStep(tabs.activeMenu(PLAIN_CLICK), step.slice("web-menu:".length));
+      } else if (step.startsWith("web-menu-sel:")) {
+        // web-menu-sel:<label start>: the website's right-click menu over its current selection; clicks the first
+        // item whose label starts so (e.g. App AI's "Summarize “…”").
+        result = await selectionMenuStep(tabs, step.slice("web-menu-sel:".length));
       } else if (step.startsWith("area-menu:")) {
         // area-menu:<n>|<label>: the n-th website area's right-click menu; clicks that item.
         const [n = "1", label = ""] = step.slice("area-menu:".length).split("|");
@@ -176,6 +180,16 @@ async function inAreaPage(areas: AreaViews | undefined, n: number, code: string)
 }
 
 /** Runs code in the open Old Web page and returns its result as text. */
+async function selectionMenuStep(tabs: TabManager, start: string): Promise<string> {
+  const view = tabs.activeView();
+  if (!view) return "no web page";
+  const selectionText = String(await view.webContents.executeJavaScript("String(getSelection())", true).catch(() => ""));
+  if (!selectionText.trim()) return "failed: nothing is selected on the page";
+  const menu = tabs.activeMenu({ ...PLAIN_CLICK, selectionText });
+  const label = menu?.find((i) => i.label?.startsWith(start))?.label;
+  return label ? menuStep(menu, label) : `not found: "${start}…" in ${(menu ?? []).map((i) => i.label).filter(Boolean).join(" | ")}`;
+}
+
 async function inWebPage(tabs: TabManager, code: string): Promise<string> {
   for (let i = 0; i < 40; i++) {
     const view = tabs.activeView();

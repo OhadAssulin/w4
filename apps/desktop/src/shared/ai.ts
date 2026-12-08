@@ -92,6 +92,15 @@ export interface AiBridge {
   run(id: string, task: AiTask): void;
   cancel(id: string): void;
   onEvent(cb: (event: AiEvent) => void): () => void;
+  /** Desktop: Summarize was picked in a website's right-click menu. */
+  onPageAction?(cb: (selection: PageSelection) => void): () => void;
+}
+
+/** Text selected on a website, with the page it's on. */
+export interface PageSelection {
+  text: string;
+  title: string;
+  url: string;
 }
 
 export const AI = {
@@ -109,4 +118,5 @@ export const AI = {
   run: "ai:run",
   cancel: "ai:cancel",
   event: "ai:event",
+  pageAction: "ai:page-action",
 } as const;

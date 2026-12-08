@@ -5,8 +5,10 @@
 //  2. on: a phone has no device setup, only API keys; nothing runs until a key works
 //  3. a rejected OpenAI key isn't saved; a good one is, and GPT-6.2 Sol is picked; the privacy note shows once
 //  4. an Anthropic key too (sent with the header Anthropic needs from a web view): Claude Sonnet newest
-//  5. the model picker, a feature switched off, then App AI off: everything below the switch goes
-// Only model lists may reach the server.
+//  5. the model picker, a feature switched off
+//  6. long-press a message → Summarize: the card as a bottom sheet, streamed from OpenAI's /v1/responses
+//  7. App AI off: everything below the switch goes
+// Besides model lists, only that message may reach the server.
 //   node apps/mobile/scripts/ai-phone-test.mjs [iphone|android]
 // Needs the stack, the API, EMAIL_SIGNIN=direct and a booted Simulator / emulator (W4_IOS_SIM picks the simulator).
 import { spawn } from "node:child_process";
@@ -64,11 +66,27 @@ const steps = [
   "wait-el:[aria-label='Translate'][aria-checked='false']",
   "sleep:500",
   "shot:ai3-picker",
+  // 6. Long-press Noa's greeting → Summarize: the card is a bottom sheet (GPT-6 Astra: OpenAI's /v1/responses).
+  "room:Noa",
+  "wait:Hi, I'm Noa",
+  "msg-press:Hi, I'm Noa",
+  "wait-el:[role='menu']",
+  "sleep:400",
+  "shot:ai4-long-press",
+  "click-in:[role='menu']|Summarize",
+  "wait-el:[data-ai-card]",
+  "ai-done",
+  "wait:Summary · this message",
+  "sleep:500",
+  "shot:ai5-summary-sheet",
+  "click-in:[data-ai-card]|Close",
+  "gone-el:[data-ai-card]",
+  "go:settings=ai",
   "click:App AI",
   "gone:Where requests go",
   "wait:Your API key is saved. Turn on App AI to use it.",
   "sleep:500",
-  "shot:ai4-off-again",
+  "shot:ai6-off-again",
 ];
 const file = join(OUT, "steps.json");
 writeFileSync(file, JSON.stringify(steps));
@@ -89,7 +107,9 @@ try {
 } catch {
   check(false, "the fake model's log was written");
 }
-check(log.every((r) => r.method === "GET"), `only model lists reached the model server (${log.map((r) => `${r.method} ${r.path}`).join(", ")})`);
+const posts = log.filter((r) => r.method === "POST");
+check(posts.length === 1 && posts[0].path === "/v1/responses" && posts[0].model === "gpt-6-astra", `one summary through OpenAI's /v1/responses (${log.map((r) => `${r.method} ${r.path}`).join(", ")})`);
+check(posts[0]?.user.includes("Noa"), "it sent the long-pressed message");
 check(log.some((r) => r.auth === "bearer"), "the OpenAI key went as a bearer token");
 check(log.some((r) => r.auth === "x-api-key" && r.browser), "the Anthropic key went with the web view's browser header");
 const where = ANDROID ? "ANDROID PHONE" : "IPHONE";
