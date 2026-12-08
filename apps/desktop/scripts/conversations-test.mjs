@@ -55,10 +55,10 @@ const steps = [
   "shot:02-deleted",
   "state",
   // 4. Off, then on again: the clock starts over.
-  "click:Delete quiet conversations",
+  "click:Delete quiet chats",
   "wait-conv:autoDelete=false",
   "sleep:1500",
-  "click:Delete quiet conversations",
+  "click:Delete quiet chats",
   "wait-conv:autoDelete=true",
   "conv-prefs",
 ];

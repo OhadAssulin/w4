@@ -3,7 +3,11 @@
 import { create } from "zustand";
 import type { DragItem, DropTarget } from "@/core/sidebar-drop";
 
-export type DropMark = { kind: "line"; left: number; top: number; width: number } | { kind: "box"; left: number; top: number; width: number; height: number };
+export type DropMark =
+  | { kind: "line"; left: number; top: number; width: number }
+  /** Between two favorites, side by side. */
+  | { kind: "vline"; left: number; top: number; height: number }
+  | { kind: "box"; left: number; top: number; width: number; height: number };
 
 interface SidebarDrag {
   item: DragItem | null;

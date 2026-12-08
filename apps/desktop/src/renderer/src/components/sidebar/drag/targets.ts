@@ -6,7 +6,9 @@
 //   [data-folder-group]                   a whole folder
 //   [data-pin-key]                        anything in Pinned: its key in the pinned order
 //   [data-recent-key]                     anything in Recent: its key in your Recent order
-//   [data-drop="zone"][data-zone="pinned|folders|recent|archived"]
+//   [data-drop="zone"][data-zone="favorites|pinned|folders|recent|archived"]
+//   [data-fav-key]                        a favorite (a tile in the grid above Pinned): its key
+import { isFavorite, MAX_FAVORITES } from "@/core/favorites";
 import { folderOf } from "@/core/folders";
 import { folderPinKey } from "@/core/pinned-order";
 import { tabRecentKey } from "@/core/recent-order";
@@ -23,7 +25,30 @@ export interface Resolved {
 const line = (r: DOMRect, after: boolean): DropMark => ({ kind: "line", left: r.left + 6, width: r.width - 12, top: after ? r.bottom : r.top });
 const box = (r: DOMRect): DropMark => ({ kind: "box", left: r.left, top: r.top, width: r.width, height: r.height });
 const lowerHalf = (r: DOMRect, y: number) => y > r.top + r.height / 2;
+const vline = (r: DOMRect, after: boolean): DropMark => ({ kind: "vline", left: after ? r.right + 3 : r.left - 3, top: r.top + 4, height: r.height - 8 });
 const zoneEl = (name: string) => document.querySelector<HTMLElement>(`[data-drop="zone"][data-zone="${name}"]`);
+
+/** A dragged conversation's or website's key in Favorites' order. */
+const favKey = (item: Extract<DragItem, { kind: "room" | "site" }>) => (item.kind === "room" ? item.roomId : item.key);
+
+/**
+ * Into Favorites: next to a tile (by its left and right halves), or at the end; nothing
+ * once this profile has six, unless it's one of them (moving it).
+ */
+function toFavorites(item: Extract<DragItem, { kind: "room" | "site" }>, under: Element, x: number): Resolved | null | undefined {
+  const tile = under.closest<HTMLElement>("[data-fav-key]");
+  const zone = tile ? null : under.closest<HTMLElement>('[data-drop="zone"][data-zone="favorites"]');
+  if (!tile && !zone) return undefined;
+  const key = favKey(item);
+  const shown = document.querySelectorAll("[data-fav-key]").length;
+  if (!isFavorite(useRooms.getState().sidebar, key) && shown >= MAX_FAVORITES) return null;
+  if (!tile) return { target: { kind: "favorites" }, mark: box((zone as HTMLElement).getBoundingClientRect()) };
+  const at = tile.dataset.favKey;
+  if (!at || at === key) return null;
+  const r = tile.getBoundingClientRect();
+  const after = x > r.left + r.width / 2;
+  return { target: { kind: "favorites", at, after }, mark: vline(r, after) };
+}
 
 /** The dragged thing's own key in Pinned's order, or in Recent's (a folder is never in Recent). */
 function ownKey(item: DragItem, list: "pinned" | "recent"): string | null {
@@ -52,7 +77,8 @@ function toRecent(item: DragItem): Resolved | null {
   if (!zone) return null;
   const { sidebar } = useRooms.getState();
   if (item.kind === "room") {
-    const loose = !sidebar.pinned.includes(item.roomId) && !folderOf(sidebar, item.roomId) && !sidebar.archived.includes(item.roomId);
+    const loose =
+      !sidebar.pinned.includes(item.roomId) && !isFavorite(sidebar, item.roomId) && !folderOf(sidebar, item.roomId) && !sidebar.archived.includes(item.roomId);
     if (loose) return null;
   }
   if (item.kind === "site" && !useOldWeb.getState().tabs.find((t) => t.id === item.tabId)?.pinned) return null;
@@ -92,7 +118,8 @@ function forFolder(item: Extract<DragItem, { kind: "folder" }>, under: Element, 
     return { target: { kind: "folder-slot", at: group.dataset.folderGroup, after }, mark: line(group.getBoundingClientRect(), after) };
   }
   const zone = under.closest<HTMLElement>('[data-drop="zone"]');
-  if (!zone) return null;
+  // Favorites are conversations and websites only.
+  if (!zone || zone.dataset.zone === "favorites") return null;
   return zone.dataset.zone === "pinned" ? endOfPinned(zone) : { target: { kind: "folder-slot" }, mark: box(zone.getBoundingClientRect()) };
 }
 
@@ -111,6 +138,8 @@ export function resolveDrop(item: DragItem, x: number, y: number): Resolved | nu
   const under = document.elementFromPoint(x, y);
   if (!under) return null;
   if (item.kind === "folder") return forFolder(item, under, y);
+  const favorite = toFavorites(item, under, x);
+  if (favorite !== undefined) return favorite;
   if (item.kind === "site") return forSite(item, under, y);
   return forRoom(item, under, y);
 }

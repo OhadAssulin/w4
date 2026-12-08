@@ -17,6 +17,7 @@ import { UniformTiles } from "@/components/common/tiles";
 import { useTheme } from "@/core/theme";
 import { folderPickerItems, moveToProfileItems, recentSortItems, renameItems, roomFolderItems, runEdit as run } from "./folder-menus";
 import { RowButton, RowLines, RowOptionsButton } from "./RowParts";
+import { favoriteRoomItem } from "./favorite-actions";
 import { useCompact } from "./compact";
 import { CompactTile } from "./CompactTile";
 
@@ -36,6 +37,7 @@ function menuItems(room: RoomSummary, openPicker: () => void, zone: RowZone): Me
       icon: pinned ? <PinOff size={15} /> : <Pin size={15} />,
       onSelect: () => run(sidebarActions.togglePin(room.roomId)),
     },
+    ...favoriteRoomItem(room),
     ...roomFolderItems(room, folders, current, openPicker),
     ...moveToProfileItems(room.workspace, (p) => run(sidebarActions.moveTo(room.roomId, p.id), `Moved to ${p.name}`)),
     ...recentSortItems(zone),

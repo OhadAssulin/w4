@@ -28,11 +28,12 @@ export function removeFromFolder(sidebar: Sidebar, roomId: string): Sidebar {
   return sidebar.folders.some((f) => f.rooms.includes(roomId)) ? { ...sidebar, folders: withoutRoom(sidebar.folders, roomId) } : sidebar;
 }
 
-/** Puts a conversation in a folder: out of any other one, and out of Pinned and Archived. */
+/** Puts a conversation in a folder: out of any other one, and out of Favorites, Pinned and Archived. */
 export function addToFolder(sidebar: Sidebar, roomId: string, folderId: string): Sidebar {
   if (!sidebar.folders.some((f) => f.id === folderId)) return sidebar;
   return {
     ...sidebar,
+    ...(sidebar.favorites?.includes(roomId) ? { favorites: sidebar.favorites.filter((id) => id !== roomId) } : {}),
     pinned: sidebar.pinned.filter((id) => id !== roomId),
     archived: sidebar.archived.filter((id) => id !== roomId),
     folders: withoutRoom(sidebar.folders, roomId).map((f) => (f.id === folderId ? { ...f, rooms: [...f.rooms, roomId] } : f)),

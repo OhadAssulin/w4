@@ -113,6 +113,16 @@ export const Sidebar = z.object({
    * all by latest activity.
    */
   recent: z.array(z.string()).max(500).optional(),
+  /**
+   * When you last set Recent's order (ms since epoch): a conversation with activity after
+   * it goes back to the top, like a new one. Missing: the order holds every conversation.
+   */
+  recentAt: z.number().int().nonnegative().optional(),
+  /**
+   * Favorites: the icons above Pinned, up to six per profile (room ids and "site:<url>"
+   * for pinned websites), in the order you set.
+   */
+  favorites: z.array(z.string()).max(100).optional(),
 });
 export type Sidebar = z.infer<typeof Sidebar>;
 
@@ -131,11 +141,16 @@ export type RoomBackgrounds = z.infer<typeof RoomBackgrounds>;
 export const ConversationPrefs = z.object({
   /** Conversations you start go straight into Pinned. */
   autoPin: z.boolean().default(false),
-  /** Conversations outside Pinned are deleted (left and forgotten) after `deleteAfterDays` without activity. */
+  /** Chats outside Pinned and Favorites are deleted (left and forgotten) after `deleteAfterDays` without activity. */
   autoDelete: z.boolean().default(true),
   deleteAfterDays: z.number().int().min(1).max(3650).default(30),
   /** When auto-delete's clock started (ms since epoch): nothing is deleted sooner than `deleteAfterDays` after it. */
   deleteSince: z.number().int().nonnegative().optional(),
+  /** Open websites that aren't pinned close after `deleteSitesAfterDays` unused (on each device). */
+  autoDeleteSites: z.boolean().default(true),
+  deleteSitesAfterDays: z.number().int().min(1).max(3650).default(7),
+  /** When that clock started: no website closes sooner than `deleteSitesAfterDays` after it. */
+  deleteSitesSince: z.number().int().nonnegative().optional(),
 });
 export type ConversationPrefs = z.infer<typeof ConversationPrefs>;
 

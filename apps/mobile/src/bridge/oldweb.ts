@@ -23,7 +23,6 @@ interface WebTabsPlugin {
 }
 const WebTabs = webTabs<WebTabsPlugin>();
 
-const ARCHIVE_AFTER_MS = 12 * 60 * 60 * 1000;
 const TABS_KEY = "w4.oldweb.tabs";
 const HISTORY_KEY = "w4.oldweb.history";
 
@@ -47,10 +46,8 @@ class Tabs {
 
   async load(): Promise<void> {
     const saved = await readJson<{ tabs: Tab[]; nextId: number } | null>(TABS_KEY, null);
-    const now = Date.now();
-    for (const t of saved?.tabs ?? []) {
-      if (t.pinned || now - t.lastActiveAt < ARCHIVE_AFTER_MS) this.tabs.set(t.id, { ...t, openedAt: t.openedAt ?? t.lastActiveAt, awake: false, loading: false, canGoBack: false, canGoForward: false });
-    }
+    // Open ones stay until "Delete quiet websites" closes them (Settings → Conversations).
+    for (const t of saved?.tabs ?? []) this.tabs.set(t.id, { ...t, openedAt: t.openedAt ?? t.lastActiveAt, awake: false, loading: false, canGoBack: false, canGoForward: false });
     this.nextId = saved?.nextId ?? 1;
     for (const v of await readJson<Visit[]>(HISTORY_KEY, [])) this.visits.set(v.url, v);
     await WebTabs.addListener("update", (u) => this.onUpdate(u));

@@ -1,6 +1,6 @@
 // Settings → Conversations: what happens to them over time (on all your devices).
 import type { ConversationPrefs } from "@w4/events";
-import { Pin, Trash2 } from "lucide-react";
+import { Globe, Pin, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Toggle } from "@/components/common/Fields";
 import { saveConversationPrefs, useConversationPrefs } from "@/core/conversation-prefs";
@@ -14,8 +14,10 @@ function save(patch: Partial<ConversationPrefs>): void {
   void saveConversationPrefs(patch).catch(() => useUi.getState().toast("Couldn't save that. Try again.", "error"));
 }
 
+type DaysKey = "deleteAfterDays" | "deleteSitesAfterDays";
+
 /** How many days without activity; saved when you leave the field (or press Enter). */
-function DaysField({ days, disabled }: { days: number; disabled: boolean }) {
+function DaysField({ days, field, label, disabled }: { days: number; field: DaysKey; label: string; disabled: boolean }) {
   const [text, setText] = useState(String(days));
   // What was last saved: Enter saves, and the blur that follows mustn't save it again.
   const saved = useRef(days);
@@ -29,7 +31,7 @@ function DaysField({ days, disabled }: { days: number; disabled: boolean }) {
     setText(String(n));
     if (n === saved.current) return;
     saved.current = n;
-    save({ deleteAfterDays: n });
+    save({ [field]: n });
   };
   return (
     <label className={`flex shrink-0 items-center gap-2 text-[13px] text-muted ${disabled ? "opacity-50" : ""}`}>
@@ -38,7 +40,7 @@ function DaysField({ days, disabled }: { days: number; disabled: boolean }) {
         inputMode="numeric"
         min={1}
         max={MAX_DAYS}
-        aria-label="Days without activity"
+        aria-label={label}
         value={text}
         disabled={disabled}
         onChange={(e) => setText(e.target.value)}
@@ -56,16 +58,19 @@ function DaysField({ days, disabled }: { days: number; disabled: boolean }) {
   );
 }
 
-/** While auto-delete's clock is still young: from when anything can go. */
-function firstDeletion(prefs: ConversationPrefs): string | null {
-  if (!prefs.autoDelete || prefs.deleteSince === undefined) return null;
-  const at = prefs.deleteSince + prefs.deleteAfterDays * DAY_MS;
+/** While an auto-delete's clock is still young: from when anything can go. */
+function firstDeletion(on: boolean, since: number | undefined, days: number): string | null {
+  if (!on || since === undefined) return null;
+  const at = since + days * DAY_MS;
   return at > Date.now() ? new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : null;
 }
 
+const daysText = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+
 export function ConversationsTab() {
   const prefs = useConversationPrefs((s) => s.prefs);
-  const from = firstDeletion(prefs);
+  const chatsFrom = firstDeletion(prefs.autoDelete, prefs.deleteSince, prefs.deleteAfterDays);
+  const sitesFrom = firstDeletion(prefs.autoDeleteSites, prefs.deleteSitesSince, prefs.deleteSitesAfterDays);
   return (
     <Section title="Conversations" description="What happens to your conversations over time. The same on all your devices.">
       <Card>
@@ -74,18 +79,34 @@ export function ConversationsTab() {
         </Row>
         <Row
           icon={<Trash2 size={17} />}
-          label="Delete quiet conversations"
+          label="Delete quiet chats"
           description={
             <>
-              Conversations that aren't pinned are deleted after {prefs.deleteAfterDays} {prefs.deleteAfterDays === 1 ? "day" : "days"} without activity, as if you
-              deleted them: you leave them. Pinned ones stay, and so do the ones in a pinned folder.
-              {from && <> Nothing is deleted before {from}.</>}
+              Chats that aren't pinned are deleted after {daysText(prefs.deleteAfterDays)} without activity, as if you deleted them: you leave them.
+              Favorites and pinned ones stay, and so do the ones in a pinned folder.
+              {chatsFrom && <> Nothing is deleted before {chatsFrom}.</>}
             </>
           }
         >
           <div className="flex items-center gap-4 max-[700px]:justify-between">
-            <DaysField days={prefs.deleteAfterDays} disabled={!prefs.autoDelete} />
-            <Toggle label="Delete quiet conversations" checked={prefs.autoDelete} onChange={(autoDelete) => save({ autoDelete })} />
+            <DaysField days={prefs.deleteAfterDays} field="deleteAfterDays" label="Days without activity" disabled={!prefs.autoDelete} />
+            <Toggle label="Delete quiet chats" checked={prefs.autoDelete} onChange={(autoDelete) => save({ autoDelete })} />
+          </div>
+        </Row>
+        <Row
+          icon={<Globe size={17} />}
+          label="Delete quiet websites"
+          description={
+            <>
+              Open websites that aren't pinned close after {daysText(prefs.deleteSitesAfterDays)} without being used, on each of your devices.
+              Favorites and pinned ones stay.
+              {sitesFrom && <> Nothing closes before {sitesFrom}.</>}
+            </>
+          }
+        >
+          <div className="flex items-center gap-4 max-[700px]:justify-between">
+            <DaysField days={prefs.deleteSitesAfterDays} field="deleteSitesAfterDays" label="Days unused" disabled={!prefs.autoDeleteSites} />
+            <Toggle label="Delete quiet websites" checked={prefs.autoDeleteSites} onChange={(autoDeleteSites) => save({ autoDeleteSites })} />
           </div>
         </Row>
       </Card>

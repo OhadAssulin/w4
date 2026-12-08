@@ -1,7 +1,9 @@
 // What dropping a dragged conversation, folder or website in the sidebar does to
 // w4.sidebar. Pure functions (unit tested); the sidebar's drag layer works out
-// the target. Pinned is one order of all three (pinned-order.ts).
+// the target. Pinned is one order of all three (pinned-order.ts); Favorites, of
+// conversations and websites (favorites.ts).
 import type { Sidebar } from "@w4/events";
+import { addFavorite, removeFavorite } from "./favorites";
 import { addToFolder, removeFromFolder } from "./folders";
 import { folderPinKey, place, placeAmong } from "./pinned-order";
 import { placeRecent } from "./recent-order";
@@ -9,6 +11,8 @@ import { placeRecent } from "./recent-order";
 export type DragItem = { kind: "room"; roomId: string } | { kind: "folder"; folderId: string } | { kind: "site"; tabId: number; key: string };
 
 export type DropTarget =
+  /** Into Favorites (a conversation or website): next to one (`at`: a room id or "site:…"), or at the end. */
+  | { kind: "favorites"; at?: string; after?: boolean }
   /** Into Pinned: next to something pinned (`at`: a room id, "folder:…" or "site:…"), or at the end. */
   | { kind: "pinned"; at?: string; after?: boolean }
   /** Into a folder: next to one of its conversations (it then keeps the order you set), or onto its name. */
@@ -27,9 +31,15 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, 
 /**
  * Drops a conversation. `shown`: the target as the sidebar shows it now: a
  * folder's conversations (most recent first: where its own order starts when you
- * first put one at a particular place), or Pinned's keys.
+ * first put one at a particular place), or Favorites', Pinned's or Recent's keys.
+ * `now`: placed in Recent, its order is from then (recentAt).
  */
-export function dropRoom(sidebar: Sidebar, roomId: string, target: DropTarget, shown: string[] = []): Sidebar {
+export function dropRoom(sidebar: Sidebar, roomId: string, target: DropTarget, shown: string[] = [], now = Date.now()): Sidebar {
+  if (target.kind === "favorites") return addFavorite(sidebar, roomId, shown, target.at, target.after);
+  return dropRoomOutside(removeFavorite(sidebar, roomId), roomId, target, shown, now);
+}
+
+function dropRoomOutside(sidebar: Sidebar, roomId: string, target: Exclude<DropTarget, { kind: "favorites" }>, shown: string[], now: number): Sidebar {
   const unarchived = sidebar.archived.includes(roomId) ? { ...sidebar, archived: sidebar.archived.filter((id) => id !== roomId) } : sidebar;
   switch (target.kind) {
     case "pinned": {
@@ -52,7 +62,7 @@ export function dropRoom(sidebar: Sidebar, roomId: string, target: DropTarget, s
     case "recent": {
       const pinned = sidebar.pinned.filter((id) => id !== roomId);
       const out = removeFromFolder(pinned.length === sidebar.pinned.length ? unarchived : { ...unarchived, pinned }, roomId);
-      if (target.at) return { ...out, recent: placeRecent(sidebar.recent, roomId, shown, target.at, target.after) };
+      if (target.at) return { ...out, recent: placeRecent(sidebar.recent, roomId, shown, target.at, target.after), recentAt: now };
       // Back from Pinned or a folder, with no place given: it shows as new (at the top).
       return out.recent?.includes(roomId) ? { ...out, recent: out.recent.filter((k) => k !== roomId) } : out;
     }
@@ -82,15 +92,17 @@ export function dropFolder(sidebar: Sidebar, folderId: string, target: DropTarge
 }
 
 /**
- * A website's place: in Pinned (`key`, "site:<url>"; its pin itself is on each device),
- * or in Recent (`recentKey`, "tab:<id>", when dropped next to something there).
+ * A website's place: in Favorites or Pinned (`key`, "site:<url>"; its pin itself is on each
+ * device), or in Recent (`recentKey`, "tab:<id>", when dropped next to something there).
  */
-export function dropSite(sidebar: Sidebar, key: string, target: DropTarget, shown: string[] = [], recentKey?: string): Sidebar {
+export function dropSite(sidebar: Sidebar, key: string, target: DropTarget, shown: string[] = [], recentKey?: string, now = Date.now()): Sidebar {
+  if (target.kind === "favorites") return addFavorite(sidebar, key, shown, target.at, target.after);
+  const left = removeFavorite(sidebar, key);
   if (target.kind === "pinned") {
-    const pinned = placeAmong(sidebar.pinned, key, shown, target.at, target.after);
-    return same(pinned, sidebar.pinned) ? sidebar : { ...sidebar, pinned };
+    const pinned = placeAmong(left.pinned, key, shown, target.at, target.after);
+    return same(pinned, left.pinned) && left === sidebar ? sidebar : { ...left, pinned };
   }
   if (target.kind !== "recent") return sidebar;
-  const out = sidebar.pinned.includes(key) ? { ...sidebar, pinned: sidebar.pinned.filter((k) => k !== key) } : sidebar;
-  return target.at && recentKey ? { ...out, recent: placeRecent(sidebar.recent, recentKey, shown, target.at, target.after) } : out;
+  const out = left.pinned.includes(key) ? { ...left, pinned: left.pinned.filter((k) => k !== key) } : left;
+  return target.at && recentKey ? { ...out, recent: placeRecent(sidebar.recent, recentKey, shown, target.at, target.after), recentAt: now } : out;
 }

@@ -12,6 +12,7 @@ import { useCompact } from "./compact";
 import { CompactTile } from "./CompactTile";
 import { moveToProfileItems, recentSortItems } from "./folder-menus";
 import { RowButton, RowLines, RowOptionsButton } from "./RowParts";
+import { favoriteSiteItem } from "./favorite-actions";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { bridge } from "@/core/config";
 import { setSitePinned, showSite } from "@/screens/oldweb/oldweb-store";
@@ -66,6 +67,7 @@ function siteMenuItems(tab: OldWebTab, zone: "pinned" | "recent"): MenuItem[] {
       divider: true,
       onSelect: () => setSitePinned(tab, !tab.pinned),
     },
+    favoriteSiteItem(tab),
     ...(awayFromPin
       ? [{ label: "Back to pinned page", icon: <RotateCcw size={15} />, onSelect: () => (bridge.oldWeb.resetToPinned(tab.id), showSite(tab.id)) }]
       : []),

@@ -16,6 +16,24 @@ describe("Recent in your order", () => {
     expect(placeRecent(["!x"], "!a", ["!c", "!b", "!a"], "!c")).toEqual(["!a", "!c", "!b", "!x"]);
     expect(placeRecent(undefined, "!c", ["!c", "!b", "!a"], "!a", true)).toEqual(["!b", "!a", "!c"]);
   });
+  it("puts a conversation with a message since you set the order back at the top, like a new one", () => {
+    const rooms = [
+      { roomId: "!a", lastTs: 50 },
+      { roomId: "!b", lastTs: 300 },
+      { roomId: "!c", lastTs: 20 },
+    ];
+    const keys = (since?: number) => recentEntries(rooms, [{ id: 7, openedAt: 400 }], ["!a", "tab:7", "!b", "!c"], since).map((e) => e.key);
+    // No time for the order (from before it was kept): every placed one keeps its place.
+    expect(keys()).toEqual(["!a", "tab:7", "!b", "!c"]);
+    // Set at 100: !b has had a message since; websites never move.
+    expect(keys(100)).toEqual(["!b", "!a", "tab:7", "!c"]);
+    expect(keys(10)).toEqual(["!b", "!a", "!c", "tab:7"]);
+  });
+  it("is from the time you placed something there", () => {
+    const s = { ...base, recent: ["!a", "!b"] };
+    expect(dropRoom(s, "!b", { kind: "recent", at: "!a" }, ["!a", "!b"], 1234)).toMatchObject({ recent: ["!b", "!a"], recentAt: 1234 });
+    expect(dropSite(s, "site:x", { kind: "recent", at: "!a", after: true }, ["!a", "!b"], "tab:3", 99)).toMatchObject({ recent: ["!a", "tab:3", "!b"], recentAt: 99 });
+  });
   it("mixes conversations and a device's open websites", () => {
     const keys = (order?: string[]) => recentEntries([{ roomId: "!a", lastTs: 10 }], [{ id: 7, openedAt: 20 }], order).map((e) => e.key);
     expect(keys()).toEqual(["tab:7", "!a"]);

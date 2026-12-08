@@ -6,7 +6,7 @@ import { placeSite, useOldWeb } from "@/screens/oldweb/oldweb-store";
 import type { DragItem, DropTarget } from "@/core/sidebar-drop";
 import { IDLE, useSidebarDrag } from "@/stores/sidebar-drag";
 import { runEdit } from "../folder-menus";
-import { shownLists } from "../shown-lists";
+import { shownLists, shownRecentEverywhere } from "../shown-lists";
 import { resolveDrop } from "./targets";
 
 const EDGE = 44;
@@ -56,9 +56,10 @@ export const moveDrag = update;
 /** The target as the sidebar shows it now (its keys, in order): where the drop's place is worked out from. */
 function shownAt(target: DropTarget): string[] {
   if (target.kind === "folder-slot" || (target.kind === "recent" && !target.at)) return [];
-  const { sections, pinned, recent } = shownLists();
+  if (target.kind === "recent") return shownRecentEverywhere();
+  const { sections, favorites, pinned } = shownLists();
+  if (target.kind === "favorites") return favorites.map((e) => e.key);
   if (target.kind === "pinned") return pinned.map((e) => e.key);
-  if (target.kind === "recent") return recent.map((e) => e.key);
   // A folder's conversations as shown now: where its own order starts.
   return [...sections.pinnedFolders, ...sections.folders].find((f) => f.folder.id === target.folderId)?.rooms.map((r) => r.roomId) ?? [];
 }

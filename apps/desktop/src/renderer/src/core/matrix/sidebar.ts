@@ -1,6 +1,7 @@
 // w4.sidebar account data: pins, workspaces, folders, archive, muted rooms (private to the user).
 import { W4, type Sidebar, type SidebarProfile, type Workspace } from "@w4/events";
 import { useRooms } from "@/stores/rooms";
+import { addFavorite, favoriteToPinned } from "../favorites";
 import { addToFolder, createFolder, deleteFolder, moveFolder, newFolderId, removeFromFolder, renameFolder, setFolderPinned, setFolderSort } from "../folders";
 import { moveToWorkspace, removeProfile, setArchived, setMuted, togglePin } from "../room-model";
 import { dropFolder, dropRoom, dropSite, type DropTarget } from "../sidebar-drop";
@@ -57,6 +58,18 @@ export const sidebarActions = {
   },
   /** Recent by latest activity again (forgets the order you dragged it into). */
   sortRecent: () => write({ ...current(), recent: [] }),
+  /** A conversation into Favorites, last (`shown`: this profile's favorites as shown). Websites: placeSite. */
+  favorite: (roomId: string, shown: string[]) => write(addFavorite(current(), roomId, shown)),
+  /** Out of Favorites, first in Pinned (a conversation, or a website: it stays pinned). */
+  unfavorite: (key: string, shownPinned: string[]) => write(favoriteToPinned(current(), key, shownPinned)),
+  /**
+   * Recent's order from before recentAt (every conversation in it kept its place): from now on,
+   * one with a new message goes back to the top. Engine: after the first live sync.
+   */
+  startRecentClock: () => {
+    const s = current();
+    return s.recent?.length && s.recentAt === undefined ? write({ ...s, recentAt: Date.now() }) : Promise.resolve();
+  },
 };
 
 export async function markRead(roomId: string): Promise<void> {

@@ -124,6 +124,8 @@ export interface FolderSection {
 
 export interface Sections {
   invites: RoomSummary[];
+  /** Favorites' conversations (the icons above Pinned), in no particular order (favorites.ts orders them). */
+  favorites: RoomSummary[];
   pinned: RoomSummary[];
   /** Pinned folders, shown in Pinned after its conversations. */
   pinnedFolders: FolderSection[];
@@ -140,7 +142,10 @@ export function buildSections(rooms: RoomSummary[], sidebar: Sidebar, workspace:
   const folders = foldersIn(sidebar, workspace);
   const folderOfRoom = new Map(folders.flatMap((f) => f.rooms.map((id) => [id, f.id] as const)));
   const invites = inWorkspace.filter((r) => r.membership === "invite").sort(byRecency);
-  const joined = inWorkspace.filter((r) => r.membership === "join");
+  const favoriteIds = new Set(sidebar.favorites ?? []);
+  const favorites = inWorkspace.filter((r) => r.membership === "join" && favoriteIds.has(r.roomId));
+  // A favorite is in no other part of the sidebar.
+  const joined = inWorkspace.filter((r) => r.membership === "join" && !favoriteIds.has(r.roomId));
   const pinned = joined
     .filter((r) => pinnedOrder.has(r.roomId))
     .sort((a, b) => (pinnedOrder.get(a.roomId) ?? 0) - (pinnedOrder.get(b.roomId) ?? 0));
@@ -157,6 +162,7 @@ export function buildSections(rooms: RoomSummary[], sidebar: Sidebar, workspace:
   const archived = rest.filter((r) => archivedIds.has(r.roomId)).sort(byRecency);
   return {
     invites,
+    favorites,
     pinned,
     pinnedFolders: byFolder.filter((f) => isFolderPinned(sidebar, f.folder)),
     folders: byFolder.filter((f) => !isFolderPinned(sidebar, f.folder)),
@@ -204,6 +210,7 @@ export function setArchived(sidebar: Sidebar, roomId: string, archived: boolean)
     ...sidebar,
     archived: archived ? [...rest, roomId] : rest,
     pinned: archived ? sidebar.pinned.filter((id) => id !== roomId) : sidebar.pinned,
+    ...(archived && sidebar.favorites?.includes(roomId) ? { favorites: sidebar.favorites.filter((id) => id !== roomId) } : {}),
   };
   return archived ? removeFromFolder(next, roomId) : next;
 }

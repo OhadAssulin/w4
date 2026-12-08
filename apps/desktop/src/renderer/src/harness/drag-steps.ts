@@ -6,12 +6,16 @@
 //            folder:<folder name>                 onto a folder's name
 //            folder:<folder name>:before|after    next to a folder (in Pinned, or among the others)
 //            site:<page title>:before|after       next to a pinned website
-//            zone:pinned | zone:recent            Pinned (its end), Recent
+//            fav:<name or page title>:before|after  next to a favorite (its left or right half)
+//            zone:favorites | zone:pinned | zone:recent   Favorites, Pinned (its end), Recent
+//     (what can also be fav:<name or page title>: a favorite's tile)
 //   Fails if nothing was there to drop on, if the drag also opened the row, or
 //   (a finger) if the list could still scroll under it.
 //   drag-hold:<what>=><where>  the same, but it doesn't let go (for a screenshot); drag-release lets go
 //   pinned-order / wait-pinned:<a+[Folder]+site:Title>   what's in Pinned, in order
 //   recent-order / wait-recent:<a+site:Title>   what's in Recent, in order
+//   favorites-order / wait-favorites:<a+site:Title>   what's in Favorites, in order
+//   wait-unread:<name>   until that conversation has unread messages: "ok (<n> unread)"
 //   wait-recent-sorted   until Recent is by latest activity again (no order of your own)
 //   centered:<css>       the element sits in the middle of its <header> (within 24 px)
 import { sitePinKey } from "@/core/pinned-order";
@@ -36,7 +40,15 @@ const siteRow = (title: string) => {
   return tab ? q(`[data-drop="site"][data-pin-key="${CSS.escape(sitePinKey(tab))}"]`) ?? [...document.querySelectorAll<HTMLElement>('[data-drop="site"]')].find((el) => el.textContent?.includes(title)) ?? null : null;
 };
 
+/** A favorite's tile: a conversation by its name, a website by its page title. */
+function favTile(name: string): HTMLElement | null {
+  const tab = useOldWeb.getState().tabs.find((t) => t.title === name);
+  const key = roomId(name) ?? (tab ? sitePinKey(tab) : undefined);
+  return key ? q(`[data-fav-key="${CSS.escape(key)}"]`) : null;
+}
+
 function source(what: string): HTMLElement | null {
+  if (what.startsWith("fav:")) return favTile(what.slice(4))?.querySelector("button") ?? null;
   if (what.startsWith("site:")) return (siteRow(what.slice(5))?.querySelector(":scope > button") as HTMLElement | null) ?? null;
   if (what.startsWith("folder:")) {
     const id = folderId(what.slice(7));
@@ -60,6 +72,12 @@ function destination(where: string): Point | string {
     const r = zone.getBoundingClientRect();
     // Pinned's end: below its last row (the gap above its divider line).
     return { x: r.left + r.width / 2, y: name === "zone:pinned" && r.height > 60 ? r.bottom - 3 : r.top + r.height / 2 };
+  }
+  if (name.startsWith("fav:")) {
+    const tile = favTile(name.slice(4));
+    if (!tile) return `not found: ${name}`;
+    const r = tile.getBoundingClientRect();
+    return { x: r.left + r.width * part, y: r.top + r.height / 2 };
   }
   if (name.startsWith("site:")) {
     const row = siteRow(name.slice(5));
@@ -209,6 +227,14 @@ function pinnedOrder(): string {
   return keys.map(name).join("+") || "none";
 }
 
+/** What's in Favorites, in order: conversations by name, site:websites. */
+function favoritesOrder(): string {
+  const { rooms } = useRooms.getState();
+  const tabs = useOldWeb.getState().tabs;
+  const name = (key: string) => (key.startsWith("site:") ? `site:${tabs.find((t) => sitePinKey(t) === key)?.title ?? key}` : (rooms[key]?.name ?? key));
+  return [...document.querySelectorAll<HTMLElement>("[data-fav-key]")].map((el) => name(el.dataset.favKey ?? "")).join("+") || "none";
+}
+
 /** What's in Recent, top to bottom: conversations by name, site:websites. */
 function recentOrder(): string {
   const zone = q('[data-drop="zone"][data-zone="recent"]');
@@ -251,6 +277,16 @@ export async function dragStep(verb: string, arg: string): Promise<string | null
       return pinnedOrder();
     case "recent-order":
       return recentOrder();
+    case "favorites-order":
+      return favoritesOrder();
+    case "wait-unread": {
+      const unread = () => useRooms.getState().rooms[roomId(arg) ?? ""]?.unread ?? 0;
+      return (await waitUntil(() => unread() > 0, 180_000)) ? `ok (${unread()} unread)` : `timeout: ${arg} has nothing unread`;
+    }
+    case "wait-favorites": {
+      const ok = await waitUntil(() => favoritesOrder() === arg, 60_000);
+      return ok ? `ok (${favoritesOrder()})` : `timeout: Favorites shows ${favoritesOrder()}`;
+    }
     case "wait-recent": {
       const ok = await waitUntil(() => recentOrder() === arg, 60_000);
       return ok ? `ok (${recentOrder()})` : `timeout: Recent shows ${recentOrder()}`;

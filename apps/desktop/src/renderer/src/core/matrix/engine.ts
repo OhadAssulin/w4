@@ -32,6 +32,7 @@ import { setContacts } from "../contacts";
 import { setBackgrounds } from "../backgrounds";
 import { setConversationPrefs } from "../conversation-prefs";
 import { startAutoDelete } from "./auto-delete";
+import { sidebarActions } from "./sidebar";
 import { parseAppResult, parseSidebar } from "./content";
 import { onIncomingVerification } from "./incoming-verification";
 import { notifyIfNeeded } from "./notify";
@@ -231,7 +232,10 @@ export function attachEngine(c: MatrixClient): void {
       markAll();
     }
     // Only after a live sync (Prepared can come from the cache): auto-delete then knows what's really quiet.
-    if (state === SyncState.Syncing && !stopAutoDelete) stopAutoDelete = startAutoDelete(c);
+    if (state === SyncState.Syncing && !stopAutoDelete) {
+      stopAutoDelete = startAutoDelete(c);
+      void sidebarActions.startRecentClock().catch(() => undefined);
+    }
     useSession.getState().set({ sync: state === SyncState.Prepared || state === SyncState.Syncing ? "live" : sync });
   });
   c.on(RoomEvent.Timeline, (ev, room, toStart, _removed, data) => {

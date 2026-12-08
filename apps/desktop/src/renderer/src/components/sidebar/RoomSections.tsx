@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Inbox, Pin } from "lucide-react";
+import { ChevronDown, ChevronRight, Inbox, Pin, Star } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { buildSections } from "@/core/room-model";
@@ -8,6 +8,7 @@ import { activeRoomId, useUi } from "@/stores/ui";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useTheme } from "@/core/theme";
 import { useSidebarDrag } from "@/stores/sidebar-drag";
+import { FavoritesGrid } from "./FavoritesGrid";
 import { FolderSection } from "./FolderSection";
 import { PinnedSection } from "./PinnedSection";
 import { useCompact } from "./compact";
@@ -40,8 +41,8 @@ function SkeletonRows() {
   );
 }
 
-/** While dragging: where to drop to pin, or to go back to Recent, when that part of the list is empty. */
-function DropHint({ zone, children }: { zone: "pinned" | "recent"; children: React.ReactNode }) {
+/** While dragging: where to drop for a favorite, to pin, or to go back to Recent, when that part of the list is empty. */
+function DropHint({ zone, children }: { zone: "favorites" | "pinned" | "recent"; children: React.ReactNode }) {
   const compact = useCompact();
   return (
     <div
@@ -51,7 +52,8 @@ function DropHint({ zone, children }: { zone: "pinned" | "recent"; children: Rea
       className="my-2 flex h-11 items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-line text-[13px] text-muted"
     >
       {zone === "pinned" && <Pin size={13} strokeWidth={1.8} />}
-      {compact ? (zone === "pinned" ? null : <Inbox size={14} strokeWidth={1.8} />) : children}
+      {zone === "favorites" && <Star size={13} strokeWidth={1.8} />}
+      {compact ? (zone === "recent" ? <Inbox size={14} strokeWidth={1.8} /> : null) : children}
     </div>
   );
 }
@@ -73,15 +75,20 @@ export function RoomSections() {
   const tabs = useOldWeb((s) => s.tabs);
   const activeId = useOldWeb((s) => (s.draft ? null : s.activeId));
   const activeSite = useUi((s) => s.view.type === "oldweb") ? activeId : null;
-  const { pinned, recent } = useMemo(
-    () => sidebarLists(sections, { pinned: sidebar.pinned, recent: sidebar.recent }, tabs, workspace),
-    [sections, sidebar.pinned, sidebar.recent, tabs, workspace],
+  const { favorites, pinned, recent } = useMemo(
+    () => sidebarLists(sections, { pinned: sidebar.pinned, recent: sidebar.recent, recentAt: sidebar.recentAt, favorites: sidebar.favorites }, tabs, workspace),
+    [sections, sidebar.pinned, sidebar.recent, sidebar.recentAt, sidebar.favorites, tabs, workspace],
   );
   const open = useCallback((roomId: string) => go({ type: "room", roomId }), [go]);
   if (!loaded && Object.keys(rooms).length === 0) return <SkeletonRows />;
-  const empty = pinned.length + sections.folders.length + recent.length + sections.invites.length === 0;
+  const empty = favorites.length + pinned.length + sections.folders.length + recent.length + sections.invites.length === 0;
   return (
     <div data-sidebar-scroll className={`scroll-thin min-h-0 flex-1 overflow-y-auto pb-3 ${compact ? "px-1.5" : "px-[13px]"} ${label ? "" : "space-y-0.5 pt-1"}`}>
+      {favorites.length > 0 ? (
+        <FavoritesGrid entries={favorites} active={active} activeSite={activeSite} onOpen={open} />
+      ) : (
+        (dragging === "room" || dragging === "site") && <DropHint zone="favorites">Drop here for a favorite</DropHint>
+      )}
       {sections.invites.length > 0 && (
         <>
           {label && <SectionLabel>Invites</SectionLabel>}

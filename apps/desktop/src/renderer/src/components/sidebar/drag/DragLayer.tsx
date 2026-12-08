@@ -15,6 +15,7 @@ export function DragLayer() {
           <span className="absolute -top-[3px] -left-[4px] h-2 w-2 rounded-full border-2 border-accent bg-surface" />
         </div>
       )}
+      {mark?.kind === "vline" && <div className="fixed w-[2px] rounded-full bg-accent" style={{ left: mark.left - 1, top: mark.top, height: mark.height }} />}
       {mark?.kind === "box" && (
         <div
           className="fixed rounded-[10px] border-2 border-accent bg-accent/8"

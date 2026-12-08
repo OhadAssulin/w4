@@ -49,11 +49,12 @@ export function goTo(input: string): void {
 }
 
 /**
- * A website into Pinned or Recent (dropped next to `shown`'s keys, or from its menu: last in
- * Pinned, or back to Recent). Its pin is this device's (and syncs as w4.sites); its place syncs (w4.sidebar).
+ * A website into Favorites, Pinned or Recent (dropped next to `shown`'s keys, or from its menu:
+ * last in Favorites or Pinned, or back to Recent). Its pin is this device's (and syncs as
+ * w4.sites; a favorite is pinned too); its place syncs (w4.sidebar).
  */
 export function placeSite(tab: OldWebTab, target: DropTarget, shown: string[] = []): Promise<void> {
-  const pin = target.kind === "pinned";
+  const pin = target.kind === "pinned" || target.kind === "favorites";
   if ((pin || target.kind === "recent") && tab.pinned !== pin) bridge.oldWeb.setPinned(tab.id, pin);
   return sidebarActions.dropSite(sitePinKey(tab), target, shown, tabRecentKey(tab.id));
 }
