@@ -13,7 +13,20 @@
 
 export const MCP_APPS_PROTOCOL_VERSION = "2026-01-26";
 
-export const W4_APP_RUNTIME = String.raw`(function () {
+/**
+ * The runtime as it ships in every app: without its full-line comments, leading
+ * indentation and blank lines. Safe because no string here spans lines (no
+ * backticks inside), so a line starting with "//" is always a comment.
+ */
+function compactRuntime(js: string): string {
+  return js
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("//"))
+    .join("\n");
+}
+
+export const W4_APP_RUNTIME = compactRuntime(String.raw`(function () {
 "use strict";
 if (window.w4 && window.w4.__runtime) return;
 var PROTOCOL = "${MCP_APPS_PROTOCOL_VERSION}";
@@ -113,9 +126,35 @@ function applyContext(ctx) {
   emit("context", w4.host);
   recompute("context");
 }
+// W4's harness (its tests and demo recordings) pressing what a person would: the
+// button whose text or label starts with params.text, in the card (an option)
+// that mentions params.within; it goes through the app's own handlers, and a
+// ripple shows where. Only the host can ask (messages from the parent window).
+function pressFor(p) {
+  var want = String(p.text || "").trim().toLowerCase(), scope = String(p.within || "").trim().toLowerCase();
+  function label(el) { return String(el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  var el = [].slice.call(document.querySelectorAll("button,a,[role=button],[role=tab]")).filter(function (x) {
+    if (!want || label(x).indexOf(want) !== 0 || !x.getClientRects().length) return false;
+    var card = scope && x.closest("article,li,tr,.option,.card");
+    return !scope || (!!card && String(card.textContent).toLowerCase().indexOf(scope) >= 0);
+  })[0];
+  if (!el) return { pressed: false, error: "nothing to press: " + want + (scope ? " in " + scope : "") };
+  // In a closed section ("Outside your preferences"): open it first, as a person would.
+  for (var d = el.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;
+  el.scrollIntoView({ block: "center" });
+  if (p.show) return { pressed: false, shown: true, label: label(el) };
+  var r = el.getBoundingClientRect(), dot = document.createElement("div");
+  dot.style.cssText = "position:fixed;left:" + (r.left + r.width / 2 - 22) + "px;top:" + (r.top + r.height / 2 - 22) + "px;width:44px;height:44px;border-radius:50%;background:#4d6ef547;border:2px solid #4d6ef5d9;pointer-events:none;z-index:9999;transition:all .6s ease-out";
+  document.body.appendChild(dot);
+  requestAnimationFrame(function () { dot.style.transform = "scale(1.4)"; dot.style.opacity = "0"; });
+  setTimeout(function () { dot.remove(); }, 700);
+  el.click();
+  return { pressed: true, label: label(el) };
+}
 function handle(m) {
   var p = m.params || {};
   switch (m.method) {
+    case "w4/harness/press": post({ type: "w4/harness", id: m.id, result: pressFor(p) }); return;
     case "ui/notifications/tool-input": w4.toolInput = p.arguments || {}; emit("input", w4.toolInput); return;
     case "ui/notifications/tool-result": applyResult(p, "remote"); return;
     case "ui/notifications/host-context-changed": applyContext(p); return;
@@ -249,4 +288,4 @@ function start() {
     .then(function () { readyResolve(w4); });
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-})();`;
+})();`);

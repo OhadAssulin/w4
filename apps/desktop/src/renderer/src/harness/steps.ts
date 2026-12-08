@@ -21,6 +21,7 @@ import { layoutStep } from "./layout-steps";
 import { folderStep } from "./folder-steps";
 import { conversationStep } from "./conversation-steps";
 import { dragStep } from "./drag-steps";
+import { appStep } from "./app-steps";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -134,8 +135,12 @@ function scroll(where: "top" | "bottom"): string {
 /** Inspection steps used by the two-app tests (calls, ⌘T box, typing). */
 async function inspectStep(verb: string, arg: string): Promise<string | null> {
   switch (verb) {
-    case "wait-el":
-      return (await waitUntil(() => Boolean(document.querySelector(arg)), 60_000)) ? "ok" : `timeout waiting for ${arg}`;
+    case "wait-el": {
+      // wait-el:<css>[@<seconds>]: until it's there (a minute, or that long: an agent's app can take two).
+      const m = /^(.*)@(\d+)$/.exec(arg);
+      const [css, ms] = m ? [m[1]!, Number(m[2]) * 1000] : [arg, 60_000];
+      return (await waitUntil(() => Boolean(document.querySelector(css)), ms)) ? "ok" : `timeout waiting for ${css}`;
+    }
     case "click-el": {
       // click-el:<css selector>: click the first element it matches.
       await waitUntil(() => Boolean(document.querySelector(arg)), 30_000);
@@ -276,6 +281,6 @@ export async function runStep(step: string): Promise<string> {
         rooms: Object.values(useRooms.getState().rooms).map((r) => r.name),
       });
     default:
-      return (await inspectStep(verb, arg)) ?? (await uiStep(verb, arg)) ?? (await mediaStep(verb, arg)) ?? (await layoutStep(verb, arg)) ?? (await folderStep(verb, arg)) ?? (await dragStep(verb, arg)) ?? (await conversationStep(verb, arg)) ?? `unknown step ${step}`;
+      return (await inspectStep(verb, arg)) ?? (await uiStep(verb, arg)) ?? (await mediaStep(verb, arg)) ?? (await layoutStep(verb, arg)) ?? (await folderStep(verb, arg)) ?? (await dragStep(verb, arg)) ?? (await conversationStep(verb, arg)) ?? (await appStep(verb, arg)) ?? `unknown step ${step}`;
   }
 }

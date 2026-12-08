@@ -3,7 +3,10 @@ import { z } from "zod";
 import { TEMPLATES, TEMPLATE_NAMES, buildAppDocument, byteLength, isTemplateName, renderTemplate, templateJsonSchema } from "../index.js";
 import { compactJs } from "./shared.js";
 
-const MAX_DOCUMENT_BYTES = 36 * 1024;
+// A template's document stays well inside the SDK's inline budget (46 KB of event
+// content, agent-sdk apps/cards.ts), leaving room for its state; bigger ones are
+// uploaded as media instead. 38 KB since photos and the harness press joined the runtime.
+const MAX_DOCUMENT_BYTES = 38 * 1024;
 
 function scriptOf(html: string): string {
   return html.slice(html.indexOf("<script>") + "<script>".length, html.lastIndexOf("</script>"));
@@ -55,9 +58,6 @@ describe("registry", () => {
     expect(() => renderTemplate("shortlist", data)).toThrow(/data: URIs/);
   });
 
-  it("fills defaults so minimal data works", () => {
-    const app = renderTemplate("poll", { heading: "Pick one", options: [{ id: "a", name: "A" }, { id: "b", name: "B" }] });
-    expect(app.state.votes).toEqual({});
   it("keeps photos out of the shared state (in the document instead)", () => {
     const data = structuredClone(TEMPLATES.shortlist.example) as { options: Array<{ image?: string; credit?: string }> };
     const jpeg = `data:image/jpeg;base64,${"A".repeat(90_000)}`;
@@ -74,6 +74,9 @@ describe("registry", () => {
     expect(app.html).toContain('getElementById("w4-images")');
   });
 
+  it("fills defaults so minimal data works", () => {
+    const app = renderTemplate("poll", { heading: "Pick one", options: [{ id: "a", name: "A" }, { id: "b", name: "B" }] });
+    expect(app.state.votes).toEqual({});
     expect(app.state.listTitle).toBe("The shortlist");
   });
 });
