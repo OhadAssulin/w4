@@ -5,6 +5,7 @@ import { Composer } from "@/components/conversation/Composer";
 import { DelegationNotice } from "@/components/conversation/DelegationNotice";
 import { ThreadPanel } from "@/components/conversation/thread/ThreadPanel";
 import { ConversationHeader } from "@/components/conversation/ConversationHeader";
+import { CatchUpChip } from "@/components/ai/CatchUpChip";
 import { InviteView } from "@/components/conversation/InviteView";
 import { Timeline } from "@/components/conversation/Timeline";
 import { PermissionsPanel } from "@/components/permissions/PermissionsPanel";
@@ -141,6 +142,7 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
       <LayoutShortcut onLayout={onLayout} />
       <ConversationHeader room={room} layout={layout} hasApp={apps.length > 0} onLayout={onLayout} />
       <DelegationNotice room={room} />
+      {!perspective && <CatchUpChip roomId={room.roomId} />}
       {roomLayout ? (
         <div className="relative flex min-h-0 flex-1">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">

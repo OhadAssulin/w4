@@ -1,4 +1,5 @@
 import { Archive, ArchiveRestore, Bell, BellOff, Check, LogOut, Pin, PinOff } from "lucide-react";
+import { roomRowAiItems } from "@/core/ai/entry-points";
 import { memo, useState } from "react";
 import { NamedIcon } from "@/components/common/Icon";
 import { Menu, type MenuItem } from "@/components/common/Menu";
@@ -32,6 +33,7 @@ function menuItems(room: RoomSummary, openPicker: () => void, zone: RowZone): Me
   const pinned = useRooms.getState().sidebar.pinned.includes(room.roomId);
   const { folders, current } = folderState(room);
   const items: MenuItem[] = [
+    ...(room.membership === "join" ? roomRowAiItems(room.roomId, room.unread) : []),
     ...(room.membership === "join" ? renameTabItems(room.roomId, room.name) : []),
     ...renameItems(room, "Rename for everyone…"),
     {

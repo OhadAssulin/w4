@@ -10,13 +10,15 @@ describe("buildTranscript", () => {
       { id: "$a", sender: "Dana", ts: at("2026-12-02T12:05:00Z"), text: "Venue?" },
       { id: "$b", sender: "Avi", ts: at("2026-12-02T12:07:00Z"), text: "The museum\nat 10", thread: "Venue", replyTo: "Dana" },
       { id: "$c", sender: "Noa", ts: at("2026-12-03T08:00:00Z"), text: "[photo]" },
+      { id: "$d", sender: "Dana", ts: at("2026-12-03T08:01:00Z"), text: "@Ava can you?", mentionsMe: true },
     ], { timeZone: TZ });
     expect(lines).toEqual([
       "[1] Wed 2026-12-02 14:05 Dana: Venue?",
       '[2] Wed 2026-12-02 14:07 Avi (in thread "Venue", replying to Dana): The museum\n    at 10',
       "[3] Thu 2026-12-03 10:00 Noa: [photo]",
+      "[4] Thu 2026-12-03 10:01 Dana (mentions you): @Ava can you?",
     ]);
-    expect(refs).toEqual({ 1: "$a", 2: "$b", 3: "$c" });
+    expect(refs).toEqual({ 1: "$a", 2: "$b", 3: "$c", 4: "$d" });
   });
   it("marks what was already read and what's new, and continues numbering from firstRef", () => {
     const { lines, refs } = buildTranscript([

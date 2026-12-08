@@ -1,6 +1,7 @@
 // Settings → Shortcuts: the ones you can change (showing or hiding the title bar
 // and the address bar), then W4's own, for reference.
-import { mac, SHORTCUT_NAMES } from "@/core/shortcuts";
+import { aiShortcutOn, mac, SHORTCUT_NAMES } from "@/core/shortcuts";
+import { useAi } from "@/core/ai/store";
 import { chordLabel, reservedChords, SHORTCUT_IDS, type ShortcutId } from "../../../../shared/shortcuts";
 import { Card, Row, Section } from "./parts";
 import { ShortcutField } from "./ShortcutField";
@@ -8,6 +9,7 @@ import { ShortcutField } from "./ShortcutField";
 const ABOUT: Record<ShortcutId, string> = {
   "toggle-title-bar": "The one you're looking at: in a conversation, every conversation's; on a website, every website's. Hidden, it slides down when you point at the top.",
   "toggle-address-bar": "Websites' address bar, on every website and in conversations' website areas. ⌘L still shows it to type in.",
+  "summarize-conversation": "App AI: a summary of the conversation you're in, from your model. Only while App AI is on.",
 };
 
 /** W4's own shortcuts, one row per thing they do ("Back: ⌘[ ⌘←"). */
@@ -23,11 +25,13 @@ function ownShortcuts(): { what: string; keys: string[] }[] {
 }
 
 export function ShortcutsTab() {
+  // App AI's shortcuts come and go with it.
+  useAi((s) => s.state);
   return (
     <>
       <Section title="Shortcuts" description="They work anywhere in W4, on a website too. Click one to change it.">
         <Card>
-          {SHORTCUT_IDS.map((id) => (
+          {SHORTCUT_IDS.filter(aiShortcutOn).map((id) => (
             <Row key={id} label={SHORTCUT_NAMES[id]} description={ABOUT[id]}>
               <ShortcutField id={id} />
             </Row>

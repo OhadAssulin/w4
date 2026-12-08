@@ -22,8 +22,13 @@ export interface AiCardData {
   threadRoot: string | null;
   /** Citation [n] → event id. */
   refs: Record<number, string>;
-  task: AiTask;
+  /** Null while the conversation is still being read. */
+  task: AiTask | null;
   marker: CardMarker;
+  /** A line under the header ("12 messages couldn't be read"). */
+  note: string | null;
+  /** A conversation summary covers messages up to here: newer ones offer Update. */
+  covered: { roomId: string; until: number } | null;
   /** Desktop: where the selection was (the card opens beside it). Null: pinned. */
   anchor: { x: number; y: number } | null;
   answer: string;
@@ -43,27 +48,51 @@ let seq = 0;
 const newRunId = () => `ai-${Date.now().toString(36)}-${++seq}`;
 const FOLLOW_UPS = new Set<AiTask["kind"]>(["summarize-text", "summarize-conversation", "catch-up", "explain"]);
 
-export const canFollowUp = (card: AiCardData) => FOLLOW_UPS.has(card.task.kind);
+export const canFollowUp = (card: AiCardData) => Boolean(card.task && FOLLOW_UPS.has(card.task.kind));
 
 function patch(p: Partial<AiCardData>): void {
   const card = useAiCards.getState().card;
   if (card) useAiCards.setState({ card: { ...card, ...p } });
 }
 
-export type CardInit = Pick<AiCardData, "title" | "scope" | "roomId" | "task" | "marker"> & Partial<Pick<AiCardData, "threadRoot" | "refs" | "anchor">>;
+/** What a card runs once its material is ready (a conversation read from the history). */
+export interface Prepared {
+  task: AiTask;
+  refs: Record<number, string>;
+  scope: string;
+  note?: string | null;
+  covered?: AiCardData["covered"];
+}
+
+export type CardInit = Pick<AiCardData, "title" | "scope" | "roomId" | "marker"> &
+  Partial<Pick<AiCardData, "threadRoot" | "refs" | "anchor" | "note" | "covered">> &
+  ({ task: AiTask; prepare?: never } | { task?: never; prepare: () => Promise<Prepared | null> });
 
 export function openCard(init: CardInit): void {
   if (!ai) return;
   closeCard();
   const model = useAi.getState().state?.model;
   const runId = newRunId();
+  const { prepare, task = null, ...rest } = init;
   useAiCards.setState({
     card: {
-      threadRoot: null, refs: {}, anchor: null, ...init,
+      threadRoot: null, refs: {}, anchor: null, note: null, covered: null, ...rest, task,
       answer: "", turns: [], status: "running", error: null, progress: null, model: model ? modelLabel(model) : "", runId,
     },
   });
-  ai.run(runId, init.task);
+  if (task) return ai.run(runId, task);
+  // Still this card (not closed or replaced while the material was read)?
+  const current = () => useAiCards.getState().card?.runId === runId;
+  void prepare!()
+    .then((ready) => {
+      if (!current()) return;
+      if (!ready) return patch({ status: "error", error: "There's nothing to summarize yet." });
+      patch({ task: ready.task, refs: ready.refs, scope: ready.scope, note: ready.note ?? null, covered: ready.covered ?? null });
+      ai?.run(runId, ready.task);
+    })
+    .catch(() => {
+      if (current()) patch({ status: "error", error: "Couldn't read the conversation." });
+    });
 }
 
 export function closeCard(): void {
@@ -75,7 +104,7 @@ export function closeCard(): void {
 
 export function regenerate(): void {
   const card = useAiCards.getState().card;
-  if (!card || !ai) return;
+  if (!card?.task || !ai) return;
   if (card.status === "running") ai.cancel(card.runId);
   const runId = newRunId();
   patch({ answer: "", turns: [], status: "running", error: null, progress: null, runId });
@@ -85,11 +114,20 @@ export function regenerate(): void {
 export function askFollowUp(question: string): void {
   const card = useAiCards.getState().card;
   const q = question.trim();
-  if (!card || !ai || !q || card.status === "running" || !canFollowUp(card)) return;
+  if (!card?.task || !ai || !q || card.status === "running" || !canFollowUp(card)) return;
   const turns: CardTurn[] = [...card.turns, { role: "user", content: q }];
   const runId = newRunId();
   patch({ turns: [...turns, { role: "assistant", content: "" }], status: "running", error: null, runId });
   ai.run(runId, { ...card.task, followUp: { answer: card.answer, turns } } as AiTask);
+}
+
+/** Update: the summary again with only the messages since, and the last summary (the card's refs continue). */
+export function updateCard(next: Prepared): void {
+  const card = useAiCards.getState().card;
+  if (!card || !ai || card.status === "running") return;
+  const runId = newRunId();
+  patch({ task: next.task, refs: { ...card.refs, ...next.refs }, scope: next.scope, covered: next.covered ?? card.covered, answer: "", turns: [], status: "running", error: null, runId });
+  ai.run(runId, next.task);
 }
 
 /** The card's result into the composer (the thread's, for a thread), marked as AI; citations dropped. */

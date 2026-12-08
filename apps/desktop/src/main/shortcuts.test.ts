@@ -30,6 +30,8 @@ describe("keys pressed in a website", () => {
     // With ⌥ the key is "˙" on a Mac: the physical key still matches.
     expect(commandFor(key("KeyH", "˙", { ...mod, alt: true }), false)).toBe("toggle-title-bar");
     expect(commandFor(key("KeyB", "B", { ...mod, shift: true }), false)).toBeNull();
+    // App AI's ⇧⌘S acts on conversations: a website keeps it.
+    expect(commandFor(key("KeyS", "S", { ...mod, shift: true }), false)).toBeNull();
     // Junk from the UI: ignored, the defaults stand.
     setBindings({ "toggle-title-bar": { code: 42 } });
     expect(currentBindings()).toEqual(before);

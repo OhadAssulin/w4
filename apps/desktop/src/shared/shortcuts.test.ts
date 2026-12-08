@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { accelerator, chordConflict, chordLabel, defaultBindings, keyName, parseBindings, shortcutFor, usableChord, type Chord } from "./shortcuts";
 
-const NAMES = { "toggle-title-bar": "Show or hide the title bar", "toggle-address-bar": "Show or hide the address bar" };
+const NAMES = { "toggle-title-bar": "Show or hide the title bar", "toggle-address-bar": "Show or hide the address bar", "summarize-conversation": "Summarize the conversation" };
 const chord = (code: string, mods: Partial<Chord> = {}): Chord => ({ code, meta: false, ctrl: false, alt: false, shift: false, ...mods });
 
 describe("shortcuts", () => {
+  it("App AI's summary defaults to ⇧⌘S, and is matched only among the ids asked for", () => {
+    const b = defaultBindings(true);
+    expect(chordLabel(b["summarize-conversation"]!, true)).toBe("⇧⌘S");
+    expect(shortcutFor(b, chord("KeyS", { meta: true, shift: true }))).toBe("summarize-conversation");
+    expect(shortcutFor(b, chord("KeyS", { meta: true, shift: true }), ["toggle-title-bar"])).toBeNull();
+  });
+
   it("defaults to ⇧⌘B and ⇧⌘L on a Mac, Ctrl+Shift elsewhere", () => {
     const mac = defaultBindings(true);
     expect(chordLabel(mac["toggle-title-bar"]!, true)).toBe("⇧⌘B");

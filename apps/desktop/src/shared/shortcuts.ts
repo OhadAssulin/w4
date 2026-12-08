@@ -4,8 +4,14 @@
 // included) with its modifiers. The UI matches them while it has the keyboard;
 // the main process while a website does, and shows them in the View menu.
 
-export type ShortcutId = "toggle-title-bar" | "toggle-address-bar";
-export const SHORTCUT_IDS: readonly ShortcutId[] = ["toggle-title-bar", "toggle-address-bar"];
+export type ShortcutId = "toggle-title-bar" | "toggle-address-bar" | "summarize-conversation";
+export const SHORTCUT_IDS: readonly ShortcutId[] = ["toggle-title-bar", "toggle-address-bar", "summarize-conversation"];
+
+/**
+ * App AI's shortcuts and the feature each needs: they act on conversations (never caught in a website), and
+ * aren't listed or heard while their feature can't run.
+ */
+export const AI_SHORTCUTS: Partial<Record<ShortcutId, string>> = { "summarize-conversation": "summaries" };
 
 export interface Chord {
   /** The physical key (KeyboardEvent.code): "KeyB", "Digit1", "Backslash"… */
@@ -22,18 +28,23 @@ export type Bindings = Record<ShortcutId, Chord | null>;
 /** ⌘ on a Mac, Ctrl elsewhere. */
 const mod = (mac: boolean, code: string, extra: Partial<Chord> = {}): Chord => ({ code, meta: mac, ctrl: !mac, alt: false, shift: false, ...extra });
 
-/** ⇧⌘B: the title bar (like a browser's ⇧⌘B for its bookmarks bar). ⇧⌘L: the address bar (⌘L puts you in it). */
+/** ⇧⌘B: the title bar (like a browser's ⇧⌘B for its bookmarks bar). ⇧⌘L: the address bar (⌘L puts you in it). ⇧⌘S: App AI's summary. */
 export function defaultBindings(mac: boolean): Bindings {
-  return { "toggle-title-bar": mod(mac, "KeyB", { shift: true }), "toggle-address-bar": mod(mac, "KeyL", { shift: true }) };
+  return {
+    "toggle-title-bar": mod(mac, "KeyB", { shift: true }),
+    "toggle-address-bar": mod(mac, "KeyL", { shift: true }),
+    // ⇧⌘S: summarize the conversation you're in (App AI).
+    "summarize-conversation": mod(mac, "KeyS", { shift: true }),
+  };
 }
 
 export function sameChord(a: Chord, b: Chord): boolean {
   return a.code === b.code && a.meta === b.meta && a.ctrl === b.ctrl && a.alt === b.alt && a.shift === b.shift;
 }
 
-/** Which of your shortcuts `pressed` is, if any. */
-export function shortcutFor(bindings: Bindings, pressed: Chord): ShortcutId | null {
-  return SHORTCUT_IDS.find((id) => {
+/** Which of your shortcuts `pressed` is, if any (among `ids`). */
+export function shortcutFor(bindings: Bindings, pressed: Chord, ids: readonly ShortcutId[] = SHORTCUT_IDS): ShortcutId | null {
+  return ids.find((id) => {
     const c = bindings[id];
     return c !== null && sameChord(c, pressed);
   }) ?? null;

@@ -2,14 +2,16 @@
 // messages, and follow-up questions make it a small private chat. Beside the selection on desktop, a bottom
 // sheet on phones. It's drawn in <body>, so native web pages step aside for it (useOverlayOpen).
 
-import { Copy, RotateCcw, Send, Sparkles, X } from "lucide-react";
+import { Copy, RefreshCw, RotateCcw, Send, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { stripCitations } from "@w4/ai";
 import { Button } from "@/components/common/Button";
 import { revealInTimeline } from "@/components/conversation/reveal";
 import { askFollowUp, canFollowUp, closeCard, regenerate, sendCardToChat, useAiCards, type AiCardData } from "@/core/ai/cards";
+import { newSinceCard, updateSummary } from "@/core/ai/conversation";
 import { ai, useAi } from "@/core/ai/store";
+import { useTimeline } from "@/stores/timeline";
 import { usePhone } from "@/hooks/usePhone";
 import { useUi } from "@/stores/ui";
 import { AiText } from "./AiText";
@@ -47,7 +49,8 @@ function Status({ card }: { card: AiCardData }) {
     );
   }
   if (card.status !== "running" || card.answer || card.turns.length) return null;
-  const reading = card.progress ? `Reading… ${card.progress.done} of ${card.progress.of}` : `Reading ${card.scope}…`;
+  const what = card.scope.split(" · ")[0];
+  const reading = card.progress ? `Reading ${what}… ${card.progress.done} of ${card.progress.of}` : `Reading ${what}…`;
   return <p className="animate-pulse text-[13px] text-muted">{reading}</p>;
 }
 
@@ -86,13 +89,21 @@ function FollowUp({ card }: { card: AiCardData }) {
   );
 }
 
+/** New messages arrived after what a conversation summary covers: Update. */
+function useCanUpdate(card: AiCardData): boolean {
+  useTimeline((s) => (card.covered ? s.byRoom[card.covered.roomId]?.items : undefined));
+  return card.status === "done" && Boolean(newSinceCard());
+}
+
 function Actions({ card }: { card: AiCardData }) {
   const done = card.status === "done" && Boolean(card.answer);
+  const canUpdate = useCanUpdate(card);
   const copy = () => void navigator.clipboard.writeText(stripCitations(card.answer)).then(() => useUi.getState().toast("Copied"));
   return (
     <div className="mt-3 flex flex-wrap items-center gap-1.5">
       <Button size="sm" variant="ghost" icon={<Copy size={14} />} disabled={!done} onClick={copy}>Copy</Button>
       <Button size="sm" variant="ghost" icon={<RotateCcw size={14} />} disabled={card.status === "running"} onClick={regenerate}>Regenerate</Button>
+      {canUpdate && <Button size="sm" variant="ghost" icon={<RefreshCw size={14} />} onClick={updateSummary}>Update</Button>}
       <span className="flex-1" />
       {card.roomId && <Button size="sm" variant="soft" icon={<Send size={14} />} disabled={!done} onClick={sendCardToChat}>Send to chat</Button>}
     </div>
@@ -105,6 +116,7 @@ function Body({ card }: { card: AiCardData }) {
   return (
     <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 pb-4">
       <PrivacyLine />
+      {card.note && <p className="mb-2 text-[12px] text-muted">{card.note}</p>}
       <Status card={card} />
       {card.answer && <AiText text={card.answer} exists={exists} onRef={onRef} streaming={card.status === "running" && !card.turns.length} />}
       {card.turns.map((t, i) =>

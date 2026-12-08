@@ -1,7 +1,12 @@
 // Commands for controls the W4/Dark layout leaves off screen (attach, layouts,
 // permissions, workspaces, sidebar). They live in ⌘K in every theme.
 import { ProfileIcon } from "@/components/profiles/ProfileIcon";
-import { LayoutGrid, MessageCircle, PanelLeft, PanelRight, Paperclip, Plus, ShieldCheck } from "lucide-react";
+import { LayoutGrid, MessageCircle, PanelLeft, PanelRight, Paperclip, Plus, ShieldCheck, Sparkles } from "lucide-react";
+import { catchUp, summarizeConversation } from "@/core/ai/conversation";
+import { useReadMarkers } from "@/core/ai/read-marker";
+import { useAi } from "@/core/ai/store";
+import { shortcutHint } from "@/core/shortcuts";
+import { useRooms } from "@/stores/rooms";
 import { currentProfiles, switchProfile } from "@/core/profiles";
 import { useComposerBus } from "@/components/conversation/composer-bus";
 import { useUi, type Layout } from "@/stores/ui";
@@ -16,6 +21,18 @@ function layoutCommand(id: Layout, label: string, hint: string, icon: React.Reac
     else window.dispatchEvent(new CustomEvent("w4:layout", { detail: id }));
   };
   return { id: `layout-${id}`, group: "Conversation", label, hint, icon, run };
+}
+
+/** App AI in ⌘K, while it can run: this conversation's summary, and catching up on it. */
+function aiCommands(roomId: string): PaletteItem[] {
+  const ai = useAi.getState();
+  const name = useRooms.getState().rooms[roomId]?.name ?? "this conversation";
+  const out: PaletteItem[] = [];
+  if (ai.can("summaries")) out.push({ id: "ai-summarize", group: "Conversation", label: "Summarize this conversation", hint: shortcutHint("summarize-conversation"), icon: <Sparkles size={16} />, run: () => summarizeConversation(roomId) });
+  if (ai.can("catch-up") && (useReadMarkers.getState().byRoom[roomId]?.newCount ?? 0) > 0) {
+    out.push({ id: "ai-catch-up", group: "Conversation", label: `Catch up on ${name}`, icon: <Sparkles size={16} />, run: () => catchUp(roomId) });
+  }
+  return out;
 }
 
 export function hiddenCommands(): { conversation: PaletteItem[]; more: PaletteItem[] } {
@@ -34,6 +51,7 @@ export function hiddenCommands(): { conversation: PaletteItem[]; more: PaletteIt
           layoutCommand("chat", "Chat only", "⌘1", <MessageCircle size={16} />),
           layoutCommand("split", "Split view", "⌘2", <PanelRight size={16} />),
           layoutCommand("app", "App focus", "⌘3", <LayoutGrid size={16} />),
+          ...aiCommands(view.roomId),
           {
             id: "permissions",
             group: "Conversation",

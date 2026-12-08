@@ -1,4 +1,6 @@
-import { ChevronLeft, MessagesSquare, X } from "lucide-react";
+import { ChevronLeft, MessagesSquare, Sparkles, X } from "lucide-react";
+import { summarizeConversation } from "@/core/ai/conversation";
+import { useAi } from "@/core/ai/store";
 import { IconButton } from "@/components/common/Button";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { usePhone } from "@/hooks/usePhone";
@@ -10,6 +12,7 @@ export function ThreadPanel({ room, timeline, rootId }: { room: RoomSummary; tim
   const close = () => useUi.getState().showThread(room.roomId, null);
   // On a phone the thread takes the screen; Back returns to the conversation.
   const phone = usePhone();
+  const canSummarize = useAi((s) => s.can("summaries"));
 
   return (
     <aside
@@ -28,6 +31,11 @@ export function ThreadPanel({ room, timeline, rootId }: { room: RoomSummary; tim
           <h2 className="text-[15px] leading-[19px] font-semibold text-ink">Thread</h2>
           <p className="truncate text-[12px] text-muted">{room.name}</p>
         </div>
+        {canSummarize && (
+          <IconButton label="Summarize thread" onClick={() => summarizeConversation(room.roomId, rootId)}>
+            <Sparkles size={16} />
+          </IconButton>
+        )}
         {!phone && (
           <IconButton label="Close thread" onClick={close}>
             <X size={17} />

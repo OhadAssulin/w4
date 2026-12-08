@@ -2,6 +2,7 @@
 // zustand stores, batched so a burst of sync events costs one render.
 import { clearActivity, onActivityToDevice } from "./agent-activity";
 import { onCallEvent, unwatchCalls, watchCalls } from "../calls/presence";
+import { captureReadMarker, forgetReadMarker } from "../ai/read-marker";
 import { W4 } from "@w4/events";
 import {
   ClientEvent,
@@ -173,6 +174,7 @@ function maybeSendReceipt(c: MatrixClient, roomId: string): void {
   if (!room || !last) return;
   const id = last.getId() ?? "";
   if (id === lastReceipt || room.getEventReadUpTo(c.getSafeUserId()) === id) return;
+  captureReadMarker(roomId);
   lastReceipt = id;
   void c.sendReadReceipt(last).catch(() => undefined);
 }
@@ -292,6 +294,10 @@ export function attachEngine(c: MatrixClient): void {
   unsubscribeUi = useUi.subscribe((s, p) => {
     if (s.view !== p.view) {
       const id = activeRoomId(s.view);
+      const was = activeRoomId(p.view);
+      // Catch me up: your read marker as it was when you came in (before a receipt moves it), until you leave.
+      if (was && was !== id) forgetReadMarker(was);
+      if (id) captureReadMarker(id);
       showTimeline(id);
       if (id) markRoom(id);
     }

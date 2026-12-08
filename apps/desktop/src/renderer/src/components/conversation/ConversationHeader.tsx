@@ -1,4 +1,5 @@
 import { ChevronDown, LayoutGrid, MessageCircle, PanelRight, ShieldCheck } from "lucide-react";
+import { conversationAiItems } from "@/core/ai/entry-points";
 import { useState } from "react";
 import { IconButton } from "@/components/common/Button";
 import { Segmented } from "@/components/common/Fields";
@@ -61,7 +62,8 @@ function ModernHeader({ room }: { room: RoomSummary }) {
 export function ConversationHeader(props: Props) {
   const { modern } = useTheme();
   // Docked or undocked (right-click it to choose).
-  return <TitleBarFrame items={() => renameItems(props.room)}>{modern ? <ModernHeader room={props.room} /> : <ClassicHeader {...props} />}</TitleBarFrame>;
+  // The title bar's menu: App AI's conversation items (when they can run), then Rename.
+  return <TitleBarFrame items={() => [...conversationAiItems(props.room.roomId), ...renameItems(props.room)]}>{modern ? <ModernHeader room={props.room} /> : <ClassicHeader {...props} />}</TitleBarFrame>;
 }
 
 /** Who's in it, people first, then agents ("Maya, Ben, Noa"), and how many are invited. */

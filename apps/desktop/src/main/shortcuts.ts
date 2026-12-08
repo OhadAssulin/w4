@@ -6,7 +6,10 @@
 // screen you put it in.
 import type { BrowserWindow, Input, WebContents } from "electron";
 import { IPC, type UiCommand } from "../shared/ipc";
-import { defaultBindings, parseBindings, shortcutFor, type Bindings } from "../shared/shortcuts";
+import { AI_SHORTCUTS, defaultBindings, parseBindings, SHORTCUT_IDS, shortcutFor, type Bindings } from "../shared/shortcuts";
+
+/** A website keeps App AI's keys: they act on conversations. */
+const PAGE_SHORTCUTS = SHORTCUT_IDS.filter((id) => !AI_SHORTCUTS[id]);
 import { immersiveOf } from "./immersive";
 
 const mac = process.platform === "darwin";
@@ -34,7 +37,7 @@ export function sendCommand(win: BrowserWindow, command: UiCommand): void {
 export function commandFor(input: Pick<Input, "type" | "key" | "code" | "meta" | "control" | "alt" | "shift">, fullScreen: boolean): UiCommand | null {
   if (input.type !== "keyDown") return null;
   if (input.key === "Escape" && !input.meta && !input.control && !input.alt && !input.shift) return fullScreen ? "exit-full-screen" : null;
-  return shortcutFor(bindings, { code: input.code, meta: input.meta, ctrl: input.control, alt: input.alt, shift: input.shift });
+  return shortcutFor(bindings, { code: input.code, meta: input.meta, ctrl: input.control, alt: input.alt, shift: input.shift }, PAGE_SHORTCUTS);
 }
 
 /** In a page's before-input-event: true if W4 took the key (the page doesn't get it). */

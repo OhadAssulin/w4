@@ -16,6 +16,8 @@ export interface TranscriptMessage {
   replyTo?: string | null;
   /** Catch me up marks messages before the read marker "read" and the rest "new". */
   section?: "read" | "new";
+  /** It mentions the person the transcript is for (Catch me up's "For you"). */
+  mentionsMe?: boolean;
 }
 
 export interface Transcript {
@@ -36,7 +38,7 @@ export function lineTime(ts: number, timeZone: string): string {
 }
 
 function context(m: TranscriptMessage): string {
-  const bits = [m.thread && `in thread "${m.thread}"`, m.replyTo && `replying to ${m.replyTo}`].filter(Boolean);
+  const bits = [m.thread && `in thread "${m.thread}"`, m.replyTo && `replying to ${m.replyTo}`, m.mentionsMe && "mentions you"].filter(Boolean);
   return bits.length ? ` (${bits.join(", ")})` : "";
 }
 

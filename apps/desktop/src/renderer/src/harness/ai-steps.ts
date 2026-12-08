@@ -3,8 +3,15 @@
 //   select-across:<first text>|<last text> select from the first message's text to the end of the last one's
 //   ai-card                               the open AI card's text (header, answer), or "no card"
 //   ai-done                               until the card's answer is complete: "ok (<answer>)"
-//   ai-ref:<n>                            click citation <n> in the card: "ok (<the message it opened>)"
+//   ai-ref:<n|first>                      click citation <n> (or the first) in the card: "ok (<the message it opened>)"
+//   send-many:<count>|<text, {n} numbered> send that many messages here, fast (Catch me up's backlog)
+//   send-mention:<member name>|<text>     send "@Name text" as a real mention of them
+//   mark-read                             your read receipt at the newest message here (a hidden window has no focus)
+//   chord:<code>[+shift][+meta][+ctrl][+alt]  press a key with modifiers (e.g. chord:KeyS+shift+meta, a shortcut)
 import { useAiCards } from "@/core/ai/cards";
+import { mx } from "@/core/matrix/client";
+import { sendText } from "@/core/matrix/messages";
+import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 import { useTimeline } from "@/stores/timeline";
 import { sleep, waitUntil } from "./dom";
@@ -60,9 +67,10 @@ async function selectAcross(arg: string): Promise<string> {
 
 const cardEl = () => document.querySelector<HTMLElement>("[data-ai-card]");
 
-async function refStep(n: string): Promise<string> {
+async function refStep(arg: string): Promise<string> {
   const card = useAiCards.getState().card;
-  const chip = cardEl()?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(n)}"]`);
+  const chip = cardEl()?.querySelector<HTMLElement>(arg === "first" ? "[data-ref]" : `[data-ref="${CSS.escape(arg)}"]`);
+  const n = chip?.dataset.ref ?? arg;
   if (!card || !chip) return `not found: citation ${n} (${cardEl()?.innerText.slice(0, 200) ?? "no card"})`;
   chip.click();
   await sleep(700);
@@ -73,6 +81,43 @@ async function refStep(n: string): Promise<string> {
   if (!target) return `not found: message ${eventId}`;
   const text = target.innerText.slice(0, 80).replace(/\s+/g, " ");
   return inView ? `ok (in view: ${text})` : `failed: not in view: ${text}`;
+}
+
+const currentRoom = () => {
+  const view = useUi.getState().view;
+  return view.type === "room" ? view.roomId : null;
+};
+
+async function sendMany(arg: string): Promise<string> {
+  const roomId = currentRoom();
+  const [n = "0", ...text] = arg.split("|");
+  if (!roomId) return "error: not in a conversation";
+  for (let i = 1; i <= Number(n); i++) await sendText(roomId, text.join("|").replaceAll("{n}", String(i)));
+  return `ok (${n} sent)`;
+}
+
+async function sendMention(arg: string): Promise<string> {
+  const roomId = currentRoom();
+  const [name = "", ...text] = arg.split("|");
+  const member = roomId ? useRooms.getState().rooms[roomId]?.members.find((m) => m.name === name) : undefined;
+  if (!roomId || !member) return `not found: ${name}`;
+  await sendText(roomId, `@${name} ${text.join("|")}`, [{ userId: member.userId, name, isAgent: member.isAgent }]);
+  return "ok";
+}
+
+async function markRead(): Promise<string> {
+  const room = mx().getRoom(currentRoom() ?? "");
+  const last = room?.getLiveTimeline().getEvents().findLast((e) => e.getId()?.startsWith("$"));
+  if (!last) return "error: nothing to mark";
+  await mx().sendReadReceipt(last);
+  return `ok (${last.getId()})`;
+}
+
+function chord(arg: string): string {
+  const [code = "", ...mods] = arg.split("+");
+  const has = (m: string) => mods.includes(m);
+  window.dispatchEvent(new KeyboardEvent("keydown", { code, key: code.replace(/^Key/, "").toLowerCase(), shiftKey: has("shift"), metaKey: has("meta"), ctrlKey: has("ctrl"), altKey: has("alt"), bubbles: true, cancelable: true }));
+  return "ok";
 }
 
 export async function aiStep(verb: string, arg: string): Promise<string | null> {
@@ -91,6 +136,14 @@ export async function aiStep(verb: string, arg: string): Promise<string | null> 
     }
     case "ai-ref":
       return refStep(arg);
+    case "send-many":
+      return sendMany(arg);
+    case "send-mention":
+      return sendMention(arg);
+    case "mark-read":
+      return markRead();
+    case "chord":
+      return chord(arg);
     default:
       return null;
   }

@@ -5,7 +5,10 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import type { UiCommand } from "../../../shared/ipc";
-import { chordLabel, defaultBindings, parseBindings, sameChord, SHORTCUT_IDS, shortcutFor, type Bindings, type Chord, type ShortcutId } from "../../../shared/shortcuts";
+import { AI_SHORTCUTS, chordLabel, defaultBindings, parseBindings, sameChord, SHORTCUT_IDS, shortcutFor, type Bindings, type Chord, type ShortcutId } from "../../../shared/shortcuts";
+import type { AiFeature } from "@w4/ai";
+import { summarizeConversation } from "./ai/conversation";
+import { useAi } from "./ai/store";
 import { useUi, type SidebarMode } from "@/stores/ui";
 import { bridge, config } from "./config";
 import { exitFullScreen } from "./fullscreen";
@@ -16,6 +19,7 @@ export const mac = config.platform === "darwin";
 export const SHORTCUT_NAMES: Record<ShortcutId, string> = {
   "toggle-title-bar": "Show or hide the title bar",
   "toggle-address-bar": "Show or hide the address bar",
+  "summarize-conversation": "Summarize the conversation",
 };
 
 function load(): Bindings {
@@ -61,6 +65,12 @@ export const useShortcutKeys = create<ShortcutKeysState>((set, get) => ({
   setRecording: (recording) => set({ recording }),
 }));
 
+/** App AI's shortcuts exist only while their feature can run (others always). */
+export function aiShortcutOn(id: ShortcutId): boolean {
+  const feature = AI_SHORTCUTS[id];
+  return !feature || useAi.getState().can(feature as AiFeature);
+}
+
 /** How a shortcut reads in a menu ("⇧⌘B"), or undefined if it has none. */
 export function shortcutHint(id: ShortcutId): string | undefined {
   const chord = useShortcutKeys.getState().bindings[id];
@@ -74,6 +84,10 @@ const flip = (mode: SidebarMode): SidebarMode => (mode === "docked" ? "undocked"
 /** Does what a shortcut (or the main process) says. */
 export function runCommand(command: UiCommand): void {
   const ui = useUi.getState();
+  if (command === "summarize-conversation") {
+    if (ui.view.type === "room") summarizeConversation(ui.view.roomId);
+    return;
+  }
   if (command === "exit-full-screen") exitFullScreen();
   else if (command === "toggle-address-bar") ui.setAddressBar(!ui.addressBar);
   // The title bar of what you're looking at: every conversation's, or every website's.
@@ -88,7 +102,8 @@ export function useShortcutKeysEffect(): void {
       const s = useShortcutKeys.getState();
       if (s.recording) return;
       const id = shortcutFor(s.bindings, chordOf(e));
-      if (!id) return;
+      // App AI's keys aren't W4's while their feature can't run: the key does what it would without them.
+      if (!id || !aiShortcutOn(id)) return;
       // Before W4's other keys (capture): ⌃⌘L stays yours, not also ⌘L's.
       e.preventDefault();
       e.stopImmediatePropagation();

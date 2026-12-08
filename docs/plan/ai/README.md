@@ -93,7 +93,7 @@ path in phase 2, so every later phase ships on all three.
 | 1 | `@w4/ai` package | unit tests pass (**done** 2026-12-08) |
 | 2 | Connection: desktop main, the phone bridge, Settings → AI with the App AI switch and the model picker | desktop and phone harness: on/off hides everything; detect, test, pick (**done** 2026-12-08) |
 | 3 | The AI card, Summarize selection, Send to chat | harness on all three (**done** 2026-12-08) |
-| 4 | Summarize conversation, Catch me up | harness (300 messages, then 140 unread) |
+| 4 | Summarize conversation, Catch me up | harness (300 messages, then 140 unread) (**built** 2026-12-08: unit tests pass; `ai-catch-up-test.mjs` written, not yet run) |
 | 5 | Translate, Explain | harness (Hebrew ↔ English) |
 | 6 | Rewrite, Draft a reply | harness |
 | 7 | Action items and dates, the `checklist` template, the calendar | two accounts tick the same checklist |
