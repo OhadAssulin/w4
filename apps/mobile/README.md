@@ -17,14 +17,25 @@ shared by both phones) and two native plugins per phone:
 | website logins per profile (sessions) | a website data store per profile (iOS 17+) | a WebView profile per profile (system WebView 128+) |
 | server picker in `userData/server.json` | Capacitor Preferences; default `http://localhost:8080` (the simulator shares the Mac's network) | the same; the emulator reaches the Mac through `adb reverse` |
 | system notifications, badge, click and Reply | `Notify` plugin (`native/NotifyPlugin.swift`): iOS notifications while W4 runs, a banner for another conversation even in the foreground, Reply, the icon badge | `Notify` plugin (`NotifyPlugin.java`): a conversation-style notification per conversation while W4 runs, Reply (sent when W4 next runs if Android had stopped it), the launcher badge |
-| — | — | the system back gesture: closes what's on top (dialogs, menus, the long-press sheet, the open box), then a thread, a full-screen app, a website's history, the conversation; at the list W4 goes to the background (`core/system-back.ts`) |
+| W4 Passwords: the vault in the main process, its key wrapped by safeStorage; the autofill preload in every website frame (isolated world) | the vault in the web view (`src/bridge/passwords`, the desktop's `VaultStore` and format), its key in the Keychain; the same page script (`@w4/vault/dom`, built as `dist/autofill.js`) in every frame, in W4's own `WKContentWorld` (`native/WebAutofill.swift`); Face ID before a password is shown, copied, exported or filled | the same, the key in the Android Keystore; the script at document start with `addWebMessageListener` (`WebAutofill.java`; no isolated world, so the page's messages are only hints and each frame's origin comes from Android); the fingerprint |
+| downloads (attachments, the recovery key, the passwords export): the download flow | the share sheet (Save to Files, AirDrop, another app; `src/bridge/files.ts`) | the same (Save to Downloads, another app) |
+| — | — | the system back gesture: closes what's on top (dialogs, menus, the long-press sheet, the open box), then a thread, the permissions, a call (its chat, under the call bar) or a full-screen app, a website's history, the conversation; at the list W4 goes to the background (`core/system-back.ts`) |
 
 Everything else is the shared UI, so features land on all three at once; below 700 px
 the layout adapts: press and hold a conversation, a folder, a website or a profile for
 the menu the Mac shows on ⋯ or a right-click (phones have no hover, and iOS sends no
 right-click); keep holding and move to drag a conversation or folder (into a folder,
 into Pinned, or to reorder), as the Mac does with the mouse; apps in the side panel open full screen (with their tabs), a
-thread takes the screen with a back arrow, and "W4 as <agent>" is one screen at a time.
+thread takes the screen with a back arrow, and "W4 as <agent>" is one screen at a time. More of the phone's own ways:
+
+- the header's back arrow goes one step back, as Android's gesture does: a full-screen app or a call returns to the chat, then the list
+- a call takes the screen; "Show the chat" (or back) shows the conversation under a call bar, which goes back to the call
+- Permissions & details (the Mac's shield in the title bar) is in the members list: tap the conversation's name
+- press and hold a conversation's or a website's title bar for its menu (Rename…, the address bar), as the Mac's right-click
+- websites: the fill bar above the page offers your logins for its sign-in form (or a strong password on a sign-up form);
+  "Save password?" after you sign in, as on the Mac; Settings → Appearance can hide websites' address bar
+- what's only on hover on the Mac shows on a touch screen (favorites' names under their tiles, the layout editor toggle,
+  the pencil for your name for someone), saved apps are in Search (the Mac has them in ⌘K), and menus leave out keyboard shortcuts
 
 ## Moving between your Mac, iPhone and Android phone
 
@@ -126,10 +137,22 @@ More tours (each takes `iphone` or `android`, default iPhone):
   background and its title bar's pin, Pinned and Recent in your order (finger drags), People
   (find someone by email), the open box (Google for a keyword, + for a conversation), renaming
   a group (press and hold it)
+- `node apps/mobile/scripts/passwords-phone-test.mjs [android]`: W4 Passwords in a website tab's native page:
+  "Save password?" after signing in, Settings → Passwords, the fill bar fills the form (the test site checks what it
+  got), a strong password on a sign-up form
+- `node apps/mobile/scripts/demo-phones.mjs`, then `python3 apps/mobile/scripts/compose-demo.py`: the README's demo,
+  recorded on both phones at once (Maya on the iPhone invites Ben on Android; Noa's app on both) and composed side by
+  side into `docs/screenshots/phones-demo.mp4`
 - `node apps/mobile/scripts/folders-devices-test.mjs`: sidebar folders made on the Mac show on
   the iPhone and Android; each phone changes them (press and hold a conversation or a folder:
   add, move, rename, pin, unpin, delete; hold and move to drag) and the Mac shows the result
 
-Not yet: push notifications when the app is closed (APNs / FCM + a push gateway),
-screen sharing (WebKit on iOS and Android's WebView can't capture the screen). Emoji
-avatars show as "?" in some simulator runtimes, which lack the emoji font; real devices are fine.
+`W4_HARNESS_PORT` gives a harness run its own step port, so two phones can run at once (the
+demo does). Not yet: push notifications when the app is closed (APNs / FCM + a push gateway),
+screen sharing (WebKit on iOS and Android's WebView can't capture the screen), and what only a
+Mac has: importing from Chrome, Dia or Arc (their profiles are on the Mac) and keyboard shortcuts.
+Passwords stay on the phone you saved them on until sync (docs/plan/passwords/3-sync.md).
+
+The iOS 26.3 simulator runtime draws no emoji at all (every one is a "?", in Safari too); real
+iPhones are fine. For screenshots, use an iOS 18 simulator: `xcodebuild -downloadPlatform iOS
+-buildVersion 18.6`, create an iPhone with that runtime, and pass its id as `W4_IOS_SIM`.

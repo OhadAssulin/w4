@@ -6,7 +6,8 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { signUp } from "../../../desktop/scripts/lib/duo.mjs";
 
-export const HARNESS_PORT = 5199;
+/** Where the app fetches its steps (W4_HARNESS_PORT: another, to drive two phones at once). */
+export const HARNESS_PORT = Number(process.env.W4_HARNESS_PORT ?? 5199);
 
 /** A one-page site on a free port; `{SITE}` in a steps file means its address. */
 export async function startTestSite(phone) {

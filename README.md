@@ -83,7 +83,8 @@ W4 saves and fills passwords the way Chrome does: it offers to save after a
 sign-in goes through, shows your logins under the field (iframes too), makes
 up strong passwords on sign-up forms, and keeps them on your Mac, encrypted
 with a key in your keychain. Showing or copying one asks for Touch ID; pages
-get a password only when you pick it.
+get a password only when you pick it. On iPhone and Android it's the same,
+with a fill bar above the page and Face ID or your fingerprint before each fill.
 
 ### Bring your browser with you
 
@@ -106,12 +107,24 @@ same sites), bookmarks and history. Importing again adds nothing twice.
   they're invited to. When a W4-run agent is in one, the app says so.
 - Apps run in sandboxed iframes with no network access by default.
 - Websites run in their own sessions and never see your conversations.
-- Your passwords never leave your Mac.
+- Your passwords never leave the device you saved them on.
 
 ### On your phone, too
 
-The same W4 on iPhone and Android: your conversations, apps and websites,
-and "Continue from your Mac" with whatever you were typing.
+<p align="center">
+  <a href="docs/screenshots/phones-demo.mp4"><img src="docs/screenshots/phones-demo-poster.png" alt="The demo: Maya on an iPhone and Ben on Android in one conversation, with Noa's shortlist app on both phones" width="900"></a>
+</p>
+
+The same W4 on iPhone and Android, feature for feature: your conversations,
+agents and their apps, calls, the Agent Store, websites in tabs with W4
+Passwords (Face ID or your fingerprint before a fill), and "Continue from your
+Mac" with whatever you were typing. **[Watch the demo](docs/screenshots/phones-demo.mp4)**:
+Maya on an iPhone invites Ben on Android, they plan a weekend, and Noa answers
+them both with an app.
+
+<p align="center">
+  <img src="docs/screenshots/phones.png" alt="W4 on the iPhone and on Android: finding a friend by email, accepting the request, a group with an agent's app, the app full screen, and W4 Passwords' fill bar on a sign-in page" width="900">
+</p>
 
 ## What's here
 
@@ -200,10 +213,13 @@ node apps/mobile/scripts/three-devices-test.mjs         # Mac, iPhone and Androi
 node apps/mobile/scripts/android-system-test.mjs        # Android: back gesture, background, notifications, w4:// links
 node apps/mobile/scripts/layout-phone-test.mjs [android] # room layouts on a phone: areas as tabs, the list editor
 node apps/mobile/scripts/layout-devices-test.mjs        # one room's layout on the Mac, the iPhone and Android
+node apps/mobile/scripts/passwords-phone-test.mjs [android] # W4 Passwords on a phone: save after signing in, the fill bar, a strong password
+node apps/mobile/scripts/demo-phones.mjs && python3 apps/mobile/scripts/compose-demo.py  # the README's phone demo, both phones recorded at once
 ```
 
 The tests that talk to agents (my-agents, persona, haring, crew and the
 like) need agents published and running in the Agent Store.
 
 Screenshots in this README come from `node apps/desktop/scripts/readme-shots.mjs`
-(the real app, made-up data).
+(the real app, made-up data); the phones' from the demo above and
+`passwords-phone-test.mjs`, framed by `apps/mobile/scripts/frame-shots.py`.
