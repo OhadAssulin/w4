@@ -3,7 +3,8 @@
 // VITE_W4_HARNESS_URL) fetches its steps from, reports each result to, and asks
 // for screenshots ("shot:<name>").
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { signUp } from "../../../desktop/scripts/lib/duo.mjs";
 
 /** Where the app fetches its steps (W4_HARNESS_PORT: another, to drive two phones at once). */
@@ -64,6 +65,28 @@ export function phoneTour(SITE, tag) {
   ];
 }
 
+/**
+ * host:gate-open=<name> / host:gate-wait=<name>: two devices in step (a demo, a test),
+ * through files in W4_GATES (default /tmp/w4-gates), as the desktop harness's gate steps.
+ */
+async function gate(action) {
+  const [verb, name = ""] = String(action).split(/=(.*)/s);
+  if (verb !== "gate-open" && verb !== "gate-wait") return null;
+  const dir = process.env.W4_GATES ?? "/tmp/w4-gates";
+  const file = join(dir, name.replace(/[^\w.-]/g, "_"));
+  if (verb === "gate-open") {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(file, String(Date.now()));
+    return "ok";
+  }
+  // Within a web view's request timeout: the phone asks again while it says "not yet".
+  for (let i = 0; i < 100; i++) {
+    if (existsSync(file)) return "ok";
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return "not yet";
+}
+
 /** The steps file given on the command line (with {SITE}), or the default tour. */
 export function loadSteps(file, SITE, tour) {
   return file ? JSON.parse(readFileSync(file, "utf8").replaceAll("{SITE}", SITE)) : tour;
@@ -94,13 +117,16 @@ export async function serveSteps({ steps, tag, shoot, host = (a) => `unknown ste
         return res.writeHead(200).end("ok");
       }
       if (req.url === "/host") {
-        let result;
-        try {
-          result = host(data.action);
-        } catch (err) {
-          result = `error: ${err.message}`;
-        }
-        return res.writeHead(200).end(String(result));
+        void (async () => {
+          let result;
+          try {
+            result = (await gate(data.action)) ?? (await host(data.action));
+          } catch (err) {
+            result = `error: ${err.message}`;
+          }
+          res.writeHead(200).end(String(result));
+        })();
+        return;
       }
       if (req.url === "/result") {
         const line = `[${tag}] ${data.step.slice(0, 120)} → ${String(data.result).slice(0, 300)} (${data.ms} ms)`;

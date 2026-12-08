@@ -4,7 +4,7 @@
 // (paintWhenInitiallyHidden). "mail-code:<email>" reads a sign-in code from
 // Mailpit (dev only) and pastes it into the code input.
 import { app, nativeImage, type BrowserWindow, type MenuItemConstructorOptions, type NativeImage, type WebContentsView } from "electron";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { TabManager } from "./oldweb/tabs";
@@ -12,6 +12,7 @@ import type { AreaViews } from "./oldweb/area-views";
 import type { Autofill } from "./passwords/autofill/controller";
 import { passwordStep } from "./passwords/harness-steps";
 import { keyStep } from "./harness-keys";
+import { startRecording } from "./harness-record";
 import type { Rect } from "../shared/ipc";
 
 /** A right-click on nothing in particular (no link, image, field or selection). */
@@ -40,8 +41,10 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
       console.log(`[renderer:${details.level}] ${details.message.slice(0, 600)}`);
     }
   });
+  let stopRecording = () => undefined as void;
   try {
     await waitFor(() => exec<boolean>("Boolean(window.__w4harness && window.__w4harness.ready())"), 90_000);
+    stopRecording = startRecording(win);
     for (const step of loadSteps()) {
       const started = Date.now();
       let result: string;
@@ -81,6 +84,9 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
         const [n = "1", label = ""] = step.slice("area-menu:".length).split("|");
         const menu = areas?.menuFor(Number(n), PLAIN_CLICK);
         result = menu?.length ? menuStep(menu, label) : "not found: no website area";
+      } else if (step.startsWith("gate-open:") || step.startsWith("gate-wait:")) {
+        // Two devices in step (a demo, a test): files in W4_GATES (default /tmp/w4-gates).
+        result = await gate(step.slice(5, 9) === "open" ? "open" : "wait", step.slice("gate-open:".length));
       } else if (step.startsWith("web-js:")) {
         result = await inWebPage(tabs, step.slice("web-js:".length));
       } else if (step.startsWith("pw-")) {
@@ -120,8 +126,25 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
     console.error("[harness] failed:", err);
     process.exitCode = 1;
   } finally {
+    stopRecording();
     if (!process.env.W4_HARNESS_KEEP_OPEN) app.quit();
   }
+}
+
+/** gate-open:<name> makes the gate's file; gate-wait:<name> waits for it (up to 10 minutes). */
+async function gate(verb: "open" | "wait", name: string): Promise<string> {
+  const dir = process.env.W4_GATES ?? "/tmp/w4-gates";
+  const file = join(dir, name.replace(/[^\w.-]/g, "_"));
+  if (verb === "open") {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(file, String(Date.now()));
+    return "ok";
+  }
+  for (let i = 0; i < 2400; i++) {
+    if (existsSync(file)) return "ok";
+    await sleep(250);
+  }
+  return `timeout: gate ${name} never opened`;
 }
 
 async function areaTitle(areas: AreaViews | undefined, n: number, want: string): Promise<string> {
