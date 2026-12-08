@@ -104,7 +104,7 @@ function BubbleMessage({ roomId, item, showHeader }: { roomId: string; item: Mes
   const meta = metaText(item);
   const name = group && showHeader && !own && <SenderName userId={item.senderId} name={item.senderName} isAgent={item.isAgent} roomId={roomId} inside />;
   return (
-    <div className={`flex ${own ? "justify-end pl-[18%]" : "justify-start pr-[18%]"} ${showHeader ? "mt-3" : "mt-1"} ${reacted ? "mb-[18px]" : ""}`}>
+    <div className={`flex ${own ? "justify-end pl-[18%]" : "justify-start pr-[18%]"} ${showHeader ? "mt-3" : "mt-1"} ${reacted ? "mb-[23px]" : ""}`}>
       {/* Long messages wrap at a readable width, however wide the window. */}
       <div className={`flex max-w-[760px] min-w-0 flex-col ${own ? "items-end" : "items-start"}`}>
         <div {...bind} data-event={item.id} className={`group/msg relative max-w-full ${item.status === "sending" ? "opacity-70" : ""}`}>
