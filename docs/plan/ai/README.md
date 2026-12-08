@@ -91,7 +91,7 @@ path in phase 2, so every later phase ships on all three.
 |---|---|---|
 | 0 | **Spikes** (1 day): direct OpenAI ids and `/v1/responses`; CORS from both phone web views; `net.fetch` through Zscaler; paging without moving the timeline; structured output on the direct APIs; **people-owned shared apps** ([plan 5](5-action-items.md#spike-a-shared-app-without-an-agent)) | each has a yes or no, written in its plan |
 | 1 | `@w4/ai` package | unit tests pass (**done** 2026-12-08) |
-| 2 | Connection: desktop main, the phone bridge, Settings → AI with the App AI switch and the model picker | desktop and phone harness: on/off hides everything; detect, test, pick |
+| 2 | Connection: desktop main, the phone bridge, Settings → AI with the App AI switch and the model picker | desktop and phone harness: on/off hides everything; detect, test, pick (**done** 2026-12-08) |
 | 3 | The AI card, Summarize selection, Send to chat | harness on all three |
 | 4 | Summarize conversation, Catch me up | harness (300 messages, then 140 unread) |
 | 5 | Translate, Explain | harness (Hebrew ↔ English) |
@@ -109,7 +109,7 @@ path in phase 2, so every later phase ships on all three.
 | Direct OpenAI ids, `/v1/responses`, structured output on the direct APIs | **Not checkable here** (no direct keys on this Mac). Built from the APIs' documented shapes and tested against the fake server; to be confirmed with a real key. |
 | Paging without moving the timeline | **No** through `paginate` (it scrolls the live timeline back). History for summaries is read with `createMessagesRequest` and decrypted per event instead. |
 | People-owned shared apps | `reduceAppStates` takes any sender's update and keeps the highest version, whole. A `people` card needs per-item merging (newest write per key, by server time) and updates only from joined members: built in phase 7. |
-| `net.fetch` through Zscaler | Checked in phase 2, from Electron main. |
+| `net.fetch` through Zscaler | **Yes.** From Electron main, Settings → AI found Claude Code's setup and listed this Mac's LiteLLM (25 models, Claude Sonnet 5.5 picked). |
 
 ## Decided (2026-12-08)
 

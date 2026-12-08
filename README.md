@@ -200,6 +200,7 @@ node apps/desktop/scripts/my-agents-test.mjs      # My agents, outreach, "W4 as 
 node apps/desktop/scripts/personalize-test.mjs    # your names and pictures, cropping, agent reactions
 node apps/desktop/scripts/threads-sites-test.mjs  # threads, websites in the sidebar, full screen
 node apps/desktop/scripts/passwords-test.mjs      # W4 Passwords: save after signing in, the fill dropdown, update, strong passwords, iframes, the address bar's key, never
+node apps/desktop/scripts/ai-settings-test.mjs    # App AI's settings against a fake model: off by default, this Mac's setup, the model picker, API keys, kept after a relaunch
 node apps/desktop/scripts/import-test.mjs         # import from Chrome and Dia (fake profiles): passwords, sign-ins, bookmarks, history; again adds nothing
 node apps/desktop/scripts/folders-test.mjs        # folders in the sidebar: add from a conversation's ⋯ (new or existing), move, rename, pin, delete
 node apps/desktop/scripts/sidebar-drag-test.mjs   # drag conversations and folders: into folders, into Pinned, reorder; deleting a folder asks about its conversations

@@ -69,6 +69,8 @@ export interface AiRequest {
 /** What a running request reports, keyed by the caller's request id. */
 export type AiEvent =
   | { id: string; type: "delta"; text: string }
+  /** A text task's final text (it can differ from the deltas: a rewrite loses wrapping quotes). */
+  | { id: string; type: "text"; text: string }
   | { id: string; type: "progress"; done: number; of: number }
   | { id: string; type: "json"; value: unknown }
   | { id: string; type: "done" }

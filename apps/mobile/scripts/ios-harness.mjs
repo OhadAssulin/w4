@@ -11,9 +11,10 @@
 // Without a steps file it runs the phone tour (lib/phone-harness.mjs). Needs the stack, API,
 // gateway, the crew and EMAIL_SIGNIN=direct; the simulator reaches the Mac at localhost.
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { HARNESS_PORT, loadSteps, phoneTour, serveSteps, startTestSite } from "./lib/phone-harness.mjs";
+import { fakeLlm } from "../../desktop/scripts/lib/fake-llm.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const OUT = process.env.W4_IOS_OUT ?? join(ROOT, ".harness/ios");
@@ -25,9 +26,13 @@ const steps = loadSteps(process.argv[2], site.url, phoneTour(site.url, "ios"));
 
 // W4_IOS_SIM=<udid>: a particular simulator (e.g. keep tests off the one you're using); else the first booted one.
 const sim = process.env.W4_IOS_SIM || execFileSync("bash", ["-c", "xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1"]).toString().trim() || (() => { throw new Error("Boot a simulator first (open -a Simulator)"); })();
+// W4_FAKE_LLM_LOG=<file>: App AI tests. A fake model answers under /llm (the app's harness build points every
+// model API there); what reached it is written to the file at the end.
+const llm = process.env.W4_FAKE_LLM_LOG ? fakeLlm({ prefix: "/llm" }) : null;
 const harness = await serveSteps({
   steps,
   tag: "ios",
+  routes: llm?.handle,
   shoot: (name) => execFileSync("xcrun", ["simctl", "io", sim, "screenshot", join(OUT, `${name}.png`)], { stdio: "ignore" }),
 });
 
@@ -54,5 +59,6 @@ console.log("[ios] launched; running steps…");
 
 const failures = await harness.finished;
 site.close();
+if (llm) writeFileSync(process.env.W4_FAKE_LLM_LOG, JSON.stringify(llm.log));
 console.log(failures.length ? `FAILED:\n${failures.join("\n")}` : `IPHONE TOUR WORKED. Screenshots in ${OUT}`);
 process.exit(failures.length ? 1 : 0);

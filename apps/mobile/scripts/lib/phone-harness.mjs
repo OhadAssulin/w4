@@ -95,21 +95,25 @@ export function loadSteps(file, SITE, tour) {
 const FAILED = /→ (not found|no input|timeout|no room|phase is|error:|FAIL|failed:|unknown step|still there)/;
 
 /**
- * Serves `steps` to the app; `shoot(name)` takes a screenshot, `host(action)` does
+ * Serves `steps` to the app; `routes(req, res, body)` may answer a request first (true when it did);
+ * `shoot(name)` takes a screenshot, `host(action)` does
  * a "host:<action>" step (what only the system can do) and returns its result.
  * Resolves `finished` with the failed steps once the app says it's done (or after 15 minutes).
  */
-export async function serveSteps({ steps, tag, shoot, host = (a) => `unknown step host:${a}`, port = HARNESS_PORT }) {
+export async function serveSteps({ steps, tag, shoot, host = (a) => `unknown step host:${a}`, port = HARNESS_PORT, routes = null }) {
   let done;
   const failures = [];
   const finished = new Promise((r) => (done = r));
   const server = createServer((req, res) => {
     res.setHeader("access-control-allow-origin", "*");
-    res.setHeader("access-control-allow-headers", "content-type");
+    // The model APIs' headers too: App AI tests mount a fake model under /llm (`routes`).
+    res.setHeader("access-control-allow-headers", "content-type, authorization, x-api-key, anthropic-version, anthropic-dangerous-direct-browser-access");
     if (req.method === "OPTIONS") return res.writeHead(204).end();
     let body = "";
     req.on("data", (c) => (body += c));
     req.on("end", () => {
+      // Extra routes (a fake model server) answer first.
+      if (routes?.(req, res, body)) return;
       const data = body ? JSON.parse(body) : {};
       if (req.url === "/steps") return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(steps));
       if (req.url === "/shot") {

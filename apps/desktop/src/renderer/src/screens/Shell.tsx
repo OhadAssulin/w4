@@ -29,6 +29,7 @@ import { useUi } from "@/stores/ui";
 import { bridge } from "@/core/config";
 import { HandoffBanner } from "@/components/continuity/HandoffBanner";
 import { startPasswords } from "@/core/passwords";
+import { startAi } from "@/core/ai/store";
 
 /** On launch, pick up where you left off: open the most recent conversation. */
 function useOpenLastRoom(phone: boolean) {
@@ -83,6 +84,8 @@ function PageEffects() {
   useEffect(() => bridge.oldWeb.onAddressBarToggle(() => useUi.getState().setAddressBar(!useUi.getState().addressBar)), []);
   // W4 Passwords: save offers, the address bar's key, "Manage passwords…".
   useEffect(() => startPasswords(), []);
+  // App AI: the gate's state, so entry points show only when a feature can run.
+  useEffect(() => startAi(), []);
   return null;
 }
 

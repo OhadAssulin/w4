@@ -3,6 +3,9 @@ import { app, BrowserWindow, ipcMain } from "electron";
 import { join, resolve } from "node:path";
 import type { DeepLink } from "../shared/ipc";
 import { IPC } from "../shared/ipc";
+import { AI } from "../shared/ai";
+import { registerAiIpc } from "./ai/ipc";
+import { openAiService } from "./ai/service";
 import { desktopConfig } from "./config";
 import { findDeepLinkArg, parseDeepLink } from "./deeplinks";
 import { runHarness } from "./harness";
@@ -74,6 +77,10 @@ function start(): void {
   // W4 Passwords: autofill in websites, Settings → Passwords, import from other browsers.
   const autofill = new Autofill(win, tabs, areas);
   registerPasswordsIpc(win, autofill, tabs);
+  // App AI: your own model (this Mac's setup or an API key); the keys stay in this process.
+  const toUi = (channel: string, payload: unknown) => win && !win.isDestroyed() && win.webContents.send(channel, payload);
+  const ai = openAiService({ testing: config.harness || config.dev, onChange: (s) => toUi(AI.changed, s), onEvent: (e) => toUi(AI.event, e) });
+  registerAiIpc(win, ai);
   ipcMain.on(IPC.deepLinkReady, (e) => {
     if (!win || e.sender !== win.webContents) return;
     rendererReady = true;

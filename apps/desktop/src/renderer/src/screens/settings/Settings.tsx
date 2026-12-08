@@ -1,9 +1,10 @@
-import { Bell, Code, Keyboard, KeyRound, LogOut, MessagesSquare, Palette, Phone, Settings as SettingsIcon, ShieldCheck, User, UserCog } from "lucide-react";
+import { Bell, Code, Keyboard, KeyRound, LogOut, MessagesSquare, Palette, Phone, Settings as SettingsIcon, ShieldCheck, Sparkles, User, UserCog } from "lucide-react";
 import type { ReactNode } from "react";
 import { config } from "@/core/config";
 import { useUi, type SettingsTab } from "@/stores/ui";
 import { isPhonePlatform } from "../../../../shared/platform";
 import { AccountTab } from "./AccountTab";
+import { AiTab } from "./AiTab";
 import { AppearanceTab } from "./AppearanceTab";
 import { CallsTab } from "./CallsTab";
 import { ConversationsTab } from "./ConversationsTab";
@@ -20,6 +21,7 @@ const TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
   { id: "account", label: "Account", icon: <UserCog size={17} strokeWidth={1.6} /> },
   { id: "security", label: "Security", icon: <ShieldCheck size={17} strokeWidth={1.6} /> },
   { id: "passwords", label: "Passwords", icon: <KeyRound size={17} strokeWidth={1.6} /> },
+  { id: "ai", label: "AI", icon: <Sparkles size={17} strokeWidth={1.6} /> },
   { id: "appearance", label: "Appearance", icon: <Palette size={17} strokeWidth={1.6} /> },
   { id: "shortcuts", label: "Shortcuts", icon: <Keyboard size={17} strokeWidth={1.6} /> },
   { id: "conversations", label: "Conversations", icon: <MessagesSquare size={17} strokeWidth={1.6} /> },
@@ -46,6 +48,8 @@ function Body({ tab }: { tab: SettingsTab }) {
       return <ConversationsTab />;
     case "passwords":
       return <PasswordsTab />;
+    case "ai":
+      return <AiTab />;
     case "developer":
       return <DeveloperTab />;
     default:

@@ -140,6 +140,9 @@ More tours (each takes `iphone` or `android`, default iPhone):
 - `node apps/mobile/scripts/passwords-phone-test.mjs [android]`: W4 Passwords in a website tab's native page:
   "Save password?" after signing in, Settings → Passwords, the fill bar fills the form (the test site checks what it
   got), a strong password on a sign-up form
+- `node apps/mobile/scripts/ai-phone-test.mjs [android]`: App AI's settings against a fake model the harness host
+  serves under `/llm` (`W4_FAKE_LLM_LOG`): off by default, API keys only (a rejected one isn't saved), the model
+  picker; only model lists reach the server, and Anthropic gets the web view's browser header
 - `node apps/mobile/scripts/demo-phones.mjs`, then `python3 apps/mobile/scripts/compose-demo.py`: the README's demo,
   recorded on both phones at once (Maya on the iPhone invites Ben on Android; Noa's app on both) and composed side by
   side into `docs/screenshots/phones-demo.mp4`

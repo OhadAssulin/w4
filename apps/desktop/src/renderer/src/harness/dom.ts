@@ -67,7 +67,11 @@ export async function type(label: string, value: string): Promise<string> {
 export async function select(label: string, optionText: string): Promise<string> {
   const find = () => [...document.querySelectorAll<HTMLSelectElement>("select")].find((el) => el.getAttribute("aria-label") === label);
   const needle = optionText.toLowerCase();
-  const option = () => [...(find()?.options ?? [])].find((o) => o.textContent?.toLowerCase().includes(needle));
+  // An exact match wins ("5" is the option "5", not "5.5 — newest").
+  const option = () => {
+    const options = [...(find()?.options ?? [])];
+    return options.find((o) => o.textContent?.trim().toLowerCase() === needle) ?? options.find((o) => o.textContent?.toLowerCase().includes(needle));
+  };
   await waitUntil(() => Boolean(option()), 15_000);
   const el = find();
   const opt = option();

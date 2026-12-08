@@ -14,6 +14,7 @@ import { createOldWeb } from "./oldweb";
 import { createAreaViews } from "./area-views";
 import { saveFile } from "./files";
 import { createPasswords } from "./passwords";
+import { createAi } from "./ai";
 import { clearSession, loadSession, saveSession } from "./session";
 
 export async function installBridge(): Promise<void> {
@@ -85,6 +86,8 @@ export async function installBridge(): Promise<void> {
     oldWeb,
     // W4 Passwords: the vault on this phone, autofill in website tabs.
     passwords: createPasswords(),
+    // App AI: your own model through an API key, from this phone.
+    ai: createAi(),
     // Only with a native build that has the area methods (an older one shows "Open the website").
     ...(Capacitor.isPluginAvailable("WebTabs") ? { areaViews: createAreaViews() } : {}),
   };

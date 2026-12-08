@@ -1,5 +1,6 @@
 // Typed contract between the main process, the preload bridge and the UI.
 // Every payload crossing into main is validated there (see main/ipc.ts).
+import type { AiBridge } from "./ai";
 import type { BrowserImportBridge, PasswordsBridge } from "./passwords";
 import type { Bindings, ShortcutId } from "./shortcuts";
 
@@ -305,6 +306,8 @@ export interface W4Bridge {
    */
   /** W4 Passwords (Settings → Passwords, save offers, the address bar's key). Missing where there's no vault yet (phones). */
   passwords?: PasswordsBridge;
+  /** App AI: your own model. The key stays in the main process (desktop) or the bridge (phones). */
+  ai?: AiBridge;
   /** Import from Chrome, Dia, Arc… (macOS desktop). */
   browserImport?: BrowserImportBridge;
   areaViews?: {

@@ -124,6 +124,11 @@ IPC (`shared/ai.ts`), with the `AiBridge` type implemented by the desktop preloa
 | `ai.cancel(id)` | closing a card cancels its request |
 | `ai.openIcs(ics)` | plan 5: a calendar file opened in the default calendar app |
 
+Built in phase 2 (2026-12-08): the platform-neutral part is `main/ai/core.ts` and `state.ts` (the switch, sources,
+keys per signed-in account, the model, the gate, running tasks) with `probe.ts`; `service.ts` wraps it for Electron
+and the phone bridge wraps the same core. Harness runs: `apps/desktop/scripts/ai-settings-test.mjs` and
+`apps/mobile/scripts/ai-phone-test.mjs [android]`, both against `apps/desktop/scripts/lib/fake-llm.mjs`.
+
 ### Phones: `apps/mobile/src/bridge/ai.ts`
 
 - The key lives in `@aparajita/capacitor-secure-storage` (Keychain / Keystore), like the phone vault's key.

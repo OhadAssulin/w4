@@ -2,6 +2,7 @@
 // Exposes a minimal, explicit API (no raw ipcRenderer).
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 import { IPC, type DesktopConfig, type W4Bridge } from "../shared/ipc";
+import { AI, type AiBridge } from "../shared/ai";
 import { PW, type BrowserImportBridge, type PasswordsBridge } from "../shared/passwords";
 
 function readConfig(): DesktopConfig {
@@ -31,6 +32,23 @@ const passwords: PasswordsBridge = {
   onKeys: (cb) => subscribe(PW.keys, cb),
   openKey: (tabId, rect) => ipcRenderer.send(PW.openKey, { tabId, rect }),
   onManage: (cb) => subscribe(PW.manage, () => cb()),
+};
+
+const ai: AiBridge = {
+  state: () => ipcRenderer.invoke(AI.state),
+  onChange: (cb) => subscribe(AI.changed, cb),
+  setEnabled: (on) => ipcRenderer.invoke(AI.setEnabled, on),
+  detect: () => ipcRenderer.invoke(AI.detect),
+  test: () => ipcRenderer.invoke(AI.test),
+  setSource: (source) => ipcRenderer.invoke(AI.setSource, source),
+  setKey: (vendor, key) => ipcRenderer.invoke(AI.setKey, { vendor, key }),
+  removeKey: (vendor) => ipcRenderer.invoke(AI.removeKey, vendor),
+  setModel: (choice) => ipcRenderer.invoke(AI.setModel, choice),
+  setPrefs: (patch) => ipcRenderer.invoke(AI.setPrefs, patch),
+  noteSeen: (host) => ipcRenderer.invoke(AI.noteSeen, host),
+  run: (id, task) => ipcRenderer.send(AI.run, { id, task }),
+  cancel: (id) => ipcRenderer.send(AI.cancel, id),
+  onEvent: (cb) => subscribe(AI.event, cb),
 };
 
 /** The count the dock badge was last given. The UI reports it on every update; only a change goes to main. */
@@ -119,6 +137,7 @@ const bridge: W4Bridge = {
   },
   passwords,
   browserImport,
+  ai,
   areaViews: {
     open: (key, url, workspace, locked) => ipcRenderer.send(IPC.areaViewOpen, { key, url, workspace, locked }),
     load: (key, url) => ipcRenderer.send(IPC.areaViewLoad, { key, url }),
