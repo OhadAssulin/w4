@@ -2,7 +2,7 @@
 // (Guitar Studio in the W4 demo). Multiplayer: shared budget, filters and
 // compare set; per-person likes under `likes[userId]`.
 import { z } from "zod";
-import { ArtSchema, ChipSchema, ImageSchema, SpecSchema } from "./shared.js";
+import { ArtSchema, CreditSchema, ChipSchema, ImageSchema, SpecSchema } from "./shared.js";
 import { SHORTLIST_BODY } from "./shortlist-body.js";
 import type { TemplateDefinition } from "./types.js";
 
@@ -16,6 +16,7 @@ const ShortlistOption = z.object({
   specs: z.array(SpecSchema).default([]).describe("Key facts shown in Details and the Compare table."),
   featured: z.boolean().default(false).describe("Highlight as the top pick."),
   image: ImageSchema.optional(),
+  credit: CreditSchema.optional(),
   art: ArtSchema.optional(),
 });
 

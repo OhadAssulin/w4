@@ -144,8 +144,16 @@ const OPTIONS = `
 .option { display: grid; grid-template-columns: 132px minmax(0, 1fr); overflow: hidden; }
 .option-art { position: relative; background: var(--surface-2); min-height: 150px; }
 .option-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.option-art .photo { position: absolute; inset: 0; }
+.option-art .photo-credit { position: absolute; left: 6px; right: 6px; bottom: 6px; width: max-content; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 6px; border-radius: 6px; background: rgba(10, 14, 22, 0.55); color: #fff; font-size: 9.5px; line-height: 14px; }
 .option.is-inset { grid-template-columns: 116px minmax(0, 1fr); gap: 18px; padding: 14px; }
 .option.is-inset .option-art { border-radius: var(--r-sm); overflow: hidden; min-height: 0; height: 130px; }
+/* A real photo gets room: a wider column, and on a phone the top of the card. */
+.option.has-photo { grid-template-columns: 200px minmax(0, 1fr); }
+@media (max-width: 560px) {
+  .option.has-photo, .option.is-inset.has-photo { grid-template-columns: minmax(0, 1fr); }
+  .option.has-photo .option-art { min-height: 168px; height: auto; }
+}
 .option-body { padding: 14px 18px; gap: 6px; min-width: 0; }
 .option.is-inset .option-body { padding: 0; }
 .option-head { display: flex; align-items: baseline; }

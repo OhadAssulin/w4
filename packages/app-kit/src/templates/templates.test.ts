@@ -58,6 +58,22 @@ describe("registry", () => {
   it("fills defaults so minimal data works", () => {
     const app = renderTemplate("poll", { heading: "Pick one", options: [{ id: "a", name: "A" }, { id: "b", name: "B" }] });
     expect(app.state.votes).toEqual({});
+  it("keeps photos out of the shared state (in the document instead)", () => {
+    const data = structuredClone(TEMPLATES.shortlist.example) as { options: Array<{ image?: string; credit?: string }> };
+    const jpeg = `data:image/jpeg;base64,${"A".repeat(90_000)}`;
+    data.options[0]!.image = jpeg;
+    data.options[0]!.credit = "Photo: Jane Doe, CC BY-SA 4.0, Wikimedia Commons";
+    const app = renderTemplate("shortlist", data);
+    const options = app.state.options as Array<{ image?: string; credit?: string }>;
+    expect(options[0]!.image).toBe("w4img:0");
+    expect(options[0]!.credit).toContain("Jane Doe");
+    expect(JSON.stringify(app.state).length).toBeLessThan(8_000);
+    expect(app.html.indexOf('id="w4-images"')).toBeLessThan(app.html.indexOf("<script>"));
+    expect(app.html).toContain(jpeg);
+    // The body's script reads it back.
+    expect(app.html).toContain('getElementById("w4-images")');
+  });
+
     expect(app.state.listTitle).toBe("The shortlist");
   });
 });

@@ -22,7 +22,7 @@ const MARKUP = `
 </main>`;
 
 const SCRIPT = String.raw`
-var S = w4.state, tab = "picks", openSpecs = {};
+var S = w4.state, tab = "picks", openSpecs = {}, moreOpen = false;
 function myId() { return w4.me ? w4.me.userId : "$me"; }
 function bval() { return S.budgetValue != null ? S.budgetValue : (S.budget ? S.budget.value : Infinity); }
 function money(n) { return w4.money(n, S.currency); }
@@ -70,7 +70,7 @@ function renderTabs() {
 function card(o, i) {
   var liked = iLike(o.id), who = likers(o.id), cmp = !!(S.compare || {})[o.id];
   var ask = S.askName ? "Ask " + S.askName : "Ask " + S.agentName;
-  return h("article", { class: "option" + (o.featured ? " is-on" : "") },
+  return h("article", { class: "option" + (o.featured ? " is-on" : "") + (o.image ? " has-photo" : "") },
     h("div", { class: "option-art" }, art(o, i)),
     h("div", { class: "option-body" },
       o.tag ? h("div", { class: "kicker" }, o.tag) : null,
@@ -102,7 +102,8 @@ function picks() {
     h("span", { class: "tiny muted" }, S.sourceLabel))];
   if (!ok.length) list.push(empty("No matches", "Try a higher budget or fewer filters."));
   ok.forEach(function (x) { list.push(card(x[0], x[1])); });
-  if (out.length) list.push(h("details", { class: "more" }, h("summary", null, "Outside your preferences (" + out.length + ")"),
+  // Open stays open across renders (a like in there re-renders the list).
+  if (out.length) list.push(h("details", { class: "more", open: moreOpen, ontoggle: function (e) { moreOpen = e.target.open; } }, h("summary", null, "Outside your preferences (" + out.length + ")"),
     h("div", { class: "stack" }, out.map(function (x) { return card(x[0], x[1]); }))));
   return list;
 }

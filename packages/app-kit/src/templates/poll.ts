@@ -3,7 +3,7 @@
 // `votes[userId]` (an option id, or `{ optionId: true }` when `multiple`),
 // shared plan fields under `fieldValues`.
 import { z } from "zod";
-import { ArtSchema, IconName, ImageSchema } from "./shared.js";
+import { ArtSchema, CreditSchema, IconName, ImageSchema } from "./shared.js";
 import { POLL_BODY } from "./poll-body.js";
 import type { TemplateDefinition } from "./types.js";
 
@@ -22,6 +22,7 @@ const PollOption = z.object({
     .optional()
     .describe("Secondary action, e.g. { label: 'Check availability', prompt: 'Check availability at Oat & Oak for 5 at 9:30' }."),
   image: ImageSchema.optional(),
+  credit: CreditSchema.optional(),
   art: ArtSchema.optional(),
 });
 

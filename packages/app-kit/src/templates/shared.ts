@@ -20,6 +20,11 @@ export const ImageSchema = z
   .regex(/^data:image\/(png|jpe?g|webp|gif|svg\+xml);/, "Images must be data: URIs (apps have no network access)")
   .describe("Optional data: URI image. Never a http(s) URL.");
 
+export const CreditSchema = z
+  .string()
+  .max(160)
+  .describe("Who took the photo and its license, shown on it, e.g. 'Photo: Jane Doe, CC BY-SA 4.0, Wikimedia Commons'.");
+
 export const ChipSchema = z.object({
   id: z.string().describe("Stable id, e.g. 'blues'."),
   label: z.string().describe("Chip text, e.g. 'Blues'."),
@@ -109,8 +114,15 @@ function empty(title, text) { return h("div", { class: "empty" }, h("div", { cla
 `;
   const art = String.raw`
 var TONES = ["sage", "peach", "lav", "sky", "rose", "sand"], GUITAR = ${JSON.stringify(GUITAR)};
+var PHOTOS = null;
+/** A photo: inline, or "w4img:<n>" from the document's photos (they don't travel in the shared state). */
+function photo(src) {
+  if (typeof src !== "string" || src.indexOf("w4img:") !== 0) return src;
+  if (!PHOTOS) { var el = document.getElementById("w4-images"); PHOTOS = el ? JSON.parse(el.textContent) : []; }
+  return PHOTOS[+src.slice(6)] || "";
+}
 function art(o, i) {
-  if (o.image) return h("img", { src: o.image, alt: "" });
+  if (o.image) return h("div", { class: "photo" }, h("img", { src: photo(o.image), alt: o.name || "" }), o.credit ? h("span", { class: "photo-credit" }, o.credit) : null);
   var a = o.art || {}, tone = a.tone || TONES[i % TONES.length];
   var el = h("div", { class: "art tone-" + tone, "aria-hidden": "true" });
   if (a.motif === "guitar") { el.className += " has-motif"; el.innerHTML = GUITAR; }

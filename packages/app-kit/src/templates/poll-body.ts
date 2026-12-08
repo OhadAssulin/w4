@@ -67,7 +67,7 @@ function renderFields() {
 function renderOption(o, i, top) {
   var who = voters(o.id), on = mine(o.id), lead = top > 0 && who.length === top;
   var price = o.price != null ? h("span", { class: "price" }, w4.money(o.price, S.currency), h("small", null, o.priceUnit)) : null;
-  return h("article", { class: "option is-inset" + (lead ? " is-on" : "") },
+  return h("article", { class: "option is-inset" + (lead ? " is-on" : "") + (o.image ? " has-photo" : "") },
     h("div", { class: "option-art" }, art(o, i)),
     h("div", { class: "option-body" },
       lead ? h("div", { class: "kicker" }, "Most votes") : null,
