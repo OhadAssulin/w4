@@ -106,6 +106,12 @@ export function hostAction(serial, action) {
     case "home":
       shell("input", "keyevent", "KEYCODE_HOME");
       return "ok";
+    case "tap": {
+      // tap=<x>,<y>: a finger on the screen there (device px), e.g. inside a website's native page.
+      const [x, y] = arg.split(",").map((n) => String(Math.round(Number(n))));
+      shell("input", "tap", x, y);
+      return "ok";
+    }
     case "front":
       shell("am", "start", "-n", `${PACKAGE}/.MainActivity`);
       return "ok";

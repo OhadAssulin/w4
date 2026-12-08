@@ -2,6 +2,8 @@
 // with a key in your keychain), the sites you said never to save, import from
 // another browser, and export. Passwords stay in the main process: this list
 // has sites and usernames; "Show" and "Copy" ask for Touch ID.
+import { bridge, config } from "@/core/config";
+import { isPhonePlatform } from "../../../../shared/platform";
 import { ChevronDown, Download, KeyRound, Plus, Search, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/common/Button";
@@ -130,25 +132,29 @@ export function PasswordsTab() {
   }, [state.logins, query, profile]);
 
   if (!passwords) return <p className="text-[14px] text-muted">W4 Passwords isn't available on this device yet.</p>;
-  if (loaded && !state.available) return <p className="text-[14px] text-muted">W4 Passwords needs you signed in, and this Mac's keychain.</p>;
+  const phone = isPhonePlatform(config.platform);
+  if (loaded && !state.available) return <p className="text-[14px] text-muted">W4 Passwords needs you signed in, and this {phone ? "phone" : "Mac"}'s keychain.</p>;
   const profileName = (id: string) => profiles.find((p) => p.id === id)?.name ?? id;
   return (
     <>
       <Section
         title="W4 Passwords"
-        description="Kept on this Mac, encrypted with a key in your keychain. W4 offers them when you sign in to a website, and offers to save new ones."
+        description={`Kept on this ${phone ? "phone" : "Mac"}, encrypted with a key in ${phone ? "its" : "your"} keychain. W4 offers them when you sign in to a website, and offers to save new ones.`}
         action={
           <div className="flex gap-2">
             <Button size="sm" icon={<Plus size={14} />} onClick={() => setAdding(true)}>
               Add
             </Button>
-            <Button size="sm" icon={<Download size={14} />} onClick={() => setImporting(true)}>
-              Import…
-            </Button>
+            {/* Importing reads other browsers' profiles on a Mac. */}
+            {bridge.browserImport && (
+              <Button size="sm" icon={<Download size={14} />} onClick={() => setImporting(true)}>
+                Import…
+              </Button>
+            )}
           </div>
         }
       >
-        {importing && <ImportPanel onClose={() => setImporting(false)} />}
+        {importing && bridge.browserImport && <ImportPanel onClose={() => setImporting(false)} />}
         {adding && <AddLogin onDone={() => setAdding(false)} />}
         <div className="mb-3 flex items-center gap-2">
           <TextField className="flex-1" prefix={<Search size={15} />} placeholder="Search passwords" aria-label="Search passwords" value={query} onChange={(e) => setQuery(e.target.value)} />

@@ -6,6 +6,7 @@
 import type { PluginListenerHandle } from "@capacitor/core";
 import type { AreaViewUpdate, OldWebCommand, W4Bridge } from "../../../desktop/src/shared/ipc";
 import { AREA_BASE, webTabs } from "./webtabs";
+import { closedView, openedView } from "./web-views";
 
 type Update = { id: number; url?: string; title?: string; loading?: boolean; canGoBack?: boolean; canGoForward?: boolean };
 interface WebTabsAreas {
@@ -56,6 +57,7 @@ export function createAreaViews(): NonNullable<W4Bridge["areaViews"]> {
         keys.set(id, key);
       }
       placed.delete(id);
+      openedView(id, workspace);
       void WebTabs.open({ id, url, profile: workspace, locked });
     },
     load: (key, url) => {
@@ -86,6 +88,7 @@ export function createAreaViews(): NonNullable<W4Bridge["areaViews"]> {
       keys.delete(id);
       pages.delete(key);
       placed.delete(id);
+      closedView(id);
       void WebTabs.close({ id });
     },
     onUpdate: (cb) => {

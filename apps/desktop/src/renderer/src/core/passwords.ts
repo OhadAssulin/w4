@@ -2,7 +2,7 @@
 // Passwords, the save offers waiting for an answer, and which tabs get the
 // address bar's key. The vault itself is in the main process (bridge.passwords).
 import { create } from "zustand";
-import type { KeyState, PasswordsState, SaveOffer } from "../../../shared/passwords";
+import type { FillBar, KeyState, PasswordsState, SaveOffer } from "../../../shared/passwords";
 import { useUi } from "@/stores/ui";
 import { bridge } from "./config";
 
@@ -14,6 +14,8 @@ interface PasswordsStore {
   keys: Record<number, number>;
   /** Open Settings → Passwords with the importer showing (the start page's link). */
   importRequested: boolean;
+  /** Phones: each tab's fill bar (its logins, or a strong password). */
+  fillBars: FillBar[];
 }
 
 export const usePasswords = create<PasswordsStore>(() => ({
@@ -22,6 +24,7 @@ export const usePasswords = create<PasswordsStore>(() => ({
   offers: [],
   keys: {},
   importRequested: false,
+  fillBars: [],
 }));
 
 /** Settings → Passwords, with "Import from another browser" open. */
@@ -48,6 +51,7 @@ export function startPasswords(): void {
   passwords.onOffers((offers) => usePasswords.setState({ offers }));
   passwords.onKeys((list: KeyState[]) => usePasswords.setState({ keys: Object.fromEntries(list.filter((k) => k.logins > 0).map((k) => [k.tabId, k.logins])) }));
   passwords.onManage(() => useUi.getState().go({ type: "settings", tab: "passwords" }));
+  passwords.onFillBars?.((fillBars) => usePasswords.setState({ fillBars }));
   void refreshPasswords();
 }
 

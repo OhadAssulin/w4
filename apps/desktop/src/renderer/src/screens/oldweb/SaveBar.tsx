@@ -7,10 +7,12 @@ import { Button } from "@/components/common/Button";
 import { offerFor, passwords, usePasswords } from "@/core/passwords";
 import type { OfferAnswer } from "../../../../shared/passwords";
 import { activeTab, useOldWeb } from "./oldweb-store";
+import { usePhone } from "@/hooks/usePhone";
 
 export function SaveBar() {
   const tab = useOldWeb((s) => (s.draft ? undefined : activeTab(s)));
   const offer = usePasswords((s) => offerFor(s.offers, tab?.id));
+  const phone = usePhone();
   if (!offer || !passwords) return null;
   const answer = (a: OfferAnswer) => passwords?.answerOffer(offer.id, a);
   const update = offer.kind === "update";
@@ -26,7 +28,7 @@ export function SaveBar() {
       </Button>
       {!update && (
         <Button size="sm" variant="ghost" onClick={() => answer("never")}>
-          Never for this site
+          {phone ? "Never" : "Never for this site"}
         </Button>
       )}
       <button type="button" aria-label="Not now" title="Not now" onClick={() => answer("dismiss")} className="flex h-8 w-8 items-center justify-center rounded-[7px] text-muted hover:bg-hover hover:text-ink">

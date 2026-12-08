@@ -24,6 +24,16 @@ Depends on: plan 2 (the vault and its item format).
   tabs are native web views (`apps/mobile/native/WebTabsPlugin.swift`,
   `…/WebTabsPlugin.java`), one data store per profile. Secrets go in
   `@aparajita/capacitor-secure-storage` (Keychain / Keystore).
+- **Phone vault and autofill, before sync (phases 4 and 5, on each phone alone):**
+  `apps/mobile/src/bridge/passwords` implements the `passwords` bridge with the
+  desktop's `VaultStore` and `Offers` (the same item format), the vault key in
+  secure storage, the sealed items in Preferences, and Face ID / the fingerprint
+  (`@aparajita/capacitor-biometric-auth`) before showing, copying, exporting or
+  each fill. The page script is `@w4/vault/dom`'s `runAutofill`, shared with the
+  desktop preload: on iPhone in its own `WKContentWorld` (`native/WebAutofill.swift`),
+  on Android through `addDocumentStartJavaScript` and `addWebMessageListener`
+  (`WebAutofill.java`). The phone's fill bar (above the page) replaces the
+  dropdown. Sync then only has to move VK and the items between devices.
 
 ## Design
 

@@ -20,6 +20,7 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
         CAPPluginMethod(name: "command", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "place", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setLocked", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "autofill", returnType: CAPPluginReturnPromise),
     ]
 
     /** Room layouts' website areas; below it, Old Web's tabs. */
@@ -27,6 +28,8 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
     private var locked: Set<Int> = []
 
     private var tabs: [Int: WKWebView] = [:]
+    /** W4 Passwords in the pages (WebAutofill.swift). */
+    private lazy var autofill = WebAutofill { [weak self] data in self?.notifyListeners("autofill", data: data) }
     private var observers: [Int: [NSKeyValueObservation]] = [:]
 
     private func host() -> UIView? { bridge?.viewController?.view }
@@ -58,6 +61,7 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
                 let config = WKWebViewConfiguration()
                 config.websiteDataStore = self.dataStore(for: call.getString("profile"))
                 config.allowsInlineMediaPlayback = true
+                self.autofill.install(on: config)
                 let view = WKWebView(frame: .zero, configuration: config)
                 view.navigationDelegate = self
                 view.uiDelegate = self
@@ -101,7 +105,18 @@ public class WebTabsPlugin: CAPPlugin, CAPBridgedPlugin, WKNavigationDelegate, W
             self.tabs[id]?.removeFromSuperview()
             self.tabs[id] = nil
             self.locked.remove(id)
+            self.autofill.forget(id)
             call.resolve()
+        }
+    }
+
+    /// W4 → the frame of a page that spoke (W4 Passwords): "fill", or "popup" (the fill bar opened or closed).
+    @objc func autofill(_ call: CAPPluginCall) {
+        guard let id = call.getInt("id"), let frame = call.getString("frame"), let kind = call.getString("kind") else { return call.reject("id, frame and kind are required") }
+        let payload: Any = call.options["payload"] ?? NSNull()
+        DispatchQueue.main.async {
+            guard let view = self.tabs[id] else { return call.resolve(["sent": false]) }
+            call.resolve(["sent": self.autofill.send(to: view, frame: frame, kind: kind, payload: payload)])
         }
     }
 

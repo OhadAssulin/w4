@@ -2,7 +2,6 @@
 // went through should offer, and the offers waiting for an answer. The
 // password stays here (the UI gets the site and the username only); an offer
 // lasts 5 minutes or until it's answered.
-import { randomUUID } from "node:crypto";
 import { displayHost } from "@w4/vault";
 import type { OfferAnswer, SaveOffer } from "../../../shared/passwords";
 import type { VaultStore } from "../vault-store";
@@ -48,7 +47,7 @@ export class Offers {
       this.publish();
       return null;
     }
-    const id = randomUUID();
+    const id = crypto.randomUUID();
     this.offers.set(id, {
       id,
       kind: what.kind,

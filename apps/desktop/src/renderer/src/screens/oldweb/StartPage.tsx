@@ -2,6 +2,7 @@ import { ArrowRight, KeyRound, Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { openImport, passwords, startPasswords, usePasswords } from "@/core/passwords";
 import { goTo as go } from "./oldweb-store";
+import { bridge } from "@/core/config";
 
 const SUGGESTIONS = ["wikipedia.org", "news.ycombinator.com", "github.com", "developer.mozilla.org"];
 
@@ -10,7 +11,8 @@ const SUGGESTIONS = ["wikipedia.org", "news.ycombinator.com", "github.com", "dev
 function ImportLink() {
   const none = usePasswords((s) => s.loaded && s.state.available && s.state.logins.length === 0);
   useEffect(() => startPasswords(), []);
-  if (!none || !passwords) return null;
+  // Importing reads other browsers' profiles: a Mac only.
+  if (!none || !passwords || !bridge.browserImport) return null;
   return (
     <button type="button" onClick={openImport} className="mt-6 flex items-center gap-2 rounded-[8px] px-3 py-2 text-[13px] text-accent-link hover:bg-lavender-card">
       <KeyRound size={14} /> Bring your passwords and sign-ins from Chrome, Dia or Arc

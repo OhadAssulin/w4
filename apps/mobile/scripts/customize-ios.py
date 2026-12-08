@@ -3,9 +3,9 @@
 
   python3 scripts/customize-ios.py     (from apps/mobile, after `npx cap add ios`)
 
-- native/*.swift (the WebTabs and Notify plugins, the view controller that registers them)
+- native/*.swift (the WebTabs and Notify plugins, W4 Passwords' WebAutofill, the view controller that registers them)
 - Main.storyboard and SceneDelegate use Web4ViewController
-- Info.plist: name, camera/mic/local-network texts, local http, w4:// links
+- Info.plist: name, camera/mic/local-network/Face ID texts, local http, w4:// links
 - the app icon (apps/desktop/build/icon-ios.png)
 """
 import plistlib, re, shutil, subprocess, uuid
@@ -47,6 +47,7 @@ def info_plist() -> None:
         "NSCameraUsageDescription": "W4 uses your camera for video calls.",
         "NSMicrophoneUsageDescription": "W4 uses your microphone for calls and voice messages.",
         "NSLocalNetworkUsageDescription": "W4 connects to a W4 server on your local network.",
+        "NSFaceIDUsageDescription": "W4 asks for Face ID before it shows, copies or fills a saved password.",
         "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True, "NSAllowsArbitraryLoadsInWebContent": True},
         "CFBundleURLTypes": [{"CFBundleURLName": "ai.w4.app", "CFBundleURLSchemes": ["w4"]}],
     })

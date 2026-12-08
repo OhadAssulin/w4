@@ -1,6 +1,8 @@
 // One saved login, opened in Settings → Passwords: copy the username or the
 // password (the copy happens in the main process), show the password (Touch ID
 // first), edit it, move it to another profile, or delete it.
+import { config } from "@/core/config";
+import { isPhonePlatform } from "../../../../../shared/platform";
 import { Copy, Eye, EyeOff, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/common/Button";
@@ -91,7 +93,7 @@ export function LoginDetail({ login }: { login: PasswordLogin }) {
   const reveal = async () => {
     if (shown) return setShown(false);
     const s = secret ?? (await passwords!.reveal(login.id));
-    if (!s) return toast("Not shown: Touch ID wasn't confirmed.", "error");
+    if (!s) return toast(`Not shown: ${isPhonePlatform(config.platform) ? "it wasn't confirmed it's you" : "Touch ID wasn't confirmed"}.`, "error");
     setSecret(s);
     setShown(true);
   };

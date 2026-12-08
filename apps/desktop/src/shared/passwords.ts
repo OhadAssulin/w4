@@ -2,6 +2,7 @@
 // The UI gets logins without their passwords; a password reaches it only when
 // you ask to see one (after Touch ID). See docs/plan/passwords/2-password-manager.md.
 import type { DetectedBrowser, ImportPlanItem, ImportProgress, ImportSummary } from "./import";
+import type { PopupItem } from "./autofill";
 import type { Rect } from "./ipc";
 
 export interface PasswordLogin {
@@ -75,6 +76,18 @@ export interface KeyState {
   logins: number;
 }
 
+/**
+ * Phones: the fill bar above a website (its logins for the page's login form, or
+ * a strong password for a new-password field). The desktop shows a dropdown from
+ * the main process instead.
+ */
+export interface FillBar {
+  /** The website tab it's for. */
+  tabId: number;
+  title: string;
+  items: PopupItem[];
+}
+
 export interface PasswordsBridge {
   state(): Promise<PasswordsState>;
   onChange(cb: () => void): () => void;
@@ -95,6 +108,10 @@ export interface PasswordsBridge {
   openKey(tabId: number, rect: Rect): void;
   /** "Manage passwords…" in the fill dropdown. */
   onManage(cb: () => void): () => void;
+  /** Phones: each tab's fill bar (tabs without one aren't listed). */
+  onFillBars?(cb: (bars: FillBar[]) => void): () => void;
+  /** Phones: an item of a tab's fill bar was tapped (its ref), or "dismiss". */
+  pickFill?(tabId: number, ref: string): void;
 }
 
 export interface BrowserImportBridge {

@@ -2,8 +2,8 @@
 // @w4/vault) as it's stored, plus an index without passwords for listing and
 // matching. A password is decrypted only when it's filled, copied or shown.
 // Storage is the caller's (vault-file.ts): `persist` gets the sealed items
-// after every change. No Electron here, so it's unit-tested as is.
-import { randomUUID } from "node:crypto";
+// after every change. No Electron or Node here: it's unit-tested as is, and the
+// phones' bridge (apps/mobile/src/bridge/passwords) runs it in the web view.
 import {
   bestMatch,
   openItem,
@@ -132,7 +132,7 @@ export class VaultStore {
   private async addItem(input: NewLogin, times?: Partial<Pick<LoginItem, "createdAt" | "updatedAt" | "lastUsedAt" | "timesUsed">>): Promise<LoginSummary> {
     const now = Date.now();
     const item: LoginItem = {
-      id: randomUUID(),
+      id: crypto.randomUUID(),
       kind: "login",
       profile: input.profile,
       origins: [input.origin],
@@ -190,7 +190,7 @@ export class VaultStore {
 
   private async putNever(origin: string, profile: string): Promise<void> {
     const now = Date.now();
-    await this.put({ id: randomUUID(), kind: "never", profile, origins: [origin], createdAt: now, updatedAt: now, version: 1 });
+    await this.put({ id: crypto.randomUUID(), kind: "never", profile, origins: [origin], createdAt: now, updatedAt: now, version: 1 });
   }
 
   /**

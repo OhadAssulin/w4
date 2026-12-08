@@ -7,6 +7,7 @@ import type { PluginListenerHandle } from "@capacitor/core";
 import type { OldWebCommand, OldWebState, OldWebTab, Rect, W4Bridge } from "../../../desktop/src/shared/ipc";
 import { normalizeUrl, searchVisits, type Visit } from "./web-history";
 import { AREA_BASE, webTabs } from "./webtabs";
+import { closedView, openedView } from "./web-views";
 import { isSearchUrl } from "../../../desktop/src/shared/search";
 
 type Update = { id: number; url?: string; title?: string; loading?: boolean; canGoBack?: boolean; canGoForward?: boolean; favicon?: string };
@@ -90,6 +91,7 @@ class Tabs {
     tab.loading = true;
     // A new native view (on top, hidden): the next layout has to place it.
     this.shown = null;
+    openedView(tab.id, tab.workspace);
     void WebTabs.open({ id: tab.id, url: tab.url, profile: tab.workspace });
   }
 
@@ -114,6 +116,7 @@ class Tabs {
     const tab = this.tabs.get(id);
     if (!tab) return;
     if (tab.awake) void WebTabs.close({ id });
+    closedView(id);
     tab.awake = false;
     this.shown = null;
     if (!tab.pinned) this.tabs.delete(id);
@@ -167,6 +170,7 @@ export async function createOldWeb(): Promise<W4Bridge["oldWeb"]> {
       if (!tab || tab.workspace === workspace) return;
       const awake = tab.awake;
       if (awake) void WebTabs.close({ id });
+      closedView(id);
       tab.awake = false;
       tab.workspace = workspace;
       if (awake && s.activeId === id) s.activate(id);

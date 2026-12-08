@@ -13,6 +13,7 @@ import { notifications } from "./notify";
 import { createOldWeb } from "./oldweb";
 import { createAreaViews } from "./area-views";
 import { saveFile } from "./files";
+import { createPasswords } from "./passwords";
 import { clearSession, loadSession, saveSession } from "./session";
 
 export async function installBridge(): Promise<void> {
@@ -82,6 +83,8 @@ export async function installBridge(): Promise<void> {
     },
     apps: { register: async (doc) => registerAppDocument(doc), release: releaseAppDocument },
     oldWeb,
+    // W4 Passwords: the vault on this phone, autofill in website tabs.
+    passwords: createPasswords(),
     // Only with a native build that has the area methods (an older one shows "Open the website").
     ...(Capacitor.isPluginAvailable("WebTabs") ? { areaViews: createAreaViews() } : {}),
   };

@@ -54,6 +54,14 @@ public class WebTabsPlugin extends Plugin {
     private final Set<String> usedProfiles = new HashSet<>();
     private final Handler main = new Handler(Looper.getMainLooper());
 
+    /** W4 Passwords in the pages (WebAutofill.java). */
+    private WebAutofill autofill;
+
+    @Override
+    public void load() {
+        autofill = new WebAutofill(getContext(), data -> notifyListeners("autofill", data));
+    }
+
     private ViewGroup host() {
         return (ViewGroup) bridge.getWebView().getParent();
     }
@@ -93,6 +101,7 @@ public class WebTabsPlugin extends Plugin {
         s.setDisplayZoomControls(false);
         view.setWebViewClient(new TabClient(id));
         view.setWebChromeClient(new TabChrome(id));
+        autofill.install(view, id);
         // Downloads go to the system (the browser downloads them).
         view.setDownloadListener((url, agent, disposition, mime, length) -> Outside.open(getActivity(), url));
         view.setVisibility(View.GONE);
@@ -127,6 +136,7 @@ public class WebTabsPlugin extends Plugin {
     private void remove(int id) {
         WebView view = tabs.remove(id);
         loading.remove(id);
+        autofill.forget(id);
         if (view == null) return;
         host().removeView(view);
         view.destroy();
@@ -149,6 +159,24 @@ public class WebTabsPlugin extends Plugin {
             if (view == null) view = create(id, profile);
             view.loadUrl(url);
             call.resolve();
+        });
+    }
+
+    /** W4 → the frame of a page that spoke (W4 Passwords): "fill", or "popup" (the fill bar opened or closed). */
+    @PluginMethod
+    public void autofill(PluginCall call) {
+        Integer id = call.getInt("id");
+        String frame = call.getString("frame");
+        String kind = call.getString("kind");
+        if (id == null || frame == null || kind == null) {
+            call.reject("id, frame and kind are required");
+            return;
+        }
+        Object payload = call.getData().opt("payload");
+        main.post(() -> {
+            JSObject r = new JSObject();
+            r.put("sent", autofill.send(id, frame, kind, payload));
+            call.resolve(r);
         });
     }
 

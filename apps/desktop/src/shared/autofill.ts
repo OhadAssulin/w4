@@ -2,8 +2,6 @@
 // page's isolated world), the fill dropdown (preload/popup.ts) and the main
 // process (main/passwords/autofill/). A frame's origin always comes from
 // Electron (the sender frame), never from these messages.
-import type { FieldRole, FormKind } from "@w4/vault/dom";
-import type { Rect } from "./ipc";
 
 export const AF = {
   /** page → main: how many login forms this frame shows now. */
@@ -25,32 +23,8 @@ export const AF = {
   popup: "w4-autofill:popup",
 } as const;
 
-// Login-form detection's own words for a field and a form.
-export type { FieldRole, FormKind };
-
-export interface FieldFocus {
-  role: FieldRole;
-  formKind: FormKind;
-  /** The field in the top page's CSS px; null inside a cross-origin iframe (we can't place it). */
-  rect: Rect | null;
-  /** What's typed in the form's username field now. */
-  username: string;
-  /** A new-password field's rules, for strong passwords. */
-  rules?: { minLength?: number; maxLength?: number; pattern?: string };
-}
-
-export type DropdownKey = "ArrowDown" | "ArrowUp" | "Enter" | "Escape";
-
-export interface Submitted {
-  username: string;
-  password: string;
-  formKind: FormKind;
-}
-
-export interface FillRequest {
-  username?: string;
-  password?: string;
-}
+// Login-form detection's own words, and what the page script sends (shared with the phones).
+export type { DropdownKey, FieldFocus, FieldRole, FillRequest, FormKind, Submitted } from "@w4/vault/dom";
 
 /** The fill dropdown's page. */
 export const POPUP = {

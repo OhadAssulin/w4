@@ -42,6 +42,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>W4 uses your camera for video calls.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>W4 asks for Face ID before it shows, copies or fills a saved password.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>W4 connects to a W4 server on your local network.</string>
 	<key>NSMicrophoneUsageDescription</key>
