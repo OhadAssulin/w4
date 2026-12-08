@@ -15,18 +15,16 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter
 
-MOBILE = Path(__file__).resolve().parent.parent
+from demo_video import FPS, LOGO, MOBILE, W, H, background, card, font, mask, offset, probe_size, run, when, wrap
+
 DEMO = Path(sys.argv[1]) if len(sys.argv) > 1 else MOBILE / ".harness/demo"
 DOCS = Path(sys.argv[2]) if len(sys.argv) > 2 else MOBILE.parent.parent / "docs/screenshots"
-LOGO = MOBILE.parent / "desktop/build/icon.png"
-W, H, FPS = 1920, 1080, 30
 PHONE_H = 900
 TOP = 70
 GAP = 70
 RIGHT = 120
-FONT = "/System/Library/Fonts/SFNS.ttf"
 
 # Each scene: from one step to another (on either phone's timeline), how much faster
 # than real time, and what the left side says.
@@ -40,31 +38,12 @@ SCENES = [
     ("android", "wait:Lisbon in May?", -1.0, "iphone", "shot:m06-sees-ben", 0.0, 1.0,
      "End-to-end encrypted.", "iPhone to Android: only the people in it, and the agent they invited, can read it."),
     ("iphone", "shot:m06-sees-ben", 0.0, "android", "wait-el:iframe[title]", 0.0, 3.0,
-     "Ben asks Noa.", "Noa reads only the conversations it's in. It reacts, then gets to work."),
+     "Ben asks Noa.", "Noa reads only the conversations it's in. It reacts, then finds real photos."),
     ("android", "wait-el:iframe[title]", 0.0, "iphone", "layout:chat", 0.0, 1.0,
-     "Agents answer with apps.", "One shortlist, live on both phones: compare, like, ask."),
+     "Agents answer with apps.", "Real places, real photos: one shortlist, live on both phones."),
     ("iphone", "layout:chat", 0.0, "iphone", "shot:m08-reacted", 2.0, 1.2,
      "Everything from the Mac.", "Reactions, replies, threads, calls, websites and passwords, on your phone too."),
 ]
-
-
-def font(size, weight="Regular"):
-    f = ImageFont.truetype(FONT, size)
-    try:
-        f.set_variation_by_name(weight)
-    except Exception:
-        pass
-    return f
-
-
-def run(*args):
-    subprocess.run(args, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-
-
-def probe_size(video):
-    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(video)],
-                         check=True, capture_output=True, text=True).stdout.strip().split(",")
-    return int(out[0]), int(out[1])
 
 
 def layout(sizes):
@@ -90,24 +69,6 @@ def frames(boxes, labels):
         tw = d.textlength(label, font=small)
         d.text((x + (w - tw) / 2, y + h + 30), label, font=small, fill=(196, 204, 226, 255))
     return layer
-
-
-def mask(w, h, radius=48):
-    m = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, w - 1, h - 1), radius=radius, fill=255)
-    return m
-
-
-def wrap(d, text, f, width):
-    words, lines, line = text.split(), [], ""
-    for word in words:
-        trial = f"{line} {word}".strip()
-        if d.textlength(trial, font=f) > width and line:
-            lines.append(line)
-            line = word
-        else:
-            line = trial
-    return lines + ([line] if line else [])
 
 
 def caption(title, body, left_edge):
@@ -138,60 +99,6 @@ def brand(left_edge):
     return im
 
 
-def card(bg, title, body):
-    im = bg.convert("RGBA")
-    d = ImageDraw.Draw(im)
-    if LOGO.exists():
-        logo = Image.open(LOGO).convert("RGBA").resize((180, 180))
-        im.alpha_composite(logo, ((W - 180) // 2, 250))
-    big, small = font(84, "Bold"), font(36)
-    tw = d.textlength(title, font=big)
-    d.text(((W - tw) / 2, 480), title, font=big, fill=(255, 255, 255, 255))
-    for i, line in enumerate(body.split("\n")):
-        lw = d.textlength(line, font=small)
-        d.text(((W - lw) / 2, 600 + i * 52), line, font=small, fill=(184, 194, 222, 255))
-    return im.convert("RGB")
-
-
-def frames_of(video, fps=4, size=(48, 104)):
-    """The video as small grey frames, `fps` a second (to find where the screenshots are)."""
-    w, h = size
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"fps={fps},scale={w}:{h},format=gray", "-f", "rawvideo", "-"], check=True, capture_output=True).stdout
-    n = len(raw) // (w * h)
-    return [raw[i * w * h:(i + 1) * w * h] for i in range(n)]
-
-
-# Steps after which the screen changes right away (the steps' clock marks when they finish).
-CHANGES = ("go:", "room:", "layout:", "click:", "click-el:", "dialog-click:", "key:Enter", "msg-press:", "type:")
-
-
-def offset(video, log, phone, fps=10, size=(48, 104)):
-    """Seconds between the steps' clock and the video's: where the video's changes line up with the steps that change the screen."""
-    frames = frames_of(video, fps, size)
-    change = [0] + [sum(abs(a - b) for a, b in zip(frames[i], frames[i - 1])) for i in range(1, len(frames))]
-    top = max(change) or 1
-    change = [c / top for c in change]
-    events = [e["at"] for e in log if e["phone"] == phone and "→ ok" in e["line"] and e["line"].split("] ", 1)[-1].startswith(CHANGES)]
-
-    def score(off):
-        total = 0.0
-        for t in events:
-            a, b = int((t + off - 0.2) * fps), int((t + off + 0.8) * fps)
-            if 0 <= a < len(change):
-                total += max(change[a:max(a + 1, min(b, len(change)))])
-        return total
-
-    best = max((round(o * 0.05, 2) for o in range(-200, 300)), key=score)
-    print(f"{phone}: video − steps = {best} s ({len(events)} screen changes)")
-    return best
-
-
-def when(log, phone, needle, after=0.0):
-    """The time (s, since recording) of the first step line on `phone` starting with `needle`, after `after`."""
-    for e in log:
-        if e["phone"] == phone and e["at"] >= after and "→" in e["line"] and e["line"].split("] ", 1)[-1].startswith(needle):
-            return e["at"]
-    raise SystemExit(f"no step {needle!r} on the {phone} timeline")
 
 
 def main():
@@ -201,10 +108,17 @@ def main():
     sizes = [probe_size(videos["iphone"]), probe_size(videos["android"])]
     boxes = layout(sizes)
     # Each recording started a little before or after the steps' clock: found from the screenshots.
-    lead = {
-        "iphone": offset(videos["iphone"], log, "iphone"),
-        "android": offset(videos["android"], log, "android"),
-    }
+    if timeline.get("iphoneStarted"):
+        # The recorders started once both phones ticked: the iPhone's start is exact; Android's
+        # recorder starts about a second after it's launched (searched around that).
+        expect = (timeline["t0"] - timeline["androidStarted"]) / 1000 - 0.8
+        lead = {"iphone": (timeline["t0"] - timeline["iphoneStarted"]) / 1000,
+                "android": offset(videos["android"], log, "android", within=(expect - 1.5, expect + 1.5))}
+    else:
+        lead = {
+            "iphone": offset(videos["iphone"], log, "iphone"),
+            "android": offset(videos["android"], log, "android"),
+        }
     tmp = Path(tempfile.mkdtemp(prefix="w4-demo-"))
     bg = background()
     bg.save(tmp / "bg.png")
@@ -267,22 +181,6 @@ def main():
     d.text((cx + r + 22, cy - 20), f"Watch the demo · {round(total)} s", font=font(34, "Semibold"), fill=(255, 255, 255, 255))
     poster.convert("RGB").save(DOCS / "phones-demo-poster.png", optimize=True)
     print(f"wrote {DOCS / 'phones-demo.mp4'} and phones-demo-poster.png")
-
-
-def background():
-    """The navy gradient with two soft glows (blended like light: screen)."""
-    im = Image.new("RGB", (W, H))
-    d = ImageDraw.Draw(im)
-    top, bottom = (10, 20, 38), (30, 22, 62)
-    for y in range(H):
-        t = y / (H - 1)
-        d.line([(0, y), (W, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(top, bottom)))
-    glow = Image.new("RGB", (W, H), (0, 0, 0))
-    g = ImageDraw.Draw(glow)
-    g.ellipse((1050, -250, 1950, 550), fill=(34, 60, 120))
-    g.ellipse((-300, 640, 700, 1400), fill=(80, 44, 130))
-    glow = glow.filter(ImageFilter.GaussianBlur(170))
-    return ImageChops.screen(im, glow)
 
 
 if __name__ == "__main__":

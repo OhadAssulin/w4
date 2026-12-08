@@ -143,12 +143,18 @@ More tours (each takes `iphone` or `android`, default iPhone):
 - `node apps/mobile/scripts/demo-phones.mjs`, then `python3 apps/mobile/scripts/compose-demo.py`: the README's demo,
   recorded on both phones at once (Maya on the iPhone invites Ben on Android; Noa's app on both) and composed side by
   side into `docs/screenshots/phones-demo.mp4`
+- `node apps/mobile/scripts/demo-mac-phone.mjs`, then `python3 apps/mobile/scripts/compose-mac-demo.py`:
+  the Mac and the iPhone in one conversation, recorded at once (the Mac's window with `W4_RECORD`): Noa's
+  shortlist with real photos, a like on one device shown on the other, into `docs/screenshots/mac-phone-demo.mp4`
 - `node apps/mobile/scripts/folders-devices-test.mjs`: sidebar folders made on the Mac show on
   the iPhone and Android; each phone changes them (press and hold a conversation or a folder:
   add, move, rename, pin, unpin, delete; hold and move to drag) and the Mac shows the result
 
 `W4_HARNESS_PORT` gives a harness run its own step port, so two phones can run at once (the
-demo does). Not yet: push notifications when the app is closed (APNs / FCM + a push gateway),
+demos do), and gates keep devices in step: `gate-open:<name>` / `gate-wait:<name>` on the Mac,
+`host:gate-open=<name>` / `host:gate-wait=<name>` on a phone (files in `W4_GATES`). Inside an
+agent's app, `app-press:<text>@<option>` presses what a person would (through the app runtime,
+the frame being sandboxed) and `app-show:` scrolls to it. Not yet: push notifications when the app is closed (APNs / FCM + a push gateway),
 screen sharing (WebKit on iOS and Android's WebView can't capture the screen), and what only a
 Mac has: importing from Chrome, Dia or Arc (their profiles are on the Mac) and keyboard shortcuts.
 Passwords stay on the phone you saved them on until sync (docs/plan/passwords/3-sync.md).

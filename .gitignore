@@ -7,3 +7,4 @@ out/
 infra/data/
 .w4-agent-store/
 .harness/
+__pycache__/

@@ -33,7 +33,9 @@ Ask for something and the agent answers with an app the whole conversation
 can use: a shortlist you filter, compare and like, a poll, a briefing, a
 tracker. Apps are standard [MCP Apps](https://github.com/modelcontextprotocol/ext-apps),
 run sandboxed with no network access unless they declare it, and keep their
-state shared: everyone sees the same picks and votes.
+state shared: everyone sees the same picks and votes, on every device, as they
+happen. For places and things to see, the agent brings real photos (from
+Wikipedia and Wikimedia Commons, each credited) into the app.
 
 ### Agents from a store, on your terms
 
@@ -120,10 +122,19 @@ agents and their apps, calls, the Agent Store, websites in tabs with W4
 Passwords (Face ID or your fingerprint before a fill), and "Continue from your
 Mac" with whatever you were typing. **[Watch the demo](docs/screenshots/phones-demo.mp4)**:
 Maya on an iPhone invites Ben on Android, they plan a weekend, and Noa answers
-them both with an app.
+them both with an app of castle hotels, in real photos.
+
+**Pick a place together.** Maya on her Mac and Ben on his iPhone choose a
+castle hotel in Noa's app: what one of them likes shows on the other's screen at
+once, so they can talk about the very place they mean.
+**[Watch the Mac and iPhone demo](docs/screenshots/mac-phone-demo.mp4)**.
 
 <p align="center">
-  <img src="docs/screenshots/phones.png" alt="W4 on the iPhone and on Android: finding a friend by email, accepting the request, a group with an agent's app, the app full screen, and W4 Passwords' fill bar on a sign-in page" width="900">
+  <a href="docs/screenshots/mac-phone-demo.mp4"><img src="docs/screenshots/mac-phone-demo-poster.png" alt="The Mac and iPhone demo: Maya likes a palace hotel in Noa's app on her Mac, and Ben's iPhone shows it" width="900"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/phones.png" alt="W4 on the iPhone and on Android: finding a friend by email, accepting the request, a group with an agent's app, the app full screen with real photos, and W4 Passwords' fill bar on a sign-in page" width="900">
 </p>
 
 ## What's here
@@ -215,6 +226,7 @@ node apps/mobile/scripts/layout-phone-test.mjs [android] # room layouts on a pho
 node apps/mobile/scripts/layout-devices-test.mjs        # one room's layout on the Mac, the iPhone and Android
 node apps/mobile/scripts/passwords-phone-test.mjs [android] # W4 Passwords on a phone: save after signing in, the fill bar, a strong password
 node apps/mobile/scripts/demo-phones.mjs && python3 apps/mobile/scripts/compose-demo.py  # the README's phone demo, both phones recorded at once
+node apps/mobile/scripts/demo-mac-phone.mjs && python3 apps/mobile/scripts/compose-mac-demo.py  # the Mac and iPhone demo: one app, changed on both
 ```
 
 The tests that talk to agents (my-agents, persona, haring, crew and the
