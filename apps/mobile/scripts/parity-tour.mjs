@@ -56,7 +56,7 @@ const steps = [
   // A text answer, turned into a UI from the long-press sheet.
   ...ask("In text please, no app: name the 2 newest Hugging Face papers, one line each."),
   "shot:p04-text-answer",
-  "press:",
+  "msg-press:",
   "click:Convert to inline UI",
   "wait:is turning this into a UI",
   `wait-count:${INLINE}=2`,
@@ -78,7 +78,7 @@ const steps = [
   "shot:p07-back-inline",
   // A thread, full screen with Back.
   "layout:chat",
-  "press:I'm Haring",
+  "msg-press:I'm Haring",
   "click:Start a thread",
   "wait:No replies yet",
   "type:Reply in thread…=Thanks, Keith!",

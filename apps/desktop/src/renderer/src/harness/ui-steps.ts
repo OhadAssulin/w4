@@ -1,6 +1,6 @@
 // Harness steps for themes, WhatsApp-style reactions and the split divider.
 //   theme:<new|dark|classic>  react:<message text>=<emoji>  reactions:<message text>
-//   reactors:<message text> (opens the who-reacted list)  press:<message text> (phone long-press sheet)
+//   reactors:<message text> (opens the who-reacted list)  msg-press:<message text> (a finger held on it: the phone's long-press sheet)
 //   drag-split:<x px from the conversation's left edge>  split-width  split-key:<key>  split-reset
 //   context:<text> (right-click, e.g. a site tab's menu)
 //   msg-context:<message text> (right-click a message)  msg-more:<message text> (its hover "More actions")
@@ -41,6 +41,19 @@ async function react(arg: string): Promise<string> {
     if (!clickIn(document, `[aria-label='All emoji'] [aria-label='React ${emoji}']`)) return `not found: emoji ${emoji}`;
   }
   return "ok";
+}
+
+/** A finger held on a message (or an app card) for its long-press sheet, as on a phone. */
+async function messagePress(text: string): Promise<string> {
+  const item = messageWith(text);
+  const el = item && bubble(item.id);
+  if (!item || !el) return `not found: message "${text}"`;
+  const r = el.getBoundingClientRect();
+  const touch = new Touch({ identifier: 1, target: el, clientX: r.left + 20, clientY: r.top + 10 });
+  el.dispatchEvent(new TouchEvent("touchstart", { touches: [touch], targetTouches: [touch], changedTouches: [touch], bubbles: true }));
+  await sleep(600);
+  el.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: [touch], bubbles: true }));
+  return document.querySelector("[aria-label='React'][role='toolbar']") ? "ok" : "not found: sheet";
 }
 
 async function reactions(text: string): Promise<string> {
@@ -254,6 +267,8 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
       return pickImage(arg);
     case "drag-sidebar":
       return dragSidebar(Number(arg));
+    case "msg-press":
+      return messagePress(arg);
     case "msg-context":
       return messageContext(arg);
     case "msg-more":
