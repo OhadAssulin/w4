@@ -1,4 +1,4 @@
-import { Bot, Pencil, UserPlus } from "lucide-react";
+import { Bot, Pencil, ShieldCheck, UserPlus } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
@@ -10,6 +10,8 @@ import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { LayoutEditorToggle } from "@/components/layout/LayoutEditorToggle";
 import { BackgroundPicker } from "./BackgroundPicker";
+import { usePhone } from "@/hooks/usePhone";
+import { useReadOnly } from "./read-only";
 
 export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; anchor: DOMRect; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -35,6 +37,13 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
   const profile = (userId: string) => {
     onClose();
     useUi.getState().set({ modal: { type: "member", userId, roomId: room.roomId } });
+  };
+  // The title bar's shield (Activity permissions and details) has no room on a phone: it's here.
+  const phone = usePhone();
+  const readOnly = useReadOnly();
+  const permissions = () => {
+    onClose();
+    useUi.getState().set({ permissionsOpen: true });
   };
   const people = room.members.filter((m) => !m.isAgent);
   const agents = room.members.filter((m) => m.isAgent);
@@ -78,6 +87,11 @@ export function MembersPopover({ room, anchor, onClose }: { room: RoomSummary; a
           <Bot size={15} /> Add an agent
         </button>
       </div>
+      {phone && !readOnly && (
+        <button type="button" onClick={permissions} className="mt-1.5 flex h-10 w-full items-center gap-2.5 rounded-[8px] border-t border-line-soft px-2 pt-1.5 text-[14px] text-ink hover:bg-hover">
+          <ShieldCheck size={17} strokeWidth={1.6} className="text-muted" /> Permissions & details
+        </button>
+      )}
     </div>,
     document.body,
   );
@@ -113,7 +127,7 @@ function Row(props: { userId: string; name: string; label?: string; realName?: s
       {note && <span className="text-[12px] text-faint">{note}</span>}
       {extra}
       {onEdit && (
-        <button type="button" onClick={onEdit} aria-label={`Name and picture for ${name}`} title="Your name and picture for them" className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted opacity-0 group-hover:opacity-100 hover:bg-surface hover:text-ink focus:opacity-100">
+        <button type="button" onClick={onEdit} aria-label={`Name and picture for ${name}`} title="Your name and picture for them" className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 hover:bg-surface hover:text-ink focus:opacity-100">
           <Pencil size={13} />
         </button>
       )}

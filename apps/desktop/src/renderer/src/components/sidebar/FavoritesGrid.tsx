@@ -10,6 +10,7 @@ import { favoriteColumns, type FavoriteEntry } from "@/core/favorites";
 import { sitePinKey } from "@/core/pinned-order";
 import type { RoomSummary } from "@/core/types";
 import { useRowMenu } from "@/hooks/useRowMenu";
+import { usePhone } from "@/hooks/usePhone";
 import { showSite } from "@/screens/oldweb/oldweb-store";
 import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import type { OldWebTab } from "../../../../shared/ipc";
@@ -38,7 +39,9 @@ interface TileProps {
 
 function Tile({ favKey, label, active, dragged, onClick, bind, unread = 0, name, children }: TileProps) {
   const compact = useCompact();
-  const tip = useTooltip(unread ? `${label} · ${unread} new` : label);
+  // No hover on a phone: the name goes under the tile (as on a home screen), not in a tooltip.
+  const phone = usePhone();
+  const tip = useTooltip(phone ? null : unread ? `${label} · ${unread} new` : label);
   return (
     <div data-fav-key={favKey} className={`relative transition-opacity ${dragged ? "opacity-40" : ""} ${compact ? "mx-auto" : ""}`}>
       <button
@@ -61,6 +64,11 @@ function Tile({ favKey, label, active, dragged, onClick, bind, unread = 0, name,
           className="pointer-events-none absolute -top-1 -right-1 min-w-[18px] rounded-full border-2 border-sidebar bg-accent px-1 text-center text-[10px] leading-[14px] font-semibold text-surface"
         >
           {unread > 9 ? "9+" : unread}
+        </span>
+      )}
+      {phone && (
+        <span aria-hidden="true" className="mt-1 block truncate px-0.5 text-center text-[11px] leading-[14px] text-muted">
+          {label}
         </span>
       )}
       {tip.tip}

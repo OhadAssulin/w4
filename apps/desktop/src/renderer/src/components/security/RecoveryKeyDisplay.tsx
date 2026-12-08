@@ -1,4 +1,5 @@
 import { Check, Copy, Download } from "lucide-react";
+import { bridge } from "@/core/config";
 import { Button } from "@/components/common/Button";
 import { useUi } from "@/stores/ui";
 
@@ -18,7 +19,10 @@ function download(key: string): void {
     "Keep it somewhere safe and private. W4 can't recover it for you.",
     `Saved ${new Date().toLocaleString()}`,
   ].join("\n");
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const data = new Blob([text], { type: "text/plain" });
+  // A phone: the share sheet (Save to Files, Downloads…), since a web view has no downloads.
+  if (bridge.saveFile) return void bridge.saveFile({ name: "web4-recovery-key.txt", data });
+  const url = URL.createObjectURL(data);
   const a = document.createElement("a");
   a.href = url;
   a.download = "web4-recovery-key.txt";

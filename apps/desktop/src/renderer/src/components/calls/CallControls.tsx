@@ -1,10 +1,11 @@
-import { LayoutGrid, Mic, MicOff, MonitorUp, PhoneOff, Video, VideoOff, Users } from "lucide-react";
+import { LayoutGrid, MessageCircle, Mic, MicOff, MonitorUp, PhoneOff, Video, VideoOff, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { leaveCall, setCamera, setMic, setScreenShare } from "@/core/calls/calls";
 import { useCalls } from "@/core/calls/store";
 import { config } from "@/core/config";
 import { isPhonePlatform } from "../../../../shared/platform";
 import { useUi } from "@/stores/ui";
+import { usePhone } from "@/hooks/usePhone";
 import { DeviceMenu } from "./DeviceMenu";
 
 function Control({ label, on, danger, onClick, children }: { label: string; on?: boolean; danger?: boolean; onClick: () => void; children: ReactNode }) {
@@ -32,6 +33,7 @@ export function CallControls({ hasApp, compact }: { hasApp: boolean; compact?: b
   const active = useCalls((s) => s.active);
   const panel = useCalls((s) => s.panel);
   const set = useCalls((s) => s.set);
+  const phone = usePhone();
   if (!active) return null;
   return (
     <div className={`flex items-center justify-center ${compact ? "gap-2" : "gap-3"}`}>
@@ -49,6 +51,12 @@ export function CallControls({ hasApp, compact }: { hasApp: boolean; compact?: b
       {hasApp && (
         <Control label={panel === "call" ? "Show the app" : "Show the call"} onClick={() => set({ panel: panel === "call" ? "app" : "call" })}>
           {panel === "call" ? <LayoutGrid size={19} /> : <Users size={19} />}
+        </Control>
+      )}
+      {/* A phone has no room for the chat beside the call: this shows it, under a call bar. */}
+      {phone && panel === "call" && !compact && (
+        <Control label="Show the chat" onClick={() => set({ panel: "chat" })}>
+          <MessageCircle size={19} />
         </Control>
       )}
       <Control label="Leave call" danger onClick={() => run(leaveCall, "leave the call")}>

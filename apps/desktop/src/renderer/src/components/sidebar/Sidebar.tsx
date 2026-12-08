@@ -39,7 +39,7 @@ function ProfileLabel() {
       >
         <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: profile.color }} />
         <span className="truncate">{profile.name}</span>
-        <Pencil size={11} className="ml-auto shrink-0 opacity-0 group-hover/profile:opacity-100" />
+        <Pencil size={11} className="ml-auto shrink-0 opacity-0 group-hover/profile:opacity-100 pointer-coarse:opacity-60" />
       </button>
       <SidebarFilters profile={profile.id} />
     </div>
@@ -47,7 +47,8 @@ function ProfileLabel() {
 }
 
 /** Like Arc: each profile tints the sidebar with its colour. Personal keeps the plain look until you give it a colour of your own. */
-function sidebarTint(profile: { id: string; color: string }): string | undefined {
+/** The profile's colour, lightly, behind the sidebar (none for Personal in its own colour). */
+export function sidebarTint(profile: { id: string; color: string }): string | undefined {
   const home = DEFAULT_PROFILES.find((p) => p.id === HOME_PROFILE);
   if (profile.id === HOME_PROFILE && profile.color.toLowerCase() === home?.color.toLowerCase()) return undefined;
   return `color-mix(in srgb, ${profile.color} 9%, var(--w4-sidebar))`;

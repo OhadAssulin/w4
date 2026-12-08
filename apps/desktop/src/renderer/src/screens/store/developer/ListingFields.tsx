@@ -17,7 +17,7 @@ export function ListingFields({ form, set, fieldError }: { form: DeveloperForm; 
       <div className="mt-4">
         <TextArea label="Description" value={form.description} onChange={(v) => set("description", v)} placeholder="What it's good at, and how it works with people." />
       </div>
-      <div className="mt-4 grid grid-cols-3 gap-4">
+      <div className="mt-4 grid grid-cols-3 gap-4 max-[700px]:grid-cols-1">
         <TextField label="Avatar" value={form.avatar} maxLength={8} hint="An emoji" onChange={(e) => set("avatar", e.target.value)} />
         <label className="block">
           <FieldLabel>Tile color</FieldLabel>

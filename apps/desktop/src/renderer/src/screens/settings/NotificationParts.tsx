@@ -1,5 +1,6 @@
 // Pieces of Settings → Notifications: a live preview of what a notification
 // will show, the pause controls, and the muted conversations.
+import { isPhone } from "@/hooks/usePhone";
 import { BellOff, Moon } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { RoomAvatar } from "@/components/common/RoomAvatar";
@@ -80,7 +81,7 @@ export function MutedList({ rooms }: { rooms: RoomSummary[] }) {
     return (
       <Card className="flex items-center gap-3 px-4 py-4 text-[13px] text-muted">
         <BellOff size={16} className="shrink-0" />
-        No muted conversations. Right-click a conversation in the sidebar to mute it.
+        No muted conversations. {isPhone() ? "Press and hold" : "Right-click"} a conversation in the sidebar to mute it.
       </Card>
     );
   }

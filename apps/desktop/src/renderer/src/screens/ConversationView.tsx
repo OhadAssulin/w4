@@ -102,12 +102,14 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
   const { tabs, current } = usePanelTabs(roomId, apps);
   const inThisCall = useCalls((s) => s.active?.roomId === roomId);
   const callPanel = useCalls((s) => s.panel);
-  // In a call here the call takes the right-hand panel (or a strip above the app).
-  const showCall = inThisCall && (callPanel === "call" || !current);
   const phone = usePhone();
+  // A phone in a call shows the call or, under a call bar, the chat (the desktop shows both side by side).
+  const chatInCall = phone && inThisCall && callPanel === "chat";
+  // In a call here the call takes the right-hand panel (or a strip above the app).
+  const showCall = inThisCall && !chatInCall && (callPanel === "call" || !current);
   const splitRef = useRef<HTMLDivElement>(null);
   const chatWidth = useChatWidth();
-  const wide: Layout = showCall ? (layoutPref === "app" ? "app" : "split") : current ? layoutPref : "chat";
+  const wide: Layout = chatInCall ? "chat" : showCall ? (layoutPref === "app" ? "app" : "split") : current ? layoutPref : "chat";
   // No room for split view on a phone: an app or call takes the whole screen.
   const layout: Layout = phone && wide === "split" ? "app" : wide;
   const background = useRoomBackground(roomId);
@@ -155,6 +157,7 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
           style={{ ...(layout === "split" ? { width: chatWidthStyle(chatWidth) } : {}), ...background }}
           data-background={background ? "" : undefined}
         >
+          {chatInCall && <CallStrip room={room} />}
           <Timeline room={room} timeline={timeline} narrow={layout !== "chat"} />
           {perspective ? <ReadOnlyBar view={perspective} /> : <Composer room={room} timeline={timeline} narrow={layout !== "chat"} />}
         </div>

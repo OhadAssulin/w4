@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronRight, Inbox, Pin, Star } from "lucide-react";
+import { isPhone } from "@/hooks/usePhone";
 import { useCallback, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { buildSections } from "@/core/room-model";
@@ -66,7 +67,7 @@ function EmptyNote({ filter, workspace }: { filter: SidebarFilter; workspace: st
     filter === "apps"
       ? "No apps here yet. To make an agent's app a tab, choose “Add to sidebar” in its menu."
       : filter === "sites"
-        ? "No websites here. Open one with ⌘T."
+        ? `No websites here. Open one with ${isPhone() ? "Search" : "⌘T"}.`
         : filter === "chats"
           ? "No chats here yet. Start one with a friend or an agent."
           : `${workspace === "personal" ? "No conversations yet." : "Nothing in this profile yet."} Start one with a friend or an agent — or move a conversation here from its options menu.`;

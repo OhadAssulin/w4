@@ -211,6 +211,11 @@ export interface W4Bridge {
   /** Runs `cb` (e.g. finish sending messages) before the app quits. */
   onBeforeQuit(cb: () => Promise<unknown>): () => void;
   openExternal(url: string): Promise<void>;
+  /**
+   * Phones: hands a file to the system's share sheet (Save to Files, Downloads, another
+   * app); false if you closed it. Missing on desktop, where the download flow saves it.
+   */
+  saveFile?(file: { name: string; data: Blob }): Promise<boolean>;
   notify(payload: NotifyPayload): void;
   onNotificationClick(cb: (roomId: string) => void): () => void;
   /** Text typed into a notification's reply field. */

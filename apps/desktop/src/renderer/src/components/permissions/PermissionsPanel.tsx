@@ -1,4 +1,4 @@
-import { Info, Lock, UserPlus, X } from "lucide-react";
+import { ChevronLeft, Info, Lock, UserPlus, X } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { Avatar } from "@/components/common/Avatar";
 import { IconButton } from "@/components/common/Button";
@@ -9,6 +9,7 @@ import { activeMandates } from "@/core/timeline-model";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
+import { usePhone } from "@/hooks/usePhone";
 import { AgentControls } from "./AgentControls";
 import { RoomSettings } from "./RoomSettings";
 
@@ -53,16 +54,28 @@ export function PermissionsPanel({ room, timeline }: { room: RoomSummary; timeli
   const agents = room.members.filter((m) => m.isAgent);
   const mandates = activeMandates(timeline.mandates);
   const direct = isOneToOne(room.kind);
+  // On a phone it takes the screen (like a thread), with a back arrow to the conversation.
+  const phone = usePhone();
+  const close = () => set({ permissionsOpen: false });
   return (
     <aside
-      className="animate-fade-up absolute inset-y-0 right-0 z-20 flex w-[380px] flex-col border-l border-line bg-surface shadow-[-18px_0_40px_-30px_rgba(37,25,52,0.35)]"
+      className={`flex flex-col bg-surface ${
+        phone ? "absolute inset-0 z-20" : "animate-fade-up absolute inset-y-0 right-0 z-20 w-[380px] border-l border-line shadow-[-18px_0_40px_-30px_rgba(37,25,52,0.35)]"
+      }`}
       aria-label="Activity permissions and details"
     >
-      <div className="flex h-12 shrink-0 items-center border-b border-line-soft pr-3 pl-5">
+      <div className={`flex h-12 shrink-0 items-center border-b border-line-soft pr-3 ${phone ? "pl-3" : "pl-5"}`}>
+        {phone && (
+          <button type="button" aria-label="Back to the conversation" onClick={close} className="-ml-1 flex h-10 w-9 shrink-0 items-center justify-center rounded-[8px] text-accent">
+            <ChevronLeft size={24} strokeWidth={2} />
+          </button>
+        )}
         <h2 className="flex-1 text-[15px] font-semibold text-ink">Permissions & details</h2>
-        <IconButton label="Close" onClick={() => set({ permissionsOpen: false })}>
-          <X size={17} />
-        </IconButton>
+        {!phone && (
+          <IconButton label="Close" onClick={close}>
+            <X size={17} />
+          </IconButton>
+        )}
       </div>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-8">
         <TrustNotice room={room} />

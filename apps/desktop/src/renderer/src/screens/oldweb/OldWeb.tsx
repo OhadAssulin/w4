@@ -94,7 +94,7 @@ function FullScreenBar() {
       {tab && <SiteIcon tab={tab} size={14} />}
       <span className="min-w-0 flex-1 truncate">{tab ? tab.title || hostOf(tab.url) : ""}</span>
       <button type="button" onClick={exitFullScreen} className="no-drag flex h-6 items-center gap-1.5 rounded-[6px] px-2 text-ink-2 hover:bg-hover">
-        <Minimize2 size={13} /> Exit full screen <kbd className="text-faint">Esc</kbd>
+        <Minimize2 size={13} /> Exit full screen <kbd className="text-faint pointer-coarse:hidden">Esc</kbd>
       </button>
     </div>
   );

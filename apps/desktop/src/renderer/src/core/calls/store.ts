@@ -40,8 +40,8 @@ interface CallsState {
   /** User ids currently in each room's call (from MatrixRTC memberships). */
   inCall: Record<string, string[]>;
   incoming: IncomingCall | null;
-  /** While in a call, the right-hand panel can show the call or the room's app. */
-  panel: "call" | "app";
+  /** While in a call, the right-hand panel can show the call or the room's app (a phone: or the chat, under a call bar). */
+  panel: "call" | "app" | "chat";
   set: (patch: Partial<Omit<CallsState, "set">>) => void;
   setActive: (patch: Partial<ActiveCall>) => void;
   setInCall: (roomId: string, userIds: string[]) => void;

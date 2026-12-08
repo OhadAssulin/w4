@@ -71,6 +71,8 @@ export function installFresh(serial, apk) {
     // Not installed yet.
   }
   adb(serial, ["install", "-r", apk]);
+  // Calls' microphone and camera: a test can't tap Android's permission dialog.
+  for (const permission of ["android.permission.RECORD_AUDIO", "android.permission.CAMERA"]) adb(serial, ["shell", "pm", "grant", PACKAGE, permission]);
 }
 
 export function launch(serial) {

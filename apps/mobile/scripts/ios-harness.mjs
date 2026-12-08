@@ -45,6 +45,9 @@ if (process.env.W4_IOS_KEEP) {
   spawn("xcrun", ["simctl", "uninstall", sim, BUNDLE], { stdio: "ignore" });
   await new Promise((r) => setTimeout(r, 1500));
   execFileSync("xcrun", ["simctl", "install", sim, "/tmp/w4-ios-build/Build/Products/Debug-iphonesimulator/App.app"]);
+  // Calls' microphone and camera: a test can't tap the permission alert.
+  // (Before the launch: a grant that lands later leaves the first call without a microphone.)
+  for (const service of ["microphone", "camera"]) execFileSync("xcrun", ["simctl", "privacy", sim, "grant", service, BUNDLE], { stdio: "ignore" });
 }
 execFileSync("xcrun", ["simctl", "launch", sim, BUNDLE], { stdio: "ignore" });
 console.log("[ios] launched; running steps…");

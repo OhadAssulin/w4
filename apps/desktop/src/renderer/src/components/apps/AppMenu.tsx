@@ -11,6 +11,7 @@ import { useComposerBus } from "@/components/conversation/composer-bus";
 import { revealInTimeline } from "@/components/conversation/reveal";
 import type { AppItem, MessageItem } from "@/core/types";
 import { useUi } from "@/stores/ui";
+import { isPhone } from "@/hooks/usePhone";
 import { appTabItem, useInSidebar } from "@/components/sidebar/app-tab-actions";
 import { useSavedApps } from "./saved-apps";
 
@@ -45,7 +46,7 @@ function items({ roomId, item, tabs, apps, fullscreen }: Props, saved: boolean, 
       icon: <Bookmark size={15} fill={saved ? "currentColor" : "none"} />,
       onSelect: () => {
         const on = useSavedApps.getState().toggle({ roomId, appEventId: item.id, title: card.title, icon: card.icon });
-        ui.toast(on ? "Saved to your library — find it with ⌘K" : "Removed from your library");
+        ui.toast(on ? `Saved to your library — find it with ${isPhone() ? "Search" : "⌘K"}` : "Removed from your library");
       },
     },
     appTabItem(roomId, item, inSidebar),
@@ -55,7 +56,8 @@ function items({ roomId, item, tabs, apps, fullscreen }: Props, saved: boolean, 
       onSelect: () => {
         const asMessage = { ...item, kind: "message", body: card.title, html: null } as unknown as MessageItem;
         useComposerBus.getState().replyTo(roomId, asMessage);
-        if (fullscreen) ui.setLayout(roomId, "split");
+        // Beside the app; a phone has no room beside it, so back to the chat.
+        if (fullscreen) ui.setLayout(roomId, isPhone() ? "chat" : "split");
       },
     },
   ];

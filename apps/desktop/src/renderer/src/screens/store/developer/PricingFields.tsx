@@ -23,7 +23,7 @@ export function PricingFields({ form, set, error }: { form: DeveloperForm; set: 
   return (
     <div>
       <FieldLabel hint="Payments are simulated until they ship: the whole flow is real, no money moves">Pricing</FieldLabel>
-      <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label="Pricing">
+      <div className="grid grid-cols-5 gap-1.5 max-[700px]:grid-cols-3" role="radiogroup" aria-label="Pricing">
         {TYPES.map((t) => (
           <button
             key={t.value}

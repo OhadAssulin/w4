@@ -41,7 +41,7 @@ export function CapabilityGrid({ capabilities, loaded }: { capabilities: Capabil
   }
   return (
     <>
-      <div className="grid grid-cols-3 gap-4 max-[1180px]:grid-cols-2">
+      <div className="grid grid-cols-3 gap-4 max-[1180px]:grid-cols-2 max-[700px]:grid-cols-1">
         {capabilities.map((c) => (
           <CapabilityCard key={c.id} cap={c} onGive={setExplain} />
         ))}

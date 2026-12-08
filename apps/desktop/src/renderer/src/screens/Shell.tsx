@@ -6,9 +6,9 @@ import { Launcher } from "@/components/launcher/Launcher";
 import { ModalHost } from "@/components/modals/ModalHost";
 import { CommandPalette } from "@/components/palette/CommandPalette";
 import { FloatingSidebar } from "@/components/sidebar/FloatingSidebar";
-import { Sidebar } from "@/components/sidebar/Sidebar";
+import { Sidebar, sidebarTint } from "@/components/sidebar/Sidebar";
 import { useFullScreenSync } from "@/core/fullscreen";
-import { launchRoom, rememberRoom, useProfileGuard } from "@/core/profiles";
+import { launchRoom, rememberRoom, useActiveProfile, useProfileGuard } from "@/core/profiles";
 import { rememberView } from "@/core/last-view";
 import { usePageCover } from "@/core/page-cover";
 import { useAreaViewJanitor } from "@/core/layout/use-area-view";
@@ -90,6 +90,7 @@ export function Shell() {
   const sidebarMode = useUi((s) => s.sidebarMode);
   const phone = usePhone();
   const home = useUi((s) => s.view.type === "home");
+  const tint = sidebarTint(useActiveProfile());
   const perspective = useUi((s) => s.perspective);
   const immersive = useUi((s) => s.immersive);
   useShortcuts();
@@ -110,7 +111,8 @@ export function Shell() {
   if (phone) {
     // One screen at a time: the list, or what you opened from it (with a back button).
     return (
-      <div className={`flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${home ? "bg-sidebar" : "bg-bg"}`}>
+      // The list's profile tint reaches under the status bar and the home indicator too.
+      <div className={`flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${home ? "bg-sidebar" : "bg-bg"}`} style={home && tint ? { background: tint } : undefined}>
         {home ? (
           <Sidebar />
         ) : (

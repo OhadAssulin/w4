@@ -80,7 +80,7 @@ export function VideoAttachment({ a, sender }: { a: Attachment; sender?: string 
         aria-label="Full screen"
         title="Full screen"
         onClick={() => void video.load().then((url) => url && setFull(true))}
-        className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover/video:opacity-100 focus-visible:opacity-100"
+        className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover/video:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100"
       >
         <Maximize2 size={15} />
       </button>

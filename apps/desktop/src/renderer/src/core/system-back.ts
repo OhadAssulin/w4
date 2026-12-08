@@ -9,6 +9,7 @@ import { isPhone } from "@/hooks/usePhone";
 import { closePerspective } from "@/screens/perspective/actions";
 import { activeTab, useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useUi } from "@/stores/ui";
+import { useCalls } from "./calls/store";
 import { bridge } from "./config";
 
 const OVERLAYS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
@@ -21,6 +22,35 @@ function overlayOpen(): boolean {
 function pressEscape(): void {
   const target = document.activeElement instanceof HTMLElement ? document.activeElement : document.body;
   target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+}
+
+/**
+ * One step back inside a conversation (a phone): a thread, the permissions, a call or
+ * a full-screen app returns to the chat. False when the chat is all there is.
+ */
+export function roomBack(roomId: string): boolean {
+  const ui = useUi.getState();
+  if (ui.openThread[roomId]) {
+    ui.showThread(roomId, null);
+    return true;
+  }
+  if (ui.permissionsOpen) {
+    ui.set({ permissionsOpen: false });
+    return true;
+  }
+  // On a phone a call takes the screen; back is its chat (under the call bar).
+  const calls = useCalls.getState();
+  if (isPhone() && calls.active?.roomId === roomId && calls.panel !== "chat") {
+    calls.set({ panel: "chat" });
+    return true;
+  }
+  // On a phone an app takes the screen; back is the conversation.
+  const layout = ui.layoutByRoom[roomId];
+  if (isPhone() && layout && layout !== "chat") {
+    ui.setLayout(roomId, "chat");
+    return true;
+  }
+  return false;
 }
 
 export function systemBack(): boolean {
@@ -39,18 +69,7 @@ export function systemBack(): boolean {
     return true;
   }
   const view = ui.view;
-  if (view.type === "room") {
-    if (ui.openThread[view.roomId]) {
-      ui.showThread(view.roomId, null);
-      return true;
-    }
-    // On a phone an app (or a call) takes the screen; back is the conversation.
-    const layout = ui.layoutByRoom[view.roomId];
-    if (isPhone() && layout && layout !== "chat") {
-      ui.setLayout(view.roomId, "chat");
-      return true;
-    }
-  }
+  if (view.type === "room" && roomBack(view.roomId)) return true;
   if (view.type === "oldweb" && activeTab(useOldWeb.getState())?.canGoBack) {
     bridge.oldWeb.command("back");
     return true;

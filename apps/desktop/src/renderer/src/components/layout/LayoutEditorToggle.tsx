@@ -40,7 +40,7 @@ export function LayoutEditorToggle({ room, userId, name }: { room: RoomSummary; 
       title={editor ? `${name} can edit the layout (click to take it back)` : `Let ${name} edit the layout`}
       disabled={busy}
       onClick={() => void toggle()}
-      className={`flex h-7 w-7 items-center justify-center rounded-[6px] transition-colors ${editor ? "bg-lavender-card text-accent-icon" : "text-faint opacity-0 group-hover:opacity-100 hover:bg-surface hover:text-ink focus:opacity-100"}`}
+      className={`flex h-7 w-7 items-center justify-center rounded-[6px] transition-colors ${editor ? "bg-lavender-card text-accent-icon" : "text-faint opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 hover:bg-surface hover:text-ink focus:opacity-100"}`}
     >
       <LayoutDashboard size={13} />
     </button>

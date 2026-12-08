@@ -38,7 +38,7 @@ function Tab({ roomId, item, on }: { roomId: string; item: AppItem; on: boolean 
         type="button"
         aria-label={`Close ${item.card.title}`}
         onClick={close}
-        className={`ml-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] text-muted hover:bg-hover hover:text-ink ${on ? "" : "opacity-0 group-hover:opacity-100 focus:opacity-100"}`}
+        className={`ml-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] text-muted hover:bg-hover hover:text-ink ${on ? "" : "opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus:opacity-100"}`}
       >
         <X size={13} strokeWidth={1.8} />
       </button>

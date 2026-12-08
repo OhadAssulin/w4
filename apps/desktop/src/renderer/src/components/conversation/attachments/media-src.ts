@@ -1,6 +1,7 @@
 // Attachments as blob: URLs: decrypted (encrypted rooms) or fetched with the
 // session's token (plain mxc://). Small media loads eagerly; videos and files
 // load when someone asks for them.
+import { bridge } from "@/core/config";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { EncryptedFile } from "@/core/matrix/attachments";
 import { encryptedMediaUrl, mediaUrl } from "@/core/matrix/media";
@@ -46,10 +47,14 @@ export function useMediaSrc(ref: MediaRef | null, eager: boolean) {
   return { src, load, loading, failed };
 }
 
-/** Saves an attachment to disk (the browser's / Electron's download flow). */
+/** Saves an attachment to disk (the browser's / Electron's download flow; a phone's share sheet). */
 export async function saveAttachment(ref: MediaRef, name: string): Promise<boolean> {
   const url = await resolveMedia(ref).catch(() => null);
   if (!url) return false;
+  if (bridge.saveFile) {
+    const data = await fetch(url).then((r) => r.blob()).catch(() => null);
+    return data ? bridge.saveFile({ name, data }).then(() => true, () => false) : false;
+  }
   const a = document.createElement("a");
   a.href = url;
   a.download = name;

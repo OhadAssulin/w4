@@ -15,8 +15,10 @@ import { askGoToAgent, goToAgent } from "@/core/go-to-agent";
 import { displayName } from "@/core/contacts";
 import { myNameFor, myNameForMxid } from "@/core/agents";
 import { searchUrl } from "../../../../shared/search";
+import { useSavedApps } from "@/components/apps/saved-apps";
+import { isPhone } from "@/hooks/usePhone";
 
-export type LauncherKind = "tab" | "site" | "room" | "person" | "agent" | "url" | "search" | "ask";
+export type LauncherKind = "tab" | "site" | "room" | "person" | "agent" | "app" | "url" | "search" | "ask";
 
 export interface LauncherItem {
   id: string;
@@ -55,7 +57,7 @@ export function launcherItems(query: string, tabs: OldWebTab[], history: History
     const recentRooms = [...rooms].sort((a, b) => b.lastTs - a.lastTs).slice(0, 5).map((r) => roomItem(r, 1));
     const openUrls = new Set(openTabs.map((t) => t.url));
     const frequent = history.filter((h) => !openUrls.has(h.url)).slice(0, 4).map((h) => siteItem(h, 1));
-    return [...recentTabs, ...recentRooms, ...frequent];
+    return [...recentTabs, ...recentRooms, ...frequent, ...(isPhone() ? savedApps("", 3) : [])];
   }
 
   const found: LauncherItem[] = [];
@@ -77,6 +79,8 @@ export function launcherItems(query: string, tabs: OldWebTab[], history: History
     const score = Math.max(fuzzyScore(name, q), fuzzyScore(a.name, q), q.length >= 3 && a.tagline.toLowerCase().includes(q.toLowerCase()) ? 30 : 0);
     found.push({ id: `agent:${a.id}`, kind: "agent", group: "Agents", label: name, sub: a.tagline, complete: name, score, userId: a.mxid, run: () => openDm(a.mxid) });
   }
+  // Your saved apps: on a Mac they're in the ⌘K palette; a phone has only this box.
+  if (isPhone()) found.push(...savedApps(q, Infinity));
   const matches = found.filter((i) => i.score > 20).sort((a, b) => b.score - a.score);
   const perGroup = new Map<string, number>();
   const shown = matches.filter((i) => {
@@ -98,6 +102,21 @@ export function launcherItems(query: string, tabs: OldWebTab[], history: History
   // Not an address, and not much like a name you know (a person, agent, conversation or site): search Google.
   if (!top || top.score < NAME_LIKE) return [{ ...search, group: "Top hit" }, ...shown, ...tail.filter((i) => i !== search)];
   return [{ ...top, group: "Top hit" }, ...shown.slice(1), ...tail];
+}
+
+/** Saved apps (the library), best match first: all of them for a query, the latest few without one. */
+function savedApps(q: string, max: number): LauncherItem[] {
+  const all = useSavedApps.getState().apps;
+  return (q ? all : all.slice(0, max)).map((a) => ({
+    id: `app:${a.appEventId}`,
+    kind: "app" as const,
+    group: "Saved apps",
+    label: a.title,
+    complete: a.title,
+    score: q ? fuzzyScore(a.title, q) : 1,
+    roomIcon: a.icon || "app-window",
+    run: () => (ui().go({ type: "room", roomId: a.roomId }), ui().openAppIn(a.roomId, a.appEventId, "app")),
+  }));
 }
 
 /** A match this good (the start of a name or a word in it) is what you meant; less, and Enter searches Google. */

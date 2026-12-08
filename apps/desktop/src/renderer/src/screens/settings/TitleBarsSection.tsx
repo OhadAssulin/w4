@@ -12,6 +12,20 @@ function useKey(id: ShortcutId): string | null {
   return chord ? chordLabel(chord, mac) : null;
 }
 
+/** A phone keeps its title bars: only websites' address bar, shown or hidden. */
+export function AddressBarSection() {
+  const addressBar = useUi((s) => s.addressBar);
+  return (
+    <Section title="Websites" description="Press and hold a website's title bar to show or hide its address bar from there.">
+      <Card>
+        <Row label="Websites' address bar" description="Back, forward and the address, on every website and in conversations' website areas.">
+          <Toggle label="Show websites' address bar" checked={addressBar} onChange={(on) => useUi.getState().setAddressBar(on)} />
+        </Row>
+      </Card>
+    </Section>
+  );
+}
+
 export function TitleBarsSection() {
   const titleBar = useUi((s) => s.titleBar);
   const siteTitleBar = useUi((s) => s.siteTitleBar);

@@ -69,7 +69,7 @@ export function ServerPicker() {
         </Button>
         {current && (
           <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void apply(null)}>
-            Use this computer
+            {isPhonePlatform(config.platform) ? "Use the default server" : "Use this computer"}
           </Button>
         )}
         <button type="button" onClick={() => setEditing(false)} className="px-2 text-[13px] text-muted hover:text-ink">

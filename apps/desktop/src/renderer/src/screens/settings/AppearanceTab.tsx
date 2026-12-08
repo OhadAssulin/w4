@@ -3,7 +3,7 @@ import { setTheme, THEMES, useTheme, type ThemeId } from "@/core/theme";
 import { isPhonePlatform } from "../../../../shared/platform";
 import { config } from "@/core/config";
 import { Section } from "./parts";
-import { TitleBarsSection } from "./TitleBarsSection";
+import { AddressBarSection, TitleBarsSection } from "./TitleBarsSection";
 
 /** A tiny picture of the theme: sidebar, a received and a sent bubble. */
 const SWATCH: Record<ThemeId, { side: string; main: string; inB: string; outB: string; accent: string; line: string }> = {
@@ -55,8 +55,8 @@ export function AppearanceTab() {
           ))}
         </div>
       </Section>
-      {/* Phones keep their title bars (there's no pointing at the top there). */}
-      {!isPhonePlatform(config.platform) && <TitleBarsSection />}
+      {/* Phones keep their title bars (there's no pointing at the top there); websites' address bar can still go. */}
+      {isPhonePlatform(config.platform) ? <AddressBarSection /> : <TitleBarsSection />}
     </>
   );
 }

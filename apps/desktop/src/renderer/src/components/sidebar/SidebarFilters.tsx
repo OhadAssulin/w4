@@ -22,9 +22,10 @@ export function SidebarFilters({ profile }: { profile: string }) {
           title={label}
           aria-pressed={filter === id}
           onClick={() => useSidebarFilter.getState().set(profile, id)}
-          className={`flex h-6 w-6 items-center justify-center rounded-[6px] transition-colors ${filter === id ? "bg-ink text-surface" : "text-muted hover:bg-hover hover:text-ink"}`}
+          // A finger needs more than the mouse: 32 px on a phone.
+          className={`flex h-6 w-6 items-center justify-center rounded-[6px] transition-colors pointer-coarse:h-8 pointer-coarse:w-8 pointer-coarse:rounded-[8px] ${filter === id ? "bg-ink text-surface" : "text-muted hover:bg-hover hover:text-ink"}`}
         >
-          <Icon size={13} strokeWidth={1.9} />
+          <Icon size={13} strokeWidth={1.9} className="pointer-coarse:size-[15px]" />
         </button>
       ))}
     </div>

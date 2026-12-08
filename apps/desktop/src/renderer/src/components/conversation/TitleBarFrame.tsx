@@ -2,13 +2,15 @@
 // on this device: one choice for every conversation, another for every website).
 // Undocked it's hidden and the conversation or page gets the room; move the cursor
 // to the top and it slides down over it; the moment the cursor leaves it, it slides
-// back up. Right-click it, or press your shortcut (⇧⌘B), to choose. Phones keep it (no hover there).
+// back up. Right-click it, or press your shortcut (⇧⌘B), to choose. Phones keep it (no hover there);
+// pressing and holding it there opens its own menu (Rename…, the address bar).
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { create } from "zustand";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { EDGE_PX, peekTimer, SLIDE_MS } from "@/components/common/peek";
 import { bridge } from "@/core/config";
 import { shortcutHint } from "@/core/shortcuts";
+import { useLongPress } from "@/hooks/useLongPress";
 import { usePhone } from "@/hooks/usePhone";
 import { useUi, type SidebarMode } from "@/stores/ui";
 
@@ -46,14 +48,18 @@ export function TitleBarFrame({ children, items, kind = "conversation" }: { chil
   const mode = useUi((s) => titleBarMode(s, kind));
   const phone = usePhone();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  // A phone: press and hold the bar (iOS sends no right-click; Android's comes after the hold).
+  const press = useLongPress((el) => setAnchor(el.getBoundingClientRect()));
   const onContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
-    setAnchor(new DOMRect(e.clientX, e.clientY, 0, 0));
+    if (!phone) setAnchor(new DOMRect(e.clientX, e.clientY, 0, 0));
   };
-  const menu = anchor && <Menu anchor={anchor} items={menuItems(items?.() ?? [], kind)} onClose={() => setAnchor(null)} width={340} />;
+  // A phone keeps its title bars: only the conversation's (or website's) own items.
+  const list = anchor ? (phone ? (items?.() ?? []) : menuItems(items?.() ?? [], kind)) : [];
+  const menu = anchor && list.length > 0 && <Menu anchor={anchor} items={list} onClose={() => setAnchor(null)} width={340} />;
   if (phone || mode === "docked") {
     return (
-      <div className="shrink-0" data-title-bar="docked" data-title-kind={kind} onContextMenu={onContextMenu}>
+      <div className="shrink-0" data-title-bar="docked" data-title-kind={kind} onContextMenu={onContextMenu} {...(phone ? press : {})}>
         {children}
         {menu}
       </div>

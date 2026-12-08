@@ -12,6 +12,7 @@ import { loadConfig, saveServer } from "./config";
 import { notifications } from "./notify";
 import { createOldWeb } from "./oldweb";
 import { createAreaViews } from "./area-views";
+import { saveFile } from "./files";
 import { clearSession, loadSession, saveSession } from "./session";
 
 export async function installBridge(): Promise<void> {
@@ -57,6 +58,7 @@ export async function installBridge(): Promise<void> {
     openExternal: async (url) => {
       window.open(url, "_blank");
     },
+    saveFile,
     // Notifications while W4 runs (the W4Notify plugin); when it isn't running they need APNs / FCM.
     ...notifications(),
     onFocusChange(cb) {
