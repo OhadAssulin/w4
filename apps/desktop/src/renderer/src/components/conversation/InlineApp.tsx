@@ -1,7 +1,8 @@
 // An app that lives in the conversation itself, as tall as it needs. The
-// button in its header moves it to the side panel (it then leaves the chat:
-// an app is in one place at a time).
-import { LayoutDashboard, PanelRightOpen } from "lucide-react";
+// buttons in its header make it a sidebar tab, and move it to the side panel
+// (it then leaves the chat: an app is in one place at a time).
+import { LayoutDashboard, PanelLeft, PanelRightOpen } from "lucide-react";
+import { toggleAppTab, useInSidebar } from "@/components/sidebar/app-tab-actions";
 import { AppFrame } from "@/components/apps/AppFrame";
 import { IconButton } from "@/components/common/Button";
 import { NamedIcon } from "@/components/common/Icon";
@@ -18,12 +19,18 @@ export function InlineApp({ roomId, item, rounded, onAddToLayout }: { roomId: st
   const state = useTimeline((s) => s.byRoom[roomId]?.appStates[item.id]);
   const members = useRooms((s) => s.rooms[roomId]?.members) ?? NO_MEMBERS;
   const readOnly = useReadOnly();
+  const inSidebar = useInSidebar(item.id);
   const card = item.card;
   return (
     <div className={`relative overflow-hidden border border-lavender-card-line bg-panel ${rounded}`} aria-label={`${card.title} app`}>
       <div className="flex h-11 items-center gap-2 border-b border-line-soft bg-lavender-card pr-1.5 pl-3.5">
         <NamedIcon name={card.icon} size={15} className="shrink-0 text-accent-icon" />
         <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold text-ink">{card.title}</span>
+        {!readOnly && (
+          <IconButton label={inSidebar ? "Remove from sidebar" : "Add to sidebar"} active={inSidebar} onClick={() => toggleAppTab(roomId, item)}>
+            <PanelLeft size={16} strokeWidth={1.7} />
+          </IconButton>
+        )}
         {onAddToLayout === undefined ? (
           <IconButton label="Open in the side panel" onClick={() => useUi.getState().openAppIn(roomId, item.id)}>
             <PanelRightOpen size={16} strokeWidth={1.7} />

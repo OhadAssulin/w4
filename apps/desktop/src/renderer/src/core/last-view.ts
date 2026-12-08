@@ -3,6 +3,7 @@
 import { profileOfRoom } from "@w4/events";
 import { activeTab, showSite, useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useRooms } from "@/stores/rooms";
+import { findApp, profileOfApp } from "./sidebar-apps";
 import { useUi, type View } from "@/stores/ui";
 
 type Saved = Exclude<View, { type: "oldweb" }> | { type: "oldweb"; tabId: number; url: string };
@@ -37,6 +38,13 @@ export function restoreView(profile: string): boolean {
     const { rooms, sidebar } = useRooms.getState();
     if (!rooms[saved.roomId] || profileOfRoom(sidebar, saved.roomId) !== profile) return false;
     ui.go({ type: "room", roomId: saved.roomId });
+    return true;
+  }
+  if (saved.type === "app") {
+    // A tab you've closed since (or one in another profile now) isn't there to come back to.
+    const app = findApp(useRooms.getState().sidebar, saved.eventId);
+    if (!app || profileOfApp(useRooms.getState().sidebar, app) !== profile) return false;
+    ui.go(saved);
     return true;
   }
   if (saved.type === "oldweb") {

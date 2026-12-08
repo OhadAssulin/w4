@@ -1,5 +1,5 @@
-// Favorites, above Pinned (like Arc's): up to six icons, conversations and pinned
-// websites, in a grid (favoriteColumns). Click to open; drag to reorder, or out
+// Favorites, above Pinned (like Arc's): up to six icons, conversations, pinned
+// websites and agents' apps, in a grid (favoriteColumns). Click to open; drag to reorder, or out
 // to Pinned or Recent; right-click (or a long press) for its menu. New messages
 // show as a count on the tile's corner.
 import { memo } from "react";
@@ -15,6 +15,10 @@ import { showSite } from "@/screens/oldweb/oldweb-store";
 import { isDragged, useSidebarDrag } from "@/stores/sidebar-drag";
 import type { OldWebTab } from "../../../../shared/ipc";
 import { useCompact } from "./compact";
+import type { SidebarApp } from "@w4/events";
+import { appKey } from "@/core/sidebar-apps";
+import { appTabMenu, openAppTab } from "./app-tab-actions";
+import { AppIcon } from "./AppRow";
 import { favoriteRoomMenu, favoriteSiteMenu } from "./favorite-actions";
 import { SiteIcon } from "./WebRow";
 
@@ -92,14 +96,30 @@ const SiteFavorite = memo(function SiteFavorite({ tab, active }: { tab: OldWebTa
   );
 });
 
+const AppFavorite = memo(function AppFavorite({ app, active }: { app: SidebarApp; active: boolean }) {
+  const key = appKey(app.eventId);
+  const menu = useRowMenu(() => ({ item: { kind: "app", key }, label: app.title }));
+  const dragged = useSidebarDrag((s) => isDragged(s, "app", key));
+  return (
+    <>
+      <Tile favKey={key} label={app.title} active={active} dragged={dragged} onClick={() => openAppTab(app)} bind={menu.bind}>
+        <AppIcon app={app} size={28} />
+      </Tile>
+      {menu.anchor && <Menu anchor={menu.anchor} items={appTabMenu(app)} onClose={menu.close} align="start" width={230} />}
+    </>
+  );
+});
+
 interface Props {
   entries: FavoriteEntry[];
   active: string | null;
   activeSite: number | null;
+  /** The app tab showing (its card's event id). */
+  activeApp: string | null;
   onOpen: (roomId: string) => void;
 }
 
-export function FavoritesGrid({ entries, active, activeSite, onOpen }: Props) {
+export function FavoritesGrid({ entries, active, activeSite, activeApp, onOpen }: Props) {
   const compact = useCompact();
   const columns = compact ? 1 : favoriteColumns(entries.length);
   return (
@@ -115,8 +135,10 @@ export function FavoritesGrid({ entries, active, activeSite, onOpen }: Props) {
       {entries.map((e) =>
         e.kind === "room" ? (
           <RoomFavorite key={e.key} room={e.room} active={e.room.roomId === active} onOpen={onOpen} />
-        ) : (
+        ) : e.kind === "site" ? (
           <SiteFavorite key={e.key} tab={e.tab} active={e.tab.id === activeSite} />
+        ) : (
+          <AppFavorite key={e.key} app={e.app} active={e.app.eventId === activeApp} />
         ),
       )}
     </div>

@@ -8,7 +8,12 @@ import { addToFolder, removeFromFolder } from "./folders";
 import { folderPinKey, place, placeAmong } from "./pinned-order";
 import { placeRecent } from "./recent-order";
 
-export type DragItem = { kind: "room"; roomId: string } | { kind: "folder"; folderId: string } | { kind: "site"; tabId: number; key: string };
+export type DragItem =
+  | { kind: "room"; roomId: string }
+  | { kind: "folder"; folderId: string }
+  | { kind: "site"; tabId: number; key: string }
+  /** An app tab: `key` is "app:<eventId>". */
+  | { kind: "app"; key: string };
 
 export type DropTarget =
   /** Into Favorites (a conversation or website): next to one (`at`: a room id or "site:…"), or at the end. */
@@ -105,4 +110,18 @@ export function dropSite(sidebar: Sidebar, key: string, target: DropTarget, show
   if (target.kind !== "recent") return sidebar;
   const out = left.pinned.includes(key) ? { ...left, pinned: left.pinned.filter((k) => k !== key) } : left;
   return target.at && recentKey ? { ...out, recent: placeRecent(sidebar.recent, recentKey, shown, target.at, target.after), recentAt: now } : out;
+}
+
+/** An app tab's place: in Favorites, in Pinned, or back in Recent (next to something there: Recent's order, from `now`). */
+export function dropApp(sidebar: Sidebar, key: string, target: DropTarget, shown: string[] = [], now = Date.now()): Sidebar {
+  if (target.kind === "favorites") return addFavorite(sidebar, key, shown, target.at, target.after);
+  const left = removeFavorite(sidebar, key);
+  if (target.kind === "pinned") {
+    const pinned = placeAmong(left.pinned, key, shown, target.at, target.after);
+    return same(pinned, left.pinned) && left === sidebar ? sidebar : { ...left, pinned };
+  }
+  if (target.kind !== "recent") return sidebar;
+  const out = left.pinned.includes(key) ? { ...left, pinned: left.pinned.filter((k) => k !== key) } : left;
+  if (target.at) return { ...out, recent: placeRecent(sidebar.recent, key, shown, target.at, target.after), recentAt: now };
+  return out.recent?.includes(key) ? { ...out, recent: out.recent.filter((k) => k !== key) } : out;
 }

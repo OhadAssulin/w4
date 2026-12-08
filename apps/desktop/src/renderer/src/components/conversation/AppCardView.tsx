@@ -13,6 +13,7 @@ import { ReactionPill } from "./reactions/ReactionPill";
 import { revealInTimeline } from "./reveal";
 import { SenderName } from "./SenderName";
 import { useAppInLayout } from "@/components/layout/useAppInLayout";
+import { appTabItem, useInSidebar } from "@/components/sidebar/app-tab-actions";
 
 /** The card of an app that lives in the side panel: "Open app" shows it there. */
 function AppTile({ roomId, item, rounded, onOpen }: { roomId: string; item: AppItem; rounded: string; onOpen: () => void }) {
@@ -63,6 +64,7 @@ export const AppCardView = memo(function AppCardView({ roomId, item, showHeader 
   const { group } = useBubbleContext();
   const card = item.card;
   const launch = () => useUi.getState().openAppIn(roomId, item.id, card.displayMode === "fullscreen" ? "app" : "split");
+  const tab = appTabItem(roomId, item, useInSidebar(item.id));
   const { bind, sheet } = useMessageSheet({
     roomId,
     eventId: item.id,
@@ -70,13 +72,14 @@ export const AppCardView = memo(function AppCardView({ roomId, item, showHeader 
     own: item.isMine,
     items: layoutRoom
       ? add
-        ? [{ label: "Add to the layout", icon: <LayoutDashboard size={15} />, onSelect: add }]
-        : []
+        ? [{ label: "Add to the layout", icon: <LayoutDashboard size={15} />, onSelect: add }, tab]
+        : [tab]
       : inline
-      ? [{ label: "Open in the side panel", icon: <SquareArrowOutUpRight size={15} />, onSelect: launch }]
+      ? [{ label: "Open in the side panel", icon: <SquareArrowOutUpRight size={15} />, onSelect: launch }, tab]
       : [
           { label: "Open app", icon: <SquareArrowOutUpRight size={15} />, onSelect: launch },
           { label: "Show in the conversation", icon: <PanelRightClose size={15} />, onSelect: () => (useUi.getState().moveAppInline(roomId, item.id), revealInTimeline(roomId, item.id)) },
+          tab,
         ],
     enabled: item.status === "sent",
   });

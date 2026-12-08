@@ -1,6 +1,6 @@
 // Settings → Conversations: what happens to them over time (on all your devices).
 import type { ConversationPrefs } from "@w4/events";
-import { Globe, Pin, Trash2 } from "lucide-react";
+import { AppWindow, Globe, Pin, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Toggle } from "@/components/common/Fields";
 import { saveConversationPrefs, useConversationPrefs } from "@/core/conversation-prefs";
@@ -14,7 +14,7 @@ function save(patch: Partial<ConversationPrefs>): void {
   void saveConversationPrefs(patch).catch(() => useUi.getState().toast("Couldn't save that. Try again.", "error"));
 }
 
-type DaysKey = "deleteAfterDays" | "deleteSitesAfterDays";
+type DaysKey = "deleteAfterDays" | "deleteSitesAfterDays" | "deleteAppsAfterDays";
 
 /** How many days without activity; saved when you leave the field (or press Enter). */
 function DaysField({ days, field, label, disabled }: { days: number; field: DaysKey; label: string; disabled: boolean }) {
@@ -71,6 +71,7 @@ export function ConversationsTab() {
   const prefs = useConversationPrefs((s) => s.prefs);
   const chatsFrom = firstDeletion(prefs.autoDelete, prefs.deleteSince, prefs.deleteAfterDays);
   const sitesFrom = firstDeletion(prefs.autoDeleteSites, prefs.deleteSitesSince, prefs.deleteSitesAfterDays);
+  const appsFrom = firstDeletion(prefs.autoDeleteApps, prefs.deleteAppsSince, prefs.deleteAppsAfterDays);
   return (
     <Section title="Conversations" description="What happens to your conversations over time. The same on all your devices.">
       <Card>
@@ -107,6 +108,22 @@ export function ConversationsTab() {
           <div className="flex items-center gap-4 max-[700px]:justify-between">
             <DaysField days={prefs.deleteSitesAfterDays} field="deleteSitesAfterDays" label="Days unused" disabled={!prefs.autoDeleteSites} />
             <Toggle label="Delete quiet websites" checked={prefs.autoDeleteSites} onChange={(autoDeleteSites) => save({ autoDeleteSites })} />
+          </div>
+        </Row>
+        <Row
+          icon={<AppWindow size={17} />}
+          label="Delete quiet apps"
+          description={
+            <>
+              Agents' apps you made sidebar tabs of close after {daysText(prefs.deleteAppsAfterDays)} without being opened, unless they're pinned or
+              favorites. The apps stay in their conversations. Off: they stay until you close them.
+              {appsFrom && <> Nothing closes before {appsFrom}.</>}
+            </>
+          }
+        >
+          <div className="flex items-center gap-4 max-[700px]:justify-between">
+            <DaysField days={prefs.deleteAppsAfterDays} field="deleteAppsAfterDays" label="Days not opened" disabled={!prefs.autoDeleteApps} />
+            <Toggle label="Delete quiet apps" checked={prefs.autoDeleteApps} onChange={(autoDeleteApps) => save({ autoDeleteApps })} />
           </div>
         </Row>
       </Card>

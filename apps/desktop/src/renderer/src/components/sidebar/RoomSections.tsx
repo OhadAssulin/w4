@@ -2,12 +2,14 @@ import { ChevronDown, ChevronRight, Inbox, Pin, Star } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { buildSections } from "@/core/room-model";
+import { shows, useFilterIn, type SidebarFilter } from "@/core/sidebar-filter";
 import { sidebarLists } from "@/core/sidebar-lists";
 import { useRooms } from "@/stores/rooms";
 import { activeRoomId, useUi } from "@/stores/ui";
 import { useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { useTheme } from "@/core/theme";
 import { useSidebarDrag } from "@/stores/sidebar-drag";
+import { AppRow } from "./AppRow";
 import { FavoritesGrid } from "./FavoritesGrid";
 import { FolderSection } from "./FolderSection";
 import { PinnedSection } from "./PinnedSection";
@@ -58,6 +60,19 @@ function DropHint({ zone, children }: { zone: "favorites" | "pinned" | "recent";
   );
 }
 
+/** Nothing to show (`filter`: with that filter on). */
+function EmptyNote({ filter, workspace }: { filter: SidebarFilter; workspace: string }) {
+  const text =
+    filter === "apps"
+      ? "No apps here yet. To make an agent's app a tab, choose “Add to sidebar” in its menu."
+      : filter === "sites"
+        ? "No websites here. Open one with ⌘T."
+        : filter === "chats"
+          ? "No chats here yet. Start one with a friend or an agent."
+          : `${workspace === "personal" ? "No conversations yet." : "Nothing in this profile yet."} Start one with a friend or an agent — or move a conversation here from its options menu.`;
+  return <p className="px-[10px] pt-6 text-[13px] leading-[19px] text-muted">{text}</p>;
+}
+
 export function RoomSections() {
   const { rooms, sidebar, loaded } = useRooms(useShallow((s) => ({ rooms: s.rooms, sidebar: s.sidebar, loaded: s.loaded })));
   const workspace = useUi((s) => s.workspace);
@@ -75,36 +90,41 @@ export function RoomSections() {
   const tabs = useOldWeb((s) => s.tabs);
   const activeId = useOldWeb((s) => (s.draft ? null : s.activeId));
   const activeSite = useUi((s) => s.view.type === "oldweb") ? activeId : null;
-  const { favorites, pinned, recent } = useMemo(
-    () => sidebarLists(sections, { pinned: sidebar.pinned, recent: sidebar.recent, recentAt: sidebar.recentAt, favorites: sidebar.favorites }, tabs, workspace),
-    [sections, sidebar.pinned, sidebar.recent, sidebar.recentAt, sidebar.favorites, tabs, workspace],
-  );
+  const activeApp = useUi((s) => (s.view.type === "app" ? s.view.eventId : null));
+  const lists = useMemo(() => sidebarLists(sections, sidebar, tabs, workspace), [sections, sidebar, tabs, workspace]);
+  // The filter beside the profile's name: only chats (and their folders), apps or websites.
+  const filter = useFilterIn(workspace);
+  const favorites = lists.favorites.filter((e) => shows(filter, e.kind));
+  const pinned = lists.pinned.filter((e) => shows(filter, e.kind));
+  const recent = lists.recent.filter((e) => shows(filter, e.kind));
+  const chats = shows(filter, "room");
+  const [invites, folders, archived] = chats ? [sections.invites, sections.folders, sections.archived] : [[], [], []];
   const open = useCallback((roomId: string) => go({ type: "room", roomId }), [go]);
   if (!loaded && Object.keys(rooms).length === 0) return <SkeletonRows />;
-  const empty = favorites.length + pinned.length + sections.folders.length + recent.length + sections.invites.length === 0;
+  const empty = favorites.length + pinned.length + folders.length + recent.length + invites.length === 0;
   return (
     <div data-sidebar-scroll className={`scroll-thin min-h-0 flex-1 overflow-y-auto pb-3 ${compact ? "px-1.5" : "px-[13px]"} ${label ? "" : "space-y-0.5 pt-1"}`}>
       {favorites.length > 0 ? (
-        <FavoritesGrid entries={favorites} active={active} activeSite={activeSite} onOpen={open} />
+        <FavoritesGrid entries={favorites} active={active} activeSite={activeSite} activeApp={activeApp} onOpen={open} />
       ) : (
-        (dragging === "room" || dragging === "site") && <DropHint zone="favorites">Drop here for a favorite</DropHint>
+        dragging && dragging !== "folder" && <DropHint zone="favorites">Drop here for a favorite</DropHint>
       )}
-      {sections.invites.length > 0 && (
+      {invites.length > 0 && (
         <>
           {label && <SectionLabel>Invites</SectionLabel>}
-          {sections.invites.map((r) => (
+          {invites.map((r) => (
             <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} zone="invite" />
           ))}
         </>
       )}
       {pinned.length > 0 ? (
-        <PinnedSection entries={pinned} active={active} activeSite={activeSite} onOpen={open} label={label ? <SectionLabel icon={<Pin size={12} strokeWidth={1.8} />}>Pinned</SectionLabel> : null} />
+        <PinnedSection entries={pinned} active={active} activeSite={activeSite} activeApp={activeApp} onOpen={open} label={label ? <SectionLabel icon={<Pin size={12} strokeWidth={1.8} />}>Pinned</SectionLabel> : null} />
       ) : (
         dragging && <DropHint zone="pinned">Drop here to pin it</DropHint>
       )}
-      {sections.folders.length > 0 && (
+      {folders.length > 0 && (
         <div className={label ? "mb-2.5" : "mb-2"} data-drop="zone" data-zone="folders">
-          {sections.folders.map((f, i, list) => (
+          {folders.map((f, i, list) => (
             <FolderSection key={f.folder.id} section={f} active={active} onOpen={open} first={i === 0} last={i === list.length - 1} />
           ))}
         </div>
@@ -115,32 +135,29 @@ export function RoomSections() {
           {recent.map((e) =>
             e.kind === "room" ? (
               <RoomRow key={e.room.roomId} room={e.room} active={e.room.roomId === active} onOpen={open} zone="recent" />
-            ) : (
+            ) : e.kind === "site" ? (
               <WebRow key={`site-${e.tab.id}`} tab={e.tab} active={e.tab.id === activeSite} zone="recent" />
+            ) : (
+              <AppRow key={e.key} app={e.app} active={e.app.eventId === activeApp} zone="recent" />
             ),
           )}
         </div>
       ) : (
         dragging && <DropHint zone="recent">{dragging === "folder" ? "Drop here to unpin it" : "Drop here to move it to Recent"}</DropHint>
       )}
-      {empty && !compact && (
-        <p className="px-[10px] pt-6 text-[13px] leading-[19px] text-muted">
-          {workspace === "personal" ? "No conversations yet." : `Nothing in ${workspace === "work" ? "Work" : "Community"} yet.`} Start one
-          with a friend or an agent — or move a conversation here from its options menu.
-        </p>
-      )}
-      {sections.archived.length > 0 && (
+      {empty && !compact && <EmptyNote filter={filter} workspace={workspace} />}
+      {archived.length > 0 && (
         <div data-drop="zone" data-zone="archived" className={label ? "" : "space-y-0.5"}>
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
-            title={`Archived (${sections.archived.length})`}
+            title={`Archived (${archived.length})`}
             className={`mt-3 flex h-8 items-center gap-1 text-[13px] text-muted hover:text-ink ${compact ? "mx-auto justify-center" : "px-[10px]"}`}
           >
-            {showArchived ? <ChevronDown size={13} /> : <ChevronRight size={13} />} {compact ? sections.archived.length : `Archived (${sections.archived.length})`}
+            {showArchived ? <ChevronDown size={13} /> : <ChevronRight size={13} />} {compact ? archived.length : `Archived (${archived.length})`}
           </button>
           {showArchived &&
-            sections.archived.map((r) => <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} zone="archived" />)}
+            archived.map((r) => <RoomRow key={r.roomId} room={r} active={r.roomId === active} onOpen={open} zone="archived" />)}
         </div>
       )}
       <DragLayer />

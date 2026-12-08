@@ -1,8 +1,8 @@
-// Pinned, in the order you set: conversations, folders and websites mixed.
-// w4.sidebar `pinned` holds that order: room ids, "folder:<id>" and
-// "site:<url>" (websites keep their pin on each device, and their place here).
+// Pinned, in the order you set: conversations, folders, websites and app tabs mixed.
+// w4.sidebar `pinned` holds that order: room ids, "folder:<id>", "app:<eventId>"
+// and "site:<url>" (websites keep their pin on each device, and their place here).
 // Pure functions (unit tested).
-import type { Sidebar, SidebarFolder } from "@w4/events";
+import type { Sidebar, SidebarApp, SidebarFolder } from "@w4/events";
 import type { OldWebTab } from "../../../shared/ipc";
 import type { FolderSection } from "./room-model";
 import type { RoomSummary } from "./types";
@@ -13,6 +13,7 @@ export const sitePinKey = (tab: Pick<OldWebTab, "url" | "pinnedUrl">) => `site:$
 export type PinnedEntry =
   | { key: string; kind: "room"; room: RoomSummary }
   | { key: string; kind: "site"; tab: OldWebTab }
+  | { key: string; kind: "app"; app: SidebarApp }
   | { key: string; kind: "folder"; section: FolderSection };
 
 /** Is this folder in Pinned? (`pinned` on it, or its place in the pinned order.) */
@@ -20,11 +21,12 @@ export function isFolderPinned(sidebar: Pick<Sidebar, "pinned">, folder: Pick<Si
   return folder.pinned === true || sidebar.pinned.includes(folderPinKey(folder.id));
 }
 
-/** Pinned things in your order; ones not placed yet come after, conversations, then websites, then folders. */
-export function pinnedEntries(order: string[], rooms: RoomSummary[], sites: OldWebTab[], folders: FolderSection[]): PinnedEntry[] {
+/** Pinned things in your order; ones not placed yet come after, conversations, then websites, app tabs, then folders. */
+export function pinnedEntries(order: string[], rooms: RoomSummary[], sites: OldWebTab[], folders: FolderSection[], apps: SidebarApp[] = []): PinnedEntry[] {
   const all: PinnedEntry[] = [
     ...rooms.map((room) => ({ key: room.roomId, kind: "room" as const, room })),
     ...sites.map((tab) => ({ key: sitePinKey(tab), kind: "site" as const, tab })),
+    ...apps.map((app) => ({ key: `app:${app.eventId}`, kind: "app" as const, app })),
     ...folders.map((section) => ({ key: folderPinKey(section.folder.id), kind: "folder" as const, section })),
   ];
   const at = new Map(order.map((k, i) => [k, i]));

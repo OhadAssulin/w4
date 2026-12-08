@@ -40,6 +40,9 @@ const siteRow = (title: string) => {
   return tab ? q(`[data-drop="site"][data-pin-key="${CSS.escape(sitePinKey(tab))}"]`) ?? [...document.querySelectorAll<HTMLElement>('[data-drop="site"]')].find((el) => el.textContent?.includes(title)) ?? null : null;
 };
 
+/** An app tab's key ("app:<eventId>") as app:<its title>. */
+const appName = (key: string) => `app:${useRooms.getState().sidebar.apps?.find((a) => `app:${a.eventId}` === key)?.title ?? key}`;
+
 /** A favorite's tile: a conversation by its name, a website by its page title. */
 function favTile(name: string): HTMLElement | null {
   const tab = useOldWeb.getState().tabs.find((t) => t.title === name);
@@ -221,6 +224,7 @@ function pinnedOrder(): string {
   const name = (key: string) => {
     if (key.startsWith("folder:")) return `[${sidebar.folders.find((f) => `folder:${f.id}` === key)?.name ?? key}]`;
     if (key.startsWith("site:")) return `site:${tabs.find((t) => sitePinKey(t) === key)?.title ?? key}`;
+    if (key.startsWith("app:")) return appName(key);
     return rooms[key]?.name ?? key;
   };
   const keys = [...zone.querySelectorAll<HTMLElement>("[data-pin-key]")].map((el) => el.dataset.pinKey ?? "");
@@ -231,7 +235,8 @@ function pinnedOrder(): string {
 function favoritesOrder(): string {
   const { rooms } = useRooms.getState();
   const tabs = useOldWeb.getState().tabs;
-  const name = (key: string) => (key.startsWith("site:") ? `site:${tabs.find((t) => sitePinKey(t) === key)?.title ?? key}` : (rooms[key]?.name ?? key));
+  const name = (key: string) =>
+    key.startsWith("site:") ? `site:${tabs.find((t) => sitePinKey(t) === key)?.title ?? key}` : key.startsWith("app:") ? appName(key) : (rooms[key]?.name ?? key);
   return [...document.querySelectorAll<HTMLElement>("[data-fav-key]")].map((el) => name(el.dataset.favKey ?? "")).join("+") || "none";
 }
 
@@ -241,7 +246,8 @@ function recentOrder(): string {
   if (!zone) return "none";
   const { rooms } = useRooms.getState();
   const tabs = useOldWeb.getState().tabs;
-  const name = (key: string) => (key.startsWith("tab:") ? `site:${tabs.find((t) => `tab:${t.id}` === key)?.title ?? key}` : (rooms[key]?.name ?? key));
+  const name = (key: string) =>
+    key.startsWith("tab:") ? `site:${tabs.find((t) => `tab:${t.id}` === key)?.title ?? key}` : key.startsWith("app:") ? appName(key) : (rooms[key]?.name ?? key);
   return [...zone.querySelectorAll<HTMLElement>("[data-recent-key]")].map((el) => name(el.dataset.recentKey ?? "")).join("+") || "none";
 }
 

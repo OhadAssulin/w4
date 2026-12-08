@@ -1,9 +1,9 @@
 // Favorites: the icons above Pinned (like Arc's), up to six in each profile:
-// conversations and pinned websites, in the order you set. w4.sidebar
-// `favorites` holds that order: room ids and "site:<url>" (a website's pin is
-// on each device, like Pinned's). A favorite is in no other part of the
+// conversations, pinned websites and app tabs, in the order you set. w4.sidebar
+// `favorites` holds that order: room ids, "app:<eventId>" and "site:<url>" (a
+// website's pin is on each device, like Pinned's). A favorite is in no other part of the
 // sidebar. Pure functions (unit tested).
-import type { Sidebar } from "@w4/events";
+import type { Sidebar, SidebarApp } from "@w4/events";
 import type { OldWebTab } from "../../../shared/ipc";
 import { removeFromFolder } from "./folders";
 import { placeAmong, sitePinKey } from "./pinned-order";
@@ -14,16 +14,17 @@ export const MAX_FAVORITES = 6;
 /** Kept in the account data, every profile's (and other devices' websites) together. */
 const MAX_KEPT = 100;
 
-export type FavoriteEntry = { key: string; kind: "room"; room: RoomSummary } | { key: string; kind: "site"; tab: OldWebTab };
+export type FavoriteEntry = { key: string; kind: "room"; room: RoomSummary } | { key: string; kind: "site"; tab: OldWebTab } | { key: string; kind: "app"; app: SidebarApp };
 
 export const isFavorite = (sidebar: Pick<Sidebar, "favorites">, key: string): boolean => (sidebar.favorites ?? []).includes(key);
 
-/** This profile's favorites in your order (`rooms`, `sites`: the ones here that are favorites). */
-export function favoriteEntries(order: string[] = [], rooms: RoomSummary[], sites: OldWebTab[]): FavoriteEntry[] {
+/** This profile's favorites in your order (`rooms`, `sites`, `apps`: the ones here that are favorites). */
+export function favoriteEntries(order: string[] = [], rooms: RoomSummary[], sites: OldWebTab[], apps: SidebarApp[] = []): FavoriteEntry[] {
   const at = new Map(order.map((k, i) => [k, i]));
   const all: FavoriteEntry[] = [
     ...rooms.map((room) => ({ key: room.roomId, kind: "room" as const, room })),
     ...sites.map((tab) => ({ key: sitePinKey(tab), kind: "site" as const, tab })),
+    ...apps.map((app) => ({ key: `app:${app.eventId}`, kind: "app" as const, app })),
   ];
   return all.sort((a, b) => (at.get(a.key) ?? 0) - (at.get(b.key) ?? 0));
 }

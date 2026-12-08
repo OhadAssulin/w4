@@ -13,6 +13,8 @@ export type View =
   | { type: "room"; roomId: string }
   | { type: "store"; tab?: StoreTab; agentId?: string }
   | { type: "oldweb" }
+  /** An agent's app on its own, from its sidebar tab (the card stays in its conversation). */
+  | { type: "app"; roomId: string; eventId: string }
   | { type: "people" }
   | { type: "settings"; tab?: SettingsTab };
 

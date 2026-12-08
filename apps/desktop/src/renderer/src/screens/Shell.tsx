@@ -1,3 +1,4 @@
+import { AppTabView } from "./app-tab/AppTabView";
 import { useEffect } from "react";
 import { ActiveCallPill } from "@/components/calls/ActiveCallPill";
 import { IncomingCall } from "@/components/calls/IncomingCall";
@@ -60,6 +61,8 @@ function Main() {
       return <AgentStore view={view} />;
     case "oldweb":
       return <OldWeb />;
+    case "app":
+      return <AppTabView key={view.eventId} roomId={view.roomId} eventId={view.eventId} />;
     case "people":
       return <People />;
     case "settings":

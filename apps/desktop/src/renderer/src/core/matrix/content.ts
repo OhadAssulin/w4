@@ -14,6 +14,7 @@ import {
   RoomBackgrounds,
   RoomMeta,
   Sidebar,
+  SidebarApp,
   SidebarFolder,
   Spend,
   Suggestion,
@@ -44,13 +45,14 @@ export const parseContacts = (c: unknown) => parse(Contacts, c ?? {}) ?? {};
 export const parseBackgrounds = (c: unknown) => parse(RoomBackgrounds, c ?? {}) ?? {};
 /** w4.conversations; missing or unreadable: the defaults (auto-delete's clock not started). */
 export const parseConversationPrefs = (c: unknown): ConversationPrefs => parse(ConversationPrefs, c ?? {}) ?? ConversationPrefs.parse({});
-/** w4.sidebar; a folder that doesn't parse is dropped rather than costing you your pins and profiles. */
+/** w4.sidebar; a folder or app tab that doesn't parse is dropped rather than costing you your pins and profiles. */
 export function parseSidebar(c: unknown): Sidebar {
   const whole = parse(Sidebar, c ?? {});
   if (whole) return whole;
   const raw = (c && typeof c === "object" ? c : {}) as Record<string, unknown>;
   const folders = Array.isArray(raw.folders) ? raw.folders.map((f) => parse(SidebarFolder, f)).filter((f) => f !== null).slice(0, 100) : [];
-  return parse(Sidebar, { ...raw, folders }) ?? { pinned: [], workspaces: {}, archived: [], muted: [], folders: [] };
+  const apps = Array.isArray(raw.apps) ? raw.apps.map((a) => parse(SidebarApp, a)).filter((a) => a !== null).slice(0, 100) : undefined;
+  return parse(Sidebar, { ...raw, folders, apps }) ?? { pinned: [], workspaces: {}, archived: [], muted: [], folders: [] };
 }
 
 export function parseSuggestions(content: Record<string, unknown>): Suggestion[] {

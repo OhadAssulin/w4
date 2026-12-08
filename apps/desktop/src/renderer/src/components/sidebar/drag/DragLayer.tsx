@@ -1,13 +1,13 @@
 // While you drag in the sidebar: what you're dragging, by the pointer (above a
 // finger), and a line or box where it would land.
-import { Folder, MessageCircle } from "lucide-react";
+import { AppWindow, Folder, Globe, MessageCircle } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useSidebarDrag } from "@/stores/sidebar-drag";
 
 export function DragLayer() {
   const { item, label, touch, x, y, mark } = useSidebarDrag();
   if (!item) return null;
-  const Icon = item.kind === "folder" ? Folder : MessageCircle;
+  const Icon = item.kind === "folder" ? Folder : item.kind === "site" ? Globe : item.kind === "app" ? AppWindow : MessageCircle;
   return createPortal(
     <div className="pointer-events-none fixed inset-0 z-[80]" aria-hidden="true">
       {mark?.kind === "line" && (

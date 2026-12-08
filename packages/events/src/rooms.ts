@@ -94,6 +94,25 @@ export function profileOfFolder(sidebar: { profiles?: SidebarProfile[] }, folder
   return profilesOf(sidebar).some((p) => p.id === folder.profile) ? folder.profile : HOME_PROFILE;
 }
 
+/**
+ * An agent's app you made a tab of in the sidebar (from its card: "Add to sidebar"). It
+ * stays until you close it; its key in Favorites', Pinned's and Recent's orders is "app:<eventId>".
+ */
+export const SidebarApp = z.object({
+  roomId: z.string().max(255),
+  /** Its card's event id. */
+  eventId: z.string().max(255),
+  title: z.string().max(200),
+  /** A Lucide icon name (the card's). */
+  icon: z.string().max(80).optional(),
+  /** The profile whose sidebar shows it (gone: Personal's). */
+  profile: z.string().max(40).default(HOME_PROFILE),
+  openedAt: z.number().int().nonnegative(),
+  /** When you last opened it (within the hour): "Delete quiet apps" goes by it. */
+  lastActiveAt: z.number().int().nonnegative(),
+});
+export type SidebarApp = z.infer<typeof SidebarApp>;
+
 /** w4.sidebar account data: the user's own organisation of conversations. */
 export const Sidebar = z.object({
   pinned: z.array(z.string()).default([]),
@@ -123,6 +142,8 @@ export const Sidebar = z.object({
    * for pinned websites), in the order you set.
    */
   favorites: z.array(z.string()).max(100).optional(),
+  /** Agents' apps you made tabs of, in the order you added them. */
+  apps: z.array(SidebarApp).max(100).optional(),
 });
 export type Sidebar = z.infer<typeof Sidebar>;
 
@@ -151,6 +172,11 @@ export const ConversationPrefs = z.object({
   deleteSitesAfterDays: z.number().int().min(1).max(3650).default(7),
   /** When that clock started: no website closes sooner than `deleteSitesAfterDays` after it. */
   deleteSitesSince: z.number().int().nonnegative().optional(),
+  /** Agents' apps in the sidebar that aren't pinned (or favorites) close after `deleteAppsAfterDays` unused. */
+  autoDeleteApps: z.boolean().default(false),
+  deleteAppsAfterDays: z.number().int().min(1).max(3650).default(7),
+  /** When that clock started (turning it on starts it). */
+  deleteAppsSince: z.number().int().nonnegative().optional(),
 });
 export type ConversationPrefs = z.infer<typeof ConversationPrefs>;
 

@@ -1,6 +1,7 @@
 // Profiles (Arc spaces / Dia profiles): Personal, Work or any of your own.
 // Each has its own conversations, websites and website logins. Which one is
 // open is remembered on this device; the list syncs with your account.
+import { findApp, profileOfApp } from "./sidebar-apps";
 import { DEFAULT_PROFILES, HOME_PROFILE, profileOfRoom, profilesOf, type SidebarProfile } from "@w4/events";
 import { useEffect } from "react";
 import { useRooms } from "@/stores/rooms";
@@ -68,8 +69,11 @@ export function switchProfile(id: string): void {
   // Like Arc, what's on screen belongs to the profile you switched to.
   const view = ui.view;
   const sidebar = useRooms.getState().sidebar;
+  const app = view.type === "app" ? findApp(sidebar, view.eventId) : undefined;
   const elsewhere =
-    (view.type === "room" && profileOfRoom(sidebar, view.roomId) !== id) || (view.type === "oldweb" && activeTab(useOldWeb.getState())?.workspace !== id);
+    (view.type === "room" && profileOfRoom(sidebar, view.roomId) !== id) ||
+    (view.type === "oldweb" && activeTab(useOldWeb.getState())?.workspace !== id) ||
+    (view.type === "app" && (!app || profileOfApp(sidebar, app) !== id));
   if (!elsewhere) return;
   const roomId = landingRoom(id);
   ui.go(roomId ? { type: "room", roomId } : { type: "home" });

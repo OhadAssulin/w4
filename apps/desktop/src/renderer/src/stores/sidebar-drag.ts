@@ -28,5 +28,5 @@ export const useSidebarDrag = create<SidebarDrag>(() => IDLE);
 export const isDragged = (s: SidebarDrag, kind: DragItem["kind"], id: string | number) => {
   const item = s.item;
   if (!item || item.kind !== kind) return false;
-  return (item.kind === "room" ? item.roomId : item.kind === "folder" ? item.folderId : item.tabId) === id;
+  return (item.kind === "room" ? item.roomId : item.kind === "folder" ? item.folderId : item.kind === "app" ? item.key : item.tabId) === id;
 };

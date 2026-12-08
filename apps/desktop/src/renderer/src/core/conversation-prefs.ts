@@ -23,6 +23,7 @@ export async function saveConversationPrefs(patch: Partial<ConversationPrefs>): 
     ...patch,
     ...(patch.autoDelete && !before.autoDelete ? { deleteSince: Date.now() } : {}),
     ...(patch.autoDeleteSites && !before.autoDeleteSites ? { deleteSitesSince: Date.now() } : {}),
+    ...(patch.autoDeleteApps && !before.autoDeleteApps ? { deleteAppsSince: Date.now() } : {}),
   };
   useConversationPrefs.setState({ prefs: next });
   try {

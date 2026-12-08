@@ -68,6 +68,7 @@ function apply(item: DragItem, target: DropTarget): void {
   const shown = shownAt(target);
   if (item.kind === "folder") return runEdit(sidebarActions.dropFolder(item.folderId, target, shown));
   if (item.kind === "room") return runEdit(sidebarActions.dropRoom(item.roomId, target, shown));
+  if (item.kind === "app") return runEdit(sidebarActions.dropApp(item.key, target, shown));
   const tab = useOldWeb.getState().tabs.find((t) => t.id === item.tabId);
   if (tab) runEdit(placeSite(tab, target, shown));
 }

@@ -1,10 +1,12 @@
 // w4.sidebar account data: pins, workspaces, folders, archive, muted rooms (private to the user).
 import { W4, type Sidebar, type SidebarProfile, type Workspace } from "@w4/events";
 import { useRooms } from "@/stores/rooms";
+import type { SidebarApp } from "@w4/events";
 import { addFavorite, favoriteToPinned } from "../favorites";
+import { addApp, closeApps, touchApp } from "../sidebar-apps";
 import { addToFolder, createFolder, deleteFolder, moveFolder, newFolderId, removeFromFolder, renameFolder, setFolderPinned, setFolderSort } from "../folders";
 import { moveToWorkspace, removeProfile, setArchived, setMuted, togglePin } from "../room-model";
-import { dropFolder, dropRoom, dropSite, type DropTarget } from "../sidebar-drop";
+import { dropApp, dropFolder, dropRoom, dropSite, type DropTarget } from "../sidebar-drop";
 import { mx } from "./client";
 import { writeAccountData } from "../continuity/account-data";
 
@@ -54,6 +56,26 @@ export const sidebarActions = {
   /** A pinned website's place in Pinned (pinning the site itself is the caller's). */
   dropSite: (key: string, target: DropTarget, shown?: string[], recentKey?: string) => {
     const next = dropSite(current(), key, target, shown, recentKey);
+    return next === current() ? Promise.resolve() : write(next);
+  },
+  /** A dragged app tab dropped in the sidebar. */
+  dropApp: (key: string, target: DropTarget, shown?: string[]) => {
+    const next = dropApp(current(), key, target, shown);
+    return next === current() ? Promise.resolve() : write(next);
+  },
+  /** An agent's app as a sidebar tab (in Recent); nothing if it's one already. */
+  addApp: (app: Omit<SidebarApp, "openedAt" | "lastActiveAt">) => {
+    const next = addApp(current(), app, Date.now());
+    return next === current() ? Promise.resolve() : write(next);
+  },
+  /** Closes app tabs ("app:<eventId>"): the apps stay in their conversations. */
+  closeApps: (keys: string[]) => {
+    const next = closeApps(current(), keys);
+    return next === current() ? Promise.resolve() : write(next);
+  },
+  /** You opened an app tab (saved at most hourly: "Delete quiet apps" goes by it). */
+  touchApp: (eventId: string) => {
+    const next = touchApp(current(), eventId, Date.now());
     return next === current() ? Promise.resolve() : write(next);
   },
   /** Recent by latest activity again (forgets the order you dragged it into). */

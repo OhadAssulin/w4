@@ -24,22 +24,25 @@ export function orderRecent<T>(entries: T[], keyOf: (e: T) => string, order: str
 export const placeRecent = (order: string[] | undefined, key: string, shown: string[], at?: string, after?: boolean): string[] =>
   placeAmong(order, key, shown, at, after).slice(0, 500);
 
-export type RecentEntry<R, T> = { key: string; kind: "room"; room: R } | { key: string; kind: "site"; tab: T };
+export type RecentEntry<R, T, A = never> = { key: string; kind: "room"; room: R } | { key: string; kind: "site"; tab: T } | { key: string; kind: "app"; app: A };
 
 /**
  * Recent as the sidebar shows it: conversations (latest message) and a device's open websites
  * (when opened), then your order. `since` (w4.sidebar `recentAt`): when you set that order; a
  * conversation with activity after it is back at the top. Missing: none is.
  */
-export function recentEntries<R extends { roomId: string; lastTs: number }, T extends { id: number; openedAt: number }>(
+export function recentEntries<R extends { roomId: string; lastTs: number }, T extends { id: number; openedAt: number }, A extends { eventId: string; openedAt: number } = never>(
   rooms: R[],
   tabs: T[],
   order: string[] | undefined,
   since?: number,
-): RecentEntry<R, T>[] {
-  const entries = [
+  apps: A[] = [],
+): RecentEntry<R, T, A>[] {
+  // App tabs, like websites, by when you added them: opening one never moves it.
+  const entries: (RecentEntry<R, T, A> & { ts: number })[] = [
     ...rooms.map((room) => ({ key: room.roomId, kind: "room" as const, room, ts: room.lastTs })),
     ...tabs.map((tab) => ({ key: tabRecentKey(tab.id), kind: "site" as const, tab, ts: tab.openedAt })),
+    ...apps.map((app) => ({ key: `app:${app.eventId}`, kind: "app" as const, app, ts: app.openedAt })),
   ].sort((a, b) => b.ts - a.ts);
   return orderRecent(entries, (e) => e.key, order, (e) => since !== undefined && e.kind === "room" && e.ts > since);
 }

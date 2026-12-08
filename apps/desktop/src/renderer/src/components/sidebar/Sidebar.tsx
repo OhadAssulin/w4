@@ -6,12 +6,13 @@ import { useTheme } from "@/core/theme";
 import { useActiveProfile } from "@/core/profiles";
 import { useUi } from "@/stores/ui";
 import { RoomSections } from "./RoomSections";
+import { SidebarFilters } from "./SidebarFilters";
 import { SidebarFooter } from "./SidebarFooter";
 import { SidebarHeader } from "./SidebarHeader";
 import { SidebarResizer, useSidebarWidth } from "./SidebarResizer";
 import { COMPACT_BELOW, SidebarCompact, useCompact } from "./compact";
 
-/** Which profile you're in, above its conversations; click to edit it. */
+/** Which profile you're in, above its conversations (click to edit it), and what the sidebar shows. */
 function ProfileLabel() {
   const profile = useActiveProfile();
   const compact = useCompact();
@@ -29,16 +30,19 @@ function ProfileLabel() {
     );
   }
   return (
-    <button
-      type="button"
-      onClick={() => useUi.getState().set({ modal: { type: "profile", id: profile.id } })}
-      title={`Edit ${profile.name}`}
-      className="group/profile mx-[13px] mt-1 flex h-7 items-center gap-1.5 rounded-[7px] px-[10px] text-left text-[12px] font-semibold tracking-[0.04em] text-muted uppercase hover:bg-hover"
-    >
-      <span className="h-1.5 w-1.5 rounded-full" style={{ background: profile.color }} />
-      <span className="truncate">{profile.name}</span>
-      <Pencil size={11} className="ml-auto opacity-0 group-hover/profile:opacity-100" />
-    </button>
+    <div className="mx-[13px] mt-1 flex h-7 items-center gap-1">
+      <button
+        type="button"
+        onClick={() => useUi.getState().set({ modal: { type: "profile", id: profile.id } })}
+        title={`Edit ${profile.name}`}
+        className="group/profile flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[7px] px-[10px] text-left text-[12px] font-semibold tracking-[0.04em] text-muted uppercase hover:bg-hover"
+      >
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: profile.color }} />
+        <span className="truncate">{profile.name}</span>
+        <Pencil size={11} className="ml-auto shrink-0 opacity-0 group-hover/profile:opacity-100" />
+      </button>
+      <SidebarFilters profile={profile.id} />
+    </div>
   );
 }
 
