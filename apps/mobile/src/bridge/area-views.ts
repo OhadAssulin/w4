@@ -29,6 +29,8 @@ export function createAreaViews(): NonNullable<W4Bridge["areaViews"]> {
   const blocked = new Set<(b: { key: string; url: string }) => void>();
   let next = AREA_BASE;
   const idOf = (key: string) => ids.get(key);
+  /** Where each page was last placed ("hidden" or its rectangle). */
+  const placed = new Map<number, string>();
 
   void WebTabs.addListener("update", (u) => {
     const key = keys.get(u.id);
@@ -53,6 +55,7 @@ export function createAreaViews(): NonNullable<W4Bridge["areaViews"]> {
         ids.set(key, id);
         keys.set(id, key);
       }
+      placed.delete(id);
       void WebTabs.open({ id, url, profile: workspace, locked });
     },
     load: (key, url) => {
@@ -66,6 +69,10 @@ export function createAreaViews(): NonNullable<W4Bridge["areaViews"]> {
     setBounds: (key, rect) => {
       const id = idOf(key);
       if (id === undefined) return;
+      // The same place again (a keyboard animation, a re-render) isn't sent to the native side.
+      const where = rect ? `${rect.x}:${rect.y}:${rect.width}:${rect.height}` : "hidden";
+      if (placed.get(id) === where) return;
+      placed.set(id, where);
       void WebTabs.place(rect ? { id, ...rect, visible: true } : { id, x: 0, y: 0, width: 0, height: 0, visible: false }).catch(() => undefined);
     },
     command: (key, cmd) => {
@@ -78,6 +85,7 @@ export function createAreaViews(): NonNullable<W4Bridge["areaViews"]> {
       ids.delete(key);
       keys.delete(id);
       pages.delete(key);
+      placed.delete(id);
       void WebTabs.close({ id });
     },
     onUpdate: (cb) => {

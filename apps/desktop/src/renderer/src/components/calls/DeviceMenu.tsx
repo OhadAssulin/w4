@@ -1,7 +1,7 @@
 import { ChevronUp, Mic, Video, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { Menu, type MenuItem } from "@/components/common/Menu";
-import { activeDevice, switchDevice } from "@/core/calls/controller";
+import { activeDevice, switchDevice } from "@/core/calls/calls";
 import { chosenDevice, deviceLabel, listDevices, type DeviceKind } from "@/core/calls/devices";
 import { useUi } from "@/stores/ui";
 

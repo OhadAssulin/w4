@@ -1,6 +1,6 @@
 import { LayoutGrid, Mic, MicOff, MonitorUp, PhoneOff, Video, VideoOff, Users } from "lucide-react";
 import type { ReactNode } from "react";
-import { leaveCall, setCamera, setMic, setScreenShare } from "@/core/calls/controller";
+import { leaveCall, setCamera, setMic, setScreenShare } from "@/core/calls/calls";
 import { useCalls } from "@/core/calls/store";
 import { config } from "@/core/config";
 import { isPhonePlatform } from "../../../../shared/platform";

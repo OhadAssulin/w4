@@ -15,9 +15,9 @@ import { createAreaViews } from "./area-views";
 import { clearSession, loadSession, saveSession } from "./session";
 
 export async function installBridge(): Promise<void> {
-  const config = await loadConfig();
+  // Independent native reads: the server choice, and the saved website tabs.
+  const [config, oldWeb] = await Promise.all([loadConfig(), createOldWeb()]);
   const api = apiClient(config.apiUrl);
-  const oldWeb = await createOldWeb();
   const pendingLinks: DeepLink[] = [];
   let onLink: ((l: DeepLink) => void) | null = null;
   const deliver = (raw: string) => {

@@ -2,7 +2,7 @@
 // and leave a call cleanly so others see us go right away.
 import { useEffect } from "react";
 import { bridge } from "@/core/config";
-import { leaveCall } from "@/core/calls/controller";
+import { leaveCall } from "@/core/calls/calls";
 import { flushPendingSends } from "@/core/matrix/pending";
 
 export function useFlushOnQuit(): void {

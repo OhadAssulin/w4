@@ -70,9 +70,17 @@ class Tabs {
     for (const cb of this.listeners) cb(state);
   }
 
+  /** What the native side was last told ("hidden", or the tab and its rectangle): the same again isn't sent. */
+  private shown: string | null = null;
+
   layout(): void {
     const tab = this.activeId === null ? undefined : this.tabs.get(this.activeId);
-    if (tab?.awake && this.bounds) void WebTabs.show({ id: tab.id, ...this.bounds });
+    const b = this.bounds;
+    const next = tab?.awake && b ? `${tab.id}:${b.x}:${b.y}:${b.width}:${b.height}` : "hidden";
+    // Keyboard animations and every tab update ask again; the page only moves when this changes.
+    if (next === this.shown) return;
+    this.shown = next;
+    if (tab?.awake && b) void WebTabs.show({ id: tab.id, ...b });
     else void WebTabs.hide();
   }
 
@@ -80,6 +88,8 @@ class Tabs {
     if (tab.awake) return;
     tab.awake = true;
     tab.loading = true;
+    // A new native view (on top, hidden): the next layout has to place it.
+    this.shown = null;
     void WebTabs.open({ id: tab.id, url: tab.url, profile: tab.workspace });
   }
 
@@ -105,6 +115,7 @@ class Tabs {
     if (!tab) return;
     if (tab.awake) void WebTabs.close({ id });
     tab.awake = false;
+    this.shown = null;
     if (!tab.pinned) this.tabs.delete(id);
     if (this.activeId === id) this.activeId = null;
     this.layout();

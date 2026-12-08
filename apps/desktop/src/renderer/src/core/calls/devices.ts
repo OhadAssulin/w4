@@ -1,6 +1,5 @@
 // Microphone, camera and speaker choice. Remembered on this device and used
 // for every call; switching during a call applies right away.
-import { Room } from "livekit-client";
 import { useCallback, useEffect, useState } from "react";
 
 export type DeviceKind = "audioinput" | "videoinput" | "audiooutput";
@@ -26,6 +25,8 @@ export function setPreferredDevice(kind: DeviceKind, deviceId: string): void {
 /** Devices of one kind. Names are only visible once camera/mic permission is granted, so we ask. */
 export async function listDevices(kind: DeviceKind, askPermission = true): Promise<MediaDeviceInfo[]> {
   try {
+    // LiveKit loads here, not at startup (the first list is when Settings → Calls or a call needs it).
+    const { Room } = await import("livekit-client");
     const all = await Room.getLocalDevices(kind, askPermission && kind !== "audiooutput");
     return all.filter((d) => d.deviceId !== "" && d.deviceId !== "communications");
   } catch {

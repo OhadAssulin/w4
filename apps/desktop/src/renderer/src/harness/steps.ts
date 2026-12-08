@@ -3,7 +3,7 @@
 //   layout:<chat|split|app>  open-app  palette:<query>  escape  key:<key>  scroll-top  scroll-bottom
 //   join-invites  pin:<room name>  workspace:<id>  hover:<text>  dialog-click:<text> (inside the open dialog)
 //   wait-el:<css>  gone-el:<css>  gone:<text>  activity-log:<ms>  completion (⌘T box autocomplete)  view  select:<label>=<option text>  timeline-calls[:answered]  call-media[:audio] (waits until someone else's audio, and video, decrypt and decode)  call-state
-import { activeDevice, callStats } from "@/core/calls/controller";
+import { activeDevice, callStats } from "@/core/calls/calls";
 import { useCalls } from "@/core/calls/store";
 import { flushPendingSends } from "@/core/matrix/pending";
 import { join } from "@/core/matrix/rooms-admin";

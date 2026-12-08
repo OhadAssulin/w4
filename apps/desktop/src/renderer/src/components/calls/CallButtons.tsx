@@ -1,6 +1,6 @@
 import { Phone, Video } from "lucide-react";
 import { IconButton } from "@/components/common/Button";
-import { startCall } from "@/core/calls/controller";
+import { startCall } from "@/core/calls/calls";
 import { useCalls } from "@/core/calls/store";
 import type { RoomSummary } from "@/core/types";
 import { useUi } from "@/stores/ui";

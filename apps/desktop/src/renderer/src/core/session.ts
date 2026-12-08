@@ -1,5 +1,5 @@
 // Session orchestration: boot, sign in, onboarding decision, sign out.
-import { leaveCall } from "./calls/controller";
+import { leaveCall } from "./calls/calls";
 import type { LoginResult } from "@w4/events";
 import { HttpApiEvent } from "matrix-js-sdk";
 import type { StoredSession } from "../../../shared/ipc";

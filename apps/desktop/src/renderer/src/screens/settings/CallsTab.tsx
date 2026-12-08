@@ -1,7 +1,7 @@
 import { Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/common/Button";
-import { switchDevice } from "@/core/calls/controller";
+import { switchDevice } from "@/core/calls/calls";
 import { chosenDevice, deviceLabel, useDevices, type DeviceKind } from "@/core/calls/devices";
 import { useCalls } from "@/core/calls/store";
 import { useUi } from "@/stores/ui";

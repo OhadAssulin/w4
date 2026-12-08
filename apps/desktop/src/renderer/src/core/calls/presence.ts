@@ -4,7 +4,7 @@ import { MatrixRTCSessionEvent, MatrixRTCSessionManagerEvents, type MatrixRTCSes
 import { useUi } from "@/stores/ui";
 import { bridge } from "../config";
 import { isVideoCall } from "../call-history";
-import { currentCallRoom, leaveCall } from "./controller";
+import { currentCallRoom, leaveCall } from "./calls";
 import { startRinging, stopRinging } from "./ringtone";
 import { useCalls } from "./store";
 

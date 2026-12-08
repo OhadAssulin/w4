@@ -1,5 +1,5 @@
 import { Mic, MicOff, PhoneOff } from "lucide-react";
-import { leaveCall, setMic } from "@/core/calls/controller";
+import { leaveCall, setMic } from "@/core/calls/calls";
 import { useCalls } from "@/core/calls/store";
 import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
