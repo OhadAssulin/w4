@@ -29,6 +29,7 @@ Based on: "Web 4.0: The Next Browser Will Be a Messenger" (The Hacker News, Nov 
 - [roadmap.md](roadmap.md) — phases, milestones, team, risks
 - [okta-sso.md](okta-sso.md) — Okta sign-in: research, chosen design and build plan
 - [room-layouts.md](room-layouts.md) — split a conversation into areas (chats, websites, agents' apps), edited by the people you allow
+- [ai-assist.md](ai-assist.md) — your own AI (an API key, or this Mac's LiteLLM/Bedrock setup; GPT or Claude): summarize selected text, summarize a conversation
 - [passwords/](passwords/README.md) — browser like Chrome: import from Chrome/Dia/Arc, W4 Passwords with autofill, end-to-end encrypted sync to your phones, 1Password in the same dropdown
 
 ## One-paragraph architecture
