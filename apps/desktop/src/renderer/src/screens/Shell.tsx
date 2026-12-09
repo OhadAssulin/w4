@@ -31,6 +31,8 @@ import { HandoffBanner } from "@/components/continuity/HandoffBanner";
 import { startPasswords } from "@/core/passwords";
 import { startAppAi } from "@/core/ai/start";
 import { AiCard } from "@/components/ai/AiCard";
+import { TabSwitcher } from "@/components/switcher/TabSwitcher";
+import { markUsed, usageKey } from "@/core/tab-usage";
 
 /** On launch, pick up where you left off: open the most recent conversation. */
 function useOpenLastRoom(phone: boolean) {
@@ -49,6 +51,9 @@ function useOpenLastRoom(phone: boolean) {
   useEffect(() => {
     // Phones show the list between things: that's not what you had open.
     if (!phone || view.type !== "home") rememberView(useUi.getState().workspace, view);
+    // The phone's tab switcher puts what you used last first.
+    const used = usageKey(view, site);
+    if (used) markUsed(used);
     if (view.type !== "room") return;
     rememberRoom(useUi.getState().workspace, view.roomId);
   }, [view, site, phone]);
@@ -127,6 +132,7 @@ export function Shell() {
         )}
         <CommandPalette />
         <Launcher />
+        <TabSwitcher />
         <ModalHost />
         <IncomingCall />
         <ActiveCallPill />

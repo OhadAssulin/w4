@@ -84,6 +84,8 @@ interface UiState {
   paletteOpen: boolean;
   /** The ⌘T box: open a person, agent, conversation or website. */
   launcherOpen: boolean;
+  /** A phone's tab switcher: every open conversation, website and app tab as a card (components/switcher). */
+  switcherOpen: boolean;
   permissionsOpen: boolean;
   /**
    * The sidebar, Arc / Dia style: docked on the left, or undocked (hidden; it
@@ -121,7 +123,7 @@ interface UiState {
   replaceAppPlaces: (places: Record<string, AppPlace>) => void;
   setSidebarMode: (mode: SidebarMode) => void;
   showThread: (roomId: string, rootId: string | null) => void;
-  set: (patch: Partial<Pick<UiState, "paletteOpen" | "launcherOpen" | "permissionsOpen" | "workspace" | "modal" | "focused" | "perspective" | "immersive">>) => void;
+  set: (patch: Partial<Pick<UiState, "paletteOpen" | "launcherOpen" | "switcherOpen" | "permissionsOpen" | "workspace" | "modal" | "focused" | "perspective" | "immersive">>) => void;
   toast: (text: string, tone?: Toast["tone"]) => void;
   dismissToast: (id: number) => void;
 }
@@ -137,6 +139,7 @@ export const useUi = create<UiState>((set, get) => ({
   openThread: {},
   paletteOpen: false,
   launcherOpen: false,
+  switcherOpen: false,
   permissionsOpen: false,
   sidebarMode: localStorage.getItem(SIDEBAR_MODE_KEY) === "undocked" ? "undocked" : "docked",
   addressBar: localStorage.getItem(ADDRESS_BAR_KEY) !== "hidden",
@@ -149,7 +152,7 @@ export const useUi = create<UiState>((set, get) => ({
   immersive: false,
   toasts: [],
   focused: true,
-  go: (view) => set({ view, paletteOpen: false, launcherOpen: false }),
+  go: (view) => set({ view, paletteOpen: false, launcherOpen: false, switcherOpen: false }),
   setLayout: (roomId, layout) => set((s) => ({ layoutByRoom: { ...s.layoutByRoom, [roomId]: layout } })),
   openAppIn: (roomId, appEventId, layout) =>
     set((s) => ({

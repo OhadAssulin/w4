@@ -12,7 +12,7 @@ function portalOpen(): boolean {
 }
 
 export function useOverlayOpen(): boolean {
-  const ui = useUi((s) => s.paletteOpen || s.launcherOpen || s.modal !== null);
+  const ui = useUi((s) => s.paletteOpen || s.launcherOpen || s.switcherOpen || s.modal !== null);
   const [portal, setPortal] = useState(portalOpen);
   useEffect(() => {
     const check = () => setPortal(portalOpen());

@@ -165,6 +165,11 @@ function showTimeline(roomId: string | null): void {
   if (staleTimeline.has(roomId) || !useTimeline.getState().byRoom[roomId]) rebuildTimeline(c, roomId, c.getSafeUserId());
 }
 
+/** The tab switcher's cards: these rooms' timelines, built (or brought up to date) for their previews. */
+export function previewTimelines(roomIds: string[]): void {
+  for (const id of roomIds) showTimeline(id);
+}
+
 let lastReceipt = "";
 function maybeSendReceipt(c: MatrixClient, roomId: string): void {
   if (!useUi.getState().focused || !prepared) return;

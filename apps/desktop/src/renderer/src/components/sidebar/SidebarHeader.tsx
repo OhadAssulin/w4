@@ -9,6 +9,7 @@ import { PeopleButton } from "./PeopleButton";
 import { AppMenuButton } from "./AppMenuButton";
 import { bridge } from "@/core/config";
 import { useCompact } from "./compact";
+import { TabsButton } from "@/components/switcher/TabsButton";
 
 /** Docked: hide it (it slides out when you move to the left edge). Undocked: keep it open. */
 function DockButton({ floating }: { floating: boolean }) {
@@ -69,15 +70,20 @@ export function SidebarHeader({ floating = false }: { floating?: boolean }) {
           <StoreButton modern={modern} />
           <PeopleButton />
         </div>
+        {/* A phone: every open tab, as cards (the tab switcher). */}
+        {phone && !modern && <TabsButton />}
         {modern && phone && (
-          <button
-            type="button"
-            aria-label="New conversation"
-            onClick={() => set({ modal: { type: "new-conversation" } })}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-cta text-surface shadow-[0_4px_12px_-6px_rgba(18,26,36,0.5)] active:scale-95"
-          >
-            <Plus size={22} strokeWidth={2} />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <TabsButton />
+            <button
+              type="button"
+              aria-label="New conversation"
+              onClick={() => set({ modal: { type: "new-conversation" } })}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-cta text-surface shadow-[0_4px_12px_-6px_rgba(18,26,36,0.5)] active:scale-95"
+            >
+              <Plus size={22} strokeWidth={2} />
+            </button>
+          </div>
         )}
         {!phone && <DockButton floating={floating} />}
       </div>

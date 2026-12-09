@@ -19,16 +19,24 @@ shared by both phones) and two native plugins per phone:
 | system notifications, badge, click and Reply | `Notify` plugin (`native/NotifyPlugin.swift`): iOS notifications while W4 runs, a banner for another conversation even in the foreground, Reply, the icon badge | `Notify` plugin (`NotifyPlugin.java`): a conversation-style notification per conversation while W4 runs, Reply (sent when W4 next runs if Android had stopped it), the launcher badge |
 | W4 Passwords: the vault in the main process, its key wrapped by safeStorage; the autofill preload in every website frame (isolated world) | the vault in the web view (`src/bridge/passwords`, the desktop's `VaultStore` and format), its key in the Keychain; the same page script (`@w4/vault/dom`, built as `dist/autofill.js`) in every frame, in W4's own `WKContentWorld` (`native/WebAutofill.swift`); Face ID before a password is shown, copied, exported or filled | the same, the key in the Android Keystore; the script at document start with `addWebMessageListener` (`WebAutofill.java`; no isolated world, so the page's messages are only hints and each frame's origin comes from Android); the fingerprint |
 | downloads (attachments, the recovery key, the passwords export): the download flow | the share sheet (Save to Files, AirDrop, another app; `src/bridge/files.ts`) | the same (Save to Downloads, another app) |
-| — | — | the system back gesture: closes what's on top (dialogs, menus, the long-press sheet, the open box), then a thread, the permissions, a call (its chat, under the call bar) or a full-screen app, a website's history, the conversation; at the list W4 goes to the background (`core/system-back.ts`) |
+| — | — | the system back gesture: closes what's on top (dialogs, menus, the long-press sheet, the open box), then a thread, the permissions, a call (its chat, under the call bar), a full-screen app (the app and the chat), a website's history, the conversation; at the list W4 goes to the background (`core/system-back.ts`) |
 
 Everything else is the shared UI, so features land on all three at once; below 700 px
 the layout adapts: press and hold a conversation, a folder, a website or a profile for
 the menu the Mac shows on ⋯ or a right-click (phones have no hover, and iOS sends no
 right-click); keep holding and move to drag a conversation or folder (into a folder,
-into Pinned, or to reorder), as the Mac does with the mouse; apps in the side panel open full screen (with their tabs), a
-thread takes the screen with a back arrow, and "W4 as <agent>" is one screen at a time. More of the phone's own ways:
+into Pinned, or to reorder), as the Mac does with the mouse; a thread takes the screen with a back arrow, and
+"W4 as <agent>" is one screen at a time. More of the phone's own ways:
 
-- the header's back arrow goes one step back, as Android's gesture does: a full-screen app or a call returns to the chat, then the list
+- split view is top and bottom: an app in the side panel (with its tabs) opens over the chat, half and half. Drag the
+  bar between them to give one more room (let go near the top or bottom and the other takes the screen), or tap App
+  or Chat on it for that one full screen. A full-screen app keeps the latest message in a strip under it, a full-screen
+  chat the app's name in a strip over it (× closes the app): tap the strip for both again (`PhoneSplit.tsx`)
+- the tab switcher, as Arc's on iPhone: the square with a number (on the list, and in a conversation's, a website's or
+  an app tab's title bar) shows everything open in the profile as cards, the one you used last on this phone first.
+  Swipe through them, tap one to go there (`components/switcher`)
+- the header's back arrow goes one step back, as Android's gesture does: a full-screen app goes back to the app and
+  the chat, a call to the chat, then the list
 - a call takes the screen; "Show the chat" (or back) shows the conversation under a call bar, which goes back to the call
 - Permissions & details (the Mac's shield in the title bar) is in the members list: tap the conversation's name
 - press and hold a conversation's or a website's title bar for its menu (Rename…, the address bar), as the Mac's right-click
@@ -112,7 +120,7 @@ node apps/mobile/scripts/ios-harness.mjs           # builds, installs fresh, run
 node apps/mobile/scripts/android-harness.mjs       # the same on Android (boots the emulator if needed)
 ```
 
-The tour signs up, asks Noa for a shortlist (live activity, the app full screen),
+The tour signs up, asks Noa for a shortlist (live activity, the app over the chat and full screen),
 uses the open box, opens a website and the call settings, with screenshots in
 `apps/mobile/.harness/ios/` and `.harness/android/`. The harnesses reuse the desktop step runner.
 
@@ -129,6 +137,8 @@ More tours (each takes `iphone` or `android`, default iPhone):
   Android: what you set up follows you to each, and handoff goes Android → Mac → iPhone → Android
 - `node apps/mobile/scripts/android-system-test.mjs`: Android's back gesture, going to the
   background and back, notifications (tap to open, cleared when read) and `w4://` links
+- `node apps/mobile/scripts/split-tabs-test.mjs [android]`: an app over the chat (half and half), each full screen,
+  dragging the bar between them, Back; the tab switcher from a website and from the list, the tab used last first
 - `node apps/mobile/scripts/layout-phone-test.mjs [android]`: room layouts on a phone: the
   areas as tabs (a website's page drawn in its tab), editing them as a list
 - `node apps/mobile/scripts/layout-devices-test.mjs`: one room's layout, set on the Mac,

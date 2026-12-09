@@ -2,6 +2,7 @@
 // shared with its conversation like everywhere else (the card stays there).
 // The header goes to its conversation, or closes the tab.
 import { MessageCircle, X } from "lucide-react";
+import { TabsButton } from "@/components/switcher/TabsButton";
 import { useEffect, useRef, useState } from "react";
 import { AppFrame } from "@/components/apps/AppFrame";
 import { BackButton } from "@/components/common/BackButton";
@@ -56,6 +57,7 @@ export function AppTabView({ roomId, eventId }: { roomId: string; eventId: strin
         <IconButton label="Close tab" onClick={close}>
           <X size={17} />
         </IconButton>
+        <TabsButton />
       </header>
       <div className="flex min-h-0 flex-1 flex-col">
         {!room ? (
