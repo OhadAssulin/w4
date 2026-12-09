@@ -4,6 +4,7 @@
 import { ImagePlus, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { isOneToOne } from "@/core/room-model";
+import { config } from "@/core/config";
 import type { RoomSummary } from "@/core/types";
 import { MentionMenu } from "./MentionMenu";
 import type { useComposerState } from "./useComposerState";
@@ -98,7 +99,8 @@ export function ComposerField({ room, s, onFiles, onSubmit, className, textareaC
               }}
               onKeyDown={(e) => {
                 if (s.mentionKey(e)) return;
-                if (e.key === "ArrowUp" && !e.shiftKey && s.editLast()) return e.preventDefault();
+                if (e.key === "ArrowUp" && (config.platform === "darwin" ? e.metaKey : e.ctrlKey) && !e.shiftKey && !e.altKey && s.editLast()) return e.preventDefault();
+                if (s.historyKey(e)) return e.preventDefault();
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   onSubmit();

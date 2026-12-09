@@ -11,6 +11,7 @@ import { useTimeline } from "@/stores/timeline";
 import { useUi } from "@/stores/ui";
 import { composerScope, useComposerBus } from "./composer-bus";
 import { editLastMessage } from "./message-menu";
+import { useComposerHistory } from "./useComposerHistory";
 
 /** `thread`: compose in a thread (its root and latest message) instead of the conversation. */
 export function useComposerState(room: RoomSummary, thread?: { root: string; latest: string }) {
@@ -30,6 +31,7 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
   const bus = useComposerBus();
   const editing = bus.editing?.roomId === roomId ? bus.editing.item : null;
   const reply = bus.reply?.roomId === roomId ? bus.reply.item : null;
+  const history = useComposerHistory(room.roomId, roomId, { text, picked, generated, setText, setQuery, setHint, setDraft: (t: string) => setDraft(roomId, t) });
 
   useEffect(() => {
     setText(useTimeline.getState().drafts[roomId] ?? "");
@@ -68,6 +70,7 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
     (value: string, caret: number) => {
       setText(value);
       setHint(null);
+      history.typed();
       if (!value.trim()) generated.current = null;
       if (!editing) setDraft(roomId, value);
       setQuery(activeMention(value, caret));
@@ -108,6 +111,7 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
     const mentions = picked.current;
     const marker = generated.current;
     clearField();
+    if (!editing) history.sent({ text: value, mentions });
     if (editing && value === editing.body.trim()) return;
     try {
       if (editing) await editText(room.roomId, editing.id, value, mentions);
@@ -128,8 +132,8 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
 
   const startMention = () => insertAt(inputRef.current, text, change);
 
-  // editLast: ↑ in an empty field edits your last message here (this conversation, or this thread).
-  return { text, change, send, takeCaption, inputRef, matches, groups, index, setIndex, pick, mentionKey, hint, appLine, editLast: () => !text && !editing && editLastMessage(room.roomId, thread?.root), startMention, editing, reply, bus };
+  // editLast: ⌘↑ (Ctrl+↑) in an empty field edits your last message here (this conversation, or this thread).
+  return { text, change, send, takeCaption, inputRef, matches, groups, index, setIndex, pick, mentionKey, historyKey: (e: React.KeyboardEvent<HTMLTextAreaElement>) => !editing && history.key(e), hint, appLine, editLast: () => !text && !editing && editLastMessage(room.roomId, thread?.root), startMention, editing, reply, bus };
 }
 
 /** A key in the mention menu (↑ ↓ pick, Enter / Tab choose, Escape close). True when the menu handled it. */

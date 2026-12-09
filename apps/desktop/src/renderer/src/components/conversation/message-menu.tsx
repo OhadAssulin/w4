@@ -12,7 +12,7 @@ import { summarizeMessageText } from "@/core/ai/summarize";
 /** Your own sent text: not a file, a notice or a topic's opening line (renamed from the layout, not edited as text). */
 export const canEdit = (item: MessageItem) => item.isMine && item.status === "sent" && !item.redacted && !item.attachment && !item.notice && !item.topic;
 
-/** Starts editing your last message in the conversation (or that thread): ↑ in an empty composer. False: none. */
+/** Starts editing your last message in the conversation (or that thread): ⌘↑ (Ctrl+↑) in an empty composer. False: none. */
 export function editLastMessage(roomId: string, threadRoot?: string): boolean {
   const t = useTimeline.getState().byRoom[roomId];
   const list = (threadRoot ? t?.threads[threadRoot] : t?.items) ?? [];
