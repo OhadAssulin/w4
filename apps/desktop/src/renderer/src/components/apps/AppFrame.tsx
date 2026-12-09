@@ -110,7 +110,7 @@ export function AppFrame(props: Props) {
     host.current = h;
     void (async () => {
       try {
-        url = await registerAppDocument(current.id, current.card);
+        url = await registerAppDocument(current.id, current.card, current.revision?.editId);
         if (cancelled || !frame.current) return;
         await h.attach(frame.current, url);
         h.pushState(latest.current.state);
@@ -127,7 +127,8 @@ export function AppFrame(props: Props) {
       void h.dispose();
       if (url) bridge.apps.release(url);
     };
-  }, [roomId, item.id, nonce]);
+    // A new version of the app (its agent changed it): a new frame with the new HTML, then the current state.
+  }, [roomId, item.id, item.revision?.editId, nonce]);
 
   useEffect(() => host.current?.pushState(state), [state]);
 
@@ -146,7 +147,7 @@ export function AppFrame(props: Props) {
   return (
     <div ref={box} className={`relative bg-panel ${props.fitContent ? "shrink-0" : "min-h-0 flex-1"}`} style={props.fitContent ? { height } : undefined}>
       <iframe
-        key={nonce}
+        key={`${nonce}:${item.revision?.editId ?? ""}`}
         ref={frame}
         title={item.card.title}
         name={`w4app:${item.card.title}`}

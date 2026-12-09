@@ -16,21 +16,23 @@ async function loadHtml(card: AppCard): Promise<string> {
   throw new Error("This app has no content.");
 }
 
-export function appHtml(appEventId: string, card: AppCard): Promise<string> {
-  let p = htmlCache.get(appEventId);
+/** `version`: the edit showing (an app its agent changed has new HTML under the same event id). */
+export function appHtml(appEventId: string, card: AppCard, version = ""): Promise<string> {
+  const key = `${appEventId}#${version}`;
+  let p = htmlCache.get(key);
   if (!p) {
     p = loadHtml(card).then((html) =>
       // Fragments are W4-authored: give them the app kit (styles + runtime).
       isFullDocument(html) ? html : buildAppDocument({ title: card.title, html, csp: card.csp }),
     );
-    p.catch(() => htmlCache.delete(appEventId));
-    htmlCache.set(appEventId, p);
+    p.catch(() => htmlCache.delete(key));
+    htmlCache.set(key, p);
   }
   return p;
 }
 
-export async function registerAppDocument(appEventId: string, card: AppCard): Promise<string> {
-  const html = await appHtml(appEventId, card);
+export async function registerAppDocument(appEventId: string, card: AppCard, version = ""): Promise<string> {
+  const html = await appHtml(appEventId, card, version);
   return bridge.apps.register({
     html,
     connectDomains: card.csp?.connectDomains ?? [],

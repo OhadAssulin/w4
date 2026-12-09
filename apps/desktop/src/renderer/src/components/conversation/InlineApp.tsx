@@ -3,6 +3,7 @@
 // (it then leaves the chat: an app is in one place at a time).
 import { LayoutDashboard, PanelLeft, PanelRightOpen } from "lucide-react";
 import { toggleAppTab, useInSidebar } from "@/components/sidebar/app-tab-actions";
+import { AppChangedBar } from "@/components/apps/AppChanged";
 import { AppFrame } from "@/components/apps/AppFrame";
 import { IconButton } from "@/components/common/Button";
 import { NamedIcon } from "@/components/common/Icon";
@@ -43,6 +44,7 @@ export function InlineApp({ roomId, item, rounded, onAddToLayout }: { roomId: st
           )
         )}
       </div>
+      <AppChangedBar roomId={roomId} item={item} />
       <AppFrame roomId={roomId} item={item} state={state} members={members} displayMode="inline" fitContent />
       {readOnly && <div className="absolute inset-x-0 top-11 bottom-0" aria-label="View only" />}
     </div>

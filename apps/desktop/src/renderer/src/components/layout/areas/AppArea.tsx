@@ -2,6 +2,7 @@
 import type { LayoutArea } from "@w4/events";
 import { useState } from "react";
 import { Button } from "@/components/common/Button";
+import { AppChangedBar } from "@/components/apps/AppChanged";
 import { AppFrame } from "@/components/apps/AppFrame";
 import { appsOf } from "@/core/layout/layout-model";
 import { paginate } from "@/core/matrix/engine";
@@ -22,5 +23,10 @@ export function AppArea({ room, timeline, area }: { room: RoomSummary; timeline:
       </div>
     );
   }
-  return <AppFrame roomId={room.roomId} item={item} state={timeline.appStates[item.id]} members={room.members} displayMode="inline" />;
+  return (
+    <>
+      <AppChangedBar roomId={room.roomId} item={item} />
+      <AppFrame roomId={room.roomId} item={item} state={timeline.appStates[item.id]} members={room.members} displayMode="inline" />
+    </>
+  );
 }

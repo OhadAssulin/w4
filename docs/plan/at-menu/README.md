@@ -11,7 +11,8 @@ of an agent's abilities.
   they're good at. Picking an ability tells the agent the job before it reads anything, so it
   answers sooner on a smaller, cheaper turn, or with no model call at all.
 
-Status: plan (2026-12-09). The decisions below are the product owner's.
+Status: built (2026-12-09), phases 1–7. The decisions below are the product owner's; where the
+build differs from the parts, see [As built](#as-built).
 
 ## Decisions
 
@@ -107,6 +108,31 @@ crew's are planned in the agents' repository.
   show a changed app where it lives (the phone split, the layout tab).
 - **Benchmark:** the agents' repository runs directed against undirected requests and fails
   when a target is missed ([3-abilities.md](3-abilities.md#measuring)).
+
+## As built
+
+- **Changing a template app** goes through its data. The SDK recovers the data from the shared
+  state (`templateDataFromState` in app-kit), re-renders the template, and keeps people's state:
+  likes and votes always, and settings (budget, filters, toggles) unless the new data changes
+  their defaults. Photos stay through their `w4img:<n>` references.
+- **Changing an HTML app:** the model gets back the HTML it wrote. `authorHtml` strips the app
+  kit out of the built document.
+- **Undo of a template app** also puts back that version's data in the state, keeping people's
+  likes and votes. Undo of an HTML app keeps the state as it is.
+- **Old cards** needed no relations fallback. matrix-js-sdk applies the edit Synapse bundles with
+  an event and decrypts it, so a card loaded later shows its latest version.
+- **The menu:**
+  - An app known only from a stored copy (a sidebar tab, a saved app) has no agent until its card
+    loads. Until then it's sent as a pill without an app ref.
+  - Only `data-w4-app` pills open an app; other event links don't.
+  - In a layout area, the "Changed by" bar sits under the area's name bar.
+- **Abilities in the SDK:** `agent.ability({ run })`. Returning `false` from `run` hands the
+  message to the usual handlers with `ctx.ability` set, which is how a no-model ability falls
+  back to a directed turn.
+- **Hosted agents** report tokens but `costUsd: 0`, because the gateway has no price table. The
+  MCP server also got `w4_set_abilities`, so MCP agents can publish abilities.
+- **Directed turns** get at least 3 model calls. `suggest_followups` can take one of its own,
+  and a turn that runs out keeps the answer it had written.
 
 ## Open points
 

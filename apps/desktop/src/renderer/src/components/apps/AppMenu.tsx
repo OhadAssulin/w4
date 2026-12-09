@@ -14,6 +14,7 @@ import { useUi } from "@/stores/ui";
 import { isPhone } from "@/hooks/usePhone";
 import { appTabItem, useInSidebar } from "@/components/sidebar/app-tab-actions";
 import { useSavedApps } from "./saved-apps";
+import { changedMenuItems } from "./AppChanged";
 
 interface Props {
   roomId: string;
@@ -73,7 +74,7 @@ function items({ roomId, item, tabs, apps, fullscreen }: Props, saved: boolean, 
         }))
       : [];
   const hide: MenuItem = { label: isPhone() ? "Hide the app" : "Hide the side panel", icon: <X size={15} />, divider: true, onSelect: () => ui.setLayout(roomId, "chat") };
-  return [...actions, ...others, hide];
+  return [...actions, ...changedMenuItems(roomId, item), ...others, hide];
 }
 
 export function AppMenu(props: Props) {

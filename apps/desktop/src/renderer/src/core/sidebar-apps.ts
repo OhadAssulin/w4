@@ -47,6 +47,13 @@ export function closeApps(sidebar: Sidebar, keys: string[]): Sidebar {
   };
 }
 
+/** Its card changed (its agent renamed it, gave it another icon): the tab's stored copy follows. Same sidebar when nothing differs. */
+export function refreshApp(sidebar: Sidebar, eventId: string, title: string, icon: string): Sidebar {
+  const app = findApp(sidebar, eventId);
+  if (!app || (app.title === title && app.icon === icon)) return sidebar;
+  return { ...sidebar, apps: (sidebar.apps ?? []).map((a) => (a.eventId === eventId ? { ...a, title: title.slice(0, 120), icon } : a)) };
+}
+
 /** You opened it: when it was last used, unless that was within the hour (the same sidebar: nothing to save). */
 export function touchApp(sidebar: Sidebar, eventId: string, now: number): Sidebar {
   const app = findApp(sidebar, eventId);

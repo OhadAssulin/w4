@@ -1,4 +1,5 @@
 // Developer tab: form state → AgentManifest (validated with the shared schema).
+import { abilityDrafts, buildAbilities, type AbilityDraft } from "./developer-abilities";
 import { AGENT_ID_RE, AgentManifest, configFieldsProblem, type AgentPicture, type AgentRecord, type AgentScope, type ConfigField, type ConfigFieldType, type PricingType, type Screenshot } from "@w4/events";
 
 export const CATEGORIES = ["personal", "work", "community", "shopping", "research", "planning", "developer"] as const;
@@ -29,6 +30,8 @@ export interface DeveloperForm {
   starterPrompts: string;
   /** Settings people fill in when they add it. */
   config: FieldDraft[];
+  /** What it offers in the @ menu ("@Atlas:plan"). */
+  abilities: AbilityDraft[];
   /** Uploaded (mxc://) pictures of conversations and apps it makes. */
   screenshots: Screenshot[];
   /** Profile pictures it offers (the first is its default face). */
@@ -85,6 +88,7 @@ export const EMPTY_FORM: DeveloperForm = {
   visibility: "private",
   starterPrompts: "",
   config: [],
+  abilities: [],
   screenshots: [],
   pictures: [],
   editing: null,
@@ -192,6 +196,7 @@ export function formFromAgent(a: AgentRecord): DeveloperForm {
     visibility: a.visibility,
     starterPrompts: a.starterPrompts.join("\n"),
     config: a.config.map((f) => ({ ...newField(), label: f.label, key: f.key, keyTouched: true, type: f.type, required: f.required, help: f.help, placeholder: f.placeholder, options: f.options.join("\n") })),
+    abilities: abilityDrafts(a.abilities),
     screenshots: a.screenshots,
     pictures: a.pictures,
     editing: a.id,
@@ -212,6 +217,8 @@ export function buildManifest(form: DeveloperForm, publisherName: string): Build
   if (!pricing.ok) return { ok: false, field: "price", message: pricing.message };
   const fields = buildFields(form.config);
   if (!fields.ok) return { ok: false, field: "config", message: fields.message };
+  const abilities = buildAbilities(form.abilities);
+  if (!abilities.ok) return { ok: false, field: "abilities", message: abilities.message };
   const candidate = {
     id: form.id,
     name: form.name.trim(),
@@ -229,6 +236,7 @@ export function buildManifest(form: DeveloperForm, publisherName: string): Build
     screenshots: form.screenshots,
     pictures: form.pictures,
     config: fields.fields,
+    abilities: abilities.abilities,
     visibility: form.visibility,
   };
   const parsed = AgentManifest.safeParse(candidate);

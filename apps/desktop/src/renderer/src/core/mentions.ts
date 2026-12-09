@@ -1,8 +1,11 @@
 // Mentions: the composer tracks who was picked from the @ menu; on send we
 // produce Matrix intentional mentions (m.mentions) and pills in formatted_body.
-import { escapeHtml } from "./markdown";
+import { tokenOf, type AtCandidate } from "./at-menu";
+import { resolveRefs } from "./at-refs";
 
 export interface MentionCandidate {
+  /** A person or an agent (the @ menu also lists apps and abilities: core/at-menu.ts). */
+  kind?: "member";
   userId: string;
   /** Their real name: what goes in the message everyone reads. */
   name: string;
@@ -21,7 +24,8 @@ export interface MentionQuery {
 /** Finds an in-progress "@name" right before the caret. */
 export function activeMention(text: string, caret: number): MentionQuery | null {
   const before = text.slice(0, caret);
-  const match = before.match(/(^|\s)@([\p{L}\p{N}_.-]{0,32})$/u);
+  // ":" too: "@noa:sh" narrows to Noa's abilities.
+  const match = before.match(/(^|\s)@([\p{L}\p{N}_.:-]{0,48})$/u);
   if (!match) return null;
   return { query: match[2] ?? "", start: caret - (match[2]?.length ?? 0) - 1 };
 }
@@ -49,10 +53,10 @@ function nameScore(name: string, c: MentionCandidate, q: string): number {
   return name.includes(q) ? 1 : 0;
 }
 
-/** Replaces the "@query" being typed with "@Name ". Returns new text and caret. */
-export function insertMention(text: string, q: MentionQuery, c: MentionCandidate): { text: string; caret: number } {
+/** Replaces the "@query" being typed with "@Name " (an app's "@Title ", an ability's "@Noa:shortlist "). Returns new text and caret. */
+export function insertMention(text: string, q: MentionQuery, c: AtCandidate): { text: string; caret: number } {
   const end = q.start + 1 + q.query.length;
-  const inserted = `@${c.name} `;
+  const inserted = `${tokenOf(c)} `;
   return { text: text.slice(0, q.start) + inserted + text.slice(end), caret: q.start + inserted.length };
 }
 
@@ -64,26 +68,8 @@ export interface MentionResult {
 
 /** Resolves picked mentions that are still present in the final text. */
 export function resolveMentions(text: string, picked: MentionCandidate[]): MentionResult {
-  const present = dedupe(picked).filter((c) => text.includes(`@${c.name}`));
-  if (present.length === 0) return { userIds: [], html: null };
-  // Longest names first so "@Maya Roth" wins over "@Maya"; a name must end at a word boundary.
-  const sorted = [...present].sort((a, b) => b.name.length - a.name.length);
-  const pattern = new RegExp(`(${sorted.map((c) => escapeRegExp(`@${c.name}`)).join("|")})(?![\\p{L}\\p{N}_])`, "gu");
-  const byToken = new Map(sorted.map((c) => [`@${c.name}`, c]));
-  const ids: string[] = [];
-  let html = "";
-  let last = 0;
-  for (const m of text.matchAll(pattern)) {
-    const c = byToken.get(m[0]);
-    if (!c || m.index === undefined) continue;
-    if (!ids.includes(c.userId)) ids.push(c.userId);
-    html += escapeHtml(text.slice(last, m.index)).replace(/\n/g, "<br>");
-    html += `<a href="https://matrix.to/#/${encodeURIComponent(c.userId)}">${escapeHtml(c.name)}</a>`;
-    last = m.index + m[0].length;
-  }
-  if (ids.length === 0) return { userIds: [], html: null };
-  html += escapeHtml(text.slice(last)).replace(/\n/g, "<br>");
-  return { userIds: ids, html };
+  const r = resolveRefs(text, picked, "");
+  return { userIds: r.userIds, html: r.html };
 }
 
 /** Does this message mention me (intentional mentions or a pill)? */
@@ -94,11 +80,3 @@ export function mentionsUser(content: Record<string, unknown>, userId: string): 
   return html.includes(encodeURIComponent(userId)) || html.includes(userId);
 }
 
-function dedupe(list: MentionCandidate[]): MentionCandidate[] {
-  const seen = new Set<string>();
-  return list.filter((c) => (seen.has(c.userId) ? false : (seen.add(c.userId), true)));
-}
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}

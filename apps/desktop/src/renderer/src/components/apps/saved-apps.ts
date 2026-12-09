@@ -23,6 +23,8 @@ interface SavedState {
   toggle: (app: SavedApp) => boolean;
   /** The library from your other devices (core/continuity). */
   replace: (apps: SavedApp[]) => void;
+  /** A saved app's card changed: its stored title and icon follow (no change when they're the same). */
+  refresh: (appEventId: string, title: string, icon: string) => void;
 }
 
 export const useSavedApps = create<SavedState>((set, get) => ({
@@ -37,5 +39,10 @@ export const useSavedApps = create<SavedState>((set, get) => ({
   replace: (apps) => {
     localStorage.setItem(key(), JSON.stringify(apps));
     set({ apps });
+  },
+  refresh: (appEventId, title, icon) => {
+    const old = get().apps.find((a) => a.appEventId === appEventId);
+    if (!old || (old.title === title && old.icon === icon)) return;
+    get().replace(get().apps.map((a) => (a.appEventId === appEventId ? { ...a, title: title.slice(0, 120), icon } : a)));
   },
 }));

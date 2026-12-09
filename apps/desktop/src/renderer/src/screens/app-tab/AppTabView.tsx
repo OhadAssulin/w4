@@ -4,6 +4,7 @@
 import { MessageCircle, X } from "lucide-react";
 import { TabsButton } from "@/components/switcher/TabsButton";
 import { useEffect, useRef, useState } from "react";
+import { AppChangedBar } from "@/components/apps/AppChanged";
 import { AppFrame } from "@/components/apps/AppFrame";
 import { BackButton } from "@/components/common/BackButton";
 import { Button, IconButton } from "@/components/common/Button";
@@ -63,7 +64,10 @@ export function AppTabView({ roomId, eventId }: { roomId: string; eventId: strin
         {!room ? (
           <Missing text="You're no longer in the conversation this app is in." onClose={close} />
         ) : item ? (
-          <AppFrame roomId={roomId} item={item} state={timeline.appStates[item.id]} members={room.members} displayMode="fullscreen" />
+          <>
+            <AppChangedBar roomId={roomId} item={item} />
+            <AppFrame roomId={roomId} item={item} state={timeline.appStates[item.id]} members={room.members} displayMode="fullscreen" />
+          </>
         ) : looking || !timeline.loaded ? (
           <div className="flex flex-1 items-center justify-center text-[13px] text-muted">Opening {title}…</div>
         ) : (

@@ -3,7 +3,7 @@ import { W4, type Sidebar, type SidebarProfile, type Workspace } from "@w4/event
 import { useRooms } from "@/stores/rooms";
 import type { SidebarApp } from "@w4/events";
 import { addFavorite, favoriteToPinned } from "../favorites";
-import { addApp, closeApps, touchApp } from "../sidebar-apps";
+import { addApp, closeApps, refreshApp, touchApp } from "../sidebar-apps";
 import { setTabName } from "../tab-names";
 import { addToFolder, createFolder, deleteFolder, moveFolder, newFolderId, removeFromFolder, renameFolder, setFolderPinned, setFolderSort } from "../folders";
 import { moveToWorkspace, removeProfile, setArchived, setMuted, togglePin } from "../room-model";
@@ -80,6 +80,11 @@ export const sidebarActions = {
     return next === current() ? Promise.resolve() : write(next);
   },
   /** You opened an app tab (saved at most hourly: "Delete quiet apps" goes by it). */
+  /** An app's tab follows its card's new title and icon. */
+  refreshApp: (eventId: string, title: string, icon: string) => {
+    const next = refreshApp(current(), eventId, title, icon);
+    return next === current() ? Promise.resolve() : write(next);
+  },
   touchApp: (eventId: string) => {
     const next = touchApp(current(), eventId, Date.now());
     return next === current() ? Promise.resolve() : write(next);

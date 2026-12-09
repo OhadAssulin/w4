@@ -3,6 +3,7 @@
 // each app where you left it. A single app gets the whole panel (no tab bar).
 import { usePhone } from "@/hooks/usePhone";
 import type { AppItem, RoomSummary, RoomTimeline } from "@/core/types";
+import { AppChangedBar } from "./AppChanged";
 import { AppFrame } from "./AppFrame";
 import { AppMenu } from "./AppMenu";
 import { AppTabs } from "./AppTabs";
@@ -38,6 +39,7 @@ export function AppPanel({ room, timeline, item, tabs, apps, fullscreen }: Props
       )}
       {tabs.map((t) => (
         <div key={t.id} className={t.id === item.id ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+          <AppChangedBar roomId={room.roomId} item={t} />
           <AppFrame roomId={room.roomId} item={t} state={timeline.appStates[t.id]} members={room.members} displayMode={fullscreen ? "fullscreen" : "inline"} />
         </div>
       ))}

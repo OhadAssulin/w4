@@ -33,7 +33,7 @@ export function sanitize(html: string): string {
   return cached(sanitized, html, (input) =>
     DOMPurify.sanitize(input, {
       ALLOWED_TAGS,
-      ALLOWED_ATTR: ["href", "title", "data-mention"],
+      ALLOWED_ATTR: ["href", "title", "data-mention", "data-w4-app", "data-w4-ability"],
       ALLOWED_URI_REGEXP: /^(https?:|mailto:|#)/i,
     }),
   );

@@ -10,6 +10,7 @@ import { useUi } from "@/stores/ui";
 import { AgentTile } from "./AgentTile";
 import { CredentialsPanel } from "./CredentialsPanel";
 import { ConfigFieldsEditor } from "./developer/ConfigFieldsEditor";
+import { AbilitiesEditor } from "./developer/AbilitiesEditor";
 import { ListingFields } from "./developer/ListingFields";
 import { PicturesEditor } from "./developer/PicturesEditor";
 import { PricingFields } from "./developer/PricingFields";
@@ -150,6 +151,9 @@ export function DeveloperTab() {
         </Section>
         <Section title="Settings" hint="What people fill in when they add your agent. They can change it any time under My agents; your agent reads it through the API.">
           <ConfigFieldsEditor value={form.config} onChange={(v) => set("config", v)} error={fieldError("config")} />
+          <div className="mt-5">
+            <AbilitiesEditor value={form.abilities} onChange={(v) => set("abilities", v)} error={fieldError("abilities")} />
+          </div>
         </Section>
         <Section title="What it makes" hint="Screenshots of conversations it has and apps it builds, for its store page.">
           <ScreenshotsEditor value={form.screenshots} onChange={(v) => set("screenshots", v)} />
