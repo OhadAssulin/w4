@@ -134,7 +134,8 @@ const benSteps = [
   "wait-el:[aria-label='Open in the side panel']",
   "sleep:3000",
   "shot:ben-2-changed-inline",
-  // 4. He undoes it.
+  // 4. He undoes it, once Ava has had time to see the change too.
+  "sleep:15000",
   "click:Undo",
   "wait:is putting back the previous version",
   "wait:Put back by Noa",
