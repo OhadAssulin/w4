@@ -1,6 +1,7 @@
 // agent_installs rows and their two views: the person's (no secrets) and the
 // agent's (everything the person filled in).
 import {
+  AbilityChoices,
   AgentPermissions,
   AgentPersona,
   InstallPlan,
@@ -24,6 +25,7 @@ export interface InstallRow {
   secrets: Record<string, string>;
   permissions: unknown;
   persona: unknown;
+  abilities: unknown;
   created_at: Date;
   updated_at: Date;
 }
@@ -46,6 +48,11 @@ const personaOf = (row: InstallRow) => {
   const parsed = AgentPersona.safeParse(row.persona ?? {});
   return parsed.success ? parsed.data : {};
 };
+/** The person's ability choices (ones that don't parse are dropped). */
+export const abilitiesOf = (row: Pick<InstallRow, "abilities">): AbilityChoices => {
+  const parsed = AbilityChoices.safeParse(row.abilities ?? {});
+  return parsed.success ? parsed.data : {};
+};
 const planOf = (row: InstallRow) => {
   const parsed = InstallPlan.safeParse(row.plan);
   return parsed.success ? parsed.data : null;
@@ -60,6 +67,7 @@ export function toMyInstall(row: InstallRow): MyInstall {
     secretsSet: Object.keys(row.secrets ?? {}).sort(),
     permissions: permissionsOf(row),
     persona: personaOf(row),
+    abilities: abilitiesOf(row),
     installedAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -79,6 +87,7 @@ export function toAgentInstallation(row: InstallRow, box: SecretBox): AgentInsta
     plan: planOf(row),
     settings,
     permissions: permissionsOf(row),
+    abilities: abilitiesOf(row),
     installedAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -86,7 +95,7 @@ export function toAgentInstallation(row: InstallRow, box: SecretBox): AgentInsta
 
 const installSelect = (sql: Queryable) => sql`
   select i.account_id, i.agent_id, a.user_id, a.display_name, i.status, i.plan, i.settings, i.secrets,
-         i.permissions, i.persona, i.created_at, i.updated_at
+         i.permissions, i.persona, i.abilities, i.created_at, i.updated_at
   from agent_installs i join accounts a on a.id = i.account_id`;
 
 export async function installOf(sql: Queryable, accountId: string, agentId: string): Promise<InstallRow | null> {

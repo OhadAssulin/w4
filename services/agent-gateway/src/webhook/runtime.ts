@@ -56,7 +56,7 @@ export class WebhookRuntime {
   attach(agent: Agent): void {
     this.agent = agent;
     // The listing's abilities, so a message that invokes one arrives with ctx.ability.
-    for (const a of this.record.abilities ?? []) agent.ability({ name: a.name, description: a.description, ...(a.hint ? { hint: a.hint } : {}) });
+    for (const a of this.record.abilities ?? []) agent.ability({ name: a.name, description: a.description, ...(a.hint ? { hint: a.hint } : {}), ...(a.pricing ? { pricing: a.pricing } : {}) });
     agent.onMessage((ctx) => ctx.withTyping(() => this.message(ctx)));
     agent.onAppCall((ctx) => this.appCall(ctx));
     agent.onJoin(async (ctx) => {

@@ -1,9 +1,10 @@
 // m.room.message handling: decide whether to respond, build the context,
 // run the agent's handlers.
 import { W4, agentIdFromMxid, refsOf } from "@w4/events";
-import { invokedAbility, type AbilityRegistry } from "../abilities.js";
+import { gateAbility, invokedAbility, type AbilityRegistry, type InvokedAbility } from "../abilities.js";
 import type { AgentCore } from "../core.js";
 import { MessageContext } from "../context.js";
+import { RoomHandle } from "../room/handle.js";
 import { decideResponse, type AgentLoopGuard } from "../respond.js";
 import { localpartOf } from "../matrix/rooms.js";
 import type { RawEvent } from "../matrix/history.js";
@@ -85,7 +86,12 @@ export async function handleMessage(deps: MessageDeps, roomId: string, ev: RawEv
     shouldRespond = false;
   }
   const refs = refsOf(c);
-  const ability = shouldRespond ? invokedAbility(refs, core.userId, deps.abilities, body) : null;
+  let ability = shouldRespond ? invokedAbility(refs, core.userId, deps.abilities, body) : null;
+  if (ability) {
+    const allowed = await allowAbility(core, roomId, ability, ev.sender);
+    if (allowed === "refused") return;
+    if (allowed === "off") ability = null;
+  }
   const handlers = deps.handlers.filter((h) => h.all || shouldRespond);
   if (!handlers.length && !ability?.run) return;
   const ctx = new MessageContext(
@@ -119,4 +125,26 @@ export async function handleMessage(deps: MessageDeps, roomId: string, ev: RawEv
       deps.onError(err, "onMessage");
     }
   }
+}
+
+/**
+ * May the sender use this ability? Switched off: it's an ordinary message. Paid and
+ * not accepted (or not checkable): a short notice, and nothing runs. A per-use one
+ * that's on: the use is counted.
+ */
+async function allowAbility(core: AgentCore, roomId: string, ability: InvokedAbility, sender: string): Promise<"on" | "off" | "refused"> {
+  const install = await core.platform.installation(sender).catch(() => undefined);
+  const gate = gateAbility(ability, install);
+  if (gate.state === "off") return "off";
+  if (gate.state === "on") {
+    if (ability.pricing?.type === "usage") await core.platform.recordAbilityUse(ability.name, sender).catch((err: unknown) => core.log.warn("couldn't count an ability use", { ability: ability.name, error: String((err as Error)?.message ?? err) }));
+    return "on";
+  }
+  const text =
+    gate.state === "needs_purchase"
+      ? `"${ability.name}" costs ${gate.priceLabel}. Turn it on in the Agent Store (${core.displayName} → Abilities) to use it.`
+      : `I couldn't check that you've turned "${ability.name}" on. Please try again in a moment.`;
+  await new RoomHandle(core, roomId).reply(text, { notice: true });
+  core.log.info("ability refused", { ability: ability.name, sender, reason: gate.state });
+  return "refused";
 }

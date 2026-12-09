@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AgentAbilities, AgentManifest, AppRevision, AppUndo, MAX_ABILITIES, PublishAbilities, W4, refsOf } from "../src/index.js";
+import { AgentAbilities, AgentManifest, AppRevision, AppUndo, MAX_ABILITIES, PublishAbilities, W4, abilityState, refsOf } from "../src/index.js";
 
 const noa = "@agent-noa:w4.local";
 
@@ -74,5 +74,27 @@ describe("hosted abilities", () => {
     const m = hosted({ shortlist: { instructions: "3–5 options, your pick first.", history: 5, model: "anthropic:claude-sonnet-5-5" } });
     expect(m.success && m.data.runtime.type === "hosted" && m.data.runtime.abilities.shortlist).toEqual({ instructions: "3–5 options, your pick first.", history: 5, model: "anthropic:claude-sonnet-5-5" });
     expect(hosted({ shortlist: { history: 500 } }).success).toBe(false);
+  });
+});
+
+describe("ability prices and choices", () => {
+  const free = { name: "shortlist", description: "Shortlist" };
+  const perUse = { name: "deep", description: "Deep research", pricing: { type: "usage", amount: 50, unit: "use" } };
+
+  it("takes the agent price types, with an amount for paid ones", () => {
+    expect(AgentAbilities.safeParse([free, perUse]).success).toBe(true);
+    expect(AgentAbilities.safeParse([{ ...perUse, pricing: { type: "usage" } }]).success).toBe(false);
+    expect(AgentAbilities.safeParse([{ ...perUse, pricing: { type: "sample" } }]).success).toBe(false);
+    expect(AgentAbilities.safeParse([{ ...perUse, pricing: { type: "subscription", amount: 200, period: "month" } }]).success).toBe(true);
+  });
+
+  it("are free and on by default; paid ones wait for their price to be accepted", () => {
+    const [f, p] = AgentAbilities.parse([free, perUse]);
+    expect(abilityState(f!, undefined)).toEqual({ enabled: true, paid: false, needsPurchase: false, priceLabel: "Free" });
+    expect(abilityState(f!, { enabled: false, plan: null, uses: 0 }).enabled).toBe(false);
+    expect(abilityState(p!, undefined)).toEqual({ enabled: false, paid: true, needsPurchase: true, priceLabel: "$0.50 per use" });
+    const plan = { type: "usage" as const, amount: 50, currency: "USD", unit: "use", label: "$0.50 per use", provider: "simulated", reference: "sim_1", acceptedAt: "2026-12-09T00:00:00Z", trialEndsAt: null, renewsAt: null };
+    expect(abilityState(p!, { enabled: true, plan, uses: 3 })).toMatchObject({ enabled: true, needsPurchase: false });
+    expect(abilityState(p!, { enabled: false, plan, uses: 3 })).toMatchObject({ enabled: false, needsPurchase: false });
   });
 });

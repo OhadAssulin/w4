@@ -1,7 +1,7 @@
 // Abilities: what the agent is good at, offered in W4's @ menu as "@Noa:shortlist".
 // Declared in code, published to the agent's Agent Store listing at start, and
 // matched against messages that invoke one (w4.refs.ability).
-import { AgentAbilities, type AgentAbility, type MessageRefs } from "@w4/events";
+import { AgentAbilities, abilityState, isPaid, type AgentAbility, type AgentInstallation, type MessageRefs } from "@w4/events";
 import type { MessageContext } from "./context.js";
 import type { Logger } from "./log.js";
 import type { PlatformApi } from "./platform/api.js";
@@ -22,6 +22,8 @@ export interface InvokedAbility {
   /** The message without the "@Noa:shortlist" part. */
   text: string;
   run?: AbilityHandler;
+  /** What it costs (none: free). */
+  pricing?: AgentAbility["pricing"];
 }
 
 export class AbilityRegistry {
@@ -48,7 +50,7 @@ export class AbilityRegistry {
   }
 }
 
-const publicPart = (a: AgentAbility): AgentAbility => ({ name: a.name, description: a.description, ...(a.hint ? { hint: a.hint } : {}) });
+const publicPart = (a: AgentAbility): AgentAbility => ({ name: a.name, description: a.description, ...(a.hint ? { hint: a.hint } : {}), ...(a.pricing ? { pricing: a.pricing } : {}) });
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -64,7 +66,14 @@ export function invokedAbility(refs: MessageRefs | null, me: string, registry: A
   if (!ref || ref.agent !== me) return null;
   const def = registry.get(ref.name);
   if (!def) return null;
-  return { name: def.name, description: def.description, ...(def.hint ? { hint: def.hint } : {}), text: abilityText(body, def.name), ...(def.run ? { run: def.run } : {}) };
+  return {
+    name: def.name,
+    description: def.description,
+    ...(def.hint ? { hint: def.hint } : {}),
+    text: abilityText(body, def.name),
+    ...(def.run ? { run: def.run } : {}),
+    ...(def.pricing ? { pricing: def.pricing } : {}),
+  };
 }
 
 const sameList = (a: AgentAbility[], b: AgentAbility[]) => JSON.stringify(a.map(publicPart)) === JSON.stringify(b.map(publicPart));
@@ -81,4 +90,20 @@ export async function publishAbilities(platform: PlatformApi, abilities: AgentAb
     log.warn("couldn't publish abilities", { error: String((err as Error)?.message ?? err) });
     return "failed";
   }
+}
+
+/** Whether the person who invoked an ability may use it: on, switched off, or paid and not accepted yet. */
+export type AbilityGate = { state: "on" } | { state: "off" } | { state: "needs_purchase"; priceLabel: string } | { state: "unknown" };
+
+/**
+ * Pure: the gate for an ability and the sender's install (null: they haven't added
+ * the agent). Free abilities are on unless they switched them off; paid ones once
+ * they accepted the price. `install` undefined: it couldn't be read.
+ */
+export function gateAbility(ability: Pick<InvokedAbility, "name" | "pricing">, install: AgentInstallation | null | undefined): AbilityGate {
+  const paid = Boolean(ability.pricing && isPaid(ability.pricing));
+  if (install === undefined) return paid ? { state: "unknown" } : { state: "on" };
+  const s = abilityState(ability, install?.abilities?.[ability.name]);
+  if (s.enabled) return { state: "on" };
+  return s.needsPurchase ? { state: "needs_purchase", priceLabel: s.priceLabel } : { state: "off" };
 }
