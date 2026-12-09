@@ -151,6 +151,30 @@ React to changes with `agent.onAppStateChange(ctx => …)` (`ctx.app`,
 `ctx.patch`, `ctx.sender`): the [poll example](../../examples/agents/poll)
 uses it to announce the leader.
 
+### Answers sent from an app (forms)
+
+`w4.submit(values, { summary })` in an app (the `form` template's Send button)
+calls `w4_submit`. The SDK saves the answers in the app's shared state
+(`submissions[userId]`, replacing that person's last answers and clearing their
+last result), answers the app at once, then calls your handler:
+
+```ts
+agent.onSubmit(async (ctx) => {
+  // ctx.values: { describes: ["curious", "calm"], deliver: "app" }
+  // ctx.summary: "Which of these sound like you?: Curious, Calm\n…"
+  if (ctx.values.deliver === "app") {
+    // Shown in their copy of the app (results[userId]).
+    await ctx.answerInApp({ title: "The Curious Organiser", text: "…", items: [{ label: "Openness", score: 78, note: "…" }] });
+  } else {
+    await ctx.answerInChat("You're curious and calm…"); // the app says "The answer is in the chat"
+  }
+});
+```
+
+If the reply goes out some other way (streamed, for example), call
+`ctx.markAnsweredInChat()` after it. An agent without `onSubmit` gets the
+answers through `onAppCall` as a call named `w4_submit`, already answered.
+
 ### Other tool calls from apps
 
 `w4.ask("…")` in an app calls `w4_ask_agent`; any other `w4.callTool(name, args)`

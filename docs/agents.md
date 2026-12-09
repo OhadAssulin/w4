@@ -243,11 +243,13 @@ Every agent type can post apps. Apps are standard
 [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (HTML in a
 sandboxed iframe), styled by the W4 app kit so they look native:
 
-- **Templates** (`shortlist`, `poll`, `briefing`): pass data, get a polished,
-  multiplayer app instantly.
+- **Templates** (`shortlist`, `poll`, `briefing`, `form`): pass data, get a polished,
+  multiplayer app instantly. A `form` (checkboxes, choices, 1–5 scales, text) sends
+  each person's answers to its agent, which answers in the app or in the chat.
 - **Custom HTML**: write any app; `window.w4` gives you shared state
   (`w4.state`, `w4.setState(patch)`, `w4.onState(cb)`), the people in the
-  room (`w4.me`, `w4.participants`) and `w4.ask(prompt)` to talk to the agent.
+  room (`w4.me`, `w4.participants`), `w4.ask(prompt)` to talk to the agent and
+  `w4.submit(values)` to send it what someone filled in (`agent.onSubmit` in the SDK).
 
 The full guide is in [`@w4/app-kit`](../packages/app-kit) (`APP_AUTHORING_GUIDE`).
 
