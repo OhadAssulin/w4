@@ -31,6 +31,7 @@ Based on: "Web 4.0: The Next Browser Will Be a Messenger" (The Hacker News, Nov 
 - [room-layouts.md](room-layouts.md) — split a conversation into areas (chats, websites, agents' apps), edited by the people you allow
 - [ai/](ai/README.md) — App AI: your own model (an API key, or this Mac's LiteLLM/Bedrock setup; GPT or Claude) for summaries, Catch me up, Translate and Explain, Rewrite and Draft a reply, action items as a shared checklist; all behind one switch
 - [passwords/](passwords/README.md) — browser like Chrome: import from Chrome/Dia/Arc, W4 Passwords with autofill, end-to-end encrypted sync to your phones, 1Password in the same dropdown
+- [at-menu/](at-menu/README.md) — the @ menu: @ an app and its agent changes it where it lives (in place, with Undo); @ an agent's ability (`@Noa:shortlist`) for a directed turn that's faster and cheaper, published through the agent API and measured
 
 ## One-paragraph architecture
 
