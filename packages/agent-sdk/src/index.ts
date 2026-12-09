@@ -1,7 +1,9 @@
 // @w4/agent-sdk — build agents for W4: end-to-end encrypted conversations,
 // interactive apps, shared app state, approvals and mandates.
 export { Agent, createAgent, type AgentOptions, type ApprovalHandler } from "./agent.js";
-export { MessageContext, AppCallContext, ConvertContext, JoinContext, ApprovalContext, StateChangeContext, toToolResult, type AppCallResult } from "./context.js";
+export { MessageContext, AppCallContext, ConvertContext, JoinContext, ApprovalContext, StateChangeContext, SubmitContext, toToolResult, type AppCallResult } from "./context.js";
+export { submissionOf, type SubmitHandler } from "./dispatch/submits.js";
+export { withPersonal } from "./apps/personal.js";
 export type { ConvertHandler } from "./dispatch/convert.js";
 export { RoomHandle } from "./room/handle.js";
 export { applyPersona, ownerState, type AppliedPersona } from "./room/persona.js";

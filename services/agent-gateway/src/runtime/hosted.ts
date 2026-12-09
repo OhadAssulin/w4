@@ -87,6 +87,20 @@ export class HostedRuntime {
   }
 
   private async onAppCall(ctx: AppCallContext) {
+    // Answers someone sent from a form (w4_submit): saved in the app by the SDK, and already answered.
+    if (ctx.name === HOST_TOOLS.SUBMIT) {
+      await ctx.withTyping(() =>
+        this.turn(ctx, {
+          kind: "app_call",
+          senderName: ctx.sender.displayName,
+          senderId: ctx.sender.userId,
+          appTitle: ctx.app?.title ?? "App",
+          appEventId: ctx.call.appEventId,
+          prompt: submitPrompt(ctx.sender.userId, ctx.arguments),
+        }),
+      );
+      return undefined;
+    }
     // Standard MCP Apps: tool calls from an MCP server's app go back to that server.
     if (ctx.app?.capabilityId) {
       const cap = await this.deps.capabilities.get(ctx.app.capabilityId);
@@ -218,4 +232,15 @@ export class HostedRuntime {
       doneMs: Date.now() - started,
     });
   }
+}
+
+/** Pure: a form's answers (w4_submit) as the turn's request. */
+export function submitPrompt(userId: string, args: Record<string, unknown>): string {
+  const answers = typeof args.summary === "string" && args.summary ? args.summary : JSON.stringify(args.values ?? {});
+  return [
+    `They sent their answers${typeof args.form === "string" ? ` to the form "${args.form}"` : ""}:`,
+    answers,
+    `Values by question id: ${JSON.stringify(args.values ?? {}).slice(0, 3000)}`,
+    `Answer them in the chat, or in the app with update_app and the patch { "results": { "${userId}": { "title": …, "text": …, "items": [{ "label": …, "score": 0-100, "note": … }] } } } (it shows in their copy). If the form asked where they want the answer, do what they chose.`,
+  ].join("\n");
 }

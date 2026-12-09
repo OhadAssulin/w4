@@ -7,6 +7,7 @@ import { RoomHandle } from "../room/handle.js";
 import { nextSnapshot } from "../apps/store.js";
 import type { AppStateSnapshot, Member, RoomInfo } from "../types.js";
 import type { RawEvent } from "../matrix/history.js";
+import { handleSubmit, type SubmitHandler } from "./submits.js";
 
 export type AppCallHandler = (ctx: AppCallContext) => AppCallResult | Promise<AppCallResult>;
 export type StateChangeHandler = (ctx: StateChangeContext) => unknown | Promise<unknown>;
@@ -19,6 +20,7 @@ export interface AppCallDeps {
   core: AgentCore;
   appCallHandlers: AppCallHandler[];
   stateHandlers: StateChangeHandler[];
+  submitHandlers: SubmitHandler[];
   /** Run slow work (agent handlers) outside the per-room call lane. */
   runDetached: (key: string, fn: () => Promise<void>) => void;
   onError: (err: unknown, where: string) => void;
@@ -125,6 +127,10 @@ export async function handleAppCall(deps: AppCallDeps, roomId: string, ev: RawEv
   }
   if (call.name === HOST_TOOLS.STATE_GET) {
     await respond(await readState(core, roomId, call, sender));
+    return;
+  }
+  if (call.name === HOST_TOOLS.SUBMIT) {
+    await handleSubmit(deps, handle, info, sender, call, respond);
     return;
   }
   delegate(deps, info, sender, call, respond);
