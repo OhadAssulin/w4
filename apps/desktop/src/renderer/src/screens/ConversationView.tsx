@@ -16,6 +16,7 @@ import { placeOf, visibleTabs } from "@/core/app-tabs";
 import type { AppItem } from "@/core/types";
 import { useRoom, useRoomTimeline } from "@/hooks/useRoom";
 import { chatWidthStyle, SplitDivider, useChatWidth } from "@/components/conversation/SplitDivider";
+import { APP_HEIGHT, PhoneSplitBar, splitStyle, usePhoneShare } from "@/components/conversation/PhoneSplit";
 import { useUi, type Layout } from "@/stores/ui";
 import { ReadOnlyContext, type ReadOnlyView } from "@/components/conversation/read-only";
 import type { RoomTimeline } from "@/core/types";
@@ -111,8 +112,10 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
   const splitRef = useRef<HTMLDivElement>(null);
   const chatWidth = useChatWidth();
   const wide: Layout = chatInCall ? "chat" : showCall ? (layoutPref === "app" ? "app" : "split") : current ? layoutPref : "chat";
-  // No room for split view on a phone: an app or call takes the whole screen.
-  const layout: Layout = phone && wide === "split" ? "app" : wide;
+  // A phone stacks an app over the chat (PhoneSplit); a call takes the whole screen.
+  const stacked = phone && Boolean(current) && !inThisCall;
+  const layout: Layout = phone && wide === "split" && !stacked ? "app" : wide;
+  const appShare = usePhoneShare();
   const background = useRoomBackground(roomId);
 
   if (!room) {
@@ -153,20 +156,25 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
           {permissionsOpen && !perspective && <PermissionsPanel room={room} timeline={timeline} />}
         </div>
       ) : (
-      <div ref={splitRef} className="relative flex min-h-0 flex-1">
+      <div ref={splitRef} className={`relative flex min-h-0 flex-1 ${stacked ? "flex-col" : ""}`} style={stacked ? splitStyle(appShare) : undefined}>
         <div
-          className={`flex min-h-0 min-w-0 flex-col bg-bg ${layout === "chat" ? "flex-1" : layout === "split" ? "shrink-0" : "hidden"}`}
-          style={{ ...(layout === "split" ? { width: chatWidthStyle(chatWidth) } : {}), ...background }}
+          className={`flex min-h-0 min-w-0 flex-col bg-bg ${stacked ? "order-3 " : ""}${layout === "chat" || (stacked && layout === "split") ? "flex-1" : layout === "split" ? "shrink-0" : "hidden"}`}
+          style={{ ...(layout === "split" && !stacked ? { width: chatWidthStyle(chatWidth) } : {}), ...background }}
           data-background={background ? "" : undefined}
         >
           {chatInCall && <CallStrip room={room} />}
           <Timeline room={room} timeline={timeline} narrow={layout !== "chat"} />
           {perspective ? <ReadOnlyBar view={perspective} /> : <Composer room={room} timeline={timeline} narrow={layout !== "chat"} />}
         </div>
-        {layout === "split" && (showCall || current) && <SplitDivider container={splitRef} />}
+        {layout === "split" && !stacked && (showCall || current) && <SplitDivider container={splitRef} />}
+        {stacked && current && <PhoneSplitBar roomId={room.roomId} layout={layout} app={current} timeline={timeline} container={splitRef} />}
         {showCall && <CallStage room={room} hasApp={apps.length > 0} />}
         {current && !showCall && (
-          <div className={layout === "chat" ? "hidden" : "relative flex min-w-0 flex-1 flex-col"}>
+          <div
+            className={layout === "chat" ? "hidden" : `relative flex min-w-0 flex-col ${!stacked ? "flex-1" : layout === "split" ? "order-1 min-h-0 shrink-0" : "order-1 min-h-0 flex-1"}`}
+            style={stacked && layout === "split" ? { height: APP_HEIGHT } : undefined}
+            data-phone-app={stacked ? layout : undefined}
+          >
             {inThisCall && <CallStrip room={room} />}
             <AppPanel room={room} timeline={timeline} item={current} tabs={tabs} apps={apps} fullscreen={layout === "app"} />
             {perspective && (

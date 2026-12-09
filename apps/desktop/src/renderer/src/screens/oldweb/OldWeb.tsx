@@ -17,6 +17,7 @@ import { activeTab, setSitePinned, useOldWeb } from "./oldweb-store";
 import { StartPage } from "./StartPage";
 import { useViewBounds } from "./useViewBounds";
 import { canCoverPages } from "@/core/page-cover";
+import { TabsButton } from "@/components/switcher/TabsButton";
 
 /** Like a conversation header: the site, who can see it (just you), and Pin. */
 function OldWebHeader() {
@@ -52,6 +53,7 @@ function OldWebHeader() {
       <span title="Websites run in a separate, private session. They can't see your conversations." className="flex h-9 w-9 items-center justify-center text-muted">
         <ShieldCheck size={21} strokeWidth={1.6} />
       </span>
+      <TabsButton />
     </header>
   );
 }
@@ -105,7 +107,7 @@ export function OldWeb() {
   const content = useRef<HTMLDivElement>(null);
   const address = useRef<HTMLInputElement>(null);
   const showPage = useOldWeb((s) => !s.draft && activeTab(s) !== undefined);
-  const overlay = useUi((s) => s.paletteOpen || s.launcherOpen || s.modal !== null);
+  const overlay = useUi((s) => s.paletteOpen || s.launcherOpen || s.switcherOpen || s.modal !== null);
   // Overlays: the page steps aside for its snapshot (page-cover), or, where it can't, hides.
   const cover = canCoverPages();
   useViewBounds(content, showPage && (cover || !overlay));

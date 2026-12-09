@@ -136,7 +136,7 @@ const mayaSteps = [
   "wait:I'm in!",
   "sleep:2500",
   "shot:m06-sees-ben",
-  // 4. Noa's app, full screen as it arrives on a phone; then back in the chat.
+  // 4. Noa's app, over the chat as it arrives on a phone; then the chat on its own.
   "wait-el:iframe[title]@180",
   "sleep:6000",
   "shot:m07-app",

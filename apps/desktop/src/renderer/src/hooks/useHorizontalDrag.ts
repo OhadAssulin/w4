@@ -11,6 +11,7 @@ export function externalValue<T>(initial: T, persist: (value: T) => void) {
     return () => listeners.delete(cb);
   };
   return {
+    get: (): T => value,
     set(next: T): void {
       value = next;
       persist(next);

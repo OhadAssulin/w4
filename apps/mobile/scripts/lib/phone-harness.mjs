@@ -19,7 +19,7 @@ export async function startTestSite(phone) {
   return { url: `http://localhost:${site.address().port}/`, port: site.address().port, close: () => site.close() };
 }
 
-/** Sign up, ask Noa for a shortlist (the app full screen), the open box, a website, call settings. */
+/** Sign up, ask Noa for a shortlist (the app over the chat, then full screen), the open box, a website, call settings. */
 export function phoneTour(SITE, tag) {
   const s = Date.now().toString(36).slice(-5);
   const me = { name: "Ava Stone", handle: `ava_${s}`, email: `ava.${tag}.${s}@example.com` };
@@ -34,9 +34,14 @@ export function phoneTour(SITE, tag) {
     "wait-el:[data-activity]",
     "shot:2-noa-working",
     "activity-log:90000",
-    // On a phone the app opens full screen as soon as it arrives.
+    // On a phone the app shares the screen with the chat as soon as it arrives.
     "wait-el:iframe[title]",
+    "wait-el:[data-phone-split='split']",
     "sleep:3000",
+    "shot:3-app-and-chat",
+    "click:App full screen",
+    "wait-el:[data-phone-split='app']",
+    "sleep:800",
     "shot:3-app-full-screen",
     "layout:chat",
     "sleep:800",
