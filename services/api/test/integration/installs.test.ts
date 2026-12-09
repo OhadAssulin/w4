@@ -182,6 +182,67 @@ describe("abilities", () => {
   });
 });
 
+describe("choosing abilities", () => {
+  const DEEP = { name: "deep", description: "Deep research", pricing: { type: "usage", amount: 50, unit: "use" } };
+  const PLUS = { name: "plus", description: "Weekly digest", pricing: { type: "subscription", amount: 200, period: "month" } };
+  const toggle = (token: string, name: string, body: Record<string, unknown>) => call(h.app, "PUT", `/me/agents/noa/abilities/${name}`, { token, body });
+
+  async function setup() {
+    const session = await agentSession(await publish("noa"));
+    await call(h.app, "PUT", "/agent-api/abilities", { token: session, body: { abilities: [{ name: "shortlist", description: "Shortlist" }, DEEP, PLUS] } });
+    return session;
+  }
+
+  it("lets people switch free ones off and on", async () => {
+    await setup();
+    expect((await toggle(alex.token, "shortlist", { enabled: false })).status).toBe(404); // not added yet
+    await call(h.app, "POST", "/me/agents/noa/install", { token: alex.token });
+    const off = await toggle(alex.token, "shortlist", { enabled: false });
+    expect(off.status, JSON.stringify(off.body)).toBe(200);
+    expect(MyInstall.parse(off.body).abilities.shortlist).toMatchObject({ enabled: false, plan: null });
+    expect(MyInstall.parse((await toggle(alex.token, "shortlist", { enabled: true })).body).abilities.shortlist?.enabled).toBe(true);
+    expect((await toggle(alex.token, "nope", { enabled: true })).status).toBe(404);
+  });
+
+  it("turn a paid one on only at its exact price, and count its uses", async () => {
+    const session = await setup();
+    await call(h.app, "POST", "/me/agents/noa/install", { token: alex.token });
+    const unpaid = await toggle(alex.token, "deep", { enabled: true });
+    expect(unpaid.status).toBe(402);
+    expect(unpaid.body.error?.message).toContain("$0.50 per use");
+    expect((await toggle(alex.token, "deep", { enabled: true, accept: { amount: 40, currency: "USD" } })).status).toBe(402);
+    const on = await toggle(alex.token, "deep", { enabled: true, accept: { amount: 50, currency: "USD" } });
+    expect(on.status, JSON.stringify(on.body)).toBe(200);
+    expect(MyInstall.parse(on.body).abilities.deep).toMatchObject({ enabled: true, uses: 0, plan: { type: "usage", amount: 50, label: "$0.50 per use", provider: "simulated" } });
+
+    // The agent sees the choice, and counts each use.
+    const seen = await call(h.app, "GET", `/agent-api/installs/${encodeURIComponent(alex.userId)}`, { token: session });
+    expect(AgentInstallation.parse(seen.body).abilities.deep?.plan?.type).toBe("usage");
+    const use = () => call(h.app, "POST", "/agent-api/abilities/deep/uses", { token: session, body: { userId: alex.userId } });
+    expect((await use()).body).toEqual({ uses: 1 });
+    expect((await use()).body).toEqual({ uses: 2 });
+    expect((await call(h.app, "POST", "/agent-api/abilities/deep/uses", { token: session, body: { userId: maya.userId } })).status).toBe(403);
+    expect((await call(h.app, "POST", "/agent-api/abilities/deep/uses", { token: alex.token, body: { userId: alex.userId } })).status).toBe(403);
+
+    // Switching it off keeps the accepted price; on again needs no second acceptance.
+    await toggle(alex.token, "deep", { enabled: false });
+    expect((await toggle(alex.token, "deep", { enabled: true })).status).toBe(200);
+  });
+
+  it("stop a subscription when it's switched off, and are free for their own developer", async () => {
+    await setup();
+    await call(h.app, "POST", "/me/agents/noa/install", { token: alex.token });
+    await toggle(alex.token, "plus", { enabled: true, accept: { amount: 200, currency: "USD", period: "month" } });
+    expect(MyInstall.parse((await toggle(alex.token, "plus", { enabled: false })).body).abilities.plus).toMatchObject({ enabled: false, plan: null });
+    expect((await toggle(alex.token, "plus", { enabled: true })).status).toBe(402);
+
+    await call(h.app, "POST", "/me/agents/noa/install", { token: dev.token });
+    const own = await toggle(dev.token, "deep", { enabled: true });
+    expect(own.status, JSON.stringify(own.body)).toBe(200);
+    expect(MyInstall.parse(own.body).abilities.deep).toMatchObject({ enabled: true, plan: { provider: "owner", amount: 0 } });
+  });
+});
+
 describe("your name for your agent", () => {
   it("is given when adding it, changed later, and read by the agent", async () => {
     const token = await publish("artist", { suggestedNames: ["Haring", "Leo"] });

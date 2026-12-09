@@ -19,6 +19,7 @@ import { registerDeveloperRoutes } from "./registry/developer.js";
 import { registerInternalRoutes } from "./registry/internal.js";
 import { registerInstallRoutes } from "./registry/installs.js";
 import { registerAgentApiRoutes } from "./registry/agent-api.js";
+import { registerAbilityChoiceRoutes } from "./registry/ability-choices.js";
 import { registerCallRoutes } from "./calls/routes.js";
 
 export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
@@ -91,6 +92,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   registerInternalRoutes(app, ctx);
   registerInstallRoutes(app, ctx);
   registerAgentApiRoutes(app, ctx);
+  registerAbilityChoiceRoutes(app, ctx);
   registerCallRoutes(app, ctx);
 
   return app;

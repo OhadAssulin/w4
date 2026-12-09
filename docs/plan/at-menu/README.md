@@ -23,6 +23,7 @@ build differs from the parts, see [As built](#as-built).
 | Where do agents declare abilities? | **In their Agent Store listing** (`abilities`). The running agent publishes its own through the agent API (`PUT /agent-api/abilities`); agents without code set them in the developer form. The same abilities apply in every conversation. |
 | What do people see after a change? | **"Changed by Noa · just now" and Undo.** Anyone in the room can Undo; the agent puts back the previous version and the state stays. |
 | How does the menu filter? | Case-insensitive **contains** on what the row shows ("Hotel shortlist", "Noa:shortlist"). Matches at the start rank first. `noa:sh` splits at the colon: the agent part contains "noa" and the ability contains "sh". |
+| Can abilities cost money? | **Free by default; the developer may price specific ones** with the agent price types (per use, one time, subscription). Each person chooses which they use in the Agent Store's **Abilities popup**: free ones are on until switched off; a paid one is on once its price is accepted, once (simulated billing, like paid agents). |
 | What does an ability take? | Free text after it (v1). The listing's `hint` shows as ghost text until you type ("what, budget, where"). |
 | Faster and cheaper, for real | Each ability runs a **directed turn** (only its tools, its instructions, the history it needs) or **a handler with no model**. A benchmark compares the same requests with and without the ability, and the targets in [3-abilities.md](3-abilities.md#targets) must hold. |
 

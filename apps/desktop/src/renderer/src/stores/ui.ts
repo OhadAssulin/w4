@@ -34,6 +34,8 @@ export type Modal =
   | { type: "invite"; roomId: string; tab?: "people" | "agents" }
   | { type: "add-agent-to-room"; agentMxid: string }
   | { type: "checkout"; agentId: string; next: AccessNext; prompt?: string }
+  /** An agent's abilities: which you use, and the price of paid ones (`focus`: the one to show first). */
+  | { type: "abilities"; agentId: string; focus?: string }
   /** Your name and picture for a person or an agent. */
   | { type: "personalize"; userId: string }
   /** Someone's profile: a person or an agent (its type, owner, gender…), seen from a conversation. */

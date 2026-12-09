@@ -1,8 +1,9 @@
 // Where the @ menu's apps and abilities come from. Pure (unit tested).
 //  - Apps: the loaded conversation's, plus stored copies of this room's apps you
 //    put somewhere (your sidebar tabs, your library) that aren't loaded yet.
-//  - Abilities: those in the listings of the agents in the room.
-import { layoutAreas, type AgentRecord, type RoomLayout } from "@w4/events";
+//  - Abilities: those in the listings of the agents in the room, as they stand for
+//    you (switched off: left out; paid and not accepted: with their price).
+import { abilityState, layoutAreas, type AbilityState, type AgentAbility, type AgentRecord, type RoomLayout } from "@w4/events";
 import { placeOf, type AppPlace } from "./app-tabs";
 import type { AbilityCandidate, AppCandidate } from "./at-menu";
 import type { AppItem, MemberSummary } from "./types";
@@ -54,23 +55,39 @@ export function roomApps(s: AppSources): AppCandidate[] {
   return [...loaded, ...stored];
 }
 
-/** The abilities of the agents joined to the room, from their listings (`record` finds one by mxid). */
-export function roomAbilities(members: MemberSummary[], record: (mxid: string) => AgentRecord | undefined): AbilityCandidate[] {
+/**
+ * The abilities of the agents joined to the room, from their listings (`record` finds
+ * one by mxid), as they stand for you (`stateOf`: your choices). Ones you switched
+ * off are left out; a paid one you haven't accepted comes with its price.
+ */
+export function roomAbilities(
+  members: MemberSummary[],
+  record: (mxid: string) => AgentRecord | undefined,
+  stateOf: (agent: AgentRecord, ability: AgentAbility) => AbilityState = (_agent, a) => abilityState(a, undefined),
+): AbilityCandidate[] {
   return members
     .filter((m) => m.isAgent && m.membership === "join")
-    .flatMap((m) =>
-      (record(m.userId)?.abilities ?? []).map(
-        (a): AbilityCandidate => ({
-          kind: "ability",
-          agent: m.userId,
-          agentName: m.realName ?? m.name,
-          ...(m.realName ? { agentLabel: m.name } : {}),
-          name: a.name,
-          description: a.description,
-          ...(a.hint ? { hint: a.hint } : {}),
-        }),
-      ),
-    );
+    .flatMap((m) => {
+      const agent = record(m.userId);
+      if (!agent) return [];
+      return agent.abilities.flatMap((a): AbilityCandidate[] => {
+        const state = stateOf(agent, a);
+        if (!state.enabled && !state.needsPurchase) return [];
+        return [
+          {
+            kind: "ability",
+            agent: m.userId,
+            agentName: m.realName ?? m.name,
+            ...(m.realName ? { agentLabel: m.name } : {}),
+            name: a.name,
+            description: a.description,
+            ...(a.hint ? { hint: a.hint } : {}),
+            agentId: agent.id,
+            ...(state.needsPurchase ? { needsPurchase: true, priceLabel: state.priceLabel } : {}),
+          },
+        ];
+      });
+    });
 }
 
 /** In the menu: where the app lives for you. */

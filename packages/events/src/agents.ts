@@ -84,6 +84,14 @@ export const AgentAbility = z.object({
   description: z.string().trim().min(1).max(100),
   /** Ghost text after picking it: what to write next ("what, budget, where"). */
   hint: z.string().trim().max(60).optional(),
+  /**
+   * What using it costs; none: free. Free abilities are on for everyone unless they
+   * turn them off; a paid one is on once someone accepts its price (Agent Store → Abilities).
+   */
+  pricing: Pricing.refine((p) => p.type !== "sample", "an ability is free or has a price").refine(
+    (p) => !["one_time", "subscription", "usage"].includes(p.type) || (p.amount ?? 0) > 0,
+    "a paid ability needs an amount",
+  ).optional(),
 });
 export type AgentAbility = z.infer<typeof AgentAbility>;
 

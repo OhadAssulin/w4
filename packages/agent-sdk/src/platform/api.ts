@@ -86,6 +86,11 @@ export class PlatformApi {
     return this.request("PUT", "/agent-api/abilities", PublishedAbilities, { abilities });
   }
 
+  /** Counts one use of a per-use ability by this person (they accepted its price). */
+  recordAbilityUse(name: string, userId: string): Promise<{ uses: number }> {
+    return this.request("POST", `/agent-api/abilities/${encodeURIComponent(name)}/uses`, z.object({ uses: z.number() }), { userId });
+  }
+
   /** Asks whether the agent may contact these people/agents/groups for someone. */
   outreach(req: OutreachRequest): Promise<OutreachDecision> {
     return this.request("POST", "/agent-api/outreach", OutreachDecision, req);

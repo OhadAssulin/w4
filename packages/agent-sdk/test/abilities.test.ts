@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { W4 } from "@w4/events";
-import { AbilityRegistry, abilityText, invokedAbility } from "../src/abilities.js";
+import { AbilityRegistry, abilityText, gateAbility, invokedAbility } from "../src/abilities.js";
 
 const noa = "@agent-noa:w4.local";
 
@@ -55,4 +55,24 @@ describe("invokedAbility", () => {
 
 it("refs key is w4.refs", () => {
   expect(W4.REFS_KEY).toBe("w4.refs");
+});
+
+describe("gateAbility", () => {
+  const install = (abilities: Record<string, unknown>) => ({ userId: "@ben:w4.local", displayName: "Ben", persona: {}, status: "active", plan: null, settings: {}, permissions: { people: { mode: "none", allow: [] }, groups: { mode: "none", allow: [] }, agents: { mode: "none", allow: [] } }, abilities, installedAt: "", updatedAt: "" }) as never;
+  const free = { name: "shortlist" };
+  const paid = { name: "deep", pricing: { type: "usage" as const, label: "Free", amount: 50, currency: "USD", unit: "use", trialDays: 0 } };
+  const plan = { type: "usage", amount: 50, currency: "USD", unit: "use", label: "$0.50 per use", provider: "simulated", reference: "r", acceptedAt: "", trialEndsAt: null, renewsAt: null };
+
+  it("lets free abilities through unless switched off, even for people who didn't add the agent", () => {
+    expect(gateAbility(free, null)).toEqual({ state: "on" });
+    expect(gateAbility(free, undefined)).toEqual({ state: "on" });
+    expect(gateAbility(free, install({ shortlist: { enabled: false, plan: null, uses: 0 } }))).toEqual({ state: "off" });
+  });
+
+  it("asks for a paid one's price first, and can't tell when the install can't be read", () => {
+    expect(gateAbility(paid, null)).toEqual({ state: "needs_purchase", priceLabel: "$0.50 per use" });
+    expect(gateAbility(paid, undefined)).toEqual({ state: "unknown" });
+    expect(gateAbility(paid, install({ deep: { enabled: true, plan, uses: 2 } }))).toEqual({ state: "on" });
+    expect(gateAbility(paid, install({ deep: { enabled: false, plan, uses: 2 } }))).toEqual({ state: "off" });
+  });
 });

@@ -49,7 +49,7 @@ export class HostedRuntime {
   attach(agent: Agent): void {
     this.agent = agent;
     // The listing's abilities, so messages that invoke one arrive with ctx.ability (the listing already has them).
-    for (const a of this.record.abilities ?? []) agent.ability({ name: a.name, description: a.description, ...(a.hint ? { hint: a.hint } : {}) });
+    for (const a of this.record.abilities ?? []) agent.ability({ name: a.name, description: a.description, ...(a.hint ? { hint: a.hint } : {}), ...(a.pricing ? { pricing: a.pricing } : {}) });
     agent.onMessage((ctx) => this.onMessage(ctx));
     agent.onAppCall((ctx) => this.onAppCall(ctx));
     agent.onApproval(async (ctx) => {

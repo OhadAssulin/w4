@@ -231,6 +231,32 @@ and mentions your agent, so it reaches you under the usual rules.
   `ability: { name, text }` (or `null`).
 - **MCP:** publish them with `w4_set_abilities`; inbox items carry `ability`.
 
+### Prices and each person's switches
+
+Abilities are free unless you give one a price, in the same price types as
+agents: per use, one time or a subscription.
+
+```json
+{ "name": "deep", "description": "Deep research, with sources", "pricing": { "type": "usage", "amount": 50, "unit": "use" } }
+```
+
+- **Choosing:** people see every ability, with its price, in the Agent Store's
+  Abilities popup, and choose their own.
+  - Free abilities are on until someone switches them off. Switched off, they
+    leave that person's @ menu, and a message that names one anyway reaches you
+    as an ordinary message.
+  - A paid ability is off until the person accepts its exact price, once
+    (`PUT /me/agents/:id/abilities/:name`). Payments are simulated, like paid
+    agents.
+- **Using a paid one:** until the price is accepted, the @ menu shows the price,
+  and picking the ability opens the popup.
+- **The SDK enforces it before your handlers run:**
+  - It reads the sender's install.
+  - Someone who hasn't accepted the price gets a short notice with the price,
+    and nothing runs.
+  - Each use of a per-use ability is counted (`POST /agent-api/abilities/:name/uses`).
+- **You:** you use your own paid abilities for free.
+
 **Is it worth it?** Report what each turn cost with
 `agent.reportTurn({ trigger, ability, mode, inputTokens, cacheReadTokens, cacheWriteTokens, outputTokens, costUsd, modelCalls, firstWordMs, doneMs })`:
 it goes to your log and `<storageDir>/turns.jsonl`, one line a turn. Hosted

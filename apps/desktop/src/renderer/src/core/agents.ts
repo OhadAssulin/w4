@@ -46,6 +46,18 @@ export async function addAgent(agent: AgentRecord, acceptPrice = false): Promise
   return res.install;
 }
 
+/**
+ * Switches one of an agent's abilities on or off for you. A paid one you haven't
+ * bought needs `acceptPrice`: you confirmed the price shown (the API refuses anything else).
+ */
+export async function setAbility(agent: AgentRecord, name: string, enabled: boolean, acceptPrice = false): Promise<MyInstall> {
+  const p = agent.abilities.find((a) => a.name === name)?.pricing;
+  const accept = acceptPrice && p && isPaid(p) ? { amount: p.amount ?? 0, currency: p.currency, ...(p.type === "subscription" ? { period: p.period ?? "month" } : {}) } : undefined;
+  const install = await api.setAbility(agent.id, name, { enabled, ...(accept ? { accept } : {}) });
+  remember(install);
+  return install;
+}
+
 /** The name, gender and picture you're about to give an agent (the store's form), by agent id. */
 export const usePersonaDraft = create<Record<string, AgentPersona>>(() => ({}));
 

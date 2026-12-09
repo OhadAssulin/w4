@@ -16,7 +16,7 @@ import {
   type AgentManifest,
   type AgentPermissions,
   type ConfigValue,
-  type InstallRequest, type AgentPersona } from "@w4/events";
+  type InstallRequest, type AgentPersona, type AbilityToggle } from "@w4/events";
 import type { z } from "zod";
 import { bridge, config } from "./config";
 
@@ -143,6 +143,9 @@ export const api = {
   savePermissions: (id: string, permissions: AgentPermissions) =>
     request("PUT", `/me/agents/${encodeURIComponent(id)}/permissions`, permissions, MyInstall),
   uninstall: (id: string) => request("DELETE", `/me/agents/${encodeURIComponent(id)}/install`),
+  /** Switch one of the agent's abilities on or off for you (a paid one needs its price accepted). */
+  setAbility: (id: string, name: string, body: AbilityToggle) =>
+    request("PUT", `/me/agents/${encodeURIComponent(id)}/abilities/${encodeURIComponent(name)}`, body, MyInstall),
   updateAgent: (id: string, patch: Partial<AgentManifest>) => request("PATCH", `/developer/agents/${encodeURIComponent(id)}`, patch, AgentRecord),
   registerAgent: (manifest: AgentManifest) =>
     request<{ agent: AgentRecord; credentials: AgentCredentials }>("POST", "/developer/agents", manifest),

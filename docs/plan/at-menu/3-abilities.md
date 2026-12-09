@@ -28,6 +28,32 @@ abilities: z.array(AgentAbility).max(12).default([]),   // names unique (refine)
 - **The developer form:** an "Abilities" editor (`screens/store/developer/ListingFields.tsx`,
   `developer-form.ts`), for agents without code (hosted and webhook).
 
+## Prices and each person's switches
+
+- **The listing:** an ability may carry a `pricing`, of the agent price types
+  except "sample". None means free.
+- **Your choices:** they live with the agent you added, in
+  `MyInstall.abilities` (name → `{ enabled, plan, uses }`). `abilityState()` in
+  `packages/events` is the one rule everyone uses:
+  - free: on unless you switched it off;
+  - paid: on once you accepted the price, and while switched on.
+- **The Agent Store:** the agent's page summarises its abilities and opens the
+  **Abilities popup**. It has a switch and a price for each ability, and
+  "Turn on for $0.50 per use" with the price's terms.
+- **The @ menu** leaves out what you switched off. It shows the price for a paid
+  ability you haven't accepted; picking it opens the popup.
+- **The SDK** checks the sender's install before an ability runs:
+  - off: an ordinary message;
+  - paid and not accepted: a notice with the price;
+  - a per-use one: counted with `POST /agent-api/abilities/:name/uses`.
+- **Developers** use their own paid abilities for free (a plan from "owner").
+- **Tests:**
+  - unit tests in events, the SDK and desktop;
+  - API integration tests (switches, prices, uses, subscriptions);
+  - `apps/desktop/scripts/abilities-store-test.mjs` (Noa's popup, switching one
+    off and seeing it leave the @ menu, adding a test agent and accepting a paid
+    ability's price).
+
 ## Publishing: `PUT /agent-api/abilities`
 
 The running agent publishes its own abilities, so its code and its listing never drift apart.

@@ -2,9 +2,9 @@
 // whom it may talk to for them. People manage it in the Agent Store's
 // "My agents" tab; the agent reads it through the API (/agent-api/*).
 import { z } from "zod";
-import { AGENT_ID_RE } from "./agents.js";
+import { AGENT_ID_RE, type AgentAbility } from "./agents.js";
 import { AgentPersona } from "./rooms.js";
-import { BillingPeriod, ConfigValue, PricingType } from "./store.js";
+import { BillingPeriod, ConfigValue, isPaid, priceLabel, PricingType } from "./store.js";
 
 // ---------- Permissions ----------
 
@@ -81,6 +81,47 @@ export const InstallRequest = z.object({
 });
 export type InstallRequest = z.infer<typeof InstallRequest>;
 
+/** Your choice for one of the agent's abilities: on or off, and the price you accepted for a paid one. */
+export const AbilityChoice = z.object({
+  enabled: z.boolean(),
+  /** A paid ability: what you accepted to pay (null: free, or not accepted). */
+  plan: InstallPlan.nullable().default(null),
+  /** A per-use ability: how many times you've used it. */
+  uses: z.number().int().nonnegative().default(0),
+});
+export type AbilityChoice = z.infer<typeof AbilityChoice>;
+
+/** Ability name → your choice. Abilities you never touched aren't in it (free: on; paid: off). */
+export const AbilityChoices = z.record(z.string(), AbilityChoice);
+export type AbilityChoices = z.infer<typeof AbilityChoices>;
+
+/** PUT /me/agents/:id/abilities/:name. Turning a paid ability on needs `accept`: its exact price. */
+export const AbilityToggle = z.object({
+  enabled: z.boolean(),
+  accept: InstallRequest.shape.accept,
+});
+export type AbilityToggle = z.infer<typeof AbilityToggle>;
+
+/** Where one of an agent's abilities stands for one person. */
+export interface AbilityState {
+  /** It shows in their @ menu and works for them. */
+  enabled: boolean;
+  paid: boolean;
+  /** Paid, and they haven't accepted the price yet. */
+  needsPurchase: boolean;
+  /** "Free", "$0.50 per use", "$2/month". */
+  priceLabel: string;
+}
+
+/** Pure: an ability's state for someone, from the listing and their choice (none: they never touched it). */
+export function abilityState(ability: Pick<AgentAbility, "pricing">, choice: AbilityChoice | undefined): AbilityState {
+  const paid = Boolean(ability.pricing && isPaid(ability.pricing));
+  const label = ability.pricing ? priceLabel(ability.pricing) : "Free";
+  if (!paid) return { enabled: choice?.enabled ?? true, paid, needsPurchase: false, priceLabel: label };
+  const bought = Boolean(choice?.plan);
+  return { enabled: bought && (choice?.enabled ?? false), paid, needsPurchase: !bought, priceLabel: label };
+}
+
 /** GET /me/installs: one agent you added, as you see it. Secrets are never sent back. */
 export const MyInstall = z.object({
   agentId: z.string(),
@@ -93,6 +134,8 @@ export const MyInstall = z.object({
   permissions: AgentPermissions,
   /** The name, gender and picture you gave it. */
   persona: AgentPersona.default({}),
+  /** What you chose for its abilities (switched off, paid ones you accepted). */
+  abilities: AbilityChoices.default({}),
   installedAt: z.string(),
   updatedAt: z.string(),
 });
@@ -115,6 +158,8 @@ export const AgentInstallation = z.object({
   /** Everything they filled in, secrets included. */
   settings: z.record(z.string(), ConfigValue),
   permissions: AgentPermissions,
+  /** What they chose for its abilities (switched off, paid ones they accepted). */
+  abilities: AbilityChoices.default({}),
   installedAt: z.string(),
   updatedAt: z.string(),
 });

@@ -80,19 +80,7 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
     [editing, roomId, room.roomId, setDraft],
   );
 
-  const pick = useCallback(
-    (c: AtCandidate) => {
-      if (!query) return;
-      const next = insertMention(text, query, c);
-      remember(picked, c, room);
-      setText(next.text);
-      setDraft(roomId, next.text);
-      setQuery(null);
-      setHint(isAbility(c) && c.hint ? c.hint : null);
-      requestAnimationFrame(() => inputRef.current?.setSelectionRange(next.caret, next.caret));
-    },
-    [query, room, roomId, setDraft, text],
-  );
+  const pick = usePick({ query, text, room, roomId, picked, inputRef, setText, setQuery, setHint, setDraft });
 
   /** Empties the field after sending: text, draft, typing, picked mentions, reply/edit banner. */
   const clearField = useCallback(() => {
@@ -164,4 +152,40 @@ function insertAt(el: HTMLTextAreaElement | null, text: string, change: (value: 
     el?.focus();
     el?.setSelectionRange(caret + prefix.length, caret + prefix.length);
   });
+}
+
+interface PickDeps {
+  query: MentionQuery | null;
+  text: string;
+  room: RoomSummary;
+  roomId: string;
+  picked: { current: AtCandidate[] };
+  inputRef: { current: HTMLTextAreaElement | null };
+  setText: (t: string) => void;
+  setQuery: (q: MentionQuery | null) => void;
+  setHint: (h: string | null) => void;
+  setDraft: (roomId: string, text: string) => void;
+}
+
+/** Picking a row of the @ menu: it goes in the message (a paid ability you haven't accepted opens its popup instead). */
+function usePick({ query, text, room, roomId, picked, inputRef, setText, setQuery, setHint, setDraft }: PickDeps) {
+  return useCallback(
+    (c: AtCandidate) => {
+      if (!query) return;
+      // The "@…" you typed stays; the popup is where you can turn it on.
+      if (isAbility(c) && c.needsPurchase && c.agentId) {
+        setQuery(null);
+        useUi.getState().set({ modal: { type: "abilities", agentId: c.agentId, focus: c.name } });
+        return;
+      }
+      const next = insertMention(text, query, c);
+      remember(picked, c, room);
+      setText(next.text);
+      setDraft(roomId, next.text);
+      setQuery(null);
+      setHint(isAbility(c) && c.hint ? c.hint : null);
+      requestAnimationFrame(() => inputRef.current?.setSelectionRange(next.caret, next.caret));
+    },
+    [query, room, roomId, setDraft, text, picked, inputRef, setText, setQuery, setHint],
+  );
 }

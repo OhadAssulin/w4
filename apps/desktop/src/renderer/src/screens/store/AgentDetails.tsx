@@ -1,4 +1,4 @@
-import type { AgentRecord } from "@w4/events";
+import { isPaid, type AgentRecord } from "@w4/events";
 import { ArrowUpRight, BadgeCheck, Check, Lock, MessageCirclePlus, Settings2, ShieldCheck, SlidersHorizontal, Star, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/common/Button";
@@ -16,7 +16,7 @@ import { PriceTag } from "./PriceTag";
 import { addLabel, planLine } from "./pricing";
 import { YourAgent } from "./PersonaForm";
 import { Screenshots } from "./Screenshots";
-import { myNameFor } from "@/core/agents";
+import { myNameFor, useMyNameFor } from "@/core/agents";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -107,22 +107,33 @@ function TryAsking({ agent, busy, onAsk }: { agent: AgentRecord; busy: boolean; 
   );
 }
 
-/** What it offers in the @ menu: "@Noa:shortlist …" in a conversation with it. */
+/** What it offers in the @ menu ("@Noa:shortlist …"), and the popup where you choose yours and see their prices. */
 function Abilities({ agent }: { agent: AgentRecord }) {
+  const name = useMyNameFor(agent);
   if (!agent.abilities.length) return null;
-  const name = agent.suggestedNames?.[0] || agent.name;
+  const paid = agent.abilities.filter((a) => a.pricing && isPaid(a.pricing)).length;
+  const shown = agent.abilities.slice(0, 4);
   return (
     <Section title="Abilities">
-      <ul className="space-y-1.5" aria-label="Abilities">
-        {agent.abilities.map((a) => (
-          <li key={a.name} className="flex items-baseline gap-2 text-[13.5px]">
-            <span className="shrink-0 rounded-[5px] bg-lavender px-1.5 font-medium text-ink">
-              @{name}:{a.name}
-            </span>
-            <span className="text-muted">{a.description}</span>
-          </li>
+      <div className="flex flex-wrap items-center gap-1.5" aria-label="Abilities">
+        {shown.map((a) => (
+          <span key={a.name} className="rounded-[5px] bg-lavender px-1.5 text-[13px] font-medium text-ink" title={a.description}>
+            @{name}:{a.name}
+          </span>
         ))}
-      </ul>
+        {agent.abilities.length > shown.length && <span className="text-[13px] text-muted">+{agent.abilities.length - shown.length} more</span>}
+      </div>
+      <p className="mt-2 text-[13px] text-muted">
+        {paid ? `${agent.abilities.length - paid} free, ${paid} paid.` : "All free."} Pick one with @ in a conversation and {name} gets straight to that job.
+      </p>
+      <button
+        type="button"
+        onClick={() => useUi.getState().set({ modal: { type: "abilities", agentId: agent.id } })}
+        className="mt-2 text-[13px] font-medium text-accent-link hover:underline"
+        data-open-abilities
+      >
+        See all {agent.abilities.length} abilities and choose yours
+      </button>
     </Section>
   );
 }
