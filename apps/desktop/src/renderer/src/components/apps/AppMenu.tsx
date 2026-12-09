@@ -56,8 +56,8 @@ function items({ roomId, item, tabs, apps, fullscreen }: Props, saved: boolean, 
       onSelect: () => {
         const asMessage = { ...item, kind: "message", body: card.title, html: null } as unknown as MessageItem;
         useComposerBus.getState().replyTo(roomId, asMessage);
-        // Beside the app; a phone has no room beside it, so back to the chat.
-        if (fullscreen) ui.setLayout(roomId, isPhone() ? "chat" : "split");
+        // Beside the app (on a phone, under it).
+        if (fullscreen) ui.setLayout(roomId, "split");
       },
     },
   ];
@@ -72,7 +72,7 @@ function items({ roomId, item, tabs, apps, fullscreen }: Props, saved: boolean, 
           onSelect: () => ui.openAppIn(roomId, a.id),
         }))
       : [];
-  const hide: MenuItem = { label: "Hide the side panel", icon: <X size={15} />, divider: true, onSelect: () => ui.setLayout(roomId, "chat") };
+  const hide: MenuItem = { label: isPhone() ? "Hide the app" : "Hide the side panel", icon: <X size={15} />, divider: true, onSelect: () => ui.setLayout(roomId, "chat") };
   return [...actions, ...others, hide];
 }
 

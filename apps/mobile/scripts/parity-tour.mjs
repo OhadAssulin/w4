@@ -2,7 +2,7 @@
 // The desktop's newer features, on a phone (the real iPhone app in the Simulator,
 // or the real Android app on the emulator):
 // the Agent Store and your picture/name for an agent, an agent's emoji reaction,
-// inline apps, side-panel tabs (full screen on a phone) and moving apps back,
+// inline apps, side-panel tabs (over the chat on a phone) and moving apps back,
 // "Convert to inline UI" from the long-press sheet, threads, profiles, a pinned
 // website in full screen, and "W4 as <agent>".
 //   node apps/mobile/scripts/parity-tour.mjs [iphone|android]
@@ -63,7 +63,7 @@ const steps = [
   "gone-el:[data-typing]",
   "sleep:4000",
   "shot:p05-converted",
-  // Both to the side panel: on a phone it's full screen, with tabs.
+  // Both to the side panel: on a phone it's over the chat, with tabs.
   "click:Open in the side panel",
   "sleep:1200",
   "layout:chat",

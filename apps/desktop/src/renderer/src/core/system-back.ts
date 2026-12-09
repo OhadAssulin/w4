@@ -1,9 +1,10 @@
 // The system's Back (Android's back gesture and button): one step back, the way
 // W4's own back arrows go. Whatever is open on top closes first (dialogs, menus,
 // the long-press sheet, the open box: all close on Escape, as on desktop), then a
-// website goes back in its history, a thread or a full-screen app returns to its
-// conversation, and any screen returns to the list. At the list there's nowhere
-// to go: it returns false and the system takes over (Android puts W4 away).
+// website goes back in its history, a thread returns to its conversation (a
+// full-screen app to sharing the screen with it), and any screen returns to the
+// list. At the list there's nowhere to go: it returns false and the system takes
+// over (Android puts W4 away).
 import { exitFullScreen } from "@/core/fullscreen";
 import { isPhone } from "@/hooks/usePhone";
 import { closePerspective } from "@/screens/perspective/actions";
@@ -25,8 +26,8 @@ function pressEscape(): void {
 }
 
 /**
- * One step back inside a conversation (a phone): a thread, the permissions, a call or
- * a full-screen app returns to the chat. False when the chat is all there is.
+ * One step back inside a conversation (a phone): a thread, the permissions or a call
+ * returns to the chat, a full-screen app to the app and the chat. False otherwise.
  */
 export function roomBack(roomId: string): boolean {
   const ui = useUi.getState();
@@ -44,10 +45,10 @@ export function roomBack(roomId: string): boolean {
     calls.set({ panel: "chat" });
     return true;
   }
-  // On a phone an app takes the screen; back is the conversation.
-  const layout = ui.layoutByRoom[roomId];
-  if (isPhone() && layout && layout !== "chat") {
-    ui.setLayout(roomId, "chat");
+  // On a phone an app full screen goes back to sharing it with the chat (PhoneSplit);
+  // from there (or the chat alone), back leaves the conversation.
+  if (isPhone() && ui.openApp[roomId] && ui.layoutByRoom[roomId] === "app") {
+    ui.setLayout(roomId, "split");
     return true;
   }
   return false;

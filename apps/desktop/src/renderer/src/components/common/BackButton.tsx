@@ -5,8 +5,8 @@ import { useUi } from "@/stores/ui";
 
 /**
  * On phones: one step back, as Android's back gesture goes: in a conversation, a call
- * or a full-screen app returns to the chat; then the conversation list (yours, or the
- * agent's in "W4 as <agent>"). Renders nothing on desktop.
+ * returns to the chat and a full-screen app to the app and the chat; then the
+ * conversation list (yours, or the agent's in "W4 as <agent>"). Renders nothing on desktop.
  */
 export function BackButton() {
   const phone = usePhone();

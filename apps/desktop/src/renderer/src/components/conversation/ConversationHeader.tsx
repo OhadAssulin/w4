@@ -1,4 +1,4 @@
-import { ChevronDown, LayoutGrid, MessageCircle, PanelRight, ShieldCheck } from "lucide-react";
+import { ChevronDown, LayoutGrid, MessageCircle, PanelRight, Rows2, ShieldCheck } from "lucide-react";
 import { conversationAiItems } from "@/core/ai/entry-points";
 import { useState } from "react";
 import { IconButton } from "@/components/common/Button";
@@ -108,7 +108,8 @@ function ClassicHeader({ room, layout, hasApp, onLayout }: Props) {
           onChange={onLayout}
           options={[
             { value: "chat", title: "Chat only (⌘1)", label: <MessageCircle size={16} strokeWidth={1.7} /> },
-            ...(phone ? [] : [{ value: "split" as Layout, title: hasApp ? "Split view (⌘2)" : "Split view — no app open yet", label: <PanelRight size={16} strokeWidth={1.7} /> }]),
+            // A phone splits top and bottom (PhoneSplit).
+            { value: "split", title: hasApp ? (phone ? "The app and the chat" : "Split view (⌘2)") : "Split view — no app open yet", label: phone ? <Rows2 size={16} strokeWidth={1.7} /> : <PanelRight size={16} strokeWidth={1.7} /> },
             { value: "app", title: hasApp ? "App focus (⌘3)" : "App focus — no app open yet", label: <LayoutGrid size={16} strokeWidth={1.7} /> },
           ]}
         />
