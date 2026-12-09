@@ -1,5 +1,5 @@
 // Public types of @w4/agent-sdk.
-import type { AppCall, AppCard, ApprovalKind, Mandate, Money, RoomLayout, Spend, Suggestion, ToolResult } from "@w4/events";
+import type { AppCall, AppCard, ApprovalKind, Mandate, MessageRefs, Money, RoomLayout, Spend, Suggestion, ToolResult } from "@w4/events";
 import type { TemplateName } from "@w4/app-kit";
 
 export type { AppCall, AppCard, Mandate, Money, Spend, Suggestion, ToolResult };
@@ -41,6 +41,8 @@ export interface HistoryEntry {
   kind: "text" | "app" | "notice" | "emote" | "media";
   body: string;
   app?: { instanceId: string; title: string; summary: string };
+  /** The apps and ability the message refers to with @ (w4.refs). */
+  refs?: MessageRefs;
 }
 
 export type SuggestionInput = string | Suggestion;

@@ -1,6 +1,6 @@
 // Reading a room's past: paginate /messages backwards and decrypt.
 import { EncryptedRoomEvent, type MatrixClient } from "@vector-im/matrix-bot-sdk";
-import { W4, isAgentMxid } from "@w4/events";
+import { W4, isAgentMxid, refsOf } from "@w4/events";
 import type { HistoryEntry, Member } from "../types.js";
 import { localpartOf } from "./rooms.js";
 
@@ -78,7 +78,8 @@ function entryFor(ev: RawEvent, myUserId: string, members: Map<string, Member>):
     };
   }
   const kind = msgtype === "m.notice" ? "notice" : msgtype === "m.emote" ? "emote" : msgtype === "m.text" ? "text" : "media";
-  return { ...base, kind, body: String(c.body ?? "") };
+  const refs = refsOf(c);
+  return { ...base, kind, body: String(c.body ?? ""), ...(refs ? { refs } : {}) };
 }
 
 /** Pure: turn raw events (any order) into chat history, oldest first, with edits applied. */

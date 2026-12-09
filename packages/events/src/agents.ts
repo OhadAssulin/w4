@@ -20,6 +20,20 @@ export const AgentScope = z.enum([
 ]);
 export type AgentScope = z.infer<typeof AgentScope>;
 
+/**
+ * How a hosted agent runs one of its abilities (private, like its system prompt):
+ * its own few lines, how much of the conversation it reads, and the model.
+ */
+export const HostedAbility = z.object({
+  /** What to do when someone invokes it, on top of the ability's description. */
+  instructions: z.string().max(2000).optional(),
+  /** Messages of the conversation it reads (default 10). */
+  history: z.number().int().min(0).max(80).optional(),
+  /** "provider:model" for this ability's turns (default: the agent's model). */
+  model: z.string().max(100).optional(),
+});
+export type HostedAbility = z.infer<typeof HostedAbility>;
+
 export const HostedRuntime = z.object({
   type: z.literal("hosted"),
   /** "provider:model", e.g. "anthropic:claude-opus-5-5". Defaults to the platform default. */
@@ -29,6 +43,8 @@ export const HostedRuntime = z.object({
   capabilities: z.array(z.string()).default([]),
   /** Let the agent generate interactive apps on the fly. */
   generativeApps: z.boolean().default(true),
+  /** Per-ability turns, by ability name (the abilities themselves are the listing's `abilities`). */
+  abilities: z.record(z.string().max(24), HostedAbility).default({}),
 });
 
 export const WebhookRuntime = z.object({

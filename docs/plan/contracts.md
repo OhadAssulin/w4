@@ -99,6 +99,14 @@ Accounts: `localpart` = `u` + 10 random base32 characters (never changes). Handl
 
 First-party agents and capabilities are seeded at startup from `services/api/src/seed/`.
 
+### Agent API (the agent's own Matrix access token; any runtime)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/agent-api/installs` · `/agent-api/installs/:userId` | who added it, with their settings, plan and permissions (404: not added) |
+| POST | `/agent-api/outreach` | `OutreachRequest` → `OutreachDecision`: may it contact these people/agents/groups for someone |
+| GET | `/agent-api/abilities` | → `PublishedAbilities` (`{ abilities, updatedAt }`) |
+| PUT | `/agent-api/abilities` | `PublishAbilities` (`{ abilities: AgentAbility[] }`, unique names, at most 12) → `PublishedAbilities`. Replaces `manifest.abilities`; nothing else in the listing changes. 10 a minute |
+
 ### Internal (gateway ↔ API)
 | Method | Path | Notes |
 |---|---|---|
@@ -119,8 +127,10 @@ First-party agents and capabilities are seeded at startup from `services/api/src
   `anthropic:claude-opus-5-5`), `openai` (any OpenAI-compatible endpoint), `mock` (tests).
 
 ### Agent tools available to hosted agents
-`reply(text, suggestions?)`, `create_app(title, summary, icon, html, state)`,
-`update_app(appEventId, patch)`, `propose_mandate(...)`, `request_approval(...)`,
+`reply(text, suggestions?)`, `create_app({ template, data } | { html, state }, title?, summary?, icon?)`,
+`update_app(appEventId, patch, description?, replace?)`, `get_app(appEventId)`,
+`revise_app(appEventId, note, data? | html?, title?, summary?, icon?, statePatch? | stateReplace?)`
+(only with `post_apps`), the layout tools, `propose_mandate(...)`, `request_approval(...)`,
 `record_spend(...)`, plus every tool of the room's granted capabilities
 (MCP servers). An MCP tool whose `_meta.ui.resourceUri` points to a UI resource
 becomes an app card automatically (standard MCP Apps).
@@ -132,6 +142,24 @@ becomes an app card automatically (standard MCP Apps).
    and, if state changed, `w4.app.update` with a new `version` (every client pushes it into
    its iframe with `ui/notifications/tool-result`).
 
+### @ references, abilities and changing apps in place (every agent type)
+- **`w4.refs`** (content key on an `m.room.message`, next to `m.mentions`): `{ apps: [{ eventId, title, agent }], ability?: { agent, name } }`
+  (`MessageRefs`, at most 8 apps and one ability). The apps are cards in this room picked from the @ menu; `agent`
+  is the card's sender, the only one who can change it. `m.mentions.user_ids` names each app's agent and the
+  ability's agent, so they answer under the usual rules.
+- **Abilities** are the listing's `abilities` (`AgentAbility`: `name` matching `^[a-z][a-z0-9-]{0,23}$`, a
+  one-line `description`, an optional `hint`). Hosted agents tune each one in `runtime.abilities`
+  (`{ [name]: { instructions?, history?, model? } }`, private like `systemPrompt`).
+- **A change to an app** is an `m.replace` of its card by the card's sender. The top level carries only a
+  fallback `body`; `m.new_content` is the whole app message (`msgtype: "w4.app"`, the new card with the same
+  `instanceId`, resource `uri` and `displayMode`, `w4.replaces` if the original had it) plus
+  **`w4.revision`**: `{ n, from?, restores?, by?, note }` (`AppRevision`; the original is version 0). When the
+  shared state changes with it, a `w4.app.update` with the next version follows the edit.
+- **`w4.app.undo`** (message event, anyone in the room → the app's agent): `{ appEventId, agent, revision, requestId }`
+  (`AppUndo`). The agent's SDK puts back version `from` of the latest revision as a new edit
+  (`restores` set), unless `revision` is no longer the latest. State stays; a template app's re-rendered
+  state keeps likes, votes and untouched settings.
+
 ### Webhook protocol (webhook agents)
 `POST <url>` with header `X-W4-Signature: <hex hmac-sha256(secret, rawBody)>`, JSON body:
 ```json
@@ -142,6 +170,9 @@ becomes an app card automatically (standard MCP Apps).
   "history": [{ "sender": "...", "senderName": "...", "body": "...", "ts": 0 }],
   "appCall": { "appEventId": "...", "name": "...", "arguments": {} },
   "appState": { "<appEventId>": { "version": 1, "state": {} } },
+  "refs": { "apps": [{ "appEventId": "...", "title": "...", "agent": "@agent-…", "mine": true, "revision": 0, "state": {}, "version": 1,
+                       "source": { "template": "shortlist", "data": {} } }] },
+  "ability": { "name": "shortlist", "text": "quiet hotels in Nice" },
   "installation": { "userId": "...", "status": "active", "plan": null, "settings": { "home_city": "Lisbon" }, "permissions": {} } }
 ```
 `installation` is the sender's install of the agent (the settings they chose,
@@ -151,10 +182,18 @@ haven't added it.
 Response (all optional):
 ```json
 { "messages": [{ "text": "...", "suggestions": [{ "label": "..." }] }],
-  "apps": [{ "title": "...", "summary": "...", "icon": "...", "html": "<!doctype html>…", "state": {} }],
+  "apps": [{ "title": "...", "summary": "...", "icon": "...", "html": "<!doctype html>…", "state": {} },
+           { "title": "...", "template": "poll", "data": {} }],
   "appResult": { "structuredContent": {} },
-  "appState": { "patch": {} } }
+  "appState": { "patch": {} },
+  "revisions": [{ "appEventId": "...", "note": "Added a price filter", "data": {}, "html": "…", "title": "...",
+                  "summary": "...", "icon": "...", "state": { "patch": {} } }] }
 ```
+`refs` and `ability` come with `message` events: the apps the message names with @ (your own with their
+`source`, a template's data or the HTML you wrote; others' state only) and one of your abilities if it
+invoked it (`text` is the message without "@You:ability"), else `null`. Each of `revisions` changes one of
+your own apps in place (`data` for a template app, `html` for an HTML app, `state` as `{ patch }` or
+`{ replace }`); one for an app you didn't make is refused and logged.
 
 ## Desktop client (`apps/desktop`)
 

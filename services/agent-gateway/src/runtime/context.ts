@@ -4,8 +4,16 @@
 import { agentLocalpart, formatMoney, type AgentInstallation, type ConfigField } from "@w4/events";
 import type { AppStateSnapshot, HistoryEntry, MandateView, RoomInfo } from "@w4/agent-sdk";
 
+/** One of the agent's abilities, invoked with "@<agent>:<name>": the job is known before the turn starts. */
+export interface AbilityTurn {
+  name: string;
+  description: string;
+  /** The hosted runtime's own lines for it (private, like the system prompt). */
+  instructions?: string;
+}
+
 export type Trigger =
-  | { kind: "message"; senderName: string; senderId: string; text: string; addressed: boolean }
+  | { kind: "message"; senderName: string; senderId: string; text: string; addressed: boolean; eventId?: string; ability?: AbilityTurn }
   | { kind: "app_call"; senderName: string; senderId: string; appTitle: string; appEventId: string; prompt: string; context?: unknown }
   | { kind: "approval"; approverName: string; title: string; status: string; note?: string; mandateId?: string };
 
@@ -21,6 +29,8 @@ export interface TurnContextInput {
   /** The sender's install (the settings they chose for this agent), when they added it. */
   installation?: AgentInstallation | null;
   fields?: ConfigField[];
+  /** The apps the message refers to with @ (describeRefApps), or "". */
+  refApps?: string;
   now?: Date;
 }
 
@@ -73,9 +83,18 @@ function renderMandates(mandates: MandateView[]): string {
     .join("\n");
 }
 
+/** Pure: what an ability turn is for, at the very top of the turn. */
+export function renderAbility(a: AbilityTurn): string {
+  const lines = [`<ability name="${attr(a.name)}">`, `This message uses your ability "${a.name}": ${a.description}. Do that job, with only what it needs.`];
+  if (a.instructions?.trim()) lines.push(a.instructions.trim());
+  lines.push(`</ability>`);
+  return lines.join("\n");
+}
+
 function renderTrigger(t: Trigger): string {
   switch (t.kind) {
     case "message":
+      if (t.ability) return `${t.senderName} (${t.senderId}) used your ability "${t.ability.name}":\n${clip(t.text, 4000) || "(nothing more written)"}`;
       return `New message from ${t.senderName} (${t.senderId})${t.addressed ? "" : " — not addressed to you; reply only if you add real value"}:\n${clip(t.text, 4000)}`;
     case "app_call":
       return `${t.senderName} (${t.senderId}) asked you from inside the app "${t.appTitle}" (appEventId ${t.appEventId}):\n${clip(t.prompt, 2000)}${
@@ -104,11 +123,13 @@ export function renderTurnContext(input: TurnContextInput): string {
     .map((m) => `- ${m.displayName} (${m.userId})${m.isAgent ? " — agent" : ""}${m.userId.startsWith(`@${agentLocalpart(input.agentId)}:`) ? " — you" : ""}${m.membership === "invite" ? " — invited" : ""}`)
     .join("\n");
   const sections = [
+    ...(input.trigger.kind === "message" && input.trigger.ability ? [renderAbility(input.trigger.ability)] : []),
     `<room name="${attr(input.room.name)}" kind="${kind}" now="${now.toISOString().slice(0, 16)}Z">`,
     `<participants>\n${members}\n</participants>`,
     `<conversation>\n${renderHistory(input.history, input.agentId, now)}\n</conversation>`,
     `<open_apps>\n${renderApps(input.apps)}\n</open_apps>`,
   ];
+  if (input.refApps) sections.push(input.refApps);
   if (input.mandates) sections.push(`<mandates>\n${renderMandates(input.mandates)}\n</mandates>`);
   if (input.capabilities.length) {
     sections.push(`<capabilities>\n${input.capabilities.map((c) => `- ${c.id}: ${c.name} — ${c.tagline}`).join("\n")}\n</capabilities>`);

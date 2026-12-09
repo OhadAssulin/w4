@@ -2,7 +2,7 @@
 // agent's own persona, and (for agents that post apps) the app authoring
 // guide. All of it is stable per agent, so it's prompt-cached.
 import { APP_AUTHORING_GUIDE } from "@w4/app-kit";
-import { LAYOUT_TOOLS_GUIDE } from "@w4/agent-sdk";
+import { APP_REVISION_GUIDE, LAYOUT_TOOLS_GUIDE } from "@w4/agent-sdk";
 import type { AgentScope } from "@w4/events";
 
 export const PLATFORM_PREAMBLE = `# You are an agent in W4
@@ -58,7 +58,7 @@ export function buildSystemPrompt(input: PromptInput): string[] {
     const guide = input.generativeApps
       ? APP_AUTHORING_GUIDE
       : "Use app templates only (shortlist, poll, briefing); custom HTML apps are turned off for you.";
-    blocks.push(`# Building apps\n\n${guide}`);
+    blocks.push(`# Building apps\n\n${guide}\n\n## Changing an app in place\n${APP_REVISION_GUIDE} Call \`revise_app\` and your \`reply\` in the same response.`);
   }
   return blocks;
 }

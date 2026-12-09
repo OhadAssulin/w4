@@ -60,3 +60,19 @@ describe("revisions and undo", () => {
     expect(AppUndo.safeParse({ appEventId: "$app", agent: noa, revision: 0, requestId: "r1" }).success).toBe(false);
   });
 });
+
+describe("hosted abilities", () => {
+  const hosted = (abilities?: unknown) =>
+    AgentManifest.safeParse({ id: "scout", name: "Scout", tagline: "x", publisher: { name: "p" }, runtime: { type: "hosted", systemPrompt: "You are Scout.", ...(abilities !== undefined ? { abilities } : {}) } });
+
+  it("default to no per-ability settings", () => {
+    const m = hosted();
+    expect(m.success && m.data.runtime.type === "hosted" && m.data.runtime.abilities).toEqual({});
+  });
+
+  it("take instructions, a history length and a model per ability", () => {
+    const m = hosted({ shortlist: { instructions: "3–5 options, your pick first.", history: 5, model: "anthropic:claude-sonnet-5-5" } });
+    expect(m.success && m.data.runtime.type === "hosted" && m.data.runtime.abilities.shortlist).toEqual({ instructions: "3–5 options, your pick first.", history: 5, model: "anthropic:claude-sonnet-5-5" });
+    expect(hosted({ shortlist: { history: 500 } }).success).toBe(false);
+  });
+});

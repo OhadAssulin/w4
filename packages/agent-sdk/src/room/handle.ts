@@ -2,7 +2,7 @@
 // join, approval) extend this, so `ctx.reply(...)`, `ctx.sendApp(...)` etc.
 // always target the right room.
 import type { AppParticipant } from "@w4/app-kit";
-import { W4, type AppCard, type LayoutArea, type Mandate, type RoomLayout, type Spend } from "@w4/events";
+import { W4, type LayoutArea, type Mandate, type RoomLayout, type Spend } from "@w4/events";
 import type { AgentCore } from "../core.js";
 import type {
   AppInput,

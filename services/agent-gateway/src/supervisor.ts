@@ -116,6 +116,8 @@ export class Supervisor {
       starterPrompts: record.starterPrompts,
       logger: log,
       deviceName: `${record.name} (W4 gateway)`,
+      // Its abilities come from the listing; nothing to publish back.
+      publishAbilities: false,
       acceptInvite: ({ inviter }) => record.visibility === "public" || (!!ownerId && inviter === ownerId),
     });
     await agent.login();

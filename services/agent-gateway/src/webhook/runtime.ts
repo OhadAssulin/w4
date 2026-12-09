@@ -3,7 +3,7 @@
 // the SDK; everything else is forwarded.
 import { isTemplateName } from "@w4/app-kit";
 import type { InternalAgent } from "@w4/events";
-import { errorResult, errorText, type Agent, type AppCallContext, type HistoryEntry, type Logger, type RoomHandle, type RoomInfo } from "@w4/agent-sdk";
+import { errorResult, errorText, type Agent, type AppCallContext, type AppChange, type HistoryEntry, type Logger, type MessageContext, type RoomHandle, type RoomInfo } from "@w4/agent-sdk";
 import { postWebhook, type PostOptions } from "./client.js";
 import type { WebhookPayload, WebhookResponse } from "./protocol.js";
 
@@ -22,7 +22,7 @@ export function buildPayload(
   room: RoomInfo,
   event: EventInfo,
   history: HistoryEntry[],
-  extra: Pick<WebhookPayload, "appCall" | "appState" | "approval" | "installation"> = {},
+  extra: Pick<WebhookPayload, "appCall" | "appState" | "approval" | "installation" | "refs" | "ability"> = {},
 ): WebhookPayload {
   return {
     type,
@@ -55,11 +55,9 @@ export class WebhookRuntime {
 
   attach(agent: Agent): void {
     this.agent = agent;
-    agent.onMessage((ctx) =>
-      ctx.withTyping(() =>
-        this.call(ctx, "message", { sender: ctx.sender.userId, senderName: ctx.sender.displayName, body: ctx.text, eventId: ctx.event.eventId, ts: ctx.event.ts }),
-      ),
-    );
+    // The listing's abilities, so a message that invokes one arrives with ctx.ability.
+    for (const a of this.record.abilities ?? []) agent.ability({ name: a.name, description: a.description, ...(a.hint ? { hint: a.hint } : {}) });
+    agent.onMessage((ctx) => ctx.withTyping(() => this.message(ctx)));
     agent.onAppCall((ctx) => this.appCall(ctx));
     agent.onJoin(async (ctx) => {
       const who = ctx.inviter;
@@ -73,6 +71,16 @@ export class WebhookRuntime {
         { approval: { requestId: ctx.outcome.requestId, status: ctx.outcome.status, note: ctx.outcome.note } },
       );
     });
+  }
+
+  private async message(ctx: MessageContext): Promise<void> {
+    const apps = await ctx.referencedApps().catch(() => []);
+    await this.call(
+      ctx,
+      "message",
+      { sender: ctx.sender.userId, senderName: ctx.sender.displayName, body: ctx.text, eventId: ctx.event.eventId, ts: ctx.event.ts },
+      { refs: { apps }, ability: ctx.ability ? { name: ctx.ability.name, text: ctx.ability.text } : null },
+    );
   }
 
   private async appState(handle: RoomHandle): Promise<WebhookPayload["appState"]> {
@@ -99,7 +107,7 @@ export class WebhookRuntime {
     handle: RoomHandle,
     type: WebhookPayload["type"],
     event: EventInfo,
-    extra: Pick<WebhookPayload, "appCall" | "approval"> = {},
+    extra: Pick<WebhookPayload, "appCall" | "approval" | "refs" | "ability"> = {},
     targetApp?: string,
   ): Promise<WebhookResponse | null> {
     const [room, history] = await Promise.all([handle.info(), handle.history(20)]);
@@ -117,11 +125,11 @@ export class WebhookRuntime {
       if (type === "message") await handle.reply(`${this.record.name} isn't responding right now. Please try again later.`, { notice: true }).catch(() => undefined);
       return null;
     }
-    await this.apply(handle, res, targetApp);
+    await this.apply(handle, res, targetApp, event.sender || undefined);
     return res;
   }
 
-  private async apply(handle: RoomHandle, res: WebhookResponse, targetApp?: string): Promise<void> {
+  private async apply(handle: RoomHandle, res: WebhookResponse, targetApp?: string, by?: string): Promise<void> {
     for (const m of res.messages) await handle.reply(m.text, { suggestions: m.suggestions });
     for (const app of res.apps) {
       try {
@@ -138,5 +146,27 @@ export class WebhookRuntime {
       const id = res.appState.appEventId ?? targetApp ?? handle.openApps()[0]?.appEventId;
       if (id) await handle.updateApp(id, res.appState.patch, { description: res.appState.description });
     }
+    for (const r of res.revisions) {
+      try {
+        await handle.reviseApp(r.appEventId, revisionChange(r, by));
+      } catch (err) {
+        this.log.warn("webhook app change rejected", { appEventId: r.appEventId, error: errorText(err) });
+      }
+    }
   }
+}
+
+/** Pure: a webhook response's revision as the SDK's AppChange (an unknown template is left out). */
+export function revisionChange(r: WebhookResponse["revisions"][number], by?: string): AppChange {
+  return {
+    note: r.note,
+    ...(by ? { by } : {}),
+    ...(r.html !== undefined ? { html: r.html } : {}),
+    ...(r.template && isTemplateName(r.template) ? { template: r.template } : {}),
+    ...(r.data !== undefined ? { data: r.data } : {}),
+    ...(r.title ? { title: r.title } : {}),
+    ...(r.summary ? { summary: r.summary } : {}),
+    ...(r.icon ? { icon: r.icon } : {}),
+    ...(r.state?.replace ? { state: { replace: r.state.replace } } : r.state?.patch ? { state: { patch: r.state.patch } } : {}),
+  };
 }

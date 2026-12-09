@@ -7,12 +7,16 @@ export interface Recorded {
   replies: { text: string; suggestions?: unknown[] }[];
   apps: { input: AppInput; title: string }[];
   updates: { appEventId: string; patch: Record<string, unknown> }[];
+  /** reviseApp calls: the app and the change. */
+  revisions: { appEventId: string; change: Record<string, unknown> }[];
+  /** How many messages each history() call asked for. */
+  historyAsked: number[];
   /** Live activity labels, in order ("" = cleared). */
   activity: { label: string; detail?: string; tool?: string }[];
 }
 
 export function fakeRoom(opts: { history?: HistoryEntry[]; room?: Partial<RoomInfo>; apps?: AppStateSnapshot[] } = {}) {
-  const rec: Recorded = { replies: [], apps: [], updates: [], activity: [] };
+  const rec: Recorded = { replies: [], apps: [], updates: [], revisions: [], historyAsked: [], activity: [] };
   const room: RoomInfo = {
     id: "!room:w4.local",
     name: "My next guitar",
@@ -32,7 +36,7 @@ export function fakeRoom(opts: { history?: HistoryEntry[]; room?: Partial<RoomIn
     roomId: room.id,
     me: "@agent-scout:w4.local",
     info: async () => room,
-    history: async () => opts.history ?? [],
+    history: async (n?: number) => (rec.historyAsked.push(n ?? 40), opts.history ?? []),
     openApps: () => apps,
     getAppState: async (id: string) => apps.find((a) => a.appEventId === id) ?? null,
     mandates: async () => [],
@@ -53,6 +57,11 @@ export function fakeRoom(opts: { history?: HistoryEntry[]; room?: Partial<RoomIn
       rec.updates.push({ appEventId, patch });
       return { appEventId, roomId: room.id, version: 2, state: patch, updatedAt: Date.now() };
     },
+    reviseApp: async (appEventId: string, change: Record<string, unknown>) => {
+      rec.revisions.push({ appEventId, change });
+      return { eventId: "$edit1", revision: { n: 1, from: 0, note: String(change.note) }, title: "Guitar Studio", stateChanged: false };
+    },
+    viewApp: async (appEventId: string) => ({ appEventId, title: "Guitar Studio", summary: "", agent: "@agent-scout:w4.local", mine: true, revision: 0, state: {}, version: 1, source: { html: "<main></main>" } }),
     withTyping: async <T>(fn: () => Promise<T>) => fn(),
     activity: (label: string, o: { detail?: string; tool?: string } = {}) => void rec.activity.push({ label, ...o }),
   };
@@ -69,7 +78,7 @@ export const scoutRecord = (over: Partial<InternalAgent> = {}): InternalAgent =>
   color: "#e7eef8",
   category: "personal",
   publisher: { name: "W4", verified: true },
-  runtime: { type: "hosted", systemPrompt: "You are Scout.", capabilities: ["price-history", "web-research"], generativeApps: true },
+  runtime: { type: "hosted", systemPrompt: "You are Scout.", capabilities: ["price-history", "web-research"], generativeApps: true, abilities: {} },
   scopes: ["read_conversation", "post_messages", "post_apps"],
   defaultMode: "mention",
   pricing: FREE_PRICING,
@@ -79,6 +88,7 @@ export const scoutRecord = (over: Partial<InternalAgent> = {}): InternalAgent =>
   config: [],
   visibility: "public",
   features: [],
+  abilities: [],
   suggestedNames: [],
   ownerId: null,
   firstParty: true,
