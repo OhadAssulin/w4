@@ -127,13 +127,13 @@ function applyContext(ctx) {
   recompute("context");
 }
 // W4's harness (its tests and demo recordings) pressing what a person would: the
-// button whose text or label starts with params.text, in the card (an option)
+// button (or a checkbox's or radio's label) whose text or label starts with params.text, in the card (an option)
 // that mentions params.within; it goes through the app's own handlers, and a
 // ripple shows where. Only the host can ask (messages from the parent window).
 function pressFor(p) {
   var want = String(p.text || "").trim().toLowerCase(), scope = String(p.within || "").trim().toLowerCase();
   function label(el) { return String(el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase(); }
-  var el = [].slice.call(document.querySelectorAll("button,a,[role=button],[role=tab]")).filter(function (x) {
+  var el = [].slice.call(document.querySelectorAll("button,a,[role=button],[role=tab],label")).filter(function (x) {
     if (!want || label(x).indexOf(want) !== 0 || !x.getClientRects().length) return false;
     var card = scope && x.closest("article,li,tr,.option,.card");
     return !scope || (!!card && String(card.textContent).toLowerCase().indexOf(scope) >= 0);
@@ -155,6 +155,7 @@ function handle(m) {
   var p = m.params || {};
   switch (m.method) {
     case "w4/harness/press": post({ type: "w4/harness", id: m.id, result: pressFor(p) }); return;
+    case "w4/harness/has": post({ type: "w4/harness", id: m.id, result: { found: String(document.body.innerText).toLowerCase().indexOf(String(p.text || "").toLowerCase()) >= 0 } }); return;
     case "ui/notifications/tool-input": w4.toolInput = p.arguments || {}; emit("input", w4.toolInput); return;
     case "ui/notifications/tool-result": applyResult(p, "remote"); return;
     case "ui/notifications/host-context-changed": applyContext(p); return;

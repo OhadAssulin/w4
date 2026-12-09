@@ -87,9 +87,13 @@ export async function waitText(text: string, timeout = 150_000): Promise<string>
   return ok ? "ok" : `timeout waiting for "${text}"`;
 }
 
-export function press(key: string): string {
+/** A key on what has focus. "Meta+ArrowUp", "Ctrl+ArrowUp": with those modifiers; one character: with ⌘. */
+export function press(chord: string): string {
+  const parts = chord.length > 1 ? chord.split("+") : [chord];
+  const key = parts.pop() ?? chord;
+  const mods = new Set(parts.map((m) => m.toLowerCase()));
   const target = document.activeElement ?? document.body;
-  target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, metaKey: key.length === 1 }));
+  target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, metaKey: mods.has("meta") || key.length === 1, ctrlKey: mods.has("ctrl"), shiftKey: mods.has("shift"), altKey: mods.has("alt") }));
   return "ok";
 }
 
