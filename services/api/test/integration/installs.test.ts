@@ -146,6 +146,42 @@ describe("settings", () => {
   });
 });
 
+describe("abilities", () => {
+  const SHORTLIST = { name: "shortlist", description: "Shortlist 3–5 options with a pick", hint: "what, budget, where" };
+
+  it("are published by the agent itself and show in its listing", async () => {
+    const token = await publish("noa", { starterPrompts: ["Compare three laptops"] });
+    const session = await agentSession(token);
+    expect((await call(h.app, "GET", "/agent-api/abilities", { token: session })).body.abilities).toEqual([]);
+
+    const put = await call(h.app, "PUT", "/agent-api/abilities", { token: session, body: { abilities: [SHORTLIST, { name: "deal", description: "Is this a good price?" }] } });
+    expect(put.status, JSON.stringify(put.body)).toBe(200);
+    expect((put.body.abilities as { name: string }[]).map((a) => a.name)).toEqual(["shortlist", "deal"]);
+    expect(typeof put.body.updatedAt).toBe("string");
+
+    // The store sees them; nothing else in the listing changed.
+    const listed = await call(h.app, "GET", "/agents/noa");
+    expect(listed.body.abilities).toEqual([SHORTLIST, { name: "deal", description: "Is this a good price?" }]);
+    expect(listed.body.starterPrompts).toEqual(["Compare three laptops"]);
+
+    // Publishing again replaces the list.
+    await call(h.app, "PUT", "/agent-api/abilities", { token: session, body: { abilities: [SHORTLIST] } });
+    expect((await call(h.app, "GET", "/agent-api/abilities", { token: session })).body.abilities).toEqual([SHORTLIST]);
+    // A later edit of the listing by its developer keeps them.
+    await call(h.app, "PATCH", "/developer/agents/noa", { token: dev.token, body: { tagline: "Still helps" } });
+    expect((await call(h.app, "GET", "/agents/noa")).body.abilities).toEqual([SHORTLIST]);
+  });
+
+  it("are checked, and only agents publish them", async () => {
+    const session = await agentSession(await publish("noa"));
+    const bad = (abilities: unknown) => call(h.app, "PUT", "/agent-api/abilities", { token: session, body: { abilities } });
+    expect((await bad([{ name: "Not OK", description: "x" }])).status).toBe(400);
+    expect((await bad([SHORTLIST, SHORTLIST])).status).toBe(400);
+    expect((await bad(Array.from({ length: 13 }, (_, i) => ({ name: `a${i}`, description: "x" })))).status).toBe(400);
+    expect((await call(h.app, "PUT", "/agent-api/abilities", { token: alex.token, body: { abilities: [SHORTLIST] } })).body.error?.code).toBe("agents_only");
+  });
+});
+
 describe("your name for your agent", () => {
   it("is given when adding it, changed later, and read by the agent", async () => {
     const token = await publish("artist", { suggestedNames: ["Haring", "Leo"] });

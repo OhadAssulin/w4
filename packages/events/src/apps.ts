@@ -81,6 +81,35 @@ export const ConvertRequest = z.object({
 });
 export type ConvertRequest = z.infer<typeof ConvertRequest>;
 
+/**
+ * In an app message's m.new_content (an m.replace of the card, by the app's agent):
+ * which change this is. The original card is version 0.
+ */
+export const AppRevision = z.object({
+  /** Counts changes: 1 for the first. */
+  n: z.number().int().positive(),
+  /** The version this one was based on (none: it's the original again, nothing to undo). */
+  from: z.number().int().nonnegative().optional(),
+  /** Set when Undo put back version `restores`. */
+  restores: z.number().int().nonnegative().optional(),
+  /** Who asked for it (a person or agent in the room). */
+  by: z.string().max(255).optional(),
+  /** One line on what changed: "Added a price filter". */
+  note: z.string().max(200).default(""),
+});
+export type AppRevision = z.infer<typeof AppRevision>;
+
+/** w4.app.undo: anyone in the room → the app's agent. "Put back the version before this one." */
+export const AppUndo = z.object({
+  appEventId: z.string().max(255),
+  /** The app's agent (the card's sender). */
+  agent: z.string().max(255),
+  /** The revision on screen when Undo was chosen; ignored if the app changed again since. */
+  revision: z.number().int().positive(),
+  requestId: z.string().max(64),
+});
+export type AppUndo = z.infer<typeof AppUndo>;
+
 /** w4.app.call: participant → agent. */
 export const AppCall = z.object({
   /** Event id of the app card message. */

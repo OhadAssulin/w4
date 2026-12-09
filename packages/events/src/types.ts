@@ -17,6 +17,12 @@ export const W4 = {
   CONVERT_REQUEST: "w4.convert.request",
   /** Content key on an app message: the agent's own message this app takes the place of. */
   REPLACES_KEY: "w4.replaces",
+  /** Content key on a message: the apps and the agent's ability it refers to with @ (refs.ts). */
+  REFS_KEY: "w4.refs",
+  /** Content key in an app message's m.new_content: which change of the app this is (AppRevision). */
+  REVISION_KEY: "w4.revision",
+  /** Message event: someone in the room asks an app's agent to put back the app's previous version. */
+  APP_UNDO: "w4.app.undo",
   /** State event (state_key = mandate id): an agent spending mandate. */
   MANDATE: "w4.mandate",
   /** Message event: the agent asks a person to approve something. */
