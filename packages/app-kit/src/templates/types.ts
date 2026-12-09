@@ -1,7 +1,7 @@
 // Showcase templates: hand-built apps an agent instantiates with data.
 import type { z } from "zod";
 
-export const TEMPLATE_NAMES = ["shortlist", "poll", "briefing"] as const;
+export const TEMPLATE_NAMES = ["shortlist", "poll", "briefing", "form"] as const;
 export type TemplateName = (typeof TEMPLATE_NAMES)[number];
 
 export interface TemplateDefinition<T = unknown> {

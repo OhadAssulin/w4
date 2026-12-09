@@ -34,6 +34,9 @@ const activity: Record<TemplateName, Record<string, unknown>> = {
   shortlist: { likes: { [ME.userId]: { "alder-s": true }, "@maya:w4.local": { "alder-s": true, "meridian-t": true } } },
   poll: { votes: { "@noa:w4.local": "oat-oak", "@maya:w4.local": "oat-oak", "@leo:w4.local": "early-bird", [ME.userId]: "oat-oak" } },
   briefing: {},
+  form: {
+    submissions: { "@maya:w4.local": { values: {}, at: 0 }, "@noa:w4.local": { values: {}, at: 0 } },
+  },
 };
 
 mkdirSync(outDir, { recursive: true });

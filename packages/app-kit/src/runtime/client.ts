@@ -210,6 +210,21 @@ w4.ask = function (prompt, context) {
   if (context !== undefined) args.context = context;
   return w4.callTool("w4_ask_agent", args);
 };
+// Send what this person filled in to the agent. The values are saved under
+// state.submissions[me] first; the agent answers under state.results[me] or in chat.
+w4.submit = function (values, opts) {
+  opts = opts || {};
+  var args = { values: isObj(values) ? values : {} };
+  if (opts.form) args.form = String(opts.form);
+  if (opts.summary) args.summary = String(opts.summary);
+  return w4.callTool("w4_submit", args);
+};
+// This person's entry in a per-person map of the state (votes, submissions, results).
+w4.mine = function (key) {
+  var bag = w4.state[key], me = w4.me && w4.me.userId;
+  if (!isObj(bag)) return undefined;
+  return me && bag[me] !== undefined ? bag[me] : bag["$me"];
+};
 w4.say = function (text) { return request("ui/message", { role: "user", content: [{ type: "text", text: String(text) }] }); };
 w4.openLink = function (url) { return request("ui/open-link", { url: String(url) }); };
 

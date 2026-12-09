@@ -23,6 +23,8 @@ The platform wraps your html with a strict CSP (no network at all), the W4 style
 - w4.onState(fn): fn(state, info) runs now and after every change (yours, other people's, or the agent's). Render everything here.
 - w4.setState(patch, description?): merge a patch into the shared state for everyone. Optimistic, returns a Promise.
 - w4.ask(prompt, context?): ask the agent (you) to do something; the answer arrives in chat or as a state update.
+- w4.submit(values, { summary?, form? }): send what this person filled in to the agent (values: id → text, number, true/false or a list of picked ids; summary: the answers as people read them, "Question: answer" per line). It's saved under state.submissions[me] for everyone first; the agent answers under state.results[me] ({ title?, text?, items?: [{ label, score?, note? }], inChat? }) or in the chat. Show "Sent" once w4.mine("submissions") exists, and the result once w4.mine("results") does. Use it for questionnaires, sign-ups and anything the agent should work from; use w4.setState for choices everyone shares.
+- w4.mine(key): this person's entry in a per-person map (w4.mine("votes"), w4.mine("results")).
 - w4.say(text): post a chat message as the current person. w4.openLink(url): open a link in the browser.
 - w4.callTool(name, args): call another tool of your MCP server (rarely needed).
 - w4.me ({ userId, displayName } or null), w4.participants ([{ userId, displayName, isAgent }]), w4.people() (participants who are not agents), w4.isMe(id), w4.nameOf(id) ("You" for me), w4.initials(name).
@@ -72,7 +74,7 @@ with state: { "title": "Where should we eat?", "filters": { "vegan": false }, "v
 
 ## Rules
 - No network: no fetch, CDNs, external fonts, scripts or images (use data: URIs, CSS shapes or inline SVG). The CSP blocks them anyway.
-- No alert, confirm, prompt, window.open, forms that submit, or localStorage for anything important. Use w4.setState for shared data and w4.ask for agent actions.
+- No alert, confirm, prompt, window.open, forms that submit, or localStorage for anything important. Use w4.setState for shared data, w4.submit for answers the agent works from and w4.ask for agent actions.
 - Render from w4.state inside w4.onState; never keep a second copy of shared data. Handle missing fields and empty lists gracefully (show an empty state).
 - Keep the html under ~30 KB. Reuse the classes above; add only a little custom CSS.
 - Accessible: real <button>s and <label>s, aria-pressed on toggles, text contrast from the theme variables, visible focus (built in).

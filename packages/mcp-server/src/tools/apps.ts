@@ -10,7 +10,7 @@ const CreateApp = z.object({
   title: z.string().min(1).max(60),
   summary: z.string().max(140).optional(),
   icon: z.string().optional().describe("Lucide icon name, e.g. 'guitar', 'calendar', 'list-checks'"),
-  template: z.enum(TEMPLATE_NAMES).optional().describe("Ready-made app: shortlist, poll or briefing. Use with `data`."),
+  template: z.enum(TEMPLATE_NAMES).optional().describe("Ready-made app: shortlist, poll, briefing or form. Use with `data`."),
   data: z.record(z.string(), z.unknown()).optional().describe("Template data (see w4_app_guide for the shapes)."),
   html: z.string().optional().describe("Your own app (HTML/CSS/JS). The W4 app kit and window.w4 are injected."),
   state: z.record(z.string(), z.unknown()).optional().describe("Initial shared state for a custom HTML app."),

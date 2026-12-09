@@ -45,6 +45,13 @@ const REVISABLE: Record<TemplateName, Revisable> = {
     people: [],
     settings: ["prefsOn"],
   },
+  form: {
+    derived: ["submissions", "results"],
+    // What people sent, and what they got back, stays theirs when the questions change.
+    data: (s) => omit(s, ["submissions", "results"]),
+    people: ["submissions", "results"],
+    settings: [],
+  },
 };
 
 /** Pure: the template data behind an app's state (photo references stay "w4img:<n>"). */
