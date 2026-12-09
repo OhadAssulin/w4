@@ -1,7 +1,9 @@
 // Composer logic: drafts, mention autocomplete, typing notifications, sending.
 import { isPhone } from "@/hooks/usePhone";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { activeMention, filterCandidates, insertMention, type MentionCandidate, type MentionQuery } from "@/core/mentions";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { activeMention, insertMention, type MentionQuery } from "@/core/mentions";
+import { isAbility, type AtCandidate } from "@/core/at-menu";
+import { remember, useAtMatches } from "./useAtMenu";
 import { editText, sendText, setTyping } from "@/core/matrix/messages";
 import type { AiGenerated } from "@w4/events";
 import type { RoomSummary } from "@/core/types";
@@ -19,7 +21,9 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
   const [text, setText] = useState(draft);
   const [query, setQuery] = useState<MentionQuery | null>(null);
   const [index, setIndex] = useState(0);
-  const picked = useRef<MentionCandidate[]>([]);
+  const picked = useRef<AtCandidate[]>([]);
+  // After picking an ability: what to write next, as ghost text until you type.
+  const [hint, setHint] = useState<string | null>(null);
   // An App AI result put here (Send to chat): sent with its marker, unless the field is emptied first.
   const generated = useRef<AiGenerated | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -32,6 +36,7 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
     picked.current = [];
     generated.current = null;
     setQuery(null);
+    setHint(null);
     // On a phone, opening a chat shouldn't throw up the keyboard.
     if (!isPhone()) inputRef.current?.focus();
   }, [roomId]);
@@ -51,20 +56,18 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
   useEffect(() => {
     if (bus.insert?.roomId === roomId) {
       if (bus.insert.generated) generated.current = bus.insert.generated;
+      if (bus.insert.picks) picked.current.push(...bus.insert.picks);
       setText((t) => (t ? `${t} ${bus.insert?.text}` : (bus.insert?.text ?? "")));
       inputRef.current?.focus();
     }
   }, [bus.insert, roomId]);
 
-  const candidates = useMemo<MentionCandidate[]>(
-    () => room.members.filter((m) => m.membership === "join" || m.membership === "invite").map((m) => ({ userId: m.userId, name: m.realName ?? m.name, ...(m.realName ? { label: m.name } : {}), isAgent: m.isAgent })),
-    [room.members],
-  );
-  const matches = useMemo(() => (query ? filterCandidates(candidates, query.query) : []), [candidates, query]);
+  const { groups, matches, appLine } = useAtMatches(room, text, query, picked.current);
 
   const change = useCallback(
     (value: string, caret: number) => {
       setText(value);
+      setHint(null);
       if (!value.trim()) generated.current = null;
       if (!editing) setDraft(roomId, value);
       setQuery(activeMention(value, caret));
@@ -75,16 +78,17 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
   );
 
   const pick = useCallback(
-    (c: MentionCandidate) => {
+    (c: AtCandidate) => {
       if (!query) return;
       const next = insertMention(text, query, c);
-      picked.current.push(c);
+      remember(picked, c, room);
       setText(next.text);
       setDraft(roomId, next.text);
       setQuery(null);
+      setHint(isAbility(c) && c.hint ? c.hint : null);
       requestAnimationFrame(() => inputRef.current?.setSelectionRange(next.caret, next.caret));
     },
-    [query, roomId, setDraft, text],
+    [query, room, roomId, setDraft, text],
   );
 
   /** Empties the field after sending: text, draft, typing, picked mentions, reply/edit banner. */
@@ -94,6 +98,7 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
     setTyping(room.roomId, false);
     picked.current = [];
     generated.current = null;
+    setHint(null);
     bus.clear();
   }, [bus, roomId, room.roomId, setDraft]);
 
@@ -105,7 +110,7 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
     clearField();
     if (editing && value === editing.body.trim()) return;
     try {
-      if (editing) await editText(room.roomId, editing.id, value);
+      if (editing) await editText(room.roomId, editing.id, value, mentions);
       else await sendText(room.roomId, value, mentions, reply?.id, thread, marker);
     } catch {
       useUi.getState().toast("Message not sent. Check your connection.", "error");
@@ -124,13 +129,13 @@ export function useComposerState(room: RoomSummary, thread?: { root: string; lat
   const startMention = () => insertAt(inputRef.current, text, change);
 
   // editLast: ↑ in an empty field edits your last message here (this conversation, or this thread).
-  return { text, change, send, takeCaption, inputRef, matches, index, setIndex, pick, mentionKey, editLast: () => !text && !editing && editLastMessage(room.roomId, thread?.root), startMention, editing, reply, bus };
+  return { text, change, send, takeCaption, inputRef, matches, groups, index, setIndex, pick, mentionKey, hint, appLine, editLast: () => !text && !editing && editLastMessage(room.roomId, thread?.root), startMention, editing, reply, bus };
 }
 
 /** A key in the mention menu (↑ ↓ pick, Enter / Tab choose, Escape close). True when the menu handled it. */
 function mentionMenuKey(
   e: React.KeyboardEvent,
-  m: { open: boolean; matches: MentionCandidate[]; index: number; setIndex: (f: (i: number) => number) => void; pick: (c: MentionCandidate) => void; close: () => void },
+  m: { open: boolean; matches: AtCandidate[]; index: number; setIndex: (f: (i: number) => number) => void; pick: (c: AtCandidate) => void; close: () => void },
 ): boolean {
   if (!m.open || m.matches.length === 0) return false;
   const n = m.matches.length;

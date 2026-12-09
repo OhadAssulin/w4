@@ -38,7 +38,7 @@ export function AreaFrame({ room, timeline, area, editing, single, pickNow, onPi
     onPicked?.(id);
   };
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg" aria-label={`${title} area`} data-area={area.id}>
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-bg" aria-label={`${title} area`} data-area={area.id} data-area-app={area.kind === "app" ? area.ref : undefined}>
       {(editing || (!single && showsHeader(area) && area.kind !== "website")) && (
         <div ref={bar} className={`flex h-9 shrink-0 items-center gap-2 border-b border-line-soft px-3 ${editing ? "bg-lavender-card" : "bg-header"}`}>
           <Icon size={14} className="shrink-0 text-accent-icon" />

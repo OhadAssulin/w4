@@ -2,7 +2,7 @@
 // join, approval) extend this, so `ctx.reply(...)`, `ctx.sendApp(...)` etc.
 // always target the right room.
 import type { AppParticipant } from "@w4/app-kit";
-import { W4, type AppCard, type LayoutArea, type Mandate, type RoomLayout, type Spend } from "@w4/events";
+import { W4, type LayoutArea, type Mandate, type RoomLayout, type Spend } from "@w4/events";
 import type { AgentCore } from "../core.js";
 import type {
   AppInput,
@@ -18,7 +18,8 @@ import type {
   SpendInput,
   UpdateAppOptions,
 } from "../types.js";
-import { appMessageContent, initialResult, needsUpload, prepareApp } from "../apps/cards.js";
+import { appMessageContent, initialResult, prepareApp } from "../apps/cards.js";
+import { deliverableCard } from "../apps/deliver.js";
 import { nextSnapshot } from "../apps/store.js";
 import { fetchHistory } from "../matrix/history.js";
 import { isTransientError, sleep, withRetry } from "../util/async.js";
@@ -39,6 +40,9 @@ import {
   type PlaceOptions,
 } from "./layout.js";
 import { describeLayout, type DescribedLayout } from "./layout-describe.js";
+import { reviseApp, undoApp, viewApp, type AppChanged, type AppView } from "./app-changes.js";
+import type { AppChange } from "../apps/revise.js";
+import { loadAppVersions, type AppVersions } from "../apps/versions.js";
 import { errorText } from "../log.js";
 
 export class RoomHandle {
@@ -153,7 +157,7 @@ export class RoomHandle {
   async sendApp(input: AppInput, opts: { replaces?: string; inLayout?: boolean } = {}): Promise<SentApp> {
     const participants = await this.participants();
     const prepared = prepareApp(input, this.core.userId, participants);
-    const card = await this.deliverable(prepared.card);
+    const card = await deliverableCard(this.core, this.roomId, prepared.card);
     // In a thread, the app goes in the thread too.
     const thread = this.relation?.threadRoot ? relatesTo({ threadRoot: this.relation.threadRoot }) : undefined;
     const replaces = opts.replaces ? { [W4.REPLACES_KEY]: opts.replaces } : {};
@@ -240,23 +244,6 @@ export class RoomHandle {
     return clearRoomLayout(this.core, this.roomId);
   }
 
-  /** Inline small documents; upload big ones as (encrypted) media. */
-  private async deliverable(card: AppCard): Promise<AppCard> {
-    const html = card.resource.html;
-    if (!html || !needsUpload(appMessageContent(card))) return card;
-    const info = await this.info();
-    const client = this.core.client;
-    const resource = { ...card.resource };
-    delete resource.html;
-    if (info.isEncrypted && client.crypto) {
-      const { buffer, file } = await client.crypto.encryptMedia(Buffer.from(html, "utf8"));
-      const url = await client.uploadContent(buffer, "application/octet-stream", "app.html");
-      return { ...card, resource: { ...resource, file: { ...file, url } } };
-    }
-    const url = await client.uploadContent(Buffer.from(html, "utf8"), "text/html", "app.html");
-    return { ...card, resource: { ...resource, url } };
-  }
-
   /** Current shared state of an app this agent owns (cache, else replayed from the room). */
   getAppState(appEventId: string): Promise<AppStateSnapshot | null> {
     return this.core.apps.get(this.roomId, appEventId);
@@ -276,6 +263,29 @@ export class RoomHandle {
       await this.broadcast(next, opts.description);
       return next;
     });
+  }
+
+  /**
+   * Change one of your apps in place (an edit of its card): new template data or HTML,
+   * a new title, summary or icon. It stays where people put it, with their state.
+   */
+  reviseApp(appEventId: string, change: AppChange): Promise<AppChanged> {
+    return reviseApp(this, this.core, appEventId, change);
+  }
+
+  /** Put back the version the app's latest one came from. Null: nothing to undo (or it changed again since `revision`). */
+  undoApp(appEventId: string, opts: { revision?: number; by?: string } = {}): Promise<AppChanged | null> {
+    return undoApp(this, this.core, appEventId, opts);
+  }
+
+  /** An app here as a model reads it: your own with its template data or HTML; anyone's state. */
+  viewApp(appEventId: string): Promise<AppView | null> {
+    return viewApp(this.core, this.roomId, appEventId);
+  }
+
+  /** An app's versions: the card as posted and each change its agent made. */
+  appVersions(appEventId: string): Promise<AppVersions | null> {
+    return loadAppVersions(this.core.client, this.roomId, appEventId);
   }
 
   /** Send w4.app.update for a snapshot and remember it. */

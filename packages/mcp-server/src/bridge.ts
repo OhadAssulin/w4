@@ -25,7 +25,12 @@ export async function startBridge(opts: BridgeOptions): Promise<Bridge> {
     name: opts.name,
     logger: stderrLogger({ agent: "mcp" }),
     deviceName: "W4 MCP server",
+    // Abilities come from the listing (or w4_set_abilities); nothing to publish at start.
+    publishAbilities: false,
   });
+  // The listing's abilities, so a message that invokes one arrives with ctx.ability.
+  const listed = await agent.platform.abilities().catch(() => null);
+  for (const a of listed?.abilities ?? []) agent.ability(a);
 
   agent.onMessage((ctx) => {
     if (!ctx.shouldRespond) return;
@@ -38,6 +43,8 @@ export async function startBridge(opts: BridgeOptions): Promise<Bridge> {
       senderName: ctx.sender.displayName,
       text: ctx.text,
       reason: ctx.room.isDirect ? "direct" : ctx.mentionsMe ? "mention" : ctx.isReplyToMe ? "reply" : "active",
+      ...(ctx.ability ? { ability: { name: ctx.ability.name, text: ctx.ability.text } } : {}),
+      ...(ctx.refs?.apps.length ? { refs: { apps: ctx.refs.apps } } : {}),
       ts: ctx.event.ts,
     });
   });

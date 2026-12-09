@@ -180,10 +180,12 @@ describe("developer agents", () => {
     const internalCaps = await call(h.app, "GET", "/internal/capabilities", { headers: gateway });
     expect(internalCaps.body.find((c) => c.id === "acme-flights")?.headers).toEqual({ "x-api-key": "k" });
 
-    const hosted = sdkAgent("hosted-one", { runtime: { type: "hosted", systemPrompt: "Secret sauce", capabilities: ["acme-flights"] } });
+    const abilities = { shortlist: { instructions: "Secret recipe", history: 5 } };
+    const hosted = sdkAgent("hosted-one", { runtime: { type: "hosted", systemPrompt: "Secret sauce", capabilities: ["acme-flights"], abilities } });
     await call(h.app, "POST", "/developer/agents", { token: dev.token, body: hosted });
-    expect((await call(h.app, "GET", "/agents/hosted-one")).body.runtime).toMatchObject({ systemPrompt: "" });
-    expect((await call(h.app, "GET", "/agents/hosted-one", { token: dev.token })).body.runtime).toMatchObject({ systemPrompt: "Secret sauce" });
+    // The prompt and the per-ability instructions are the publisher's: the public listing has neither.
+    expect((await call(h.app, "GET", "/agents/hosted-one")).body.runtime).toMatchObject({ systemPrompt: "", abilities: {} });
+    expect((await call(h.app, "GET", "/agents/hosted-one", { token: dev.token })).body.runtime).toMatchObject({ systemPrompt: "Secret sauce", abilities });
     expect((await call(h.app, "POST", "/developer/capabilities", { token: dev.token, body: { ...cap.body, id: "web4-x" } })).status).toBe(409);
   });
 });

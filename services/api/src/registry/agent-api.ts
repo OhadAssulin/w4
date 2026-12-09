@@ -3,9 +3,19 @@
 //   GET  /agent-api/installs          everyone who added it, with their settings
 //   GET  /agent-api/installs/:userId  one person
 //   POST /agent-api/outreach          may I contact these people/agents/groups for this person?
+//   GET  /agent-api/abilities         the abilities in its listing (the @ menu's "@Noa:shortlist")
+//   PUT  /agent-api/abilities         publish them (replaces the list; nothing else in the listing changes)
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { isEntitled, OutreachRequest, type AgentInstallation, type OutreachDecision, type OutreachTarget } from "@w4/events";
+import {
+  isEntitled,
+  OutreachRequest,
+  PublishAbilities,
+  type AgentInstallation,
+  type OutreachDecision,
+  type OutreachTarget,
+  type PublishedAbilities,
+} from "@w4/events";
 import type { AppContext } from "../context.js";
 import { forbidden, notFound, unauthorized } from "../http/errors.js";
 import { limit } from "../http/rate-limit.js";
@@ -44,6 +54,23 @@ export function registerAgentApiRoutes(app: FastifyInstance, ctx: AppContext): v
     const row = await installOfUser(ctx.sql, agent.id, userId);
     if (!row) throw notFound("This person hasn't added you.");
     return toAgentInstallation(row, ctx.secrets);
+  });
+
+  app.get("/agent-api/abilities", { config }, async (req): Promise<PublishedAbilities> => {
+    const agent = await self(req);
+    const [row] = await ctx.sql<{ updated_at: Date }[]>`select updated_at from agents where id = ${agent.id}`;
+    return { abilities: agent.manifest.abilities ?? [], updatedAt: (row?.updated_at ?? agent.created_at).toISOString() };
+  });
+
+  app.put("/agent-api/abilities", { config: { ...config, ...limit(10, "1 minute") } }, async (req): Promise<PublishedAbilities> => {
+    const agent = await self(req);
+    const { abilities } = parse(PublishAbilities, req.body);
+    const [row] = await ctx.sql<{ updated_at: Date }[]>`
+      update agents set manifest = jsonb_set(manifest, '{abilities}', ${ctx.sql.json(abilities as never)}), updated_at = now()
+      where id = ${agent.id} and deleted_at is null
+      returning updated_at`;
+    if (!row) throw notFound("Agent not found.");
+    return { abilities, updatedAt: row.updated_at.toISOString() };
   });
 
   app.post("/agent-api/outreach", { config: { ...config, ...limit(60, "1 minute") } }, async (req): Promise<OutreachDecision> => {

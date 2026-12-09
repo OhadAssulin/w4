@@ -37,7 +37,8 @@ export { agentMxid };
  */
 export function toAgentRecord(row: AgentRow, serverName: string, full: boolean): AgentRecord {
   const m = row.manifest;
-  const runtime = m.runtime.type === "hosted" && !full ? { ...m.runtime, systemPrompt: "" } : m.runtime;
+  // A hosted agent's prompt and its per-ability instructions are the publisher's own.
+  const runtime = m.runtime.type === "hosted" && !full ? { ...m.runtime, systemPrompt: "", abilities: {} } : m.runtime;
   return {
     ...m,
     runtime,

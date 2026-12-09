@@ -1,11 +1,12 @@
 // Sending: text (markdown + mentions), reactions, typing, app calls, approvals. Media: send-media.ts.
 import type { Reaction } from "../types";
-import { W4, type AiGenerated, type ApprovalResponse, type AppCall, type ConvertRequest, type ToolResult } from "@w4/events";
+import { W4, refsOf, type AiGenerated, type ApprovalResponse, type AppCall, type ConvertRequest, type ToolResult } from "@w4/events";
 import type { MatrixEvent } from "matrix-js-sdk";
 import { appCalls } from "../apps/registry";
 import { newCallId } from "../app-calls";
 import { looksLikeMarkdown, renderMarkdown } from "../markdown";
-import { resolveMentions, type MentionCandidate } from "../mentions";
+import type { AtCandidate } from "../at-menu";
+import { keptOnEdit, markdownWithPills, resolveRefs } from "../at-refs";
 import { mx } from "./client";
 import { sendRaw } from "./raw";
 
@@ -13,15 +14,20 @@ type Content = Record<string, unknown>;
 
 const send = (roomId: string, type: string, content: Content) => sendRaw(roomId, type, content);
 
-export function buildTextContent(text: string, mentions: MentionCandidate[]): Content {
-  const resolved = resolveMentions(text, mentions);
-  const content: Content = { msgtype: "m.text", body: text, "m.mentions": { user_ids: resolved.userIds } };
-  if (resolved.html) {
+/**
+ * A text message: markdown, mentions (m.mentions and pills), and what else was
+ * picked in the @ menu (apps, an ability) as "w4.refs" for the agents.
+ */
+export function buildTextContent(text: string, picked: AtCandidate[], roomId = ""): Content {
+  const r = resolveRefs(text, picked, roomId);
+  const content: Content = { msgtype: "m.text", body: text, "m.mentions": { user_ids: r.userIds } };
+  if (r.refs) content[W4.REFS_KEY] = r.refs;
+  if (looksLikeMarkdown(text)) {
     content.format = "org.matrix.custom.html";
-    content.formatted_body = looksLikeMarkdown(text) ? renderMarkdown(text) : resolved.html;
-  } else if (looksLikeMarkdown(text)) {
+    content.formatted_body = r.present.length ? markdownWithPills(text, r.present, roomId, renderMarkdown) : renderMarkdown(text);
+  } else if (r.html) {
     content.format = "org.matrix.custom.html";
-    content.formatted_body = renderMarkdown(text);
+    content.formatted_body = r.html;
   }
   return content;
 }
@@ -33,12 +39,12 @@ export function buildTextContent(text: string, mentions: MentionCandidate[]): Co
 export async function sendText(
   roomId: string,
   text: string,
-  mentions: MentionCandidate[] = [],
+  mentions: AtCandidate[] = [],
   replyTo?: string,
   thread?: { root: string; latest: string },
   generated?: AiGenerated | null,
 ): Promise<void> {
-  const content = buildTextContent(text.trim(), mentions);
+  const content = buildTextContent(text.trim(), mentions, roomId);
   if (generated) content[W4.AI_GENERATED_KEY] = generated;
   if (thread) content["m.relates_to"] = threadRelation(thread.root, replyTo ?? thread.latest, !replyTo);
   else if (replyTo) content["m.relates_to"] = { "m.in_reply_to": { event_id: replyTo } };
@@ -66,8 +72,15 @@ export async function redact(roomId: string, eventId: string): Promise<void> {
   await mx().redactEvent(roomId, eventId);
 }
 
-export async function editText(roomId: string, eventId: string, text: string): Promise<void> {
-  const next = buildTextContent(text, []);
+/** An edit keeps the message's mentions and refs that are still in its text, plus anything picked while editing. */
+export async function editText(roomId: string, eventId: string, text: string, picked: AtCandidate[] = []): Promise<void> {
+  const next = buildTextContent(text, picked, roomId);
+  const original = mx().getRoom(roomId)?.findEventById(eventId)?.getContent() ?? {};
+  const oldIds = (original["m.mentions"] as { user_ids?: unknown } | undefined)?.user_ids;
+  const kept = keptOnEdit(text, { userIds: Array.isArray(oldIds) ? oldIds.filter((x): x is string => typeof x === "string") : [], refs: refsOf(original) }, resolveRefs(text, picked, roomId));
+  next["m.mentions"] = { user_ids: kept.userIds };
+  if (kept.refs) next[W4.REFS_KEY] = kept.refs;
+  else delete next[W4.REFS_KEY];
   await send(roomId, "m.room.message", {
     msgtype: "m.text",
     body: `* ${text}`,

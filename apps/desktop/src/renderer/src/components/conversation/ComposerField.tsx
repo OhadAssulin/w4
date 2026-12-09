@@ -61,7 +61,12 @@ export function ComposerField({ room, s, onFiles, onSubmit, className, textareaC
           <ImagePlus size={18} /> Drop to add to your message
         </div>
       )}
-      <MentionMenu candidates={s.matches} index={s.index} onPick={s.pick} onHover={s.setIndex} />
+      <MentionMenu groups={s.groups} index={s.index} onPick={s.pick} onHover={s.setIndex} />
+      {s.appLine && (
+        <p data-app-pick-line="" className="border-b border-line-soft px-3.5 py-1.5 text-[12.5px] text-muted">
+          {s.appLine}
+        </p>
+      )}
       {(s.reply || s.editing) && (
         <div className="flex items-center gap-2 border-b border-line-soft px-3.5 py-2 text-[13px] text-muted">
           <span className="min-w-0 flex-1 truncate">
@@ -77,6 +82,7 @@ export function ComposerField({ room, s, onFiles, onSubmit, className, textareaC
         <>
           <div className={inline ? "flex items-end" : ""}>
             {inline && leading}
+            <div className={`relative ${inline ? "min-w-0 flex-1" : "w-full"}`}>
             <textarea
               ref={s.inputRef}
               value={s.text}
@@ -99,8 +105,16 @@ export function ComposerField({ room, s, onFiles, onSubmit, className, textareaC
                 }
                 if (e.key === "Escape" && (s.reply || s.editing)) s.bus.clear();
               }}
-              className={`scroll-thin block resize-none bg-transparent text-[16px] leading-[24px] text-ink outline-none placeholder:text-muted ${inline ? "min-w-0 flex-1" : "w-full"} ${textareaClass}`}
+              className={`scroll-thin block w-full resize-none bg-transparent text-[16px] leading-[24px] text-ink outline-none placeholder:text-muted ${textareaClass}`}
             />
+            {s.hint && (
+              // After picking an ability: what to write next, right after what's typed.
+              <div aria-hidden data-ability-hint="" className={`pointer-events-none absolute inset-0 overflow-hidden text-[16px] leading-[24px] break-words whitespace-pre-wrap ${textareaClass}`}>
+                <span className="invisible">{s.text}</span>
+                <span className="text-faint">{s.hint}</span>
+              </div>
+            )}
+            </div>
             {inline && children}
           </div>
           {!inline && children}

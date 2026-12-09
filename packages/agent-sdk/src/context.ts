@@ -1,5 +1,7 @@
 // Context objects handed to agent handlers.
-import type { AgentInstallation, AppCall, ConvertRequest, ToolResult } from "@w4/events";
+import type { AgentInstallation, AppCall, ConvertRequest, MessageRefs, ToolResult } from "@w4/events";
+import type { InvokedAbility } from "./abilities.js";
+import { viewRefApps, type AppView } from "./room/app-changes.js";
 import type { AgentCore } from "./core.js";
 import { RoomHandle } from "./room/handle.js";
 import type { Relation } from "./room/content.js";
@@ -13,8 +15,20 @@ export interface IncomingEvent {
   content: Record<string, unknown>;
 }
 
+/** What a message refers to with @ besides people (w4.refs), and the ability of this agent's it invoked. */
+export interface MessageExtras {
+  refs?: MessageRefs | null;
+  ability?: InvokedAbility | null;
+}
+
 /** A message in a room the agent is in. */
 export class MessageContext extends RoomHandle {
+  /** The apps and ability it refers to with @ (null: none). */
+  readonly refs: MessageRefs | null;
+  /** One of this agent's abilities, if the message invoked it ("@Noa:shortlist …"). */
+  readonly ability: InvokedAbility | null;
+  private refApps: Promise<AppView[]> | null = null;
+
   constructor(
     core: AgentCore,
     readonly room: RoomInfo,
@@ -26,8 +40,17 @@ export class MessageContext extends RoomHandle {
     /** What the platform rules say (direct room, mention, reply, active mode). */
     readonly shouldRespond: boolean,
     relation: Relation,
+    extras: MessageExtras = {},
   ) {
     super(core, room.id, relation);
+    this.refs = extras.refs ?? null;
+    this.ability = extras.ability ?? null;
+  }
+
+  /** The apps the message refers to with @, read once: yours with their template data or HTML, others' state. */
+  referencedApps(): Promise<AppView[]> {
+    this.refApps ??= this.refs?.apps.length ? viewRefApps(this.core, this.roomId, this.refs.apps) : Promise.resolve([]);
+    return this.refApps;
   }
 
   /** The sender's install of this agent (their plan and the settings they chose), or null if they haven't added it. */

@@ -107,6 +107,26 @@ function TryAsking({ agent, busy, onAsk }: { agent: AgentRecord; busy: boolean; 
   );
 }
 
+/** What it offers in the @ menu: "@Noa:shortlist …" in a conversation with it. */
+function Abilities({ agent }: { agent: AgentRecord }) {
+  if (!agent.abilities.length) return null;
+  const name = agent.suggestedNames?.[0] || agent.name;
+  return (
+    <Section title="Abilities">
+      <ul className="space-y-1.5" aria-label="Abilities">
+        {agent.abilities.map((a) => (
+          <li key={a.name} className="flex items-baseline gap-2 text-[13.5px]">
+            <span className="shrink-0 rounded-[5px] bg-lavender px-1.5 font-medium text-ink">
+              @{name}:{a.name}
+            </span>
+            <span className="text-muted">{a.description}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: () => void }) {
   const install = useAgents((s) => s.installs[agent.id]);
   const me = useSession((s) => s.userId);
@@ -186,6 +206,7 @@ export function AgentDetails({ agent, onClose }: { agent: AgentRecord; onClose: 
           </Section>
         )}
         <TryAsking agent={agent} busy={a.busy !== null} onAsk={(p) => void a.run(p, "start", p)} />
+        <Abilities agent={agent} />
         {agent.ownerId === me && <p className="mt-5 text-[12px] text-faint">You built this agent. Manage its listing and credentials in the Developer tab.</p>}
       </div>
     </Modal>

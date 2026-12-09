@@ -20,6 +20,20 @@ export const AgentScope = z.enum([
 ]);
 export type AgentScope = z.infer<typeof AgentScope>;
 
+/**
+ * How a hosted agent runs one of its abilities (private, like its system prompt):
+ * its own few lines, how much of the conversation it reads, and the model.
+ */
+export const HostedAbility = z.object({
+  /** What to do when someone invokes it, on top of the ability's description. */
+  instructions: z.string().max(2000).optional(),
+  /** Messages of the conversation it reads (default 10). */
+  history: z.number().int().min(0).max(80).optional(),
+  /** "provider:model" for this ability's turns (default: the agent's model). */
+  model: z.string().max(100).optional(),
+});
+export type HostedAbility = z.infer<typeof HostedAbility>;
+
 export const HostedRuntime = z.object({
   type: z.literal("hosted"),
   /** "provider:model", e.g. "anthropic:claude-opus-5-5". Defaults to the platform default. */
@@ -29,6 +43,8 @@ export const HostedRuntime = z.object({
   capabilities: z.array(z.string()).default([]),
   /** Let the agent generate interactive apps on the fly. */
   generativeApps: z.boolean().default(true),
+  /** Per-ability turns, by ability name (the abilities themselves are the listing's `abilities`). */
+  abilities: z.record(z.string().max(24), HostedAbility).default({}),
 });
 
 export const WebhookRuntime = z.object({
@@ -53,6 +69,37 @@ export type AgentFeature = z.infer<typeof AgentFeature>;
 
 /** An Agent Store id (agents and capabilities): a URL-safe slug, "noa", "acme-travel". */
 export const AGENT_ID_RE = /^[a-z0-9][a-z0-9-]{1,38}$/;
+
+/** An ability's name: what people type after the colon ("@Noa:shortlist"). */
+export const ABILITY_NAME_RE = /^[a-z][a-z0-9-]{0,23}$/;
+export const MAX_ABILITIES = 12;
+
+/**
+ * Something the agent is good at, offered in the @ menu as "@Noa:shortlist". Picking it
+ * tells the agent the job before it reads anything, so it can answer on a turn built for it.
+ */
+export const AgentAbility = z.object({
+  name: z.string().regex(ABILITY_NAME_RE, "lowercase letters, digits and dashes, starting with a letter (up to 24)"),
+  /** One line in the @ menu: "Shortlist 3–5 options with a pick". */
+  description: z.string().trim().min(1).max(100),
+  /** Ghost text after picking it: what to write next ("what, budget, where"). */
+  hint: z.string().trim().max(60).optional(),
+});
+export type AgentAbility = z.infer<typeof AgentAbility>;
+
+/** An agent's whole list of abilities: unique names, at most MAX_ABILITIES. */
+export const AgentAbilities = z
+  .array(AgentAbility)
+  .max(MAX_ABILITIES)
+  .refine((list) => new Set(list.map((a) => a.name)).size === list.length, "ability names must be unique");
+
+/** PUT /agent-api/abilities body: the running agent publishes its abilities (replacing the list). */
+export const PublishAbilities = z.object({ abilities: AgentAbilities });
+export type PublishAbilities = z.infer<typeof PublishAbilities>;
+
+/** GET and PUT /agent-api/abilities response. */
+export const PublishedAbilities = z.object({ abilities: z.array(AgentAbility), updatedAt: z.string() });
+export type PublishedAbilities = z.infer<typeof PublishedAbilities>;
 
 export const AgentManifest = z.object({
   /** URL-safe slug, unique in the registry: "noa", "acme-travel". */
@@ -88,6 +135,8 @@ export const AgentManifest = z.object({
   suggestedNames: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
   /** What it can do when people ask (e.g. "convert_to_ui"). */
   features: z.array(AgentFeature).default([]),
+  /** Abilities offered in the @ menu ("@Noa:shortlist"). The running agent can publish them itself (PUT /agent-api/abilities). */
+  abilities: AgentAbilities.default([]),
 });
 export type AgentManifest = z.infer<typeof AgentManifest>;
 

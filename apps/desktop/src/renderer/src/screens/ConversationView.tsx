@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { AppPanel } from "@/components/apps/AppPanel";
+import { useStoredCopies } from "@/components/apps/stored-copies";
 import { CallStage, CallStrip } from "@/components/calls/CallStage";
 import { Composer } from "@/components/conversation/Composer";
 import { DelegationNotice } from "@/components/conversation/DelegationNotice";
@@ -101,6 +102,7 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
   const threadId = useUi((s) => s.openThread[roomId] ?? null);
   const apps = useMemo(() => timeline.items.filter((i): i is AppItem => i.kind === "app"), [timeline.items]);
   useAutoOpenApps(roomId, apps, timeline.loaded);
+  useStoredCopies(apps);
   const { tabs, current } = usePanelTabs(roomId, apps);
   const inThisCall = useCalls((s) => s.active?.roomId === roomId);
   const callPanel = useCalls((s) => s.panel);

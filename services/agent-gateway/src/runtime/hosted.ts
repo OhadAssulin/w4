@@ -2,14 +2,19 @@
 // running agent. Messages, app requests and approval answers each run one
 // LLM turn with the room's context.
 import { HOST_TOOLS, type InternalAgent } from "@w4/events";
-import { errorResult, errorText, type Agent, type AppCallContext, type Logger, type MessageContext, type RoomHandle } from "@w4/agent-sdk";
+import { describeRefApps, errorResult, errorText, type Agent, type AppCallContext, type AppView, type Logger, type MessageContext, type RoomHandle } from "@w4/agent-sdk";
 import type { ProviderRegistry } from "../llm/index.js";
 import type { CapabilityRegistry } from "../capabilities/registry.js";
 import { buildSystemPrompt } from "./prompt.js";
 import { renderTurnContext, type Trigger } from "./context.js";
 import { routeTurn } from "./router.js";
 import { buildToolset, type TurnEnv } from "./tools.js";
-import { runTurn } from "./turn.js";
+import { runTurn, type TurnResult } from "./turn.js";
+import type { Route } from "./router.js";
+
+/** Messages an ability turn reads unless its settings say otherwise (a general turn reads 40). */
+export const ABILITY_HISTORY = 10;
+const GENERAL_HISTORY = 40;
 
 export interface HostedDeps {
   providers: ProviderRegistry;
@@ -43,6 +48,8 @@ export class HostedRuntime {
 
   attach(agent: Agent): void {
     this.agent = agent;
+    // The listing's abilities, so messages that invoke one arrive with ctx.ability (the listing already has them).
+    for (const a of this.record.abilities ?? []) agent.ability({ name: a.name, description: a.description, ...(a.hint ? { hint: a.hint } : {}) });
     agent.onMessage((ctx) => this.onMessage(ctx));
     agent.onAppCall((ctx) => this.onAppCall(ctx));
     agent.onApproval(async (ctx) => {
@@ -59,9 +66,24 @@ export class HostedRuntime {
   }
 
   private async onMessage(ctx: MessageContext): Promise<void> {
-    await ctx.withTyping(() =>
-      this.turn(ctx, { kind: "message", senderName: ctx.sender.displayName, senderId: ctx.sender.userId, text: ctx.text, addressed: ctx.mentionsMe || ctx.isReplyToMe || ctx.room.isDirect }),
-    );
+    const a = ctx.ability;
+    const ability = a ? { name: a.name, description: a.description, ...(this.runtime.abilities?.[a.name]?.instructions ? { instructions: this.runtime.abilities[a.name]!.instructions } : {}) } : undefined;
+    await ctx.withTyping(async () => {
+      const refApps = await ctx.referencedApps().catch(() => [] as AppView[]);
+      await this.turn(
+        ctx,
+        {
+          kind: "message",
+          senderName: ctx.sender.displayName,
+          senderId: ctx.sender.userId,
+          text: a ? a.text : ctx.text,
+          addressed: ctx.mentionsMe || ctx.isReplyToMe || ctx.room.isDirect,
+          eventId: ctx.event.eventId,
+          ...(ability ? { ability } : {}),
+        },
+        refApps,
+      );
+    });
   }
 
   private async onAppCall(ctx: AppCallContext) {
@@ -101,19 +123,29 @@ export class HostedRuntime {
     return [...known.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4);
   }
 
-  async turn(handle: RoomHandle, trigger: Trigger): Promise<void> {
+  /** Which model, effort and length: the router's choice, or an ability's own model. */
+  private route(trigger: Trigger, openApps: number): Route {
+    const route = routeTurn({ trigger, openApps, manifestModel: this.runtime.model, defaultModel: this.deps.defaultModel, fastModel: this.deps.fastModel });
+    const model = trigger.kind === "message" && trigger.ability ? this.runtime.abilities?.[trigger.ability.name]?.model : undefined;
+    return model ? { ...route, model, reason: `ability ${trigger.kind === "message" ? trigger.ability?.name : ""} model` } : route;
+  }
+
+  async turn(handle: RoomHandle, trigger: Trigger, refApps: AppView[] = []): Promise<void> {
     const log = this.deps.log.child({ room: handle.roomId });
     const started = Date.now();
+    const ability = trigger.kind === "message" ? trigger.ability : undefined;
     // The context's reads are independent: the sender's install starts now, the rest once the room is known.
     const senderId = trigger.kind === "approval" ? null : trigger.senderId;
     const installing = senderId && this.agent ? this.agent.installation(senderId).catch(() => null) : null;
-    const [room, history] = await Promise.all([handle.info(), handle.history(40)]);
+    const historyLength = ability ? (this.runtime.abilities?.[ability.name]?.history ?? ABILITY_HISTORY) : GENERAL_HISTORY;
+    const [room, history] = await Promise.all([handle.info(), handle.history(historyLength)]);
     const [apps, mandates, capabilities] = await Promise.all([
-      this.openApps(handle, history.filter((h) => h.kind === "app" && h.isMe).map((h) => h.eventId)),
+      // An ability turn sees only the apps the message names.
+      ability ? [] : this.openApps(handle, history.filter((h) => h.kind === "app" && h.isMe).map((h) => h.eventId)),
       this.record.scopes.includes("spend") ? handle.mandates().catch(() => []) : null,
       this.deps.capabilities.resolve([...this.runtime.capabilities, ...room.capabilities]),
     ]);
-    const route = routeTurn({ trigger, openApps: apps.length, manifestModel: this.runtime.model, defaultModel: this.deps.defaultModel, fastModel: this.deps.fastModel });
+    const route = this.route(trigger, apps.length);
     const { provider, model, providerName } = this.deps.providers.resolve(route.model);
     const env: TurnEnv = {
       handle,
@@ -140,6 +172,7 @@ export class HostedRuntime {
         return { id: c.id, name: c.manifest.name, tagline: note ? `${c.manifest.tagline} (${note})` : c.manifest.tagline };
       }),
       trigger,
+      refApps: describeRefApps(refApps, Object.fromEntries(room.members.map((m) => [m.userId, m.displayName]))),
     });
     try {
       const toolset = await buildToolset(env);
@@ -156,11 +189,33 @@ export class HostedRuntime {
         out: result.usage.outputTokens,
         cached: result.usage.cacheReadTokens,
       });
+      this.report(handle, trigger, route, result, started, env.firstWordAt);
     } catch (err) {
       log.error("turn failed", { trigger: trigger.kind, model: route.model, error: errorText(err) });
       if (trigger.kind !== "approval" && !env.stats.replies) {
         await handle.reply("Sorry, I couldn't finish that just now. Please try again in a moment.").catch(() => undefined);
       }
     }
+  }
+
+  /** What the turn cost, for the agent's turns.jsonl (hosted agents report tokens; they don't price them). */
+  private report(handle: RoomHandle, trigger: Trigger, route: Route, result: TurnResult, started: number, firstWordAt?: number): void {
+    const ability = trigger.kind === "message" ? trigger.ability : undefined;
+    this.agent?.reportTurn({
+      trigger: trigger.kind,
+      ...(ability ? { ability: ability.name } : {}),
+      mode: ability ? "directed" : "general",
+      roomId: handle.roomId,
+      ...(trigger.kind === "message" && trigger.eventId ? { eventId: trigger.eventId } : {}),
+      model: route.model,
+      inputTokens: result.usage.inputTokens,
+      cacheReadTokens: result.usage.cacheReadTokens,
+      cacheWriteTokens: result.usage.cacheWriteTokens,
+      outputTokens: result.usage.outputTokens,
+      costUsd: 0,
+      modelCalls: result.iterations,
+      firstWordMs: firstWordAt ? firstWordAt - started : null,
+      doneMs: Date.now() - started,
+    });
   }
 }

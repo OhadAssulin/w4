@@ -22,6 +22,9 @@ import { handleMessage, type MessageHandler, type MessageHandlerEntry } from "./
 import { handleAppCall, type AppCallHandler, type StateChangeHandler } from "./dispatch/app-calls.js";
 import { handleInvite, ensureProfile, type InviteDecision, type JoinHandler } from "./dispatch/invites.js";
 import { handleConvert, type ConvertHandler } from "./dispatch/convert.js";
+import { handleUndo } from "./dispatch/app-undo.js";
+import { AbilityRegistry, publishAbilities, type AbilityDefinition } from "./abilities.js";
+import { writeTurn, type TurnUsage } from "./usage.js";
 import { applyPersona, syncRoomNames } from "./room/persona.js";
 import type { AgentStatus, RoomInfo } from "./types.js";
 import type { AgentInstallation } from "@w4/events";
@@ -56,6 +59,8 @@ export interface AgentOptions {
   /** Ignore messages older than this when (re)starting (10 min). */
   maxEventAgeMs?: number;
   deviceName?: string;
+  /** Put the abilities you declare (agent.ability) in your Agent Store listing at start (default true). */
+  publishAbilities?: boolean;
 }
 
 interface AgentFileState {
@@ -82,6 +87,7 @@ export class Agent {
   private joinHandlers: JoinHandler[] = [];
   private approvalHandlers: ApprovalHandler[] = [];
   private convertHandlers: ConvertHandler[] = [];
+  private abilityRegistry = new AbilityRegistry();
   private watchdog: NodeJS.Timeout | null = null;
   private freshSince = Date.now();
   private fileState: JsonFile<AgentFileState>;
@@ -192,6 +198,26 @@ export class Agent {
     return this;
   }
 
+  /**
+   * Something you're good at, offered in W4's @ menu as "@<your name>:<name>". A message
+   * that invokes it reaches onMessage with `ctx.ability` set (build a turn for that job),
+   * or `run` answers it alone. Declared abilities go to your Agent Store listing at start.
+   */
+  ability(def: AbilityDefinition): this {
+    this.abilityRegistry.add(def);
+    return this;
+  }
+
+  /** The abilities declared so far (what the listing gets). */
+  get abilities() {
+    return this.abilityRegistry.published();
+  }
+
+  /** Record what a turn cost (tokens, money, time): logged, and kept in <storageDir>/turns.jsonl. */
+  reportTurn(usage: Omit<TurnUsage, "ts"> & { ts?: number }): void {
+    writeTurn(join(this.storageDir, "turns.jsonl"), { ...usage, ts: usage.ts ?? Date.now() }, this.log);
+  }
+
   /** Approval answers, including ones that arrive after a restart. */
   onApproval(fn: ApprovalHandler): this {
     this.approvalHandlers.push(fn);
@@ -251,6 +277,7 @@ export class Agent {
     );
     await ensureProfile(core, this.options, this.fileState).catch((err) => this.log.warn("profile update failed", errorFields(err)));
     await client.start();
+    if (this.abilityRegistry.size && this.options.publishAbilities !== false) void publishAbilities(this.platform, this.abilityRegistry.published(), this.log);
     // Once per name of its own: each room shows its owner's name for it, else this one.
     if (this.fileState.value.roomNamesFor !== core.displayName)
       void this.lanes.run("room-names", () =>
@@ -334,6 +361,8 @@ export class Agent {
       } else if (ev.type === W4.CONVERT_REQUEST) {
         const deps = { core: this.requireCore(), handlers: this.convertHandlers };
         void this.lanes.run(`convert:${roomId}`, () => this.safely("convert", () => handleConvert(deps, roomId, ev)));
+      } else if (ev.type === W4.APP_UNDO) {
+        void this.lanes.run(`call:${roomId}`, () => this.safely("undo", () => handleUndo(this.requireCore(), roomId, ev)));
       } else if (ev.type === W4.APPROVAL_RESPONSE) {
         void this.lanes.run(`call:${roomId}`, () => this.safely("approval", () => this.approvalResponse(roomId, ev)));
       }
@@ -346,6 +375,7 @@ export class Agent {
     return {
       core: this.requireCore(),
       handlers: this.messageHandlers,
+      abilities: this.abilityRegistry,
       loopGuard: this.loopGuard,
       isFresh: (ts: number) => ts >= this.freshSince,
       onError: (err: unknown, where: string) => this.reportError(err, where),

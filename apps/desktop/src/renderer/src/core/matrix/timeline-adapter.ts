@@ -7,6 +7,7 @@ import { mentionsUser } from "../mentions";
 import { isAgent } from "../identity";
 import { reduceAppStates, splitThreads } from "../timeline-model";
 import { applyReplacements } from "../convert";
+import { appRevisionView } from "../app-revisions";
 import type { AppState, ApprovalItem, CallItem, Reaction, RoomTimeline, SendStatus, SiteEvent, TimelineItem } from "../types";
 import { attachmentOf } from "./attachment-content";
 import {
@@ -203,7 +204,18 @@ function convert(room: Room, ev: MatrixEvent, me: string, acc: Collected, lastMa
     if (content.msgtype === W4.APP_MSGTYPE && !ev.isRedacted()) {
       const msg = parseAppMessage(content);
       const replaces = typeof content[W4.REPLACES_KEY] === "string" ? (content[W4.REPLACES_KEY] as string) : undefined;
-      if (msg) return { ...base(room, ev, me), kind: "app", card: msg["w4.app"], reactions: reactionsFor(room, ev, me), suggestions: parseSuggestions(content), ...(replaces ? { replaces } : {}) };
+      const edit = ev.replacingEvent();
+      const revision = appRevisionView(content, edit ? { id: edit.getId() ?? "", ts: edit.getTs() } : null, (u) => memberName(room, u));
+      if (msg)
+        return {
+          ...base(room, ev, me),
+          kind: "app",
+          card: msg["w4.app"],
+          reactions: reactionsFor(room, ev, me),
+          suggestions: parseSuggestions(content),
+          ...(replaces ? { replaces } : {}),
+          ...(revision ? { revision } : {}),
+        };
     }
     return messageItem(room, ev, me);
   }

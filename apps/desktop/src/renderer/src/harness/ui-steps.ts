@@ -10,6 +10,7 @@ import { useTimeline } from "@/stores/timeline";
 import { useUi } from "@/stores/ui";
 import { findClickable, sleep, waitUntil } from "./dom";
 import { deadInWindow, regionAt } from "./app-region";
+import { atMenuStep } from "./at-menu-steps";
 
 function messageWith(text: string): Extract<TimelineItem, { kind: "message" | "app" }> | undefined {
   const ui = useUi.getState();
@@ -274,6 +275,6 @@ export async function uiStep(verb: string, arg: string): Promise<string | null> 
     case "msg-more":
       return messageMore(arg);
     default:
-      return null;
+      return atMenuStep(verb, arg);
   }
 }

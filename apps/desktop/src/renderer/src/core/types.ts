@@ -162,9 +162,28 @@ export interface MessageItem extends ItemBase {
   generated?: AiGenerated;
 }
 
+/** An app its agent changed in place: the latest change (w4.revision on the card's edit). */
+export interface AppRevisionView {
+  /** Counts changes (the original is 0). */
+  n: number;
+  /** The version it came from (none: nothing to undo). */
+  from?: number;
+  /** Set when Undo put back that version. */
+  restores?: number;
+  /** Who asked for it. */
+  by?: string;
+  byName?: string;
+  note: string;
+  /** The edit's event id: the frame reloads when it changes. */
+  editId: string;
+  editedAt: number;
+}
+
 export interface AppItem extends ItemBase {
   kind: "app";
   card: AppCard;
+  /** Set once its agent changed it in place. */
+  revision?: AppRevisionView;
   reactions: Reaction[];
   suggestions: Suggestion[];
   /** "Convert to inline UI": the sender's own message this app takes the place of. */

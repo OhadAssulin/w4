@@ -1,6 +1,6 @@
 // Reading a room's past: paginate /messages backwards and decrypt.
 import { EncryptedRoomEvent, type MatrixClient } from "@vector-im/matrix-bot-sdk";
-import { W4, isAgentMxid } from "@w4/events";
+import { W4, isAgentMxid, refsOf } from "@w4/events";
 import type { HistoryEntry, Member } from "../types.js";
 import { localpartOf } from "./rooms.js";
 
@@ -78,20 +78,21 @@ function entryFor(ev: RawEvent, myUserId: string, members: Map<string, Member>):
     };
   }
   const kind = msgtype === "m.notice" ? "notice" : msgtype === "m.emote" ? "emote" : msgtype === "m.text" ? "text" : "media";
-  return { ...base, kind, body: String(c.body ?? "") };
+  const refs = refsOf(c);
+  return { ...base, kind, body: String(c.body ?? ""), ...(refs ? { refs } : {}) };
 }
 
 /** Pure: turn raw events (any order) into chat history, oldest first, with edits applied. */
 export function buildHistory(events: RawEvent[], myUserId: string, members: Member[]): HistoryEntry[] {
   const byId = new Map(members.map((m) => [m.userId, m]));
-  const edits = new Map<string, { body: string; ts: number }>();
+  const edits = new Map<string, { body: string; ts: number; app?: { title?: string; summary?: string } }>();
   const entries: HistoryEntry[] = [];
   for (const ev of events) {
     const rel = relatesTo(ev);
     if (ev.type === "m.room.message" && rel?.rel_type === "m.replace" && rel.event_id) {
-      const nc = ev.content["m.new_content"] as { body?: string } | undefined;
+      const nc = ev.content["m.new_content"] as { body?: string; [W4.APP_MSGTYPE]?: { title?: string; summary?: string } } | undefined;
       const prev = edits.get(rel.event_id);
-      if (nc?.body !== undefined && (!prev || prev.ts <= ev.origin_server_ts)) edits.set(rel.event_id, { body: nc.body, ts: ev.origin_server_ts });
+      if (nc?.body !== undefined && (!prev || prev.ts <= ev.origin_server_ts)) edits.set(rel.event_id, { body: nc.body, ts: ev.origin_server_ts, app: nc[W4.APP_MSGTYPE] });
       continue;
     }
     const entry = entryFor(ev, myUserId, byId);
@@ -99,7 +100,10 @@ export function buildHistory(events: RawEvent[], myUserId: string, members: Memb
   }
   for (const e of entries) {
     const edit = edits.get(e.eventId);
-    if (edit) e.body = edit.body;
+    if (!edit) continue;
+    e.body = edit.body;
+    // A changed app: its new title and summary.
+    if (e.app && edit.app) e.app = { ...e.app, title: String(edit.app.title ?? e.app.title), summary: String(edit.app.summary ?? e.app.summary) };
   }
   return entries.sort((a, b) => a.ts - b.ts);
 }

@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { SIGNATURE_HEADER, WebhookResponse, sign, verify } from "../src/webhook/protocol.js";
 import { postWebhook } from "../src/webhook/client.js";
-import { buildPayload } from "../src/webhook/runtime.js";
+import { buildPayload, revisionChange } from "../src/webhook/runtime.js";
 
 const payload = buildPayload(
   "message",
@@ -86,5 +86,30 @@ describe("WebhookResponse", () => {
     });
     expect(r.apps[0]).toMatchObject({ title: "Counter", summary: "", state: { n: 1 } });
     expect(r.appState?.patch).toEqual({ n: 2 });
+  });
+});
+
+describe("abilities and app changes over webhooks", () => {
+  const room = { id: "!r", name: "Room", isDirect: true, isEncrypted: true, capabilities: [], layout: null, canEditLayout: false, members: [] };
+  const event = { sender: "@maya:w4.local", senderName: "Maya", body: "@Hook:shortlist Nice", eventId: "$1", ts: 1 };
+
+  it("sends the invoked ability and the referenced apps", () => {
+    const app = { appEventId: "$a", title: "Hotels", summary: "", agent: "@agent-pyhook:w4.local", mine: true, revision: 1, note: "Cheaper", state: { likes: {} }, version: 3, source: { html: "<main></main>" } };
+    const p = buildPayload("message", { id: "pyhook", mxid: "@agent-pyhook:w4.local" }, room, event, [], { refs: { apps: [app] }, ability: { name: "shortlist", text: "Nice" } });
+    expect(p.ability).toEqual({ name: "shortlist", text: "Nice" });
+    expect(p.refs?.apps[0]).toMatchObject({ appEventId: "$a", mine: true, source: { html: "<main></main>" } });
+  });
+
+  it("reads revisions and turns them into app changes", () => {
+    const r = WebhookResponse.parse({
+      revisions: [
+        { appEventId: "$a", note: "Added a price filter", template: "shortlist", data: { title: "x" }, state: { patch: { budgetValue: 300 } } },
+        { appEventId: "$b", note: "New look", html: "<main>v2</main>", title: "Counter", template: "not-a-template" },
+      ],
+    });
+    expect(revisionChange(r.revisions[0]!, "@maya:w4.local")).toEqual({ note: "Added a price filter", by: "@maya:w4.local", template: "shortlist", data: { title: "x" }, state: { patch: { budgetValue: 300 } } });
+    expect(revisionChange(r.revisions[1]!)).toEqual({ note: "New look", html: "<main>v2</main>", title: "Counter" });
+    expect(WebhookResponse.parse({}).revisions).toEqual([]);
+    expect(WebhookResponse.safeParse({ revisions: [{ appEventId: "$a" }] }).success).toBe(false);
   });
 });

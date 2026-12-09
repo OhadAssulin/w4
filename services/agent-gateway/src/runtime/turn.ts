@@ -110,7 +110,7 @@ export async function runTurn(opts: TurnOptions): Promise<TurnResult> {
 }
 
 /** Terminal tools only, including a reply, all succeeded: the answer is out, skip the extra round trip. */
-const TERMINAL = new Set(["reply", "create_app", "update_app"]);
+const TERMINAL = new Set(["reply", "create_app", "update_app", "revise_app"]);
 export function isFinalStep(res: ChatResponse, results: ChatPart[]): boolean {
   const names = res.toolCalls.map((c) => c.name);
   const failed = results.some((r) => r.type === "tool_result" && r.isError);
@@ -134,6 +134,7 @@ function streamDelta(env: TurnEnv, index: number, json: string): void {
   if (!stream) {
     // The reply itself is now visible: no need for "Thinking…".
     env.handle.activity("");
+    env.firstWordAt ??= Date.now();
     stream = env.handle.streamReply();
     env.streams.set(index, stream);
   }

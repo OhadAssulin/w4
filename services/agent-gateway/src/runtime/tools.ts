@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { TEMPLATES, TEMPLATE_NAMES, templateJsonSchema } from "@w4/app-kit";
 import { ApprovalKind, MandatePeriod, type AgentScope } from "@w4/events";
-import { errorText, layoutTools, SpendRejectedError, type Logger, type RoomHandle, type StreamingReply } from "@w4/agent-sdk";
+import { appTools, errorText, layoutTools, SpendRejectedError, type Logger, type RoomHandle, type StreamingReply } from "@w4/agent-sdk";
 import type { ServerToolSpec, ToolCall, ToolSpec } from "../llm/types.js";
 import { TOOL_SEP, type Capability, type CapabilityTool } from "../capabilities/types.js";
 import { postUiResourceApp } from "../capabilities/mcp-apps.js";
@@ -70,6 +70,9 @@ const cents = (major: number) => Math.round(major * 100);
 
 /** The room layout tools (from the SDK): every agent has them; the room decides whether it may use them. */
 const LAYOUT_TOOLS = new Map(layoutTools().map((t) => [t.name, t]));
+/** Reading and changing apps in place (from the SDK): get_app for everyone, revise_app for agents that post apps. */
+const APP_TOOLS = new Map(appTools().map((t) => [t.name, t]));
+const appToolEnabled = (name: string, scopes: AgentScope[]) => name !== "revise_app" || scopes.includes("post_apps");
 
 export function templateCatalog(): string {
   return TEMPLATE_NAMES.map((name) => {
@@ -95,6 +98,8 @@ export interface TurnEnv {
   /** Streaming replies of the current model response, by tool-call index. */
   streams: Map<number, StreamingReply>;
   stats: { replies: number; apps: number };
+  /** When people first saw text from this turn (ms), for its usage report. */
+  firstWordAt?: number;
 }
 
 export interface Toolset {
@@ -136,6 +141,7 @@ const BUILTINS = new Map<string, Builtin>([
         const stream = env.streams.get(index);
         if (stream) await stream.finish(a.text, { suggestions: a.suggestions });
         else await env.handle.reply(a.text, { suggestions: a.suggestions });
+        env.firstWordAt ??= Date.now();
         env.stats.replies++;
         return { content: "Posted." };
       },
@@ -207,6 +213,9 @@ function builtinSpecs(env: TurnEnv): ToolSpec[] {
     specs.push({ name, description: b.description(env), inputSchema: schema(b.args), ...(b.streamInput ? { streamInput: true } : {}) });
   }
   for (const t of LAYOUT_TOOLS.values()) specs.push({ name: t.name, description: t.description, inputSchema: schema(z.object(t.shape)) });
+  for (const t of APP_TOOLS.values()) {
+    if (appToolEnabled(t.name, env.scopes)) specs.push({ name: t.name, description: t.description, inputSchema: schema(z.object(t.shape)) });
+  }
   return specs;
 }
 
@@ -249,8 +258,8 @@ async function execute(env: TurnEnv, capTools: Map<string, { cap: Capability; to
       if (!a.success) return { content: `Invalid ${call.name}: ${zodMessage(a.error)}`, isError: true };
       return await b.run(env, a.data, index);
     }
-    const layoutTool = LAYOUT_TOOLS.get(call.name);
-    if (layoutTool) return { content: await layoutTool.run(env.handle, call.input) };
+    const roomTool = LAYOUT_TOOLS.get(call.name) ?? (appToolEnabled(call.name, env.scopes) ? APP_TOOLS.get(call.name) : undefined);
+    if (roomTool) return { content: await roomTool.run(env.handle, call.input) };
     const capTool = capTools.get(call.name);
     if (capTool) return await callCapability(env, capTool, call.input);
     return { content: `Unknown tool ${call.name}`, isError: true };

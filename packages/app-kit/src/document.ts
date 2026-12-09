@@ -123,6 +123,24 @@ export function buildAppDocument(opts: AppDocumentOptions): string {
   ].join("\n");
 }
 
+/**
+ * The HTML its author wrote, back from a document buildAppDocument made: the kit's
+ * head block comes out, and a fragment comes out of the wrapper around it. A
+ * document the kit didn't build is returned as it is.
+ */
+export function authorHtml(doc: string): string {
+  const start = doc.indexOf(`<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy"`);
+  const runtime = `<script>${W4_APP_RUNTIME}</script>`;
+  const end = start < 0 ? -1 : doc.indexOf(runtime, start);
+  if (start < 0 || end < 0) return doc;
+  const stripped = doc.slice(0, start) + doc.slice(end + runtime.length);
+  const wrapped = /^<!doctype html>\n<html lang="[^"]*">\n<head>\n\n<title>[^<]*<\/title>\n<\/head>\n<body>\n([\s\S]*)\n<\/body>\n<\/html>$/.exec(stripped);
+  if (wrapped) return wrapped[1]!;
+  // A full document: the kit went in right after <head> (or in a <head> of its own).
+  if (/\n<head><\/head>/i.test(stripped)) return stripped.replace(/\n<head><\/head>/i, "");
+  return stripped.replace(/(<head[^>]*>)\n/i, "$1");
+}
+
 /** UTF-8 byte length, used to decide inline vs. encrypted-media delivery. */
 export function byteLength(text: string): number {
   return new TextEncoder().encode(text).length;

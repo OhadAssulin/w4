@@ -12,6 +12,10 @@ export type InboxItem =
       text: string;
       /** Why the agent should look: direct room, mention, reply, active mode. */
       reason: string;
+      /** One of your abilities, if the message invoked it ("@You:shortlist …"): the job, and what was written after it. */
+      ability?: { name: string; text: string };
+      /** Apps the message refers to with @ (read them with w4_get_app; change your own with w4_revise_app). */
+      refs?: { apps: { eventId: string; title: string; agent: string }[] };
       ts: number;
     }
   | {

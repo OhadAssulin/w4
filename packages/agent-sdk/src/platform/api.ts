@@ -1,7 +1,7 @@
 // The W4 API as the agent sees it: who added it (with the settings they
 // chose for it) and permission to reach out on someone's behalf. Calls are
 // authenticated with the agent's own Matrix access token.
-import { AgentInstallation, OutreachDecision, Profile, type OutreachRequest } from "@w4/events";
+import { AgentInstallation, OutreachDecision, Profile, PublishedAbilities, type AgentAbility, type OutreachRequest } from "@w4/events";
 import { z } from "zod";
 import type { Logger } from "../log.js";
 
@@ -27,7 +27,7 @@ export class PlatformApi {
     private readonly log: Logger,
   ) {}
 
-  private async request<T>(method: "GET" | "POST", path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+  private async request<T>(method: "GET" | "POST" | "PUT", path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
     const token = this.accessToken();
     if (!token) throw new PlatformError("The agent isn't logged in yet.", 0);
     const res = await fetch(`${this.apiUrl.replace(/\/$/, "")}${path}`, {
@@ -74,6 +74,16 @@ export class PlatformApi {
   /** People in the W4 directory matching a name or handle (only those who are discoverable). */
   searchPeople(query: string): Promise<Profile[]> {
     return this.request("GET", `/users/search?q=${encodeURIComponent(query.slice(0, 60))}`, z.array(Profile));
+  }
+
+  /** The abilities in this agent's Agent Store listing. */
+  abilities(): Promise<PublishedAbilities> {
+    return this.request("GET", "/agent-api/abilities", PublishedAbilities);
+  }
+
+  /** Puts these abilities in the listing (replacing the list). */
+  publishAbilities(abilities: AgentAbility[]): Promise<PublishedAbilities> {
+    return this.request("PUT", "/agent-api/abilities", PublishedAbilities, { abilities });
   }
 
   /** Asks whether the agent may contact these people/agents/groups for someone. */
