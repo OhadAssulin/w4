@@ -3,6 +3,7 @@
 //   app-press:<text>                 press the button whose text or label starts with it
 //   app-press:<text>@<option>        …in the card of that option, e.g. app-press:Like@Palácio de Seteais
 //   app-show:<text>@<option>         scrolls to it without pressing (e.g. to show someone else's like)
+//   app-wait:<text>                  until the app shows that text (up to 4 minutes: an agent may be answering)
 import { sleep } from "./dom";
 
 let nextId = 1;
@@ -17,9 +18,9 @@ function appFrame(): HTMLIFrameElement | null {
 }
 
 /** Asks the app runtime (w4/harness/press); its answer comes back as a "w4/harness" message. */
-type Answer = { pressed?: boolean; shown?: boolean; label?: string; error?: string };
+type Answer = { pressed?: boolean; shown?: boolean; found?: boolean; label?: string; error?: string };
 
-function ask(frame: HTMLIFrameElement, params: Record<string, string>, timeoutMs = 4000): Promise<Answer | null> {
+function ask(frame: HTMLIFrameElement, params: Record<string, string>, timeoutMs = 4000, method = "w4/harness/press"): Promise<Answer | null> {
   const id = `harness-${nextId++}`;
   return new Promise((resolve) => {
     const done = (v: Parameters<typeof resolve>[0]) => {
@@ -33,7 +34,7 @@ function ask(frame: HTMLIFrameElement, params: Record<string, string>, timeoutMs
     };
     const timer = setTimeout(() => done(null), timeoutMs);
     window.addEventListener("message", onMessage);
-    frame.contentWindow?.postMessage({ jsonrpc: "2.0", id, method: "w4/harness/press", params }, "*");
+    frame.contentWindow?.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
   });
 }
 
@@ -50,12 +51,23 @@ async function press(arg: string, show = false): Promise<string> {
   return `not found: "${text}"${within ? ` in ${within}` : ""} in the app`;
 }
 
+async function waitFor(text: string): Promise<string> {
+  for (let i = 0; i < 480; i++) {
+    const frame = appFrame();
+    if (frame && (await ask(frame, { text }, 2000, "w4/harness/has"))?.found) return "ok";
+    await sleep(500);
+  }
+  return `not in the app: "${text}"`;
+}
+
 export async function appStep(verb: string, arg: string): Promise<string | null> {
   switch (verb) {
     case "app-press":
       return press(arg);
     case "app-show":
       return press(arg, true);
+    case "app-wait":
+      return waitFor(arg);
     default:
       return null;
   }

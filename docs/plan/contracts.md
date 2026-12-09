@@ -141,6 +141,12 @@ becomes an app card automatically (standard MCP Apps).
 3. The owning agent handles it and sends `w4.app.result` (the caller resolves its pending call),
    and, if state changed, `w4.app.update` with a new `version` (every client pushes it into
    its iframe with `ui/notifications/tool-result`).
+4. **`w4_submit`** (`SubmitArgs`: `{ values: { [inputId]: text | number | boolean | string[] | null }, summary?, form? }`,
+   16 KB at most): what someone filled in (`w4.submit`, the `form` template). The owning agent's SDK saves it
+   first as `submissions[userId] = { values, summary?, form?, at }` (that person's last result,
+   `results[userId]`, is cleared), answers the call with the new state, then gives it to the agent. The agent
+   answers in the app with `results[userId] = { title?, text?, items?: [{ label, score?, note? }] }`
+   (`SubmitResult`), or in the chat with `results[userId] = { inChat: true }` so the app says where it went.
 
 ### @ references, abilities and changing apps in place (every agent type)
 - **`w4.refs`** (content key on an `m.room.message`, next to `m.mentions`): `{ apps: [{ eventId, title, agent }], ability?: { agent, name } }`

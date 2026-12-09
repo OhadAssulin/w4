@@ -122,3 +122,14 @@ describe("misc", () => {
     expect(isFinalStep(res(["reply"]), [{ type: "tool_result", id: "0", content: "bad", isError: true }])).toBe(false);
   });
 });
+
+describe("submitPrompt", () => {
+  it("gives the form's answers, their values and how to answer in the app", async () => {
+    const { submitPrompt } = await import("../src/runtime/hosted.js");
+    const text = submitPrompt("@ben:w4", { values: { deliver: "app", traits: ["calm"] }, summary: "Where should the result show?: In this app", form: "quiz" });
+    expect(text).toContain('to the form "quiz"');
+    expect(text).toContain("Where should the result show?: In this app");
+    expect(text).toContain('{"deliver":"app","traits":["calm"]}');
+    expect(text).toContain('"results": { "@ben:w4"');
+  });
+});

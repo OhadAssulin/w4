@@ -19,6 +19,7 @@ import { attachEngine, detachEngine, isPrepared, markAll } from "./matrix/engine
 import { myProfile } from "./matrix/profile";
 import { setRefreshHandler } from "./matrix/refresh";
 import { connectSocialEvents, disconnectSocialEvents, loadSocial } from "./social";
+import { forgetSent } from "./composer-history";
 
 const set = (patch: Parameters<ReturnType<typeof useSession.getState>["set"]>[0]) => useSession.getState().set(patch);
 
@@ -144,6 +145,7 @@ export async function signOut(local = false): Promise<void> {
   bridge.setBadge(0);
   useRooms.getState().reset();
   useTimeline.getState().reset();
+  forgetSent();
   useBackgrounds.getState().set({});
   useSocial.getState().set({ friends: [], incoming: [], outgoing: [], blocked: [], loaded: false });
   useAgents.getState().set({ installed: [] });

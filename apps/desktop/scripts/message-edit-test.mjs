@@ -4,7 +4,7 @@
 //  1. Ava right-clicks her "Lunch at noon?" and edits it: Ben sees the new text, "Edited" by its time.
 //  2. Ava deletes "Oops, wrong chat" from its hover menu: asked first ("No" keeps it,
 //     "Yes" deletes it); Ben sees "This message was deleted".
-//  3. ↑ in Ava's empty composer edits her last message.
+//  3. ⌘↑ in Ava's empty composer edits her last message (↑ alone brings it back to send).
 //  4. In a thread: Ava edits her reply there.
 //  5. Ben opens the members list (the conversation's name) and right-clicks Ava: her
 //     profile in a popup; Ava right-clicks herself: her own profile.
@@ -90,11 +90,11 @@ const avaSteps = [
   "click-in:[role='menu']|Delete",
   "wait:This message was deleted",
   `gone:${OOPS}`,
-  // 3. ↑ in the empty composer: edit the last message.
+  // 3. ⌘↑ in the empty composer: edit the last message (↑ alone brings it back to send again).
   `type:${composer(ben)}=${TYPO}`,
   "key:Enter",
   "sent",
-  "key:ArrowUp",
+  "key:Meta+ArrowUp",
   "wait:Editing your message",
   `wait-value:${composer(ben)}=${TYPO}`,
   `type:${composer(ben)}=${FIXED}`,

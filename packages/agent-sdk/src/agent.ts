@@ -22,6 +22,7 @@ import { handleMessage, type MessageHandler, type MessageHandlerEntry } from "./
 import { handleAppCall, type AppCallHandler, type StateChangeHandler } from "./dispatch/app-calls.js";
 import { handleInvite, ensureProfile, type InviteDecision, type JoinHandler } from "./dispatch/invites.js";
 import { handleConvert, type ConvertHandler } from "./dispatch/convert.js";
+import type { SubmitHandler } from "./dispatch/submits.js";
 import { handleUndo } from "./dispatch/app-undo.js";
 import { AbilityRegistry, publishAbilities, type AbilityDefinition } from "./abilities.js";
 import { writeTurn, type TurnUsage } from "./usage.js";
@@ -84,6 +85,7 @@ export class Agent {
   private messageHandlers: MessageHandlerEntry[] = [];
   private appCallHandlers: AppCallHandler[] = [];
   private stateHandlers: StateChangeHandler[] = [];
+  private submitHandlers: SubmitHandler[] = [];
   private joinHandlers: JoinHandler[] = [];
   private approvalHandlers: ApprovalHandler[] = [];
   private convertHandlers: ConvertHandler[] = [];
@@ -173,6 +175,16 @@ export class Agent {
   /** App tool calls other than the built-in shared-state tools (e.g. w4_ask_agent). */
   onAppCall(fn: AppCallHandler): this {
     this.appCallHandlers.push(fn);
+    return this;
+  }
+
+  /**
+   * Someone sent what they filled in inside one of its apps (w4.submit, e.g. the form
+   * template). Already saved in the app; answer with ctx.answerInApp or ctx.answerInChat.
+   * Without an onSubmit handler, onAppCall handlers get it as a call named w4_submit.
+   */
+  onSubmit(fn: SubmitHandler): this {
+    this.submitHandlers.push(fn);
     return this;
   }
 
@@ -388,6 +400,7 @@ export class Agent {
       core: this.requireCore(),
       appCallHandlers: this.appCallHandlers,
       stateHandlers: this.stateHandlers,
+      submitHandlers: this.submitHandlers,
       runDetached: (key: string, fn: () => Promise<void>) => void this.lanes.run(key, () => this.safely(key.split(":")[0]!, fn)),
       onError: (err: unknown, where: string) => this.reportError(err, where),
     };

@@ -151,6 +151,11 @@ export const HOST_TOOLS = {
   STATE_GET: "w4_state_get",
   /** Ask the owning agent to do something; it may reply in chat or update the app. */
   ASK_AGENT: "w4_ask_agent",
+  /**
+   * Send what someone filled in (a form's answers) to the owning agent (SubmitArgs).
+   * Saved in the app's shared state first, then the agent answers in the app or in chat.
+   */
+  SUBMIT: "w4_submit",
 } as const;
 
 export const StateUpdateArgs = z.object({

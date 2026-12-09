@@ -1,5 +1,6 @@
 // Context objects handed to agent handlers.
-import type { AgentInstallation, AppCall, ConvertRequest, MessageRefs, ToolResult } from "@w4/events";
+import { SubmitResult, type AgentInstallation, type AppCall, type ConvertRequest, type MessageRefs, type Submission, type SubmitValue, type ToolResult } from "@w4/events";
+import type { z } from "zod";
 import type { InvokedAbility } from "./abilities.js";
 import { viewRefApps, type AppView } from "./room/app-changes.js";
 import type { AgentCore } from "./core.js";
@@ -7,6 +8,7 @@ import { RoomHandle } from "./room/handle.js";
 import type { Relation } from "./room/content.js";
 import type { AppInput, AppStateSnapshot, ApprovalOutcome, HistoryEntry, Member, RoomInfo, SentApp } from "./types.js";
 import type { PendingApproval } from "./mandates/approvals.js";
+import { putPersonal } from "./apps/personal.js";
 
 export interface IncomingEvent {
   eventId: string;
@@ -104,6 +106,67 @@ export class AppCallContext extends RoomHandle {
     if (this.responded) return;
     this.responded = true;
     await this.send(toToolResult(result));
+  }
+}
+
+/**
+ * Someone sent what they filled in inside one of this agent's apps (w4_submit).
+ * It's already saved under the app's submissions[their user id]. Answer them in
+ * the app (answerInApp: shown in their copy) or in the conversation (answerInChat).
+ */
+export class SubmitContext extends RoomHandle {
+  constructor(
+    core: AgentCore,
+    readonly room: RoomInfo,
+    readonly sender: Member,
+    readonly call: AppCall,
+    readonly submission: Submission,
+    /** The app's state with the submission in it (null: not an app this agent keeps). */
+    readonly app: AppStateSnapshot | null,
+  ) {
+    super(core, room.id);
+  }
+
+  get appEventId(): string {
+    return this.call.appEventId;
+  }
+
+  /** Input id → what they answered. */
+  get values(): Record<string, SubmitValue> {
+    return this.submission.values;
+  }
+
+  /** The answers as people read them ("Question: answer" lines), when the app wrote them. */
+  get summary(): string | undefined {
+    return this.submission.summary;
+  }
+
+  /** Which of the app's forms, when it has several. */
+  get form(): string | undefined {
+    return this.submission.form;
+  }
+
+  /** Shows the answer in the app, in their copy (results[their user id]). */
+  async answerInApp(result: Omit<z.input<typeof SubmitResult>, "inChat" | "at">, opts: { description?: string } = {}): Promise<AppStateSnapshot> {
+    return this.putResult(SubmitResult.parse({ ...result, at: Date.now() }), opts.description ?? `Answered ${this.sender.displayName}`);
+  }
+
+  /** Answers in the conversation, and tells the app the answer is there. */
+  async answerInChat(text: string, opts: Parameters<RoomHandle["reply"]>[1] = {}): Promise<string> {
+    const id = await this.reply(text, opts);
+    await this.markAnsweredInChat();
+    return id;
+  }
+
+  /** Tells the app the answer is in the conversation (when it went there some other way, e.g. streamed). */
+  async markAnsweredInChat(): Promise<void> {
+    await this.putResult({ inChat: true, at: Date.now() }, `Answered ${this.sender.displayName} in the chat`);
+  }
+
+  private async putResult(result: SubmitResult, description: string): Promise<AppStateSnapshot> {
+    const snap = await putPersonal(this.core, this, this.appEventId, this.sender.userId, { results: result }, description);
+    if (!snap) throw new Error(`Unknown app ${this.appEventId} (not posted by this agent in this room)`);
+    return snap;
   }
 }
 

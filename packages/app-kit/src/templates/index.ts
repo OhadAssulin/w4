@@ -6,16 +6,19 @@ import { TEMPLATE_NAMES, type RenderedTemplate, type TemplateDefinition, type Te
 import { shortlistTemplate } from "./shortlist.js";
 import { pollTemplate } from "./poll.js";
 import { briefingTemplate } from "./briefing.js";
+import { formTemplate } from "./form.js";
 
 export * from "./types.js";
 export { ShortlistData } from "./shortlist.js";
 export { PollData } from "./poll.js";
 export { BriefingData } from "./briefing.js";
+export { FormData } from "./form.js";
 
 export const TEMPLATES: { [K in TemplateName]: TemplateDefinition<never> } = {
   shortlist: shortlistTemplate,
   poll: pollTemplate,
   briefing: briefingTemplate,
+  form: formTemplate,
 } as unknown as { [K in TemplateName]: TemplateDefinition<never> };
 
 function def(name: TemplateName): TemplateDefinition<unknown> {
