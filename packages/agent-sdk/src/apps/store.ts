@@ -102,32 +102,41 @@ export class AppStateStore {
     return loaded;
   }
 
-  private async replay(roomId: string, appEventId: string): Promise<AppStateSnapshot | null> {
-    const client = this.client();
-    const owner = this.owner();
-    let card: AppStateSnapshot | null = null;
-    try {
-      const raw = (await client.doRequest(
-        "GET",
-        `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/event/${encodeURIComponent(appEventId)}`,
-      )) as RawEvent;
-      const ev = await decryptIfNeeded(client, roomId, raw);
-      if (!ev || ev.sender !== owner) return null;
-      card = snapshotFromCard(ev, roomId);
-    } catch {
-      return null;
-    }
-    if (!card) return null;
-    const events: RawEvent[] = [];
-    for await (const ev of scanRoom(client, roomId, { pageSize: 100, maxPages: 5 })) {
-      if (ev.type === W4.APP_UPDATE) events.push(ev);
-      if (ev.event_id === appEventId) break;
-    }
-    const latest = snapshotFromEvents(appEventId, roomId, owner, events);
-    return latest && latest.version >= card.version ? { ...card, ...latest, instanceId: card.instanceId, title: card.title } : card;
+  private replay(roomId: string, appEventId: string): Promise<AppStateSnapshot | null> {
+    return replayAppState(this.client(), roomId, appEventId, this.owner());
   }
 
   flush(): void {
     this.file.flush();
   }
+}
+
+/**
+ * An app's shared state, replayed from the room: its card, then the newest
+ * w4.app.update its agent sent. `owner`: only an app by this sender (else any
+ * app, read-only: updates count only from the card's sender).
+ */
+export async function replayAppState(client: MatrixClient, roomId: string, appEventId: string, owner?: string): Promise<AppStateSnapshot | null> {
+  let card: AppStateSnapshot | null = null;
+  let sender: string;
+  try {
+    const raw = (await client.doRequest(
+      "GET",
+      `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/event/${encodeURIComponent(appEventId)}`,
+    )) as RawEvent;
+    const ev = await decryptIfNeeded(client, roomId, raw);
+    if (!ev || (owner && ev.sender !== owner)) return null;
+    sender = ev.sender;
+    card = snapshotFromCard(ev, roomId);
+  } catch {
+    return null;
+  }
+  if (!card) return null;
+  const events: RawEvent[] = [];
+  for await (const ev of scanRoom(client, roomId, { pageSize: 100, maxPages: 5 })) {
+    if (ev.type === W4.APP_UPDATE) events.push(ev);
+    if (ev.event_id === appEventId) break;
+  }
+  const latest = snapshotFromEvents(appEventId, roomId, sender, events);
+  return latest && latest.version >= card.version ? { ...card, ...latest, instanceId: card.instanceId, title: card.title } : card;
 }

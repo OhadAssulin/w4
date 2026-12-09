@@ -1,6 +1,7 @@
 // m.room.message handling: decide whether to respond, build the context,
 // run the agent's handlers.
-import { W4, agentIdFromMxid } from "@w4/events";
+import { W4, agentIdFromMxid, refsOf } from "@w4/events";
+import { invokedAbility, type AbilityRegistry } from "../abilities.js";
 import type { AgentCore } from "../core.js";
 import { MessageContext } from "../context.js";
 import { decideResponse, type AgentLoopGuard } from "../respond.js";
@@ -18,6 +19,7 @@ export interface MessageHandlerEntry {
 export interface MessageDeps {
   core: AgentCore;
   handlers: MessageHandlerEntry[];
+  abilities: AbilityRegistry;
   loopGuard: AgentLoopGuard;
   isFresh: (ts: number) => boolean;
   onError: (err: unknown, where: string) => void;
@@ -47,7 +49,7 @@ export function namesFor(userId: string, displayName: string): string[] {
 
 export async function handleMessage(deps: MessageDeps, roomId: string, ev: RawEvent): Promise<void> {
   const { core } = deps;
-  if (!deps.handlers.length || !deps.isFresh(ev.origin_server_ts)) return;
+  if ((!deps.handlers.length && !deps.abilities.size) || !deps.isFresh(ev.origin_server_ts)) return;
   const c = ev.content;
   const msgtype = String(c.msgtype ?? "");
   if (msgtype === W4.APP_MSGTYPE) return;
@@ -82,8 +84,10 @@ export async function handleMessage(deps: MessageDeps, roomId: string, ev: RawEv
     core.log.warn("not answering another agent: loop guard", { room: roomId, sender: ev.sender });
     shouldRespond = false;
   }
+  const refs = refsOf(c);
+  const ability = shouldRespond ? invokedAbility(refs, core.userId, deps.abilities, body) : null;
   const handlers = deps.handlers.filter((h) => h.all || shouldRespond);
-  if (!handlers.length) return;
+  if (!handlers.length && !ability?.run) return;
   const ctx = new MessageContext(
     core,
     info,
@@ -94,9 +98,20 @@ export async function handleMessage(deps: MessageDeps, roomId: string, ev: RawEv
     decision.isReplyToMe,
     shouldRespond,
     { threadRoot: rel?.rel_type === "m.thread" ? rel.event_id : undefined, inReplyTo: ev.event_id },
+    { refs, ability },
   );
   if (shouldRespond) deps.counters.messages++;
-  core.log.debug("message", { room: roomId, reason: decision.reason, respond: shouldRespond });
+  core.log.debug("message", { room: roomId, reason: decision.reason, respond: shouldRespond, ...(ability ? { ability: ability.name } : {}) });
+  // An ability with its own handler answers it alone (unless it hands it back with false).
+  if (ability?.run) {
+    let handled: unknown = true;
+    try {
+      handled = await ability.run(ctx);
+    } catch (err) {
+      deps.onError(err, `ability ${ability.name}`);
+    }
+    if (handled !== false) return;
+  }
   for (const h of handlers) {
     try {
       await h.fn(ctx);
