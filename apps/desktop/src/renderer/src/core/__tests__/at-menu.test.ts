@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AgentManifest, W4, type AgentRecord, type RoomLayout } from "@w4/events";
+import { AgentManifest, W4, abilityState, type AgentRecord, type RoomLayout } from "@w4/events";
 import { allocate, filterAt, flatten, fold, labelOf, matchScore, tokenOf, type AbilityCandidate, type AppCandidate } from "../at-menu";
 import { keptOnEdit, markdownWithPills, resolveRefs } from "../at-refs";
 import { appPickLine, placeLabel, roomAbilities, roomApps } from "../at-menu-sources";
@@ -145,7 +145,28 @@ describe("the menu's sources", () => {
   it("lists the abilities of joined agents from their listings", () => {
     const rec = AgentManifest.parse({ id: "noa", name: "Assistant", tagline: "x", publisher: { name: "p" }, runtime: { type: "sdk" }, abilities: [{ name: "shortlist", description: "Shortlist", hint: "what" }] }) as AgentRecord;
     const list = roomAbilities([member(noaId, "Sam", { realName: "Noa" }), member(yaelId, "Yael", { membership: "leave" })], (mxid) => (mxid === noaId ? rec : rec));
-    expect(list).toEqual([{ kind: "ability", agent: noaId, agentName: "Noa", agentLabel: "Sam", name: "shortlist", description: "Shortlist", hint: "what" }]);
+    expect(list).toEqual([{ kind: "ability", agent: noaId, agentName: "Noa", agentLabel: "Sam", name: "shortlist", description: "Shortlist", hint: "what", agentId: "noa" }]);
+  });
+
+  it("leaves out abilities you switched off, and prices paid ones you haven't accepted", () => {
+    const rec = AgentManifest.parse({
+      id: "noa",
+      name: "Assistant",
+      tagline: "x",
+      publisher: { name: "p" },
+      runtime: { type: "sdk" },
+      abilities: [
+        { name: "shortlist", description: "Shortlist" },
+        { name: "check", description: "Check a claim" },
+        { name: "deep", description: "Deep research", pricing: { type: "usage", amount: 50, unit: "use" } },
+      ],
+    }) as AgentRecord;
+    const choices = { check: { enabled: false, plan: null, uses: 0 } };
+    const list = roomAbilities([member(noaId, "Noa")], () => rec, (_agent, a) => abilityState(a, choices[a.name as keyof typeof choices]));
+    expect(list.map((a) => [a.name, a.needsPurchase ?? false, a.priceLabel ?? ""])).toEqual([
+      ["shortlist", false, ""],
+      ["deep", true, "$0.50 per use"],
+    ]);
   });
 
   it("says who will change a picked app, or that nobody can", () => {
@@ -153,5 +174,17 @@ describe("the menu's sources", () => {
     expect(appPickLine([app({})], new Set([noaId]))).toBeNull();
     expect(appPickLine([app({ agentLeft: true })], new Set())).toBe("Noa left, so nobody can change Hotel shortlist");
     expect(appPickLine([], new Set())).toBeNull();
+  });
+});
+
+describe("the developer's abilities editor", () => {
+  it("builds prices, reads them back, and wants an amount for paid ones", async () => {
+    const { abilityDrafts, buildAbilities, newAbility } = await import("../../screens/store/developer-abilities");
+    const free = { ...newAbility(), name: "shortlist", description: "Shortlist" };
+    const paid = { ...newAbility(), name: "deep", description: "Deep research", priceType: "usage" as const, price: "0.50" };
+    const built = buildAbilities([free, paid]);
+    expect(built.ok && built.abilities.map((a) => a.pricing && { type: a.pricing.type, amount: a.pricing.amount, unit: a.pricing.unit })).toEqual([undefined, { type: "usage", amount: 50, unit: "use" }]);
+    expect(built.ok && abilityDrafts(built.abilities).map((d) => [d.priceType, d.price])).toEqual([["free", ""], ["usage", "0.5"]]);
+    expect(buildAbilities([{ ...paid, price: "" }])).toMatchObject({ ok: false, message: expect.stringContaining("price above zero") });
   });
 });

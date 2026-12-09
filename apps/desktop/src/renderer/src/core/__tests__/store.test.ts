@@ -84,6 +84,7 @@ describe("prices and plans", () => {
       settings: {},
       secretsSet: [],
       permissions: { people: { mode: "none", allow: [] }, groups: { mode: "none", allow: [] }, agents: { mode: "none", allow: [] } },
+      abilities: {},
       installedAt: "",
       updatedAt: "",
     };

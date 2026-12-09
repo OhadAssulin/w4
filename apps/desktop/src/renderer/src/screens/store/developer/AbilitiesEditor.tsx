@@ -1,12 +1,38 @@
 // What your agent offers in the @ menu: "@Atlas:plan …". Picking one tells it the
 // job before it reads anything. SDK agents can also publish them from code
 // (agent.ability(), PUT /agent-api/abilities).
-import { MAX_ABILITIES } from "@w4/events";
+import { MAX_ABILITIES, priceLabel } from "@w4/events";
 import { Plus, Trash2 } from "lucide-react";
 import { IconButton } from "@/components/common/Button";
-import { TextField } from "@/components/common/Fields";
+import { Segmented, TextField } from "@/components/common/Fields";
 import { FieldLabel } from "../DeveloperFields";
-import { abilityName, newAbility, type AbilityDraft } from "../developer-abilities";
+import { abilityName, abilityPricing, newAbility, type AbilityDraft, type AbilityPriceType } from "../developer-abilities";
+
+const PRICE_TYPES: { value: AbilityPriceType; label: string; title: string }[] = [
+  { value: "free", label: "Free", title: "Free (on for everyone until they switch it off)" },
+  { value: "usage", label: "Per use", title: "Charged each time it's used" },
+  { value: "one_time", label: "Once", title: "Paid once to turn it on" },
+  { value: "subscription", label: "Monthly", title: "A monthly subscription" },
+];
+
+/** Free, or a price people accept once to turn it on. */
+function AbilityPrice({ a, onChange }: { a: AbilityDraft; onChange: (a: AbilityDraft) => void }) {
+  const pricing = abilityPricing(a);
+  return (
+    <div className="col-span-full flex flex-wrap items-end gap-2.5">
+      <div>
+        <p className="mb-1 text-[12px] text-muted">Price</p>
+        <Segmented value={a.priceType} options={PRICE_TYPES} onChange={(priceType) => onChange({ ...a, priceType })} />
+      </div>
+      {a.priceType !== "free" && (
+        <div className="w-[140px]">
+          <TextField label="Amount (USD)" value={a.price} inputMode="decimal" placeholder={a.priceType === "usage" ? "0.50" : "3"} onChange={(e) => onChange({ ...a, price: e.target.value })} />
+        </div>
+      )}
+      <p className="mb-2 text-[12.5px] text-muted">{pricing ? `People accept ${priceLabel(pricing)} once to turn it on.` : a.priceType === "free" ? "On for everyone until they switch it off." : ""}</p>
+    </div>
+  );
+}
 
 function AbilityRow({ a, onChange, onRemove }: { a: AbilityDraft; onChange: (a: AbilityDraft) => void; onRemove: () => void }) {
   return (
@@ -17,6 +43,7 @@ function AbilityRow({ a, onChange, onRemove }: { a: AbilityDraft; onChange: (a: 
       <IconButton label={`Remove ${a.name || "ability"}`} onClick={onRemove} className="mb-1.5 h-9 w-9">
         <Trash2 size={16} />
       </IconButton>
+      <AbilityPrice a={a} onChange={onChange} />
     </div>
   );
 }

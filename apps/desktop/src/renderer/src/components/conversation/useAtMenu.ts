@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useSavedApps } from "@/components/apps/saved-apps";
 import { refreshAgentRecords, REFRESH_MS, useAgentRecords } from "@/core/agent-records";
+import { abilityState } from "@w4/events";
 import { roomAbilities, roomApps } from "@/core/at-menu-sources";
 import { filterAt, flatten, isAbility, isApp, isMember, tokenOf, type AppCandidate, type AtCandidate, type AtGroups } from "@/core/at-menu";
 import { appPickLine } from "@/core/at-menu-sources";
@@ -52,7 +53,11 @@ export function useAtCandidates(room: RoomSummary): AtGroups {
     ];
     return roomApps({ apps: timeline ? appsOf(timeline) : [], layout: room.layout, places, stored, members: room.members });
   }, [timeline, room.layout, room.members, room.roomId, places, sidebarApps, saved]);
-  const abilities = useMemo(() => roomAbilities(room.members, (mxid) => records[mxid] ?? catalog.find((a) => a.mxid === mxid)), [room.members, records, catalog]);
+  const installs = useAgents((s) => s.installs);
+  const abilities = useMemo(
+    () => roomAbilities(room.members, (mxid) => records[mxid] ?? catalog.find((a) => a.mxid === mxid), (agent, a) => abilityState(a, installs[agent.id]?.abilities?.[a.name])),
+    [room.members, records, catalog, installs],
+  );
   return useMemo(() => ({ members, apps, abilities }), [members, apps, abilities]);
 }
 

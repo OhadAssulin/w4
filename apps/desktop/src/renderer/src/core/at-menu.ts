@@ -31,6 +31,12 @@ export interface AbilityCandidate {
   name: string;
   description: string;
   hint?: string;
+  /** The agent's Agent Store id (for its abilities popup). */
+  agentId?: string;
+  /** Paid, and you haven't accepted its price: picking it opens the popup instead. */
+  needsPurchase?: boolean;
+  /** "$0.50 per use", for one you'd have to pay for. */
+  priceLabel?: string;
 }
 
 export type AtCandidate = MentionCandidate | AppCandidate | AbilityCandidate;

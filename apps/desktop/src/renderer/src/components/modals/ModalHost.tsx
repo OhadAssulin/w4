@@ -1,5 +1,6 @@
 import { useUi } from "@/stores/ui";
 import { CheckoutModal } from "@/screens/store/Checkout";
+import { AbilitiesModal } from "@/screens/store/AbilitiesModal";
 import { AddAgentToRoomModal } from "./AddAgentToRoomModal";
 import { DeleteFolderModal } from "./DeleteFolderModal";
 import { RenameRoomModal } from "./RenameRoomModal";
@@ -30,6 +31,8 @@ export function ModalHost() {
       return <AddAgentToRoomModal agentMxid={modal.agentMxid} onClose={close} />;
     case "checkout":
       return <CheckoutModal agentId={modal.agentId} next={modal.next} prompt={modal.prompt} onClose={close} />;
+    case "abilities":
+      return <AbilitiesModal agentId={modal.agentId} focus={modal.focus} onClose={close} />;
     case "profile":
       return <ProfileModal id={modal.id} onClose={close} />;
     case "personalize":

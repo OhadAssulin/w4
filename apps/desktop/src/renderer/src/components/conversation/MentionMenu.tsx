@@ -48,6 +48,11 @@ function AbilityRow({ c }: { c: AbilityCandidate }) {
       <Avatar userId={c.agent} name={c.agentLabel ?? c.agentName} size={22} isAgent />
       <span className="shrink-0 text-[14px] text-ink">{labelOf(c)}</span>
       <span className="min-w-0 truncate text-[12px] text-muted">{c.description}</span>
+      {c.needsPurchase && c.priceLabel && (
+        <span className="ml-auto shrink-0 rounded-full border border-line px-2 text-[11.5px] font-medium text-ink-2" data-at-price title="Picking it shows its price and lets you turn it on">
+          {c.priceLabel}
+        </span>
+      )}
     </>
   );
 }

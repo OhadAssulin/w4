@@ -92,6 +92,7 @@ Accounts: `localpart` = `u` + 10 random base32 characters (never changes). Handl
 | GET | `/capabilities` · `/capabilities/:id` | → `CapabilityManifest[]` |
 | GET | `/me/agents` | agents I installed or own |
 | POST | `/me/agents/:id/install` · DELETE | install / uninstall |
+| PUT | `/me/agents/:id/abilities/:name` | `AbilityToggle` (`{ enabled, accept? }`) → `MyInstall`. Your switch for one of the agent's abilities (kept in `MyInstall.abilities`). A paid one needs `accept`, its exact price, the first time (402 otherwise); switching off a subscription stops it |
 | POST | `/developer/agents` | `AgentManifest` → `{ agent: AgentRecord, credentials: AgentCredentials }` |
 | PATCH / DELETE | `/developer/agents/:id` | owner only |
 | POST | `/developer/agents/:id/rotate` | new credentials |
@@ -106,6 +107,7 @@ First-party agents and capabilities are seeded at startup from `services/api/src
 | POST | `/agent-api/outreach` | `OutreachRequest` → `OutreachDecision`: may it contact these people/agents/groups for someone |
 | GET | `/agent-api/abilities` | → `PublishedAbilities` (`{ abilities, updatedAt }`) |
 | PUT | `/agent-api/abilities` | `PublishAbilities` (`{ abilities: AgentAbility[] }`, unique names, at most 12) → `PublishedAbilities`. Replaces `manifest.abilities`; nothing else in the listing changes. 10 a minute |
+| POST | `/agent-api/abilities/:name/uses` | `{ userId }` → `{ uses }`: one more use of a per-use ability by someone who accepted its price (403 `not_purchased` otherwise) |
 
 ### Internal (gateway ↔ API)
 | Method | Path | Notes |
