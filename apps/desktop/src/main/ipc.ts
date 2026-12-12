@@ -136,6 +136,10 @@ type On = (channel: string, fn: (arg: unknown) => void) => void;
 function registerPages(win: BrowserWindow, on: On, handle: Handle, tabs: TabManager, areas: AreaViews): void {
   // Websites' own windows (oldweb/popups.ts): where the UI draws the popup's page, and its buttons.
   const PopupId = z.number().int().positive();
+  on(POPUPS.open, (arg) => {
+    const { url, workspace } = z.object({ url: Input, workspace: Workspace }).parse(arg);
+    tabs.popups.openUrl(url, workspace);
+  });
   on(POPUPS.bounds, (arg) => tabs.popups.setBounds(MaybeRect.parse(arg)));
   on(POPUPS.command, (arg) => tabs.popups.command(Command.parse(arg)));
   on(POPUPS.close, (arg) => tabs.popups.close(PopupId.parse(arg)));

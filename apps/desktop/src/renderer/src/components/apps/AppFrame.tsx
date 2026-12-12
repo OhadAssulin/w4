@@ -2,12 +2,12 @@ import type { McpUiHostContext } from "@modelcontextprotocol/ext-apps/app-bridge
 import { RotateCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/common/Button";
-import { openInOldWeb } from "@/components/conversation/links";
 import { registerAppDocument } from "@/core/apps/app-document";
 import { AppHost, HOST_STYLES } from "@/core/apps/app-host";
 import { bridge } from "@/core/config";
 import { isPhonePlatform } from "../../../../shared/platform";
 import { sendText } from "@/core/matrix/messages";
+import { openInPopup } from "@/core/web-popups";
 import type { AppItem, AppState, MemberSummary } from "@/core/types";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
@@ -102,7 +102,8 @@ export function AppFrame(props: Props) {
       card: current.card,
       agent: current.senderId,
       context: () => buildContext(latest.current, size.current),
-      onOpenLink: openInOldWeb,
+      // Like a new window: in a popup first, over the app (a tab from there, if you like).
+      onOpenLink: openInPopup,
       onMessage: (text) => sendText(roomId, text),
       onError: (m) => useUi.getState().toast(m, "error"),
       onSize: (h) => setHeight(Math.min(INLINE_HEIGHT.max, Math.max(INLINE_HEIGHT.min, Math.ceil(h)))),

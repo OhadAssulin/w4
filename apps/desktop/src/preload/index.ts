@@ -64,6 +64,7 @@ function setBadge(count: number): void {
 /** Websites' own windows, shown as popups over W4 (shared/popups.ts). */
 const popups: PopupsBridge = {
   onUpdate: (cb) => subscribe(POPUPS.update, cb),
+  open: (url, workspace) => ipcRenderer.send(POPUPS.open, { url, workspace }),
   setBounds: (rect) => ipcRenderer.send(POPUPS.bounds, rect),
   command: (cmd) => ipcRenderer.send(POPUPS.command, cmd),
   close: (id) => ipcRenderer.send(POPUPS.close, id),
