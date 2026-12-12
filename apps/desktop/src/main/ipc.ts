@@ -19,6 +19,8 @@ import { immersiveOf } from "./immersive";
 import { setBindings } from "./shortcuts";
 import { topEdgeOf } from "./top-edge";
 import { clearSession, loadSession, saveSession, StoredSessionSchema } from "./session-store";
+import { PushPrefsSchema } from "./push/policy";
+import { pushSessionCleared, pushSessionSaved, setPushPrefs } from "./push/service";
 import { isW4Server, normalizeServerUrl } from "../shared/server-url";
 import type { ServerSetResult } from "../shared/ipc";
 
@@ -68,8 +70,15 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaVie
   on(IPC.apiEventsOpen, (arg) => stream.open(z.string().min(1).max(4096).parse(arg)));
   on(IPC.apiEventsClose, () => stream.close());
   handle(IPC.sessionLoad, () => loadSession());
-  handle(IPC.sessionSave, (_e, arg) => saveSession(StoredSessionSchema.parse(arg)));
-  handle(IPC.sessionClear, () => clearSession());
+  // Push from the server follows the session: connected once you're signed in, forgotten when you sign out.
+  handle(IPC.sessionSave, async (_e, arg) => {
+    await saveSession(StoredSessionSchema.parse(arg));
+    pushSessionSaved();
+  });
+  handle(IPC.sessionClear, () => {
+    pushSessionCleared();
+    clearSession();
+  });
   handle(IPC.serverSet, async (_e, arg): Promise<ServerSetResult> => {
     const raw = z.string().max(200).nullable().parse(arg);
     const origin = raw === null ? null : normalizeServerUrl(raw);
@@ -94,6 +103,7 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaVie
   on(IPC.notify, (arg) => showNotification(win, NotifySchema.parse(arg)));
   on(IPC.notificationsClear, (arg) => clearNotifications(z.string().max(255).parse(arg)));
   on(IPC.badge, (arg) => setBadge(z.number().int().parse(arg)));
+  on(IPC.pushPrefs, (arg) => setPushPrefs(PushPrefsSchema.parse(arg)));
   // W4's full screen: the window leaves full screen afterwards only if it went for it (immersive.ts).
   on(IPC.windowFullScreen, (arg) => immersiveOf(win).set(z.boolean().parse(arg)));
   // Your shortcuts: caught in websites, shown in the View menu (parseBindings keeps only valid ones).

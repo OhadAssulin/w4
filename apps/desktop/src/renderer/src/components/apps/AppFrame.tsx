@@ -8,6 +8,7 @@ import { bridge } from "@/core/config";
 import { isPhonePlatform } from "../../../../shared/platform";
 import { sendText } from "@/core/matrix/messages";
 import { openInPopup } from "@/core/web-popups";
+import { openConversationLink } from "@/core/conversation-links";
 import type { AppItem, AppState, MemberSummary } from "@/core/types";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
@@ -102,8 +103,11 @@ export function AppFrame(props: Props) {
       card: current.card,
       agent: current.senderId,
       context: () => buildContext(latest.current, size.current),
-      // Like a new window: in a popup first, over the app (a tab from there, if you like).
-      onOpenLink: openInPopup,
+      // A conversation's link opens it (w4.openConversation); a website is like a new
+      // window: in a popup first, over the app (a tab from there, if you like).
+      onOpenLink: (url) => {
+        if (!openConversationLink(url) && /^https?:\/\//i.test(url)) openInPopup(url);
+      },
       onMessage: (text) => sendText(roomId, text),
       onError: (m) => useUi.getState().toast(m, "error"),
       onSize: (h) => setHeight(Math.min(INLINE_HEIGHT.max, Math.max(INLINE_HEIGHT.min, Math.ceil(h)))),

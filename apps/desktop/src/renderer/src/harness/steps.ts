@@ -20,6 +20,7 @@ import { deadInWindow } from "./app-region";
 import { layoutStep } from "./layout-steps";
 import { folderStep } from "./folder-steps";
 import { conversationStep } from "./conversation-steps";
+import { groupStep } from "./group-steps";
 import { dragStep } from "./drag-steps";
 import { appStep } from "./app-steps";
 import { phoneStep } from "./phone-steps";
@@ -283,6 +284,6 @@ export async function runStep(step: string): Promise<string> {
         rooms: Object.values(useRooms.getState().rooms).map((r) => r.name),
       });
     default:
-      return (await inspectStep(verb, arg)) ?? (await uiStep(verb, arg)) ?? (await mediaStep(verb, arg)) ?? (await layoutStep(verb, arg)) ?? (await folderStep(verb, arg)) ?? (await dragStep(verb, arg)) ?? (await conversationStep(verb, arg)) ?? (await appStep(verb, arg)) ?? (await phoneStep(verb, arg)) ?? (await aiStep(verb, arg)) ?? `unknown step ${step}`;
+      return (await inspectStep(verb, arg)) ?? (await uiStep(verb, arg)) ?? (await mediaStep(verb, arg)) ?? (await layoutStep(verb, arg)) ?? (await folderStep(verb, arg)) ?? (await dragStep(verb, arg)) ?? (await conversationStep(verb, arg)) ?? (await groupStep(verb, arg)) ?? (await appStep(verb, arg)) ?? (await phoneStep(verb, arg)) ?? (await aiStep(verb, arg)) ?? `unknown step ${step}`;
   }
 }

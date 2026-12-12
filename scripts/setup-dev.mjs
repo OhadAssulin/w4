@@ -46,6 +46,9 @@ const env = {
 env.DATABASE_URL ||= `postgres://w4:${env.POSTGRES_PASSWORD}@localhost:5433/w4`;
 // Where Synapse's invite policy module reaches the API (from inside Docker).
 env.W4_POLICY_API_URL ||= "http://host.docker.internal:8787";
+// The private range Synapse may call for push (the API's gateway on the Docker host):
+// Docker Desktop and Colima on macOS put the host in 192.168/16, Linux's docker0 in 172.16/12.
+env.W4_PUSH_GATEWAY_RANGE ||= process.platform === "darwin" ? "192.168.0.0/16" : "172.16.0.0/12";
 
 writeFileSync(envPath, Object.entries(env).map(([k, v]) => `${k}=${v}`).join("\n") + "\n");
 writeFileSync(join(root, "infra/.env"), `POSTGRES_PASSWORD=${env.POSTGRES_PASSWORD}\n`);

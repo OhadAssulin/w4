@@ -104,3 +104,8 @@ The pieces are in place; what's left:
 4. Backups of `infra/data/postgres` and `infra/data/synapse` (keys and media).
 5. Keep the server name `w4.local`, or pick the final one **before** real
    users sign up: it can't change afterwards.
+6. Push to Macs: Synapse calls the API's push gateway
+   (`/_matrix/push/v1/notify`). Set `PUSH_GATEWAY_URL` to the address Synapse
+   reaches the API at (e.g. `http://api:8787/_matrix/push/v1/notify`), and
+   `W4_PUSH_GATEWAY_RANGE` in `setup-dev.mjs` to just that address's range:
+   Synapse refuses private addresses unless they're in `ip_range_whitelist`.

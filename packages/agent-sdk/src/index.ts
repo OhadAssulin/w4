@@ -25,6 +25,9 @@ export { createLogger, bridgeMatrixLogs, errorText, type Logger, type LogFields,
 export { agentTokenSource, AuthError, type LoginToken, type LoginTokenSource, type Session } from "./auth/login.js";
 export { PlatformApi, PlatformError } from "./platform/api.js";
 export { reachOut, type ReachOutInput, type ReachOutResult } from "./platform/reach-out.js";
+export { addToGroup, type AddToGroupInput, type AddToGroupResult } from "./platform/add-to-group.js";
+export { setRoomBackground, withRoomBackground, BackgroundError, type BackgroundInput } from "./room/background.js";
+export { conversationLink, parseConversationLink, BACKGROUND_PRESET_IDS } from "@w4/events";
 export type * from "./types.js";
 export { LayoutPermissionError, LayoutChangeError, type PlaceOptions } from "./room/layout.js";
 export type { DescribedArea, DescribedLayout } from "./room/layout-describe.js";

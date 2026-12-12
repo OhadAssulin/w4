@@ -9,6 +9,7 @@ import { bridge } from "../config";
 import { mentionsUser } from "../mentions";
 import { notificationText, shouldNotify, type NotifyContext } from "../notify-policy";
 import { notifyPrefs } from "../preferences";
+import { wirePushPrefs } from "../push-prefs";
 import type { LastEvent } from "../types";
 import { mx } from "./client";
 import { sendText } from "./messages";
@@ -89,8 +90,11 @@ export function wireNotifications(): () => void {
     if (roomId && roomId !== open) bridge.clearNotifications(roomId);
     open = roomId;
   });
+  // The main process follows these choices for the server's notifications when the UI isn't running.
+  const offPush = wirePushPrefs();
   return () => {
     offReply();
     offView();
+    offPush();
   };
 }

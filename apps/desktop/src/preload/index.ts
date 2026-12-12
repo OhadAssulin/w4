@@ -110,6 +110,9 @@ const bridge: W4Bridge = {
   onNotificationReply: (cb) => subscribe(IPC.notificationReply, cb),
   clearNotifications: (roomId) => ipcRenderer.send(IPC.notificationsClear, roomId),
   setBadge,
+  push: {
+    setPrefs: (prefs) => ipcRenderer.send(IPC.pushPrefs, prefs),
+  },
   onFocusChange: (cb) => subscribe(IPC.focus, cb),
   window: {
     setFullScreen: (on) => ipcRenderer.send(IPC.windowFullScreen, on),

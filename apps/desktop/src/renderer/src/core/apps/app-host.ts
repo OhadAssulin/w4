@@ -71,7 +71,8 @@ export class AppHost {
       return {};
     };
     bridge.onopenlink = async ({ url }) => {
-      if (!/^https?:\/\//i.test(url)) return { isError: true };
+      // Websites, and W4 conversations (w4://room/…; matrix.to links are https).
+      if (!/^https?:\/\//i.test(url) && !/^w4:\/\/room\//i.test(url)) return { isError: true };
       d.onOpenLink(url);
       return {};
     };

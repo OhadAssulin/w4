@@ -2,7 +2,7 @@
 // join, approval) extend this, so `ctx.reply(...)`, `ctx.sendApp(...)` etc.
 // always target the right room.
 import type { AppParticipant } from "@w4/app-kit";
-import { W4, type LayoutArea, type Mandate, type RoomLayout, type Spend } from "@w4/events";
+import { conversationLink, W4, type LayoutArea, type Mandate, type RoomLayout, type Spend } from "@w4/events";
 import type { AgentCore } from "../core.js";
 import type {
   AppInput,
@@ -44,6 +44,7 @@ import { reviseApp, undoApp, viewApp, type AppChanged, type AppView } from "./ap
 import type { AppChange } from "../apps/revise.js";
 import { loadAppVersions, type AppVersions } from "../apps/versions.js";
 import { errorText } from "../log.js";
+import { setRoomBackground, type BackgroundInput } from "./background.js";
 
 export class RoomHandle {
   constructor(
@@ -315,6 +316,16 @@ export class RoomHandle {
   /** Record a (v1: simulated) spend. Throws SpendRejectedError if the mandate doesn't allow it. */
   recordSpend(input: SpendInput): Promise<Spend> {
     return recordSpend(this, this.core, input);
+  }
+
+  /** The background everyone here sees: a preset id ("dawn"), a picture, or null for none. */
+  setBackground(background: BackgroundInput): Promise<string | null> {
+    return setRoomBackground(this.core, this.roomId, background);
+  }
+
+  /** A link that opens this conversation (or one of its messages) in W4, for messages and apps. */
+  link(eventId?: string): string {
+    return conversationLink(this.roomId, eventId);
   }
 
   /** Small pause helper for pacing multi-message replies. */

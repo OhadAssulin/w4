@@ -6,6 +6,7 @@
   "scripts": {
     "hello": "tsx hello/index.ts",
     "poll": "tsx poll/index.ts",
-    "webhook-python": "python3 webhook-python/agent.py"
+    "webhook-python": "python3 webhook-python/agent.py",
+    "probe": "tsx probe/index.ts"
   }
 }

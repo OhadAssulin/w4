@@ -22,6 +22,9 @@ import { uiCsp } from "./security";
 import { installMediaPermissions, useFakeMediaIfAsked } from "./media";
 import { createMainWindow } from "./window";
 import { bringBack, hideOnClose } from "./window-keep";
+import { showNotification } from "./notifications";
+import { installKeepNotifying, isBackgroundLaunch, runInBackground } from "./push/background";
+import { startPush } from "./push/service";
 
 
 if (process.env.W4_USER_DATA) app.setPath("userData", resolve(process.env.W4_USER_DATA));
@@ -41,7 +44,10 @@ function deliver(raw: string | undefined): void {
   if (win) bringBack(win);
 }
 
-if (!app.requestSingleInstanceLock()) {
+if (isBackgroundLaunch()) {
+  // W4 kept in the menu bar after you quit it, for the server's notifications (push/background.ts).
+  void runInBackground();
+} else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", (_e, argv) => deliver(findDeepLinkArg(argv)));
@@ -98,6 +104,13 @@ function start(): void {
   win.on("closed", () => {
     win = null;
   });
+  // Push from the server (macOS): the UI shows its own notifications while it runs; these cover the rest.
+  startPush({
+    apiUrl: config.apiUrl,
+    uiAlive: () => Boolean(win && !win.isDestroyed() && !win.webContents.isCrashed()),
+    show: (payload) => win && !win.isDestroyed() && showNotification(win, payload),
+  });
+  installKeepNotifying();
   deliver(findDeepLinkArg(process.argv));
   if (config.harness && process.env.W4_SCREENSHOT) void runHarness(win, tabs, process.env.W4_SCREENSHOT, areas, autofill);
 }

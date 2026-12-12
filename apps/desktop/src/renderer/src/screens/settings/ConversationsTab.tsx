@@ -1,9 +1,10 @@
 // Settings → Conversations: what happens to them over time (on all your devices).
 import type { ConversationPrefs } from "@w4/events";
-import { AppWindow, Globe, Pin, Trash2 } from "lucide-react";
+import { AppWindow, Globe, Pin, Trash2, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Toggle } from "@/components/common/Fields";
 import { saveConversationPrefs, useConversationPrefs } from "@/core/conversation-prefs";
+import { savePrivacyPrefs, usePrivacy } from "@/core/privacy";
 import { DAY_MS } from "@/core/quiet-rooms";
 import { useUi } from "@/stores/ui";
 import { Card, Row, Section } from "./parts";
@@ -127,6 +128,30 @@ export function ConversationsTab() {
           </div>
         </Row>
       </Card>
+      <GroupsCard />
     </Section>
+  );
+}
+
+/** Who may add you to groups without asking (w4.privacy). */
+function GroupsCard() {
+  const contactsAdd = usePrivacy((s) => s.prefs.contactsAddToGroups);
+  const toggle = (contactsAddToGroups: boolean) =>
+    void savePrivacyPrefs({ contactsAddToGroups }).catch(() => useUi.getState().toast("Couldn't save that. Try again.", "error"));
+  return (
+    <Card className="mt-3">
+      <Row
+        icon={<UsersRound size={17} />}
+        label="Contacts can add you to groups"
+        description={
+          <>
+            Your contacts, and agents acting for them, add you to groups straight away. Turn this off and their invites wait in Invites for you to
+            accept, like anyone else&apos;s. Direct chats from your contacts always come straight in.
+          </>
+        }
+      >
+        <Toggle label="Contacts can add you to groups" checked={contactsAdd} onChange={toggle} />
+      </Row>
+    </Card>
   );
 }

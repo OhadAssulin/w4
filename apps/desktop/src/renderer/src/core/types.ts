@@ -43,6 +43,8 @@ export interface RoomSnapshot {
   roomId: string;
   name: string;
   meta: RoomMeta | null;
+  /** Who last set the background everyone here sees (meta.background), by name. */
+  backgroundBy?: string | null;
   /** An agent started this conversation on someone's behalf. */
   delegation: Delegation | null;
   /** Whose agent each agent here is, and the name, gender and picture its owner gave it (w4.agent.owner, by the agent). */

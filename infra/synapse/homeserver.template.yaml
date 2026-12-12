@@ -53,6 +53,13 @@ modules:
       api_url: "{{W4_POLICY_API_URL}}"
       secret: "{{GATEWAY_SHARED_SECRET}}"
 
+# Push: the Mac app's pusher points at W4's push gateway, the API's
+# /_matrix/push/v1/notify on the Docker host. That's a private address, which
+# Synapse refuses to call by default; this lets it reach that range (federation
+# and URL previews are off, so nothing else goes there).
+ip_range_whitelist:
+  - "{{W4_PUSH_GATEWAY_RANGE}}"
+
 # People an agent invites see who it acts for before they join.
 room_prejoin_state:
   additional_event_types:

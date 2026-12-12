@@ -228,6 +228,8 @@ w4.mine = function (key) {
 };
 w4.say = function (text) { return request("ui/message", { role: "user", content: [{ type: "text", text: String(text) }] }); };
 w4.openLink = function (url) { return request("ui/open-link", { url: String(url) }); };
+// Another W4 conversation this person is in (room ids come from the state).
+w4.openConversation = function (r, e) { return w4.openLink("https://matrix.to/#/" + encodeURIComponent(r) + (e ? "/" + encodeURIComponent(e) : "")); };
 
 w4.esc = function (s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {

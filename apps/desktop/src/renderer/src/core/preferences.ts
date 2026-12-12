@@ -38,6 +38,8 @@ export interface NotifyPrefs {
   calls: boolean;
   /** Paused until this time (ms since epoch), or not paused. */
   pausedUntil: number | null;
+  /** macOS: quitting W4 leaves it in the menu bar, showing the server's notifications. */
+  keepNotifying: boolean;
 }
 
 export const DEFAULT_NOTIFY_PREFS: NotifyPrefs = {
@@ -50,6 +52,7 @@ export const DEFAULT_NOTIFY_PREFS: NotifyPrefs = {
   approvals: true,
   calls: true,
   pausedUntil: null,
+  keepNotifying: true,
 };
 
 function loadPrefs(): NotifyPrefs {

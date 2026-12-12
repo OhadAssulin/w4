@@ -128,6 +128,24 @@ export interface NotifyPayload {
   replyable?: boolean;
 }
 
+/**
+ * Settings → Notifications, as the main process needs them when the UI isn't running
+ * (push from the server, macOS). `kinds`: each conversation's kind, for the dm / group / agent switches.
+ */
+export interface PushPrefsSnapshot {
+  enabled: boolean;
+  preview: "full" | "sender" | "none";
+  sound: boolean;
+  direct: boolean;
+  groups: "all" | "mentions" | "off";
+  agents: boolean;
+  pausedUntil: number | null;
+  muted: string[];
+  kinds: Record<string, "dm" | "group" | "activity" | "agent">;
+  /** Quitting W4 leaves it in the menu bar to show the server's notifications. */
+  keepNotifying: boolean;
+}
+
 export interface NotificationReply {
   roomId: string;
   text: string;
@@ -147,6 +165,7 @@ export const IPC = {
   notificationReply: "notify:reply",
   notificationsClear: "notify:clear",
   badge: "badge",
+  pushPrefs: "push:prefs",
   focus: "window:focus",
   windowFullScreen: "window:fullscreen",
   windowTrafficLights: "window:traffic-lights",
@@ -225,6 +244,10 @@ export interface W4Bridge {
   /** Takes a conversation's notifications off the screen (e.g. once it's opened). */
   clearNotifications(roomId: string): void;
   setBadge(count: number): void;
+  /** Push from the server (macOS desktop): your notification choices, for when the UI isn't running. Missing on phones. */
+  push?: {
+    setPrefs(prefs: PushPrefsSnapshot): void;
+  };
   onFocusChange(cb: (focused: boolean) => void): () => void;
   /**
    * The system's Back (Android's back gesture): `cb` takes one step back in W4 and

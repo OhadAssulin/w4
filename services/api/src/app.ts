@@ -14,6 +14,7 @@ import { registerFriendRoutes } from "./social/friends.js";
 import { registerBlockRoutes } from "./social/blocks.js";
 import { registerInviteRoutes } from "./social/invites.js";
 import { registerEventStream } from "./social/events.js";
+import { registerAddedByRoutes } from "./social/added-by.js";
 import { registerRegistryRoutes } from "./registry/routes.js";
 import { registerDeveloperRoutes } from "./registry/developer.js";
 import { registerInternalRoutes } from "./registry/internal.js";
@@ -21,6 +22,7 @@ import { registerInstallRoutes } from "./registry/installs.js";
 import { registerAgentApiRoutes } from "./registry/agent-api.js";
 import { registerAbilityChoiceRoutes } from "./registry/ability-choices.js";
 import { registerCallRoutes } from "./calls/routes.js";
+import { registerPushRoutes } from "./push/routes.js";
 
 export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   const { config } = ctx;
@@ -87,6 +89,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   registerBlockRoutes(app, ctx);
   registerInviteRoutes(app, ctx);
   registerEventStream(app, ctx);
+  registerAddedByRoutes(app, ctx);
   registerRegistryRoutes(app, ctx);
   registerDeveloperRoutes(app, ctx);
   registerInternalRoutes(app, ctx);
@@ -94,6 +97,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   registerAgentApiRoutes(app, ctx);
   registerAbilityChoiceRoutes(app, ctx);
   registerCallRoutes(app, ctx);
+  registerPushRoutes(app, ctx);
 
   return app;
 }
