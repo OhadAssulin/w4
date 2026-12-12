@@ -208,6 +208,12 @@ export const useUi = create<UiState>((set, get) => ({
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
 
+/** The conversation you're in (what read receipts, read markers and the sidebar highlight follow). */
 export function activeRoomId(view: View): string | null {
   return view.type === "room" ? view.roomId : null;
+}
+
+/** The room whose timeline a view shows: a conversation, or one of its apps on its own (its card and state live there). */
+export function timelineRoomId(view: View): string | null {
+  return view.type === "room" || view.type === "app" ? view.roomId : null;
 }

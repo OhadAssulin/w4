@@ -20,7 +20,7 @@ import { CryptoEvent } from "matrix-js-sdk/lib/crypto-api";
 import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
 import { useTimeline } from "@/stores/timeline";
-import { activeRoomId, useUi } from "@/stores/ui";
+import { activeRoomId, timelineRoomId, useUi } from "@/stores/ui";
 import { share, shareTimeline } from "./share";
 import { appCalls } from "../apps/registry";
 import { bridge } from "../config";
@@ -115,11 +115,11 @@ function summarizeRooms(c: MatrixClient, me: string): Record<string, RoomSummary
   return changed || prevIds.length !== Object.keys(next).length ? next : null;
 }
 
-/** The rooms whose timeline is on screen: the one you're in, and the one you see as an agent. */
+/** The rooms whose timeline is on screen: the one you're in (or whose app you have open), and the one you see as an agent. */
 function shownRooms(ui: ReturnType<typeof useUi.getState>): Set<string> {
   const shown = new Set<string>();
-  const watched = activeRoomId(ui.view);
-  if (watched) shown.add(watched);
+  const onScreen = timelineRoomId(ui.view);
+  if (onScreen) shown.add(onScreen);
   if (ui.perspective?.roomId) shown.add(ui.perspective.roomId);
   return shown;
 }
@@ -303,7 +303,8 @@ export function attachEngine(c: MatrixClient): void {
       // Catch me up: your read marker as it was when you came in (before a receipt moves it), until you leave.
       if (was && was !== id) forgetReadMarker(was);
       if (id) captureReadMarker(id);
-      showTimeline(id);
+      // An app tab shows its conversation's timeline too (not read receipts or the read marker).
+      showTimeline(timelineRoomId(s.view));
       if (id) markRoom(id);
     }
     if (s.perspective?.roomId !== p.perspective?.roomId) showTimeline(s.perspective?.roomId ?? null);
