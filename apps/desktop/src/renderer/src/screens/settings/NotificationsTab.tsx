@@ -78,6 +78,19 @@ const ALLOW_IN: Record<string, string> = {
   android: "Nothing showing up? Allow W4 in Settings → Apps → W4 → Notifications.",
 };
 
+/** macOS: W4 stays in the menu bar after you quit it, for the server's notifications (main/push). */
+function KeepNotifyingRow() {
+  const { notify, setNotify } = usePreferences();
+  return (
+    <Row
+      label="Keep notifying me after I quit W4"
+      description="W4 stays in the menu bar and shows notifications sent by the server. Your messages stay encrypted, so these say who wrote, not what."
+    >
+      <Toggle label="Keep notifying me after I quit W4" checked={notify.keepNotifying} onChange={(keepNotifying) => setNotify({ keepNotifying })} disabled={!notify.enabled} />
+    </Row>
+  );
+}
+
 function DeviceCard() {
   const [badge, setBadge] = useState(badgeEnabled);
   const enabled = usePreferences((s) => s.notify.enabled);
@@ -96,6 +109,7 @@ function DeviceCard() {
           }}
         />
       </Row>
+      {platform === "darwin" && <KeepNotifyingRow />}
       <Row
         label="Test"
         description={ALLOW_IN[platform] ?? "Nothing showing up? Check that your system allows notifications from W4."}

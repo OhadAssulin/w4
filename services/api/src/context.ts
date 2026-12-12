@@ -9,6 +9,7 @@ import { createSmtpMailer, type Mailer } from "./auth/mailer.js";
 import { createSmsChannel, type SmsChannel } from "./auth/sms.js";
 import { configuredProviders, type OidcProvider, type OidcProviderId } from "./auth/oidc-providers.js";
 import { EventBus } from "./social/events.js";
+import { PushBus } from "./push/bus.js";
 import { simulatedBilling, type BillingProvider } from "./registry/billing.js";
 
 export interface AppContext {
@@ -21,6 +22,8 @@ export interface AppContext {
   sms: SmsChannel | null;
   oidc: Map<OidcProviderId, OidcProvider>;
   bus: EventBus;
+  /** Pushes from Synapse on their way to the devices' streams. */
+  push: PushBus;
   /** Seals webhook signing secrets at rest. */
   secrets: SecretBox;
   /** HMAC key for sign-in codes. */
@@ -48,6 +51,7 @@ export function createContext(
     sms: overrides.sms !== undefined ? overrides.sms : createSmsChannel(config.sms, print),
     oidc: overrides.oidc ?? configuredProviders(config),
     bus: overrides.bus ?? new EventBus(),
+    push: overrides.push ?? new PushBus(),
     secrets: overrides.secrets ?? new SecretBox(deriveKey(config.sessionSecret, "webhook-secret/v1")),
     codeKey: overrides.codeKey ?? deriveKey(config.sessionSecret, "auth-code/v1"),
     billing: overrides.billing ?? simulatedBilling(),

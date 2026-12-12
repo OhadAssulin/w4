@@ -60,6 +60,11 @@ const Env = z.object({
   /** Where OIDC/magic-link flows may send people back to. */
   AUTH_REDIRECTS: csv("w4://auth"),
 
+  /** Where Synapse reaches the API from inside Docker (its invite policy module uses it too). */
+  W4_POLICY_API_URL: optional.pipe(z.string().url().optional()),
+  /** Push gateway URL Synapse's pushers call (default: W4_POLICY_API_URL + /_matrix/push/v1/notify). */
+  PUSH_GATEWAY_URL: optional.pipe(z.string().url().optional()),
+
   /** LiveKit (calls). Without both, POST /calls/token reports calls as disabled. */
   LIVEKIT_API_KEY: optional,
   LIVEKIT_API_SECRET: optional,
@@ -117,6 +122,8 @@ export interface Config {
     | { driver: "none" };
   google: { clientId: string; clientSecret: string } | null;
   apple: { clientId: string; teamId: string; keyId: string; privateKey: string } | null;
+  /** What the Mac app's Synapse pusher calls (POST /_matrix/push/v1/notify on this API, as Synapse sees it). */
+  pushGatewayUrl: string;
 }
 
 const trimSlash = (url: string) => url.replace(/\/+$/, "");
@@ -187,5 +194,6 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
         ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
         : null,
     apple: appleConfig(env),
+    pushGatewayUrl: env.PUSH_GATEWAY_URL ?? `${trimSlash(env.W4_POLICY_API_URL ?? "http://host.docker.internal:8787")}/_matrix/push/v1/notify`,
   };
 }

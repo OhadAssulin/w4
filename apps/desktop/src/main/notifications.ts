@@ -27,9 +27,16 @@ function reveal(win: BrowserWindow): void {
   win.focus();
 }
 
-export function showNotification(win: BrowserWindow, payload: NotifyPayload): void {
-  // Harness runs (hidden windows, scripted) never put notifications on the real screen.
-  if (process.env.W4_SCREENSHOT) return void console.log(`[notify] ${JSON.stringify(payload)}`);
+/** Harness runs and W4_NOTIFY_LOG=1 log notifications instead of putting them on the real screen. */
+const logOnly = () => Boolean(process.env.W4_SCREENSHOT) || process.env.W4_NOTIFY_LOG === "1";
+
+interface Handlers {
+  onClick: () => void;
+  onReply?: (text: string) => void;
+}
+
+function present(payload: NotifyPayload, h: Handlers): void {
+  if (logOnly()) return void console.log(`[notify] ${JSON.stringify(payload)}`);
   if (!Notification.isSupported()) return;
   const mac = process.platform === "darwin";
   const n = new Notification({
@@ -37,18 +44,32 @@ export function showNotification(win: BrowserWindow, payload: NotifyPayload): vo
     ...(payload.subtitle && mac ? { subtitle: payload.subtitle } : {}),
     body: payload.subtitle && !mac ? `${payload.subtitle} · ${payload.body}` : payload.body,
     silent: payload.silent ?? false,
-    ...(payload.replyable && mac ? { hasReply: true, replyPlaceholder: "Reply…" } : {}),
+    ...(payload.replyable && mac && h.onReply ? { hasReply: true, replyPlaceholder: "Reply…" } : {}),
   });
   track(payload.roomId, n);
-  n.on("click", () => {
-    reveal(win);
-    if (!win.isDestroyed()) win.webContents.send(IPC.notificationClick, payload.roomId);
-  });
+  n.on("click", h.onClick);
   n.on("reply", (_event, reply: string) => {
     const text = reply.trim();
-    if (text && !win.isDestroyed()) win.webContents.send(IPC.notificationReply, { roomId: payload.roomId, text });
+    if (text) h.onReply?.(text);
   });
   n.show();
+}
+
+export function showNotification(win: BrowserWindow, payload: NotifyPayload): void {
+  present(payload, {
+    onClick: () => {
+      reveal(win);
+      if (!win.isDestroyed()) win.webContents.send(IPC.notificationClick, payload.roomId);
+    },
+    onReply: (text) => {
+      if (!win.isDestroyed()) win.webContents.send(IPC.notificationReply, { roomId: payload.roomId, text });
+    },
+  });
+}
+
+/** A notification from the server's push while W4's UI isn't running (no window to reveal). */
+export function showServerNotification(payload: NotifyPayload, onClick: () => void): void {
+  present(payload, { onClick });
 }
 
 export function clearNotifications(roomId: string): void {
