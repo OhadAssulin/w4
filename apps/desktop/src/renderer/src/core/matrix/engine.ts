@@ -32,6 +32,7 @@ import { autoJoinFriendInvites, watchFriendInvites } from "./auto-join";
 import { setContacts } from "../contacts";
 import { setBackgrounds } from "../backgrounds";
 import { setConversationPrefs } from "../conversation-prefs";
+import { setPrivacyPrefs } from "../privacy";
 import { startAutoDelete } from "./auto-delete";
 import { sidebarActions } from "./sidebar";
 import { parseAppResult, parseSidebar } from "./content";
@@ -235,6 +236,7 @@ export function attachEngine(c: MatrixClient): void {
   setContacts(c.getAccountData(W4.CONTACTS as never)?.getContent());
   setBackgrounds(c.getAccountData(W4.BACKGROUNDS as never)?.getContent());
   setConversationPrefs(c.getAccountData(W4.CONVERSATIONS as never)?.getContent());
+  setPrivacyPrefs(c.getAccountData(W4.PRIVACY as never)?.getContent());
   c.on(ClientEvent.Sync, (state, _last, data) => {
     const sync = state === SyncState.Error ? "offline" : state === SyncState.Reconnecting ? "offline" : "live";
     if (state === SyncState.Prepared || state === SyncState.Syncing) {
@@ -292,6 +294,7 @@ export function attachEngine(c: MatrixClient): void {
     if (ev.getType() === W4.CONTACTS) setContacts(ev.getContent());
     if (ev.getType() === W4.BACKGROUNDS) setBackgrounds(ev.getContent());
     if (ev.getType() === W4.CONVERSATIONS) setConversationPrefs(ev.getContent());
+    if (ev.getType() === W4.PRIVACY) setPrivacyPrefs(ev.getContent());
     onContinuityAccountData(ev.getType(), ev.getContent());
     if (ev.getType() === "m.direct") readDirectMap(c);
     markAll();

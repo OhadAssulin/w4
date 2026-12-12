@@ -12,7 +12,7 @@ import { Timeline } from "@/components/conversation/Timeline";
 import { PermissionsPanel } from "@/components/permissions/PermissionsPanel";
 import { useCalls } from "@/core/calls/store";
 import { usePhone } from "@/hooks/usePhone";
-import { useRoomBackground } from "@/hooks/useRoomBackground";
+import { useRoomBackgroundOf } from "@/hooks/useRoomBackground";
 import { placeOf, visibleTabs } from "@/core/app-tabs";
 import type { AppItem } from "@/core/types";
 import { useRoom, useRoomTimeline } from "@/hooks/useRoom";
@@ -118,7 +118,7 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
   const stacked = phone && Boolean(current) && !inThisCall;
   const layout: Layout = phone && wide === "split" && !stacked ? "app" : wide;
   const appShare = usePhoneShare();
-  const background = useRoomBackground(roomId);
+  const { style: background, source: backgroundSource } = useRoomBackgroundOf(roomId);
 
   if (!room) {
     return (
@@ -162,7 +162,7 @@ export function ConversationView({ roomId, perspective }: { roomId: string; pers
         <div
           className={`flex min-h-0 min-w-0 flex-col bg-bg ${stacked ? "order-3 " : ""}${layout === "chat" || (stacked && layout === "split") ? "flex-1" : layout === "split" ? "shrink-0" : "hidden"}`}
           style={{ ...(layout === "split" && !stacked ? { width: chatWidthStyle(chatWidth) } : {}), ...background }}
-          data-background={background ? "" : undefined}
+          data-background={backgroundSource}
         >
           {chatInCall && <CallStrip room={room} />}
           <Timeline room={room} timeline={timeline} narrow={layout !== "chat"} />

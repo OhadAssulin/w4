@@ -4,12 +4,12 @@ import { Composer } from "@/components/conversation/Composer";
 import { Timeline } from "@/components/conversation/Timeline";
 import { ThreadBody } from "@/components/conversation/thread/ThreadBody";
 import type { RoomSummary, RoomTimeline } from "@/core/types";
-import { useRoomBackground } from "@/hooks/useRoomBackground";
+import { useRoomBackgroundOf } from "@/hooks/useRoomBackground";
 
 export function ChatArea({ room, timeline, area, title }: { room: RoomSummary; timeline: RoomTimeline; area: LayoutArea; title: string }) {
-  const background = useRoomBackground(room.roomId);
+  const { style: background, source: backgroundSource } = useRoomBackgroundOf(room.roomId);
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg" style={background} data-background={background ? "" : undefined}>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg" style={background} data-background={backgroundSource}>
       {area.ref ? (
         <ThreadBody room={room} timeline={timeline} rootId={area.ref} label={`${title} messages`} />
       ) : (

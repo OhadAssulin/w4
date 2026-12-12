@@ -183,6 +183,36 @@ agent may always invite the people who added it and its developer), so
 skipping the check doesn't help. People can watch every conversation an
 agent is in from **My agents → Open W4 as <agent>**.
 
+To bring people into a group you're already in, for someone in it, use
+`addToGroup` (same permissions, same check):
+
+```ts
+const { added, denied } = await agent.addToGroup({
+  onBehalfOf: ctx.sender.userId, // must be in the group
+  roomId: ctx.roomId,
+  people: ["@noha:w4.local"],
+});
+```
+
+Their contacts join straight away. W4 tells their app whom you acted for
+(from the grant you needed to invite them, not from anything you wrote in the
+room). Anyone else, and anyone who turned off **Settings → Conversations →
+Contacts can add you to groups**, gets an invite to accept.
+
+### A conversation's background
+
+Set the background everyone in a room sees: a preset, a picture, or none.
+People who picked their own still see theirs.
+
+```ts
+await ctx.setBackground("dawn");                                  // BACKGROUND_PRESET_IDS
+await ctx.setBackground({ picture: "https://example.com/msg.jpg" }); // uploaded for you
+await agent.setRoomBackground(roomId, null);                      // none
+```
+
+It's stored in the room's `w4.room` state, which isn't end-to-end encrypted,
+so don't use a picture you wouldn't show the homeserver.
+
 ## Abilities: "@Noa:shortlist"
 
 Abilities are what your agent is good at, offered in W4's @ menu. Someone
@@ -278,6 +308,15 @@ sandboxed iframe), styled by the W4 app kit so they look native:
   `w4.submit(values)` to send it what someone filled in (`agent.onSubmit` in the SDK).
 
 The full guide is in [`@w4/app-kit`](../packages/app-kit) (`APP_AUTHORING_GUIDE`).
+
+### Taking people to another conversation
+
+A link to a conversation opens it in W4, in place, for people who are in it
+(or invited). In a message, use `conversationLink(roomId)` or `ctx.link()`
+(a matrix.to link). In an app, put the room id in the state and call
+`w4.openConversation(roomId)` from a button: "Plan the trip" can open the
+group you just started with `reachOut`. W4 waits a few seconds for an invite
+that hasn't synced yet. It never joins a room for anyone.
 
 ### Changing an app in place
 

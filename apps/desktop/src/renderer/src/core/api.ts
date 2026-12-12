@@ -106,6 +106,8 @@ export const api = {
   callToken: (roomId: string) => request<{ token: string; room: string; identity: string }>("POST", "/calls/token", { roomId }),
   checkHandle: (handle: string) => request("GET", `/handles/check${q({ handle })}`, undefined, HandleCheck),
   searchUsers: (query: string) => request("GET", `/users/search${q({ q: query })}`, undefined, list(Profile)),
+  /** Who an invite is from, in effect: the inviter, or the person an agent acted for (from its permission), and whether they're your contact. */
+  addedBy: (inviter: string) => request<{ onBehalfOf: string | null; contact: boolean }>("GET", `/me/invites/added-by${q({ inviter })}`),
   /** Contact discovery: the pepper to hash emails and phone numbers with, then the hashes' matches (never the raw contacts). */
   contactPepper: () => request<{ pepper: string; algorithm: "sha256" }>("GET", "/contacts/pepper"),
   lookupContacts: (hashes: string[]) => request("POST", "/contacts/lookup", { hashes }, list(ContactMatch)),

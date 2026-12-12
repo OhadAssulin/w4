@@ -176,10 +176,12 @@ export function snapshotRoom(room: Room, me: string, dmUserId: string | null): R
     .map(summarizeMember);
   const dmMember = dmUserId ? room.getMember(dmUserId) : null;
   const createEvent = room.currentState.getStateEvents("m.room.create", "");
+  const metaEvent = room.currentState.getStateEvents(W4.ROOM, "");
   return {
     roomId: room.roomId,
     name: nameAfterAgent(roomName(room, dmUserId), members),
-    meta: parseRoomMeta(room.currentState.getStateEvents(W4.ROOM, "")?.getContent() ?? null),
+    meta: parseRoomMeta(metaEvent?.getContent() ?? null),
+    backgroundBy: metaEvent?.getContent()?.background && metaEvent.getSender() ? memberName(room, metaEvent.getSender()!) : null,
     delegation: delegationOf(room),
     agentOwners: agentOwnersOf(room),
     agentModes: agentModesOf(room),

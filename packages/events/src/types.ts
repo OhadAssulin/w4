@@ -61,6 +61,8 @@ export const W4 = {
   SITES: "w4.sites",
   /** Account data: the background you chose for each conversation (yours only, on all your devices). */
   BACKGROUNDS: "w4.backgrounds",
+  /** Account data: who may add you to groups without asking (PrivacyPrefs). */
+  PRIVACY: "w4.privacy",
   /** Account data: what happens to your conversations over time (pin the ones you start, delete quiet ones). */
   CONVERSATIONS: "w4.conversations",
   /** To-device, encrypted to your own verified devices: the conversation you're in and its draft. */

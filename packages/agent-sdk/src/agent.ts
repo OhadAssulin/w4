@@ -20,6 +20,8 @@ import { KeyedQueue, RecentSet } from "./util/async.js";
 import { JsonFile } from "./util/json-file.js";
 import { handleMessage, type MessageHandler, type MessageHandlerEntry } from "./dispatch/messages.js";
 import { handleAppCall, type AppCallHandler, type StateChangeHandler } from "./dispatch/app-calls.js";
+import { addToGroup, type AddToGroupInput, type AddToGroupResult } from "./platform/add-to-group.js";
+import { setRoomBackground, type BackgroundInput } from "./room/background.js";
 import { handleInvite, ensureProfile, type InviteDecision, type JoinHandler } from "./dispatch/invites.js";
 import { handleConvert, type ConvertHandler } from "./dispatch/convert.js";
 import type { SubmitHandler } from "./dispatch/submits.js";
@@ -260,6 +262,20 @@ export class Agent {
    */
   reachOut(input: ReachOutInput): Promise<ReachOutResult> {
     return reachOut(this.requireCore(), this.platform, input);
+  }
+
+  /**
+   * Add people (or agents) to a group you're in, for someone in it, within the
+   * permissions they gave you (like reachOut). Their contacts join straight
+   * away unless they turned that off; everyone else gets an invite.
+   */
+  addToGroup(input: AddToGroupInput): Promise<AddToGroupResult> {
+    return addToGroup(this.requireCore(), this.platform, input);
+  }
+
+  /** The background everyone in a room sees: a preset id, a picture, or null for none. */
+  setRoomBackground(roomId: string, background: BackgroundInput): Promise<string | null> {
+    return setRoomBackground(this.requireCore(), roomId, background);
   }
 
   status(): AgentStatus {

@@ -19,6 +19,13 @@ export const RoomMeta = z.object({
   /** "activity" = a goal-focused conversation with an agent (W4 pinned items). */
   kind: z.enum(["dm", "group", "activity", "agent"]).default("group"),
   topic: z.string().optional(),
+  /**
+   * The conversation's background for everyone in it, set by a member or an
+   * agent: a preset's id ("dots", "dawn"…) or a picture (mxc://). Room state
+   * isn't encrypted, so the homeserver can see it. A background someone chose
+   * for themselves (w4.backgrounds) wins over it.
+   */
+  background: z.string().min(1).max(500).optional(),
 });
 export type RoomMeta = z.infer<typeof RoomMeta>;
 
@@ -158,6 +165,29 @@ export type Sidebar = z.infer<typeof Sidebar>;
  */
 export const RoomBackgrounds = z.record(z.string(), z.string().min(1).max(500));
 export type RoomBackgrounds = z.infer<typeof RoomBackgrounds>;
+
+/** In w4.backgrounds: you chose no background, even if the conversation has one for everyone. */
+export const NO_BACKGROUND = "none";
+
+/** The preset backgrounds every W4 app draws (colours, gradients, patterns), by id. */
+export const BACKGROUND_PRESET_IDS = [
+  "sand", "peach", "rose", "lavender", "sky", "mint", "sage", "slate",
+  "dawn", "ocean", "dusk", "meadow", "dots", "grid",
+] as const;
+
+/** A background value W4 can draw: a preset's id or a picture (mxc://). */
+export const isBackgroundValue = (v: string) => (BACKGROUND_PRESET_IDS as readonly string[]).includes(v) || /^mxc:\/\/[^/\s]+\/[^/\s]+$/.test(v);
+
+/**
+ * w4.privacy account data, the same on all your devices.
+ * `contactsAddToGroups`: your contacts, and agents acting for them, add you to
+ * groups straight away (like a messenger). Off: their invites wait in Invites
+ * for you to accept, like anyone else's.
+ */
+export const PrivacyPrefs = z.object({
+  contactsAddToGroups: z.boolean().default(true),
+});
+export type PrivacyPrefs = z.infer<typeof PrivacyPrefs>;
 
 /**
  * w4.conversations account data: what happens to your conversations over time,

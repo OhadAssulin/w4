@@ -1,5 +1,5 @@
 // Conversation backgrounds: the presets, and setting one in w4.backgrounds. Pure (unit tested).
-import type { RoomBackgrounds } from "@w4/events";
+import { isBackgroundValue, NO_BACKGROUND, type RoomBackgrounds } from "@w4/events";
 
 export interface BackgroundPreset {
   id: string;
@@ -46,3 +46,16 @@ export function withBackground(all: RoomBackgrounds, roomId: string, value: stri
   return next;
 }
 
+
+/** Whose background a conversation shows: the one you chose, or the one it has for everyone. */
+export type BackgroundSource = "mine" | "room";
+
+/**
+ * Pure: the background to draw. Yours wins ("none" turns the room's off for
+ * you); otherwise the room's, if W4 can draw it.
+ */
+export function effectiveBackground(mine: string | undefined, room: string | undefined): { value: string; source: BackgroundSource } | null {
+  if (mine === NO_BACKGROUND) return null;
+  if (mine) return { value: mine, source: "mine" };
+  return room && isBackgroundValue(room) ? { value: room, source: "room" } : null;
+}
