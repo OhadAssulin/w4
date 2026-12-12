@@ -10,8 +10,10 @@ import { bestMatch, displayHost, matchOrigin, strongPassword, webOrigin } from "
 import { AF, type FieldFocus, type PopupModel } from "../../../shared/autofill";
 import { IPC, type Rect } from "../../../shared/ipc";
 import { PW, type KeyState } from "../../../shared/passwords";
+import { POPUPS } from "../../../shared/popups";
 import type { AreaViews } from "../../oldweb/area-views";
-import { isWebSession, type TabManager } from "../../oldweb/tabs";
+import type { TabManager } from "../../oldweb/tabs";
+import { isWebSession } from "../../oldweb/web-pages";
 import { RectSchema } from "../../ipc-guard";
 import { currentVault } from "../vault";
 import type { VaultStore } from "../vault-store";
@@ -73,9 +75,9 @@ export class Autofill {
     if (!this.win.isDestroyed()) this.win.webContents.send(channel, payload);
   }
 
-  /** Which website `wc` is: its tab (or area), profile, and where it's drawn now. */
+  /** Which website `wc` is: its tab (or area, or popup), profile, and where it's drawn now. */
   private locate(wc: WebContents): { tabId: number | null; profile: string; bounds: Rect | null } | null {
-    return this.tabs.locate(wc) ?? this.areas.locate(wc);
+    return this.tabs.locate(wc) ?? this.areas.locate(wc) ?? this.tabs.popups.locate(wc);
   }
 
   private listen(): void {
@@ -103,13 +105,15 @@ export class Autofill {
     on(AF.submitted, (p, frame, s) => this.onSubmitted(p, frame, SubmittedSchema.parse(s)));
     on(AF.gone, (p) => this.offerPending(p, false));
     // The UI moved or covered the pages, or switched tabs: the dropdown closes.
-    for (const ch of [IPC.oldWebBounds, IPC.pagesCover, IPC.oldWebActivate, IPC.oldWebNavigate, IPC.areaViewBounds]) ipcMain.on(ch, () => this.hide());
+    for (const ch of [IPC.oldWebBounds, IPC.pagesCover, IPC.oldWebActivate, IPC.oldWebNavigate, IPC.areaViewBounds, POPUPS.bounds]) ipcMain.on(ch, () => this.hide());
     this.win.on("blur", () => this.hide());
   }
 
   /** The page state for a website's webContents (null for anything that isn't one). */
   private pageOf(wc: WebContents): Page | null {
     const known = this.pages.get(wc.id);
+    // A popup made a tab: from now on it's that tab's (the address bar's key).
+    if (known && known.tabId === null) known.tabId = this.tabs.locate(wc)?.tabId ?? null;
     if (known) return known;
     if (!isWebSession(wc.session)) return null;
     const where = this.locate(wc);

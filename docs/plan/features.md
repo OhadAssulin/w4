@@ -14,6 +14,7 @@ Phases are defined in [roadmap.md](roadmap.md).
 | Workspace switcher (Personal / Work / Community) | Workspaces | Matrix **spaces** | 3 |
 | Account and settings | Profile, devices, security, recovery key | MAS account + Rust core key backup | 1 |
 | Old Web → Open a website | Real browser tabs | Electron `WebContentsView` (see `demo-tabs/`); WKWebView / Android WebView on mobile | 3 |
+| A website opens a window (sign-in, `window.open` with a size) | Popup over W4, "Open as a tab" / "…in full screen" | Desktop: only where browsers open a new window (`new-window` disposition); the page `window.open` made, in a `WebContentsView` (keeps `window.opener`), moves into a tab as it is (`main/oldweb/popups.ts`) | 3 |
 | Agent Store | Agent directory | Agent Registry service | 3 |
 
 ## Conversation

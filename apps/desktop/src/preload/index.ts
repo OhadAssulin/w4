@@ -4,6 +4,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 import { IPC, type DesktopConfig, type W4Bridge } from "../shared/ipc";
 import { AI, type AiBridge } from "../shared/ai";
 import { PW, type BrowserImportBridge, type PasswordsBridge } from "../shared/passwords";
+import { POPUPS, type PopupsBridge } from "../shared/popups";
 
 function readConfig(): DesktopConfig {
   const arg = process.argv.find((a) => a.startsWith("--w4-config="));
@@ -59,6 +60,16 @@ function setBadge(count: number): void {
   lastBadge = count;
   ipcRenderer.send(IPC.badge, count);
 }
+
+/** Websites' own windows, shown as popups over W4 (shared/popups.ts). */
+const popups: PopupsBridge = {
+  onUpdate: (cb) => subscribe(POPUPS.update, cb),
+  setBounds: (rect) => ipcRenderer.send(POPUPS.bounds, rect),
+  command: (cmd) => ipcRenderer.send(POPUPS.command, cmd),
+  close: (id) => ipcRenderer.send(POPUPS.close, id),
+  toTab: (id) => ipcRenderer.send(POPUPS.toTab, id),
+  snapshot: () => ipcRenderer.invoke(POPUPS.snapshot),
+};
 
 const browserImport: BrowserImportBridge = {
   detect: () => ipcRenderer.invoke(PW.importDetect),
@@ -136,6 +147,7 @@ const bridge: W4Bridge = {
     watchTop: (zone) => ipcRenderer.send(IPC.pagesWatchTop, zone),
     onTopEdge: (cb) => subscribe(IPC.pagesTopEdge, () => cb()),
   },
+  popups,
   passwords,
   browserImport,
   ai,

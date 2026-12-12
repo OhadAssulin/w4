@@ -3,6 +3,7 @@ import { app, ipcMain, shell, type BrowserWindow } from "electron";
 import { z } from "zod";
 import { ProfileId } from "@w4/vault";
 import { IPC } from "../shared/ipc";
+import { POPUPS } from "../shared/popups";
 import { apiRequest, ApiRequestSchema, SocialStream } from "./api-proxy";
 import { desktopConfig } from "./config";
 import { isTrustedSender, RectSchema, trustedHandle, type Handle } from "./ipc-guard";
@@ -131,8 +132,15 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaVie
 
 type On = (channel: string, fn: (arg: unknown) => void) => void;
 
-/** Native pages over the UI: covering them for their snapshots, and room layouts' website areas. */
+/** Native pages over the UI: covering them for their snapshots, room layouts' website areas, websites' popups. */
 function registerPages(win: BrowserWindow, on: On, handle: Handle, tabs: TabManager, areas: AreaViews): void {
+  // Websites' own windows (oldweb/popups.ts): where the UI draws the popup's page, and its buttons.
+  const PopupId = z.number().int().positive();
+  on(POPUPS.bounds, (arg) => tabs.popups.setBounds(MaybeRect.parse(arg)));
+  on(POPUPS.command, (arg) => tabs.popups.command(Command.parse(arg)));
+  on(POPUPS.close, (arg) => tabs.popups.close(PopupId.parse(arg)));
+  on(POPUPS.toTab, (arg) => tabs.popups.toTab(PopupId.parse(arg)));
+  handle(POPUPS.snapshot, () => tabs.popups.snapshot());
   // Web UI over web UI: the pages' snapshots for the UI to draw, then they step aside.
   handle(IPC.pagesSnapshot, async () => {
     const [tab, shots] = await Promise.all([tabs.snapshot(), areas.snapshots()]);

@@ -4,9 +4,22 @@ import { useEffect, useRef } from "react";
 import { useUi } from "@/stores/ui";
 import { bridge } from "./config";
 
+/** Which view is showing, as far as full screen goes (each conversation is its own). */
+const viewKey = (s: ReturnType<typeof useUi.getState>) => (s.view.type === "room" ? `room:${s.view.roomId}` : s.view.type);
+
+/** Where full screen was entered on the way to (enterFullScreenAt): arriving there doesn't leave it. */
+let goingTo: string | null = null;
+
 export function enterFullScreen(): void {
   useUi.getState().set({ immersive: true });
   bridge.window.setFullScreen(true);
+}
+
+/** Goes somewhere (`go`) and into full screen there (a popup made a tab in full screen). */
+export function enterFullScreenAt(go: () => void): void {
+  go();
+  goingTo = viewKey(useUi.getState());
+  enterFullScreen();
 }
 
 export function exitFullScreen(): void {
@@ -18,11 +31,12 @@ export function exitFullScreen(): void {
 /** Keeps W4 in step with the window: leaving full screen (Esc, the green button) brings the chrome back. */
 export function useFullScreenSync(): void {
   // Going somewhere else (another conversation, a website from ⌘T…) leaves full screen.
-  const view = useUi((s) => (s.view.type === "room" ? `room:${s.view.roomId}` : s.view.type));
+  const view = useUi(viewKey);
   const first = useRef(view);
   useEffect(() => bridge.window.onFullScreenChange((on) => !on && useUi.getState().set({ immersive: false })), []);
   useEffect(() => {
-    if (view !== first.current) exitFullScreen();
+    if (view !== first.current && view !== goingTo) exitFullScreen();
+    goingTo = null;
     first.current = view;
   }, [view]);
   useEffect(() => {
