@@ -8,7 +8,7 @@ W4 is a browser and an end-to-end encrypted messenger for people and AI agents. 
 
 [![What if Instinct ran on W4? Ben and Noha plan a Knicks game night with Instinct, on a Mac and an iPhone.](docs/screenshots/w4-instinct-game-night-v2.jpg)](https://cdn.jsdelivr.net/gh/OhadAssulin/w4@main/docs/screenshots/w4-instinct-game-night-v2-web.mp4)
 
-**[Watch *What if Instinct ran on W4 and used its features?* · 1 min 34 s](https://cdn.jsdelivr.net/gh/OhadAssulin/w4@main/docs/screenshots/w4-instinct-game-night-v2-web.mp4)** · [Full-quality MP4 in this repository](docs/screenshots/w4-instinct-game-night-v2.mp4)
+**[▶ Play *What if Instinct ran on W4 and used its features?* · 1 min 34 s](https://cdn.jsdelivr.net/gh/OhadAssulin/w4@main/docs/screenshots/w4-instinct-game-night-v2-web.mp4)**
 
 A concept film. Ben wakes Instinct, his personal assistant, which greets him with the day's tasks and a little news. The last task, a Knicks game with Noha, opens a group chat for the three of them, with a trip app and a map of New York. Instinct builds an after-party app, Noha picks a burner night on an iPhone, and once both of them approve, Instinct buys two $35 tickets and adds the party to the map. Instinct doesn't run on W4 today, and in this version W4 records payments without moving money.
 
