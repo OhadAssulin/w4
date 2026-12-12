@@ -6,7 +6,15 @@ import { Menu } from "@/components/common/Menu";
 import { useRowMenu } from "@/hooks/useRowMenu";
 import { deleteProfile, switchProfile, useActiveProfile, useProfiles } from "@/core/profiles";
 import { useUi } from "@/stores/ui";
-import { ProfileIcon } from "./ProfileIcon";
+import { ProfileGlyph } from "./ProfileIcon";
+
+/** A profile's tile: its colour, light; the one you're in a little stronger, with a ring of it. */
+function tileStyle(color: string, active: boolean) {
+  return {
+    background: `color-mix(in srgb, ${color} ${active ? 22 : 13}%, transparent)`,
+    ...(active ? { boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${color} 75%, transparent)` } : {}),
+  };
+}
 
 function ProfileButton({ p, active, index }: { p: SidebarProfile; active: boolean; index: number }) {
   const { anchor, close, bind } = useRowMenu();
@@ -21,11 +29,11 @@ function ProfileButton({ p, active, index }: { p: SidebarProfile; active: boolea
         onClick={() => switchProfile(p.id)}
         onDoubleClick={() => useUi.getState().set({ modal: { type: "profile", id: p.id } })}
         {...bind}
-        // Black and white: the icon, and the one you're in marked in ink, not the profile's colour.
-        className={`relative flex h-9 w-9 select-none [-webkit-touch-callout:none] shrink-0 items-center justify-center rounded-[10px] text-[18px] text-ink transition-all ${active ? "scale-100" : "opacity-55 hover:opacity-100"}`}
-        style={active ? { background: "color-mix(in srgb, var(--w4-ink) 9%, transparent)", boxShadow: "inset 0 0 0 1.5px color-mix(in srgb, var(--w4-ink) 70%, transparent)" } : undefined}
+        // In the profile's colour: its icon, and a tile of the same shape and colour behind it (stronger, with a ring, for the one you're in).
+        className={`relative flex h-9 w-9 select-none [-webkit-touch-callout:none] shrink-0 items-center justify-center rounded-[10px] text-[18px] transition-all ${active ? "scale-100" : "opacity-80 hover:opacity-100"}`}
+        style={tileStyle(p.color, active)}
       >
-        <ProfileIcon profile={p} fallback={p.name.slice(0, 1).toUpperCase()} />
+        <ProfileGlyph profile={p} color={p.color} fallback={p.name.slice(0, 1).toUpperCase()} />
       </button>
       {anchor && (
         <Menu
