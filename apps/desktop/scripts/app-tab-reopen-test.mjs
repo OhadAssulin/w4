@@ -2,7 +2,8 @@
 // An app's sidebar tab opened before its conversation (the real app, two launches):
 //  1. Noa makes a shortlist app; "Add to sidebar"; then you're in another
 //     conversation (Haring's), the one W4 opens next time
-//  2. W4 again, the same device: the app's tab, clicked straight away, shows the app
+//  2. W4 again, the same device: it opens Haring's conversation (where you left off),
+//     and the app's tab, clicked straight away, shows the app
 //     (it used to stay on "Opening…" forever: nothing built its conversation's
 //     timeline while only the app was on screen)
 //
@@ -42,8 +43,9 @@ const setup = [
 
 const reopen = [
   "ready",
-  // Whatever launch opens (Haring's conversation, or home), it isn't Noa's.
-  "sleep:3000",
+  // Launch opens the last conversation (it used to stay home: "loaded" came before the room list).
+  "wait-view:room",
+  "wait-text-in:[data-room] [aria-current='page']|Haring",
   "wait-el:[data-app] > button",
   "click-el:[data-app] > button",
   "wait-view:app",
@@ -66,6 +68,7 @@ if (!process.argv.includes("--reopen-only")) {
 }
 if (!failures.length) {
   const b = await runSolo({ name: "reopen", steps: reopen, out: OUT, userData, tag: "[reopen]" });
+  expect("after a relaunch, W4 is back in the last conversation", b.lines.some((l) => l.includes("wait-view:room → ok")));
   expect("after a relaunch, the app's tab opens before its conversation", !b.failed);
   if (b.lines.some((l) => l.includes("timeout waiting for [data-app-tab] iframe"))) console.log("[app-tab-reopen] the tab stayed on \"Opening…\"");
 }

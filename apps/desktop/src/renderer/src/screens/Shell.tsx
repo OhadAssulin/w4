@@ -8,7 +8,8 @@ import { CommandPalette } from "@/components/palette/CommandPalette";
 import { FloatingSidebar } from "@/components/sidebar/FloatingSidebar";
 import { Sidebar, sidebarTint } from "@/components/sidebar/Sidebar";
 import { useFullScreenSync } from "@/core/fullscreen";
-import { launchRoom, rememberRoom, useActiveProfile, useProfileGuard } from "@/core/profiles";
+import { openLastRoom, rememberRoom } from "@/core/launch";
+import { useActiveProfile, useProfileGuard } from "@/core/profiles";
 import { rememberView } from "@/core/last-view";
 import { usePageCover } from "@/core/page-cover";
 import { useAreaViewJanitor } from "@/core/layout/use-area-view";
@@ -25,7 +26,6 @@ import { People } from "./people/People";
 import { Settings } from "./settings/Settings";
 import { AgentStore } from "./store/AgentStore";
 import { PerspectiveShell } from "./perspective/PerspectiveShell";
-import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 import { bridge } from "@/core/config";
 import { HandoffBanner } from "@/components/continuity/HandoffBanner";
@@ -35,17 +35,10 @@ import { AiCard } from "@/components/ai/AiCard";
 import { TabSwitcher } from "@/components/switcher/TabSwitcher";
 import { markUsed, usageKey } from "@/core/tab-usage";
 
-/** On launch, pick up where you left off: open the most recent conversation. */
+/** On launch, pick up where you left off: the conversation you left open (see core/launch). */
 function useOpenLastRoom(phone: boolean) {
-  const loaded = useRooms((s) => s.loaded);
-  useEffect(() => {
-    // Phones start on the conversation list.
-    if (!loaded || phone) return;
-    const ui = useUi.getState();
-    if (ui.view.type !== "home") return;
-    const target = launchRoom(ui.workspace);
-    if (target) ui.go({ type: "room", roomId: target });
-  }, [loaded, phone]);
+  // Phones start on the conversation list.
+  useEffect(() => (phone ? undefined : openLastRoom()), [phone]);
   const view = useUi((s) => s.view);
   // Which website is showing: a different one is a different "last open".
   const site = useOldWeb((s) => (s.draft ? null : s.activeId));

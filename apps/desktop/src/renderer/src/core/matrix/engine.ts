@@ -64,6 +64,12 @@ function schedule(): void {
   timer = setTimeout(flush, 24);
 }
 
+/** Publishes what's pending now, instead of with the next batch. */
+function flushNow(): void {
+  if (timer) clearTimeout(timer);
+  flush();
+}
+
 export function markRoom(roomId: string | undefined, timeline = true): void {
   if (!roomId) return;
   dirtyList.add(roomId);
@@ -229,14 +235,19 @@ export function attachEngine(c: MatrixClient): void {
   setContacts(c.getAccountData(W4.CONTACTS as never)?.getContent());
   setBackgrounds(c.getAccountData(W4.BACKGROUNDS as never)?.getContent());
   setConversationPrefs(c.getAccountData(W4.CONVERSATIONS as never)?.getContent());
-  c.on(ClientEvent.Sync, (state) => {
+  c.on(ClientEvent.Sync, (state, _last, data) => {
     const sync = state === SyncState.Error ? "offline" : state === SyncState.Reconnecting ? "offline" : "live";
     if (state === SyncState.Prepared || state === SyncState.Syncing) {
-      if (!prepared) {
-        prepared = true;
-        useRooms.getState().setLoaded(true);
-      }
       markAll();
+      // The first room list (often this device's copy, which can be minutes old), then the server's.
+      const live = !data?.fromCache;
+      if (!prepared || (live && !useRooms.getState().live)) {
+        prepared = true;
+        // It goes in now, before it's marked (not in the next batch): what waits for loaded or live reads
+        // the rooms, like where launch lands (your last conversation), and would find none.
+        flushNow();
+        useRooms.getState().setLoaded(true, live);
+      }
     }
     // Only after a live sync (Prepared can come from the cache): auto-delete then knows what's really quiet.
     if (state === SyncState.Syncing && !stopAutoDelete) {
