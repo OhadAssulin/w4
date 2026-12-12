@@ -32,9 +32,9 @@ textarea.input { height: auto; min-height: 84px; padding: 10px 12px; resize: ver
     <p class="lead small" id="intro"></p>
   </header>
   <section class="stack" id="form"></section>
+  <p class="small" id="status" role="status" hidden></p>
   <section class="stack" id="sent" hidden></section>
   <div class="between"><p class="tiny faint" id="footer"></p><span class="row tiny muted" id="turnout"></span></div>
-  <p class="tiny faint" id="status" role="status"></p>
 </main>`;
 
 const SCRIPT = String.raw`
@@ -43,7 +43,7 @@ function text(id, value) { var el = $(id); el.textContent = value || ""; el.hidd
 function qs() { return S.questions || []; }
 function sub() { return w4.mine("submissions"); }
 function res() { return w4.mine("results"); }
-function status(t) { $("status").textContent = t || ""; }
+function status(t, bad) { var el = $("status"); el.textContent = t || ""; el.hidden = !t; el.classList.toggle("err", !!bad); }
 function startDraft() {
   var s = sub(), old = s && s.values ? s.values : {};
   draft = {};
@@ -117,19 +117,20 @@ function answerText(q, v) {
 }
 function send() {
   if (sending) return;
-  var first = null;
-  qs().forEach(function (q) { var m = missing(q); err(q, m); if (m && !first) first = q; });
-  if (first) { $("q-" + first.id).scrollIntoView({ block: "center", behavior: "smooth" }); status("A few answers are missing."); return; }
+  var first = null, miss = [];
+  qs().forEach(function (q, i) { var m = missing(q); err(q, m); if (m) { miss.push(i + 1); first = first || q; } });
+  if (first) { $("q-" + first.id).scrollIntoView({ block: "center", behavior: "smooth" }); status("Answer " + (miss.length > 1 ? "questions " : "question ") + miss.join(", ") + " first.", true); return; }
   var values = {}, lines = [];
   qs().forEach(function (q) {
     var v = draft[q.id];
     values[q.id] = q.kind === "text" ? String(v || "").trim() : v;
     lines.push(q.label + ": " + answerText(q, v));
   });
-  sending = true; status(""); renderForm();
+  sending = true; status("Sending…"); renderForm();
+  setTimeout(function () { if (sending) status("Still waiting for an answer…"); }, 15000);
   w4.submit(values, { summary: lines.join("\n") }).then(function () {
-    sending = false; editing = false; built = false; render();
-  }, function (e) { sending = false; renderForm(); status("Not sent: " + e.message); });
+    sending = false; editing = false; built = false; status(""); render();
+  }, function (e) { sending = false; renderForm(); status("Not sent: " + e.message, true); });
 }
 function renderForm() {
   if (!built) {
