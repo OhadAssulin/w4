@@ -1,6 +1,6 @@
 // A website's own window (where other browsers open a new window: window.open with
 // a size, a shift-click) shows over W4 as a popup: a large card, the page inside.
-// So does a link in an agent's app. Its icons make it a tab, or a tab in full
+// So does a link in a message or an agent's app. Its icons make it a tab, or a tab in full
 // screen; the page goes along as it is.
 import type { OldWebCommand, Rect } from "./ipc";
 
@@ -28,7 +28,7 @@ export const POPUPS = {
 export interface PopupsBridge {
   /** The popup showing, or null once there's none. */
   onUpdate(cb: (popup: WebPopup | null) => void): () => void;
-  /** Opens `url` in a popup of its own, in that profile (a link in an agent's app). */
+  /** Opens `url` in a popup of its own, in that profile (a link in a message or an agent's app). */
   open(url: string, workspace: string): void;
   /** Where its page is drawn (CSS px), or null to hide it (the UI draws over it). */
   setBounds(rect: Rect | null): void;

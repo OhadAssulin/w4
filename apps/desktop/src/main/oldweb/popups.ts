@@ -4,8 +4,8 @@
 // inside it. Its icons make it a tab: the same page, nothing reloads, so the site
 // that opened it can still reach it (a sign-in popup reports back). The page can
 // close itself (a sign-in that's done) and open popups of its own (shown over it).
-// Links to a new tab stay what they were: a tab (tabs.ts). Links in agents' apps
-// open in a popup first too (openUrl).
+// Links to a new tab stay what they were: a tab (tabs.ts). Links in messages and
+// agents' apps open in a popup first too (openUrl).
 import { WebContentsView, type BrowserWindow, type WebContents } from "electron";
 import type { OldWebCommand, Rect } from "../../shared/ipc";
 import { POPUPS, type WebPopup } from "../../shared/popups";
@@ -77,7 +77,7 @@ export class Popups {
     };
   }
 
-  /** A link W4 opens in a popup of its own (a link in an agent's app): W4 loads the page. */
+  /** A link W4 opens in a popup of its own (in a message or an agent's app): W4 loads the page. */
   openUrl(url: string, workspace: string): void {
     if (isWebUrl(url)) this.open(undefined, url, workspace);
   }
