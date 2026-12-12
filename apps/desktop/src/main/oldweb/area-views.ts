@@ -9,8 +9,9 @@ import { attachHistoryKeys, attachPageMenu, pageMenu, pageMenuOptions, type Page
 import { IPC, type AreaViewUpdate, type OldWebCommand, type PageShot, type Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
 import { loadPage, runCommand } from "./page-nav";
-import { placeView, shotOf, webPreferences } from "./tabs";
+import { placeView, shotOf, webPreferences } from "./web-pages";
 import { attachW4Keys } from "../shortcuts";
+import type { Popups } from "./popups";
 
 interface AreaView {
   view: WebContentsView;
@@ -24,10 +25,11 @@ export class AreaViews {
   /** The UI draws over the pages (see Tabs.setCovered): they step aside. */
   private covered = false;
 
-  /** `openTab`: a link opened from an area's right-click menu goes to a tab of its own. */
+  /** `openTab`: a link opened from an area's right-click menu goes to a tab of its own. `popups`: the pages' own windows. */
   constructor(
     private win: BrowserWindow,
     private openTab: (url: string, workspace: string) => void,
+    private popups: Popups,
   ) {}
 
   /** Opens (or re-targets) an area's page. */
@@ -154,13 +156,13 @@ export class AreaViews {
     wc.on("page-title-updated", () => send());
     wc.on("did-start-loading", () => send({ loading: true }));
     wc.on("did-stop-loading", () => send({ loading: false }));
-    // New windows: an editor's area goes there; anyone else is offered a tab of their own.
-    wc.setWindowOpenHandler(({ url }) => {
-      if (isWebUrl(url)) {
+    // New windows: a popup where other browsers open a window (yours: it doesn't move the area).
+    // Links to a new tab: an editor's area goes there; anyone else is offered a tab of their own.
+    wc.setWindowOpenHandler(
+      this.popups.handler(area.workspace, (url) => {
         if (area.locked) blocked(url);
         else loadPage(wc, url);
-      }
-      return { action: "deny" };
-    });
+      }),
+    );
   }
 }

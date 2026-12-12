@@ -3,7 +3,8 @@
 // sites pinned (they sync, 100 at most), every bookmark and visit into ⌘T.
 import { importBookmarks } from "../oldweb/bookmarks";
 import { importVisits } from "../oldweb/history";
-import { webSession, type TabManager } from "../oldweb/tabs";
+import type { TabManager } from "../oldweb/tabs";
+import { webSession } from "../oldweb/web-pages";
 import { currentVault } from "../passwords/vault";
 import type { ImportSinks } from "./types";
 

@@ -2,6 +2,7 @@
 // Every payload crossing into main is validated there (see main/ipc.ts).
 import type { AiBridge } from "./ai";
 import type { BrowserImportBridge, PasswordsBridge } from "./passwords";
+import type { PopupsBridge } from "./popups";
 import type { Bindings, ShortcutId } from "./shortcuts";
 
 export interface DesktopConfig {
@@ -304,6 +305,8 @@ export interface W4Bridge {
    * Locked (you follow the editors): the page can't be navigated from inside it.
    * Missing on builds without native support (the area offers to open the site instead).
    */
+  /** Websites' own windows (window.open with a size…), shown as a popup over W4. Missing on phones. */
+  popups?: PopupsBridge;
   /** W4 Passwords (Settings → Passwords, save offers, the address bar's key). Missing where there's no vault yet (phones). */
   passwords?: PasswordsBridge;
   /** App AI: your own model. The key stays in the main process (desktop) or the bridge (phones). */

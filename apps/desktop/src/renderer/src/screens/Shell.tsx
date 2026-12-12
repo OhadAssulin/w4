@@ -13,6 +13,7 @@ import { rememberView } from "@/core/last-view";
 import { usePageCover } from "@/core/page-cover";
 import { useAreaViewJanitor } from "@/core/layout/use-area-view";
 import { PageShots } from "@/components/web/PageShots";
+import { WebPopup } from "@/components/web/WebPopup";
 import { useOldWeb } from "./oldweb/oldweb-store";
 import { usePhone } from "@/hooks/usePhone";
 import { useShortcuts } from "@/hooks/useShortcuts";
@@ -113,6 +114,7 @@ export function Shell() {
     return (
       <>
         <PerspectiveShell perspective={perspective} />
+        <WebPopup />
         <ModalHost />
         <PageEffects />
       </>
@@ -150,6 +152,8 @@ export function Shell() {
         </div>
       </main>
       <PageShots />
+      {/* A website's own window (window.open with a size…): over everything but W4's own overlays. */}
+      <WebPopup />
       <CommandPalette />
       <Launcher />
       <ModalHost />

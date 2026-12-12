@@ -3,16 +3,16 @@
 // persist across restarts (saved-tabs.ts) and sleep until opened, like Arc.
 // They use their own persistent session, so websites never share cookies or
 // storage with W4 itself, and logins survive restarts.
-import { WebContentsView, session, type BrowserWindow, type MenuItemConstructorOptions, type Session, type WebContents } from "electron";
-import { join } from "node:path";
+import { WebContentsView, type BrowserWindow, type MenuItemConstructorOptions, type WebContents } from "electron";
 import { attachHistoryKeys, attachPageMenu, pageMenu, pageMenuOptions, type PageMenuOptions } from "./context-menu";
 import { normalizeUrl } from "../../shared/search";
 import { IPC, type OldWebCommand, type OldWebState, type PageShot, type Rect } from "../../shared/ipc";
 import { isWebUrl } from "../security";
 import { recordTitle, recordVisit } from "./history";
 import { loadPage, runCommand } from "./page-nav";
+import { Popups } from "./popups";
 import { loadTabs, saveTabs, type SavedTab } from "./saved-tabs";
-import { chromeUserAgent } from "./user-agent";
+import { faviconDataUrl, hostOf, placeView, shotOf, webPreferences } from "./web-pages";
 import { takeW4Key } from "../shortcuts";
 
 /** Browser shortcuts that should reach W4 even while a website has focus. */
@@ -25,66 +25,24 @@ interface Tab extends SavedTab {
   loading: boolean;
 }
 
-/** A page's snapshot, as a JPEG data: URL, with where it's drawn. */
-export async function shotOf(view: WebContentsView, rect: Rect): Promise<PageShot | null> {
-  // Hidden (covered) pages too: they stay hidden while painted for the snapshot.
-  const image = await view.webContents.capturePage(undefined, { stayHidden: true }).catch(() => null);
-  if (!image || image.isEmpty()) return null;
-  return { rect, url: `data:image/jpeg;base64,${image.toJPEG(82).toString("base64")}` };
-}
-
-/**
- * One browser session per profile (like Arc/Dia): each profile keeps its own
- * logins and storage. Personal uses the original partition, so logins from
- * before profiles stay where they were.
- */
-const sessions = new Map<string, Session>();
-export const partitionFor = (profile = "personal") => (profile === "personal" ? "persist:oldweb" : `persist:oldweb-${profile.replace(/[^a-z0-9-]/g, "")}`);
-export function webSession(profile?: string): Session {
-  const partition = partitionFor(profile);
-  const known = sessions.get(partition);
-  if (known) return known;
-  const s = session.fromPartition(partition);
-  // Websites see Chrome, not Electron (some, like Google's sign-in, turn Electron away).
-  s.setUserAgent(chromeUserAgent());
-  // W4 Passwords' autofill, in every frame's isolated world (see preload/autofill.ts).
-  s.registerPreloadScript({ type: "frame", id: "w4-autofill", filePath: join(import.meta.dirname, "../preload/autofill.cjs") });
-  s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === "fullscreen"));
-  sessions.set(partition, s);
-  return s;
-}
-
-/** Is this one of the websites' sessions (not W4's own)? */
-export const isWebSession = (s: Session) => [...sessions.values()].includes(s);
-
-/** What website views need: sandboxed, isolated, the preload in iframes too (autofill), offscreen for the screenshot harness. */
-export const webPreferences = (profile?: string): Electron.WebPreferences => ({
-  sandbox: true,
-  contextIsolation: true,
-  nodeIntegrationInSubFrames: true,
-  session: webSession(profile),
-  offscreen: Boolean(process.env.W4_SCREENSHOT),
-});
-
-const hostOf = (url: string) => {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
-};
-
 export class TabManager {
   private tabs = new Map<number, Tab>();
   private activeId: number | null = null;
   private nextId: number;
   private bounds: Rect | null = null;
   private covered = false;
+  /** Websites' own windows (window.open with a size…): popups over everything, which can become tabs here. */
+  readonly popups: Popups;
 
   constructor(private win: BrowserWindow) {
     const saved = loadTabs();
     this.nextId = saved.nextId;
     for (const t of saved.tabs) this.tabs.set(t.id, { ...t, openedAt: t.openedAt ?? t.lastActiveAt, view: null, loading: false });
+    this.popups = new Popups(
+      win,
+      (url, workspace) => void this.create(url, workspace),
+      (view, workspace, favicon) => void this.adopt(view, workspace, favicon),
+    );
   }
 
   /** Opens a website in a new tab in `workspace` and shows it. */
@@ -125,12 +83,35 @@ export class TabManager {
     loadPage(view.webContents, tab.url);
   }
 
+  /** A popup made a tab: its page as it is (nothing reloads; the site that opened it can still reach it), shown. */
+  adopt(view: WebContentsView, workspace: string, faviconUrl: string | null): number {
+    const wc = view.webContents;
+    const url = wc.getURL() || "about:blank";
+    const id = this.nextId++;
+    const now = Date.now();
+    const tab: Tab = { id, url, title: wc.getTitle() || hostOf(url), favicon: null, pinned: false, pinnedUrl: null, workspace, lastActiveAt: now, openedAt: now, view, loading: wc.isLoading() };
+    this.tabs.set(id, tab);
+    this.win.contentView.addChildView(view);
+    this.wire(tab, view);
+    if (faviconUrl) {
+      void faviconDataUrl(faviconUrl).then((favicon) => {
+        if (!favicon || tab.view !== view) return;
+        tab.favicon = favicon;
+        this.changed();
+      });
+    }
+    this.activate(id);
+    return id;
+  }
+
   private sleep(tab: Tab): void {
-    if (!tab.view) return;
-    this.win.contentView.removeChildView(tab.view);
-    tab.view.webContents.close();
+    const view = tab.view;
+    if (!view) return;
+    // Let go first: closing the page tells wire()'s "close" listener, which must not close the tab again.
     tab.view = null;
     tab.loading = false;
+    this.win.contentView.removeChildView(view);
+    view.webContents.close();
   }
 
   private wire(tab: Tab, view: WebContentsView): void {
@@ -170,9 +151,15 @@ export class TabManager {
       event.preventDefault();
       if (!this.win.isDestroyed()) this.win.webContents.send(IPC.oldWebShortcut, { key: k, shift: input.shift });
     });
-    wc.setWindowOpenHandler(({ url }) => {
-      if (isWebUrl(url)) this.create(url, tab.workspace);
-      return { action: "deny" };
+    // New windows: a popup where other browsers open a window (popups.ts); links to a new tab, a tab.
+    wc.setWindowOpenHandler(this.popups.handler(tab.workspace, (url) => this.create(url, tab.workspace)));
+    // The page closed itself (window.close(): a popup made a tab that's done signing in): the tab goes, as in browsers.
+    (wc as unknown as NodeJS.EventEmitter).once("close", () => {
+      if (tab.view !== view || this.win.isDestroyed()) return;
+      tab.view = null;
+      tab.loading = false;
+      this.win.contentView.removeChildView(view);
+      this.close(tab.id);
     });
   }
 
@@ -341,29 +328,4 @@ export class TabManager {
     const state: OldWebState = { tabs, activeId: this.activeId };
     this.win.webContents.send(IPC.oldWebUpdate, state);
   }
-}
-
-/** Favicons are fetched here and handed to the UI as data: URLs (its CSP blocks remote images). */
-async function faviconDataUrl(url: string): Promise<string | null> {
-  if (!/^https?:\/\//i.test(url)) return url.startsWith("data:image/") ? url : null;
-  try {
-    const res = await webSession().fetch(url, { signal: AbortSignal.timeout(5000) });
-    const type = res.headers.get("content-type") ?? "image/x-icon";
-    if (!res.ok || !type.startsWith("image/")) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 64_000) return null;
-    return `data:${type.split(";")[0]};base64,${buf.toString("base64")}`;
-  } catch {
-    return null;
-  }
-}
-
-function roundRect(r: Rect): Rect {
-  return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
-}
-
-/** Shows a page at `rect` (on whole pixels), or hides it when `rect` is null. */
-export function placeView(view: WebContentsView, rect: Rect | null): void {
-  view.setVisible(rect !== null);
-  if (rect) view.setBounds(roundRect(rect));
 }

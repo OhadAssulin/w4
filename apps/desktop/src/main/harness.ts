@@ -93,6 +93,9 @@ export async function runHarness(win: BrowserWindow, tabs: TabManager, dir: stri
         result = await gate(step.slice(5, 9) === "open" ? "open" : "wait", step.slice("gate-open:".length));
       } else if (step.startsWith("web-js:")) {
         result = await inWebPage(tabs, step.slice("web-js:".length));
+      } else if (step.startsWith("popup-js:")) {
+        // In the website popup showing (popups.ts), e.g. its address, or window.close().
+        result = await inPage(() => tabs.popups.visible()?.view ?? null, step.slice("popup-js:".length), "no website popup");
       } else if (step.startsWith("pw-")) {
         result = autofill ? await passwordStep(step, tabs, autofill) : "no autofill";
       } else if (step === "close-window" || step === "dock-click") {
@@ -191,8 +194,13 @@ async function selectionMenuStep(tabs: TabManager, start: string): Promise<strin
 }
 
 async function inWebPage(tabs: TabManager, code: string): Promise<string> {
+  return inPage(() => tabs.activeView(), code, "no web page");
+}
+
+/** Runs code in the page `viewOf` finds (once there is one, loaded) and returns its result as text. */
+async function inPage(viewOf: () => WebContentsView | null, code: string, none: string): Promise<string> {
   for (let i = 0; i < 40; i++) {
-    const view = tabs.activeView();
+    const view = viewOf();
     if (view && !view.webContents.isLoading()) {
       try {
         return String(await view.webContents.executeJavaScript(`(() => { ${code} })()`, true)).slice(0, 400);
@@ -202,7 +210,7 @@ async function inWebPage(tabs: TabManager, code: string): Promise<string> {
     }
     await sleep(250);
   }
-  return "no web page";
+  return none;
 }
 
 /**
@@ -282,6 +290,9 @@ async function capture(win: BrowserWindow, tabs: TabManager, areas?: AreaViews, 
   const rect = tabs.activeBounds();
   const view = tabs.activeView();
   if (rect && view) pages.push({ view, bounds: rect });
+  // A website's popup, over the pages (popups.ts).
+  const popupPage = tabs.popups.visible();
+  if (popupPage) pages.push(popupPage);
   // The fill dropdown, on top of the page: its own size (offscreen views paint at the window's), blended (it has a shadow).
   const popup = autofill?.popup.webContents();
   const popupBounds = autofill?.popup.bounds();

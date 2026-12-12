@@ -70,10 +70,13 @@ function start(): void {
   hideOnClose(win);
   installQuitFlush(() => win);
   const tabs = new TabManager(win);
-  // Restored tabs (pinned sites) appear in the sidebar as soon as the UI is up.
-  win.webContents.on("did-finish-load", () => tabs.emit());
-  // A link opened from a website area's right-click menu: a tab of its own (in the sidebar).
-  const areas = new AreaViews(win, (url, workspace) => void tabs.create(url, workspace));
+  // Restored tabs (pinned sites) appear in the sidebar as soon as the UI is up (and an open popup, after a reload).
+  win.webContents.on("did-finish-load", () => {
+    tabs.emit();
+    tabs.popups.emit();
+  });
+  // A link opened from a website area's right-click menu: a tab of its own (in the sidebar). Its pages' popups are the tabs'.
+  const areas = new AreaViews(win, (url, workspace) => void tabs.create(url, workspace), tabs.popups);
   registerIpc(win, tabs, areas);
   // W4 Passwords: autofill in websites, Settings → Passwords, import from other browsers.
   const autofill = new Autofill(win, tabs, areas);

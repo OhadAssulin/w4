@@ -93,21 +93,23 @@ export function pageMenu(wc: WebContents, params: Electron.ContextMenuParams, o:
   return items;
 }
 
-/** Shows that menu on right-click in `wc`. */
-export function attachPageMenu(wc: WebContents, o: PageMenuOptions): void {
-  wc.on("context-menu", (_e, params) => {
+/** Shows that menu on right-click in `wc` (until the returned function stops it: a popup made a tab gets the tab's). */
+export function attachPageMenu(wc: WebContents, o: PageMenuOptions): () => void {
+  const onMenu = (_e: Electron.Event, params: Electron.ContextMenuParams) => {
     if (o.win.isDestroyed()) return;
     Menu.buildFromTemplate(pageMenu(wc, params, o)).popup({ window: o.win });
-  });
+  };
+  wc.on("context-menu", onMenu);
+  return () => void wc.off("context-menu", onMenu);
 }
 
 /** Is a text field (or other editable thing) focused in the page? There ⌘← and ⌘→ move the caret. */
 const EDITING = `(() => { const a = document.activeElement; return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); })()`;
 
-/** ⌘← / ⌘→ (Alt+← / Alt+→ off a Mac) go back and forward, except while typing in a field. */
-export function attachHistoryKeys(wc: WebContents, locked?: () => boolean): void {
+/** ⌘← / ⌘→ (Alt+← / Alt+→ off a Mac) go back and forward, except while typing in a field (until the returned function stops them). */
+export function attachHistoryKeys(wc: WebContents, locked?: () => boolean): () => void {
   const mac = process.platform === "darwin";
-  wc.on("before-input-event", (_e, input) => {
+  const onKey = (_e: Electron.Event, input: Electron.Input) => {
     if (input.type !== "keyDown" || (input.key !== "ArrowLeft" && input.key !== "ArrowRight") || input.shift) return;
     const chord = mac ? input.meta && !input.alt && !input.control : input.alt && !input.meta && !input.control;
     if (!chord || locked?.()) return;
@@ -118,5 +120,7 @@ export function attachHistoryKeys(wc: WebContents, locked?: () => boolean): void
         if (!editing) runCommand(wc, cmd);
       })
       .catch(() => undefined);
-  });
+  };
+  wc.on("before-input-event", onKey);
+  return () => void wc.off("before-input-event", onKey);
 }
