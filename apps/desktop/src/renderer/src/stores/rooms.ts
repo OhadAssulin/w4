@@ -7,9 +7,11 @@ interface RoomsState {
   sidebar: Sidebar;
   /** True once the first sync finished and the list is trustworthy. */
   loaded: boolean;
+  /** True once the server's list is in: until then it can be this device's copy, a few minutes old. */
+  live: boolean;
   setRooms: (rooms: Record<string, RoomSummary>) => void;
   setSidebar: (sidebar: Sidebar) => void;
-  setLoaded: (loaded: boolean) => void;
+  setLoaded: (loaded: boolean, live?: boolean) => void;
   reset: () => void;
 }
 
@@ -19,8 +21,9 @@ export const useRooms = create<RoomsState>((set) => ({
   rooms: {},
   sidebar: EMPTY,
   loaded: false,
+  live: false,
   setRooms: (rooms) => set({ rooms }),
   setSidebar: (sidebar) => set({ sidebar }),
-  setLoaded: (loaded) => set({ loaded }),
-  reset: () => set({ rooms: {}, sidebar: EMPTY, loaded: false }),
+  setLoaded: (loaded, live) => set(live === undefined ? { loaded } : { loaded, live }),
+  reset: () => set({ rooms: {}, sidebar: EMPTY, loaded: false, live: false }),
 }));

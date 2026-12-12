@@ -13,6 +13,7 @@ import { profileId } from "./profile-ids";
 import { activeTab, useOldWeb } from "@/screens/oldweb/oldweb-store";
 import { buildSections } from "./room-model";
 import { restoreView } from "./last-view";
+import { lastRoomKey } from "./launch";
 import { isPhone } from "@/hooks/usePhone";
 
 const KEY = "w4.profile";
@@ -32,16 +33,6 @@ export function useActiveProfile(): SidebarProfile {
   return profiles.find((p) => p.id === id) ?? profiles[0] ?? DEFAULT_PROFILES[0]!;
 }
 
-const lastRoomKey = (profile: string) => `w4.lastRoom.${profile}`;
-/** Older builds kept one last conversation for all profiles. */
-const LEGACY_LAST_ROOM = "w4.lastRoom";
-
-/** Remembers the conversation you had open in each profile (Shell calls it). */
-export function rememberRoom(profile: string, roomId: string): void {
-  localStorage.setItem(LEGACY_LAST_ROOM, roomId);
-  localStorage.setItem(lastRoomKey(profile), roomId);
-}
-
 /** Where to land in a profile: the conversation you left open there, else its most recent one. */
 function landingRoom(id: string): string | null {
   const { rooms, sidebar } = useRooms.getState();
@@ -49,14 +40,6 @@ function landingRoom(id: string): string | null {
   if (left && rooms[left] && profileOfRoom(sidebar, left) === id) return left;
   const s = buildSections(Object.values(rooms), sidebar, id);
   return s.pinned[0]?.roomId ?? s.recent[0]?.roomId ?? null;
-}
-
-/** On launch: the conversation you left open in this profile (or, from older builds, anywhere), else its first pinned or most recent one. */
-export function launchRoom(workspace: string): string | undefined {
-  const { rooms, sidebar } = useRooms.getState();
-  const s = buildSections(Object.values(rooms), sidebar, workspace);
-  const last = localStorage.getItem(lastRoomKey(workspace)) ?? localStorage.getItem(LEGACY_LAST_ROOM);
-  return (last && rooms[last]?.workspace === workspace ? last : null) ?? s.pinned[0]?.roomId ?? s.recent[0]?.roomId;
 }
 
 export function switchProfile(id: string): void {

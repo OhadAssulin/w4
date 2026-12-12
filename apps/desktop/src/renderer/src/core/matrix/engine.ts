@@ -20,7 +20,7 @@ import { CryptoEvent } from "matrix-js-sdk/lib/crypto-api";
 import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
 import { useTimeline } from "@/stores/timeline";
-import { activeRoomId, useUi } from "@/stores/ui";
+import { activeRoomId, timelineRoomId, useUi } from "@/stores/ui";
 import { share, shareTimeline } from "./share";
 import { appCalls } from "../apps/registry";
 import { bridge } from "../config";
@@ -62,6 +62,12 @@ export function isPrepared(): boolean {
 function schedule(): void {
   if (timer) return;
   timer = setTimeout(flush, 24);
+}
+
+/** Publishes what's pending now, instead of with the next batch. */
+function flushNow(): void {
+  if (timer) clearTimeout(timer);
+  flush();
 }
 
 export function markRoom(roomId: string | undefined, timeline = true): void {
@@ -115,11 +121,11 @@ function summarizeRooms(c: MatrixClient, me: string): Record<string, RoomSummary
   return changed || prevIds.length !== Object.keys(next).length ? next : null;
 }
 
-/** The rooms whose timeline is on screen: the one you're in, and the one you see as an agent. */
+/** The rooms whose timeline is on screen: the one you're in (or whose app you have open), and the one you see as an agent. */
 function shownRooms(ui: ReturnType<typeof useUi.getState>): Set<string> {
   const shown = new Set<string>();
-  const watched = activeRoomId(ui.view);
-  if (watched) shown.add(watched);
+  const onScreen = timelineRoomId(ui.view);
+  if (onScreen) shown.add(onScreen);
   if (ui.perspective?.roomId) shown.add(ui.perspective.roomId);
   return shown;
 }
@@ -229,14 +235,19 @@ export function attachEngine(c: MatrixClient): void {
   setContacts(c.getAccountData(W4.CONTACTS as never)?.getContent());
   setBackgrounds(c.getAccountData(W4.BACKGROUNDS as never)?.getContent());
   setConversationPrefs(c.getAccountData(W4.CONVERSATIONS as never)?.getContent());
-  c.on(ClientEvent.Sync, (state) => {
+  c.on(ClientEvent.Sync, (state, _last, data) => {
     const sync = state === SyncState.Error ? "offline" : state === SyncState.Reconnecting ? "offline" : "live";
     if (state === SyncState.Prepared || state === SyncState.Syncing) {
-      if (!prepared) {
-        prepared = true;
-        useRooms.getState().setLoaded(true);
-      }
       markAll();
+      // The first room list (often this device's copy, which can be minutes old), then the server's.
+      const live = !data?.fromCache;
+      if (!prepared || (live && !useRooms.getState().live)) {
+        prepared = true;
+        // It goes in now, before it's marked (not in the next batch): what waits for loaded or live reads
+        // the rooms, like where launch lands (your last conversation), and would find none.
+        flushNow();
+        useRooms.getState().setLoaded(true, live);
+      }
     }
     // Only after a live sync (Prepared can come from the cache): auto-delete then knows what's really quiet.
     if (state === SyncState.Syncing && !stopAutoDelete) {
@@ -303,7 +314,8 @@ export function attachEngine(c: MatrixClient): void {
       // Catch me up: your read marker as it was when you came in (before a receipt moves it), until you leave.
       if (was && was !== id) forgetReadMarker(was);
       if (id) captureReadMarker(id);
-      showTimeline(id);
+      // An app tab shows its conversation's timeline too (not read receipts or the read marker).
+      showTimeline(timelineRoomId(s.view));
       if (id) markRoom(id);
     }
     if (s.perspective?.roomId !== p.perspective?.roomId) showTimeline(s.perspective?.roomId ?? null);

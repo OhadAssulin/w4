@@ -1,11 +1,6 @@
 import { bridge } from "@/core/config";
-import { openSite } from "@/screens/oldweb/oldweb-store";
+import { openInPopup } from "@/core/web-popups";
 import { permalinkParts, pickAbilityAgain, showApp } from "./app-refs";
-
-/** Real websites open in an Old Web tab, listed in the sidebar like a conversation. */
-export function openInOldWeb(url: string): void {
-  openSite(url);
-}
 
 /** Click handler for rendered message HTML: route links instead of navigating. */
 export function onContentClick(e: React.MouseEvent): void {
@@ -22,7 +17,8 @@ export function onContentClick(e: React.MouseEvent): void {
     return;
   }
   if (/^https?:\/\//i.test(href)) {
+    // ⌘-click: your default browser. Otherwise like a new window: in a popup first (a tab from there).
     if (e.metaKey) void bridge.openExternal(href);
-    else openInOldWeb(href);
+    else openInPopup(href);
   }
 }
