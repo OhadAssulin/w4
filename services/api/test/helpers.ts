@@ -33,6 +33,8 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
     API_URL: "http://api.test",
     SMTP_URL: "smtp://mail.test:25",
     SMS_DRIVER: "console",
+    // Never this machine's own ~/.w4/brand: tests see the W4 brand unless they set one.
+    W4_BRAND_DIR: "/nonexistent/w4-test-brand",
     ...SECRETS,
     ...overrides,
   });

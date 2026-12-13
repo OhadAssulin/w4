@@ -9,17 +9,19 @@ import { AgentTile } from "../store/AgentTile";
 import { closePerspective } from "./actions";
 import { PerspectiveSidebar } from "./PerspectiveSidebar";
 import { useMyNameFor } from "@/core/agents";
+import { useBrand } from "@/core/brand";
 
 function Banner({ name, color, phone }: { name: string; color: string; phone: boolean }) {
+  const { name: brand } = useBrand();
   return (
     <div className={`drag flex h-11 shrink-0 items-center gap-2.5 border-b border-line pr-3 text-[13px] text-ink-2 ${phone ? "pl-4" : "pl-[84px]"}`} style={{ background: color }}>
       <Eye size={15} className="shrink-0 text-accent-strong" />
       <span className="min-w-0 flex-1 truncate">
-        <b className="font-semibold text-ink">{phone ? `W4 as ${name}` : `You're viewing W4 as ${name}.`}</b>
+        <b className="font-semibold text-ink">{phone ? `${brand} as ${name}` : `You're viewing ${brand} as ${name}.`}</b>
         {!phone && ` Read-only: nothing here acts as you or as ${name}.`}
       </span>
       <Button size="sm" variant="dark" icon={<LogOut size={14} />} onClick={closePerspective} className="no-drag">
-        {phone ? "My W4" : "Back to my W4"}
+        {phone ? `My ${brand}` : `Back to my ${brand}`}
       </Button>
     </div>
   );
@@ -32,6 +34,7 @@ export function PerspectiveShell({ perspective }: { perspective: Perspective }) 
   const name = useMyNameFor(agent);
   const loaded = useAgents((s) => s.loaded);
   const phone = usePhone();
+  const { name: brand } = useBrand();
   useEffect(() => {
     if (loaded && !agent) useUi.getState().set({ perspective: null });
   }, [loaded, agent]);
@@ -64,7 +67,7 @@ export function PerspectiveShell({ perspective }: { perspective: Perspective }) 
             <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
               <AgentTile agent={agent} size={56} />
               <p className="text-[15px] font-medium text-ink">Pick a conversation</p>
-              <p className="max-w-[340px] text-[13px] text-muted">This is W4 from {agent.name}'s side: every conversation it's in that you can see, including ones it started for you.</p>
+              <p className="max-w-[340px] text-[13px] text-muted">This is {brand} from {agent.name}'s side: every conversation it's in that you can see, including ones it started for you.</p>
             </div>
           )}
         </main>

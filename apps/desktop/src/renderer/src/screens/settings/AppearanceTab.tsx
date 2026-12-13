@@ -4,6 +4,7 @@ import { isPhonePlatform } from "../../../../shared/platform";
 import { config } from "@/core/config";
 import { Section } from "./parts";
 import { AddressBarSection, TitleBarsSection } from "./TitleBarsSection";
+import { useBrand } from "@/core/brand";
 
 /** A tiny picture of the theme: sidebar, a received and a sent bubble. */
 const SWATCH: Record<ThemeId, { side: string; main: string; inB: string; outB: string; accent: string; line: string }> = {
@@ -31,9 +32,10 @@ function Preview({ id }: { id: ThemeId }) {
 
 export function AppearanceTab() {
   const { id } = useTheme();
+  const { name: brand } = useBrand();
   return (
     <>
-      <Section title="Appearance" description="How W4 looks on this device.">
+      <Section title="Appearance" description={`How ${brand} looks on this device.`}>
         <div className="grid grid-cols-3 gap-3 max-[700px]:grid-cols-1" role="radiogroup" aria-label="Theme">
           {THEMES.map((t) => (
             <button

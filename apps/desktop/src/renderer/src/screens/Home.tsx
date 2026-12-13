@@ -5,9 +5,11 @@ import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { openGoToAgent, useGoToAgent } from "@/core/go-to-agent";
 import { myNameForMxid } from "@/core/agents";
+import { useBrand } from "@/core/brand";
 
 export function Home() {
   const name = useSession((s) => s.displayName);
+  const { name: brand } = useBrand();
   const { set, go } = useUi.getState();
   const agent = useGoToAgent();
   const actions = [
@@ -23,7 +25,7 @@ export function Home() {
           <LogoMark size={40} />
         </div>
         <h1 className="mt-6 text-[28px] font-semibold tracking-[-0.03em] text-ink">
-          {name ? `Welcome back, ${name.split(" ")[0]}.` : "Welcome to W4."}
+          {name ? `Welcome back, ${name.split(" ")[0]}.` : `Welcome to ${brand}.`}
         </h1>
         <p className="mt-2 font-serif text-[19px] text-accent-soft italic">Your people. Your agents. One place.</p>
         <div className="mt-8 grid gap-2 text-left">

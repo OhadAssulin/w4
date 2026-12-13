@@ -14,6 +14,7 @@ import { useTimeline } from "@/stores/timeline";
 import { useUi } from "@/stores/ui";
 import { useComposerBus } from "./composer-bus";
 import { revealInTimeline } from "./reveal";
+import { brandName } from "@/core/brand";
 
 const MAX_PAGES = 5;
 const settle = () => new Promise((r) => setTimeout(r, 80));
@@ -62,7 +63,7 @@ export async function showApp(roomId: string, eventId: string): Promise<void> {
   const found = await findCard(roomId, eventId);
   const timeline = useTimeline.getState().byRoom[roomId];
   const item = timeline ? appsOf(timeline).find((a) => a.id === eventId) : undefined;
-  if (!found || !item) return ui.toast("That app is further back in the conversation than W4 could load.");
+  if (!found || !item) return ui.toast(`That app is further back in the conversation than ${brandName()} could load.`);
   const layout = useRooms.getState().rooms[roomId]?.layout ?? null;
   if (layout && inLayout(layout, "app", eventId)) return flash(`[data-area-app="${CSS.escape(eventId)}"]`);
   // In a room with a layout there's no side panel: the app is in the conversation.

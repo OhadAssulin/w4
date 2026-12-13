@@ -8,10 +8,12 @@ import { useRooms } from "@/stores/rooms";
 import { useUi } from "@/stores/ui";
 import { ParticipantPicker, useCandidates, type Candidate } from "./ParticipantPicker";
 import { checkoutFirst } from "@/screens/store/access";
+import { useBrand } from "@/core/brand";
 
 type Tab = "people" | "agents" | "link";
 
 export function InviteToRoomModal({ roomId, tab: initial, onClose }: { roomId: string; tab: "people" | "agents"; onClose: () => void }) {
+  const { name: brand } = useBrand();
   const room = useRooms((s) => s.rooms[roomId]);
   const [tab, setTab] = useState<Tab>(initial);
   const exclude = useMemo(() => room?.members.map((m) => m.userId) ?? [], [room]);
@@ -42,7 +44,7 @@ export function InviteToRoomModal({ roomId, tab: initial, onClose }: { roomId: s
       if (err instanceof ApiError && err.status === 400) {
         try {
           setLink((await api.createInvite()).url);
-          toast("Link created. Add them here once they've joined W4.");
+          toast(`Link created. Add them here once they've joined ${brand}.`);
         } catch (inner) {
           toast(errorMessage(inner), "error");
         }
@@ -76,7 +78,7 @@ export function InviteToRoomModal({ roomId, tab: initial, onClose }: { roomId: s
         {tab === "link" ? (
           <div>
             <p className="text-[14px] leading-[21px] text-muted">
-              Anyone with the link can join W4 and become your friend. You'll add them to this conversation automatically when they accept.
+              Anyone with the link can join {brand} and become your friend. You'll add them to this conversation automatically when they accept.
             </p>
             {link ? (
               <div className="mt-4 flex items-center gap-2 rounded-[9px] border border-line bg-panel px-3 py-2">

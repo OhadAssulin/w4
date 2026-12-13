@@ -5,6 +5,7 @@ import { TextField } from "@/components/common/Fields";
 import { bridge, config } from "@/core/config";
 import { isPhonePlatform } from "../../../../shared/platform";
 import { normalizeServerUrl, serverLabel } from "../../../../shared/server-url";
+import { useBrand } from "@/core/brand";
 
 /** "Server: this Mac · Change" — point the app at someone else's W4 server. */
 export function ServerPicker() {
@@ -14,6 +15,7 @@ export function ServerPicker() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [restartNote, setRestartNote] = useState(false);
+  const { name: brand } = useBrand();
 
   const apply = async (url: string | null) => {
     setBusy(true);
@@ -49,7 +51,7 @@ export function ServerPicker() {
         if (preview) void apply(preview);
       }}
     >
-      <p className="text-[13px] font-medium text-ink">Connect to a W4 server</p>
+      <p className="text-[13px] font-medium text-ink">Connect to a {brand} server</p>
       <p className="mt-1 text-[12px] leading-[18px] text-muted">
         Ask the person hosting it for the address, like 192.168.1.20 or w4.example.com. You'll sign in again there.
       </p>

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { canRecordVoice, VoiceRecorder, type VoiceClip } from "@/core/media/recorder";
 import { sendMedia } from "@/core/matrix/send-media";
 import { useUi } from "@/stores/ui";
+import { brandName } from "@/core/brand";
 
 export type VoiceState =
   | { kind: "idle" }
@@ -60,7 +61,7 @@ export function useVoiceMessage(roomId: string) {
     } catch {
       rec.cancel();
       setState({ kind: "idle" });
-      useUi.getState().toast("W4 can't use your microphone. Allow it in System Settings → Privacy & Security → Microphone.", "error");
+      useUi.getState().toast(`${brandName()} can't use your microphone. Allow it in System Settings → Privacy & Security → Microphone.`, "error");
     }
   }, [review]);
 

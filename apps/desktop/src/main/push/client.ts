@@ -18,6 +18,8 @@ export interface PushClientOptions {
   session: PushSession;
   /** This Mac's name in the pusher list ("W4 on Maya's MacBook"). */
   deviceName: string;
+  /** The brand's name, as the homeserver lists this pusher. */
+  appName?: string;
   /** Electron's net.fetch in the app (system certificates and proxy); any fetch in tests. */
   fetch: typeof fetch;
   onPush: (push: DevicePush) => void;
@@ -89,7 +91,7 @@ export class PushClient {
       kind: "http",
       app_id: reg.appId || MAC_APP_ID,
       pushkey: reg.pushkey,
-      app_display_name: "W4",
+      app_display_name: this.o.appName ?? "W4",
       device_display_name: this.o.deviceName,
       lang: "en",
       data: { url: reg.gatewayUrl },

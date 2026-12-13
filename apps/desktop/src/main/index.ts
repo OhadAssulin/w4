@@ -25,6 +25,7 @@ import { bringBack, hideOnClose } from "./window-keep";
 import { showNotification } from "./notifications";
 import { installKeepNotifying, isBackgroundLaunch, runInBackground } from "./push/background";
 import { startPush } from "./push/service";
+import { applyBrandToApp, installWindowIcons, refreshBrand } from "./brand";
 
 
 if (process.env.W4_USER_DATA) app.setPath("userData", resolve(process.env.W4_USER_DATA));
@@ -66,12 +67,15 @@ if (isBackgroundLaunch()) {
 }
 
 function start(): void {
-  // Packaged builds get build/icon.icns from electron-builder; in dev, set the Dock icon ourselves.
-  if (process.platform === "darwin" && !app.isPackaged) app.dock?.setIcon(join(import.meta.dirname, "../../build/icon.png"));
   installMediaPermissions(config.harness);
   handleAppProtocol(join(import.meta.dirname, "../renderer"), uiCsp(config, false));
   handleW4AppProtocol();
   installMenu(config.dev);
+  // The About panel and app icon: the saved brand now, the server's once it answers. Packaged
+  // builds otherwise keep the icon they were built with; in dev it's build/icon.png.
+  installWindowIcons();
+  applyBrandToApp();
+  void refreshBrand();
   win = createMainWindow();
   hideOnClose(win);
   installQuitFlush(() => win);

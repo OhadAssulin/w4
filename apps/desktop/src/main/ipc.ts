@@ -23,6 +23,7 @@ import { PushPrefsSchema } from "./push/policy";
 import { pushSessionCleared, pushSessionSaved, setPushPrefs } from "./push/service";
 import { isW4Server, normalizeServerUrl } from "../shared/server-url";
 import type { ServerSetResult } from "../shared/ipc";
+import { brandName } from "./brand";
 
 const Domain = z.string().max(253);
 const AppDocumentSchema = z.object({
@@ -84,7 +85,7 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager, areas: AreaVie
     const origin = raw === null ? null : normalizeServerUrl(raw);
     if (raw !== null && !origin) return { ok: false, error: "That doesn't look like a server address." };
     if (origin && !(await isW4Server(origin))) {
-      return { ok: false, error: `Couldn't reach a W4 server at ${origin}. Check the address and that you're on the same network.` };
+      return { ok: false, error: `Couldn't reach a ${brandName()} server at ${origin}. Check the address and that you're on the same network.` };
     }
     saveServer(origin);
     clearSession();

@@ -12,6 +12,7 @@ import { planLine } from "../pricing";
 import { AgentConfig } from "./AgentConfig";
 import { openPerspective } from "@/screens/perspective/actions";
 import { myNameFor, useMyNameFor } from "@/core/agents";
+import { useBrand } from "@/core/brand";
 
 /** "Only where you add it" or "2 people · any agent". */
 export function reachSummary(p: AgentPermissions): string {
@@ -31,6 +32,7 @@ function Row({ agent, onOpen }: { agent: AgentRecord; onOpen: () => void }) {
   const me = useSession((s) => s.userId);
   const rooms = useRooms((s) => s.rooms);
   const count = useMemo(() => agentRooms(Object.values(rooms), agent.mxid).length, [rooms, agent.mxid]);
+  const { name: brand } = useBrand();
   const status = install?.status === "trial" ? "Trial" : install?.plan ? "Paid" : null;
   return (
     <div className="flex items-center gap-3.5 px-4 py-3.5">
@@ -46,7 +48,7 @@ function Row({ agent, onOpen }: { agent: AgentRecord; onOpen: () => void }) {
         </span>
       </button>
       <Button size="sm" variant="secondary" icon={<Eye size={14} />} onClick={() => openPerspective(agent)}>
-        Open W4 as {name}
+        Open {brand} as {name}
       </Button>
       <Button size="sm" variant="ghost" trailing={<ChevronRight size={14} />} onClick={onOpen}>
         Configure

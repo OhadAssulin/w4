@@ -12,6 +12,7 @@ import type { AiState } from "../../../../shared/ai";
 import { ConnectionCard } from "./ai/ConnectionCard";
 import { FeaturesCard, LanguageCard } from "./ai/PrefsCards";
 import { Card, Row, Section } from "./parts";
+import { useBrand } from "@/core/brand";
 
 /** Who gets the text, for the privacy note. */
 function recipient(state: AiState): string {
@@ -20,11 +21,12 @@ function recipient(state: AiState): string {
 }
 
 function PrivacyNote({ state }: { state: AiState }) {
+  const { name: brand } = useBrand();
   if (!state.enabled || !state.host || state.noted.includes(state.host)) return null;
   return (
     <div role="note" className="mt-3 flex items-start gap-3 rounded-[10px] bg-lavender px-4 py-3 text-[13px] leading-[19px] text-ink-2">
       <p className="min-w-0 flex-1">
-        Text you choose is sent to {recipient(state)}, from this device. W4's servers never see it. Others in the conversation aren't told.
+        Text you choose is sent to {recipient(state)}, from this device. {brand}'s servers never see it. Others in the conversation aren't told.
       </p>
       <Button size="sm" variant="soft" onClick={() => void aiAction(() => ai!.noteSeen(state.host!))}>Got it</Button>
     </div>
@@ -40,6 +42,7 @@ function waitingKey(state: AiState): string | null {
 
 export function AiTab() {
   const state = useAi((s) => s.state);
+  const { name: brand } = useBrand();
   useEffect(() => {
     startAi();
     // Settings is where the device's setup is looked for again (local files only, no network).
@@ -56,7 +59,7 @@ export function AiTab() {
           <Row
             icon={<Sparkles size={17} />}
             label="App AI"
-            description={waiting ?? "W4 sends the text you choose to the model you pick, from this device. W4 never sees it."}
+            description={waiting ?? `${brand} sends the text you choose to the model you pick, from this device. ${brand} never sees it.`}
           >
             <Toggle label="App AI" checked={state.enabled} onChange={(on) => void aiAction(() => ai!.setEnabled(on))} />
           </Row>

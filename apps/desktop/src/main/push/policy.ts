@@ -75,12 +75,12 @@ function allowed(prefs: PushPrefs, push: DevicePush, now: number): boolean {
   }
 }
 
-/** The notification for a push, or null when your choices say no (or it's only a count). */
-export function pushNotification(prefs: PushPrefs, push: DevicePush, now: number): NotifyPayload | null {
+/** The notification for a push, or null when your choices say no (or it's only a count). `app`: the brand's name. */
+export function pushNotification(prefs: PushPrefs, push: DevicePush, now: number, app = "W4"): NotifyPayload | null {
   if (!allowed(prefs, push, now)) return null;
   const roomId = push.roomId as string;
   const silent = !prefs.sound;
-  if (prefs.preview === "none") return { title: "W4", body: push.invite ? "New invitation" : "New message", roomId, silent };
+  if (prefs.preview === "none") return { title: app, body: push.invite ? "New invitation" : "New message", roomId, silent };
   const sender = push.senderName || "Someone";
   const oneToOne = kindOf(prefs, push) !== "group" && kindOf(prefs, push) !== "activity";
   const subtitle = !oneToOne && push.roomName && push.roomName !== sender ? push.roomName : undefined;

@@ -1,4 +1,6 @@
 // Environment configuration, validated once at startup.
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { z } from "zod";
 
 const secret = (name: string, min = 32) =>
@@ -70,7 +72,10 @@ const Env = z.object({
   LIVEKIT_API_SECRET: optional,
 
   SMTP_URL: optional,
-  MAIL_FROM: z.string().default("W4 <hello@w4.local>"),
+  /** Sender of sign-in emails; default "<brand name> <hello@w4.local>". */
+  MAIL_FROM: optional,
+  /** Brand folder (name, logo, colours): see docs/branding.md. Default ~/.w4/brand. */
+  W4_BRAND_DIR: optional,
   /**
    * "direct": email sign-in without a code (pre-1.0 convenience, anyone can sign in as any email).
    * "code": email a 6-digit code + magic link. Defaults to "direct" in development only.
@@ -112,7 +117,10 @@ export interface Config {
   contactPepper: string;
   corsOrigins: string[];
   authRedirects: string[];
-  smtp: { url: string; from: string } | null;
+  /** `from` null: the brand's name at hello@w4.local. */
+  smtp: { url: string; from: string | null } | null;
+  /** Where the brand (name, logo, colours) is read from. */
+  brandDir: string;
   livekit: { apiKey: string; apiSecret: string } | null;
   /** Email sign-in skips the code: the address alone signs you in. */
   emailDirect: boolean;
@@ -185,7 +193,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     contactPepper: env.CONTACT_PEPPER,
     corsOrigins: env.CORS_ORIGINS,
     authRedirects: env.AUTH_REDIRECTS,
-    smtp: env.SMTP_URL ? { url: env.SMTP_URL, from: env.MAIL_FROM } : null,
+    smtp: env.SMTP_URL ? { url: env.SMTP_URL, from: env.MAIL_FROM ?? null } : null,
+    brandDir: env.W4_BRAND_DIR ?? join(homedir(), ".w4", "brand"),
     livekit: env.LIVEKIT_API_KEY && env.LIVEKIT_API_SECRET ? { apiKey: env.LIVEKIT_API_KEY, apiSecret: env.LIVEKIT_API_SECRET } : null,
     emailDirect: (env.EMAIL_SIGNIN ?? (env.NODE_ENV === "development" ? "direct" : "code")) === "direct",
     sms: smsConfig(env),

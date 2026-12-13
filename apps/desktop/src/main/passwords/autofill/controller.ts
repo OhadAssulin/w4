@@ -19,6 +19,7 @@ import { currentVault } from "../vault";
 import type { VaultStore } from "../vault-store";
 import { Offers } from "./offers";
 import { PopupView } from "./popup-view";
+import { brandName } from "../../brand";
 
 const FocusSchema = z.object({
   role: z.enum(["username", "password", "new-password"]),
@@ -176,7 +177,7 @@ export class Autofill {
     const matches = store.find(origin, profile).slice(0, 8);
     if (!matches.length && !always) return null;
     return {
-      title: matches.length ? "W4 Passwords" : `No passwords saved for ${displayHost(origin)}`,
+      title: matches.length ? `${brandName()} Passwords` : `No passwords saved for ${displayHost(origin)}`,
       items: matches.map((m) => ({
         ref: `w4:${m.login.id}`,
         label: m.login.username || "(no username)",

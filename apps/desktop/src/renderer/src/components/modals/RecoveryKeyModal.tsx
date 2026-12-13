@@ -7,8 +7,10 @@ import { bootstrapEncryption, resetRecoveryKey } from "@/core/matrix/crypto";
 import { refreshCrypto } from "@/core/session";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
+import { useBrand } from "@/core/brand";
 
 export function RecoveryKeyModal({ onClose }: { onClose: () => void }) {
+  const { name } = useBrand();
   const crypto = useSession((s) => s.crypto);
   const replacing = Boolean(crypto?.hasRecovery);
   const [key, setKey] = useState<string | null>(null);
@@ -61,8 +63,8 @@ export function RecoveryKeyModal({ onClose }: { onClose: () => void }) {
       title={replacing ? "Replace your recovery key" : "Set up a recovery key"}
       subtitle={
         replacing
-          ? "W4 never stores your recovery key, so it can't be shown again. You can create a new one — the old key stops working."
-          : "A recovery key unlocks your encrypted messages on a new device. W4 can't recover it for you."
+          ? `${name} never stores your recovery key, so it can't be shown again. You can create a new one — the old key stops working.`
+          : `A recovery key unlocks your encrypted messages on a new device. ${name} can't recover it for you.`
       }
       onClose={onClose}
       width={480}

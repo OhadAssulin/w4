@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/common/Button";
 import { config } from "@/core/config";
 import { quickstart, webhookSnippet } from "./developer-form";
+import { useBrand } from "@/core/brand";
 
 function CopyButton({ value, label }: { value: string; label: string }) {
   const [done, setDone] = useState(false);
@@ -50,6 +51,7 @@ function CodeBlock({ title, code }: { title: string; code: string }) {
 }
 
 export function CredentialsPanel({ credentials, name, onDone }: { credentials: AgentCredentials; name: string; onDone: () => void }) {
+  const { name: brand } = useBrand();
   return (
     <div className="animate-fade-up max-w-[760px] rounded-[12px] border border-lavender-line bg-surface p-6">
       <div className="flex items-start gap-3">
@@ -76,8 +78,8 @@ export function CredentialsPanel({ credentials, name, onDone }: { credentials: A
       )}
       <p className="mt-3 text-[12px] leading-[18px] text-faint">
         {credentials.webhookSecret
-          ? "W4 POSTs each conversation turn to your URL and posts your JSON reply back into the room."
-          : "Run it with W4_AGENT_TOKEN set. Your process holds its own encryption keys, so W4 can't read its conversations."}
+          ? `${brand} POSTs each conversation turn to your URL and posts your JSON reply back into the room.`
+          : `Run it with W4_AGENT_TOKEN set. Your process holds its own encryption keys, so ${brand} can't read its conversations.`}
       </p>
       <div className="mt-5 flex justify-end">
         <Button variant="primary" onClick={onDone}>

@@ -3,10 +3,12 @@ import { TextField } from "@/components/common/Fields";
 import { CATEGORY_LABEL } from "../agent-actions";
 import { Choice, FieldLabel, ScopePicker, TextArea } from "../DeveloperFields";
 import { CATEGORIES, type DeveloperForm } from "../developer-form";
+import { useBrand } from "@/core/brand";
 
 export type SetField = <K extends keyof DeveloperForm>(key: K, value: DeveloperForm[K]) => void;
 
 export function ListingFields({ form, set, fieldError }: { form: DeveloperForm; set: SetField; fieldError: (f: keyof DeveloperForm) => string | null }) {
+  const { name: brand } = useBrand();
   return (
     <>
       <div className="mt-6 grid grid-cols-2 gap-4">
@@ -44,8 +46,8 @@ export function ListingFields({ form, set, fieldError }: { form: DeveloperForm; 
           value={form.runtime}
           onChange={(v) => set("runtime", v)}
           options={[
-            { value: "sdk", label: "SDK — your own process", hint: "Holds its own encryption keys. Not even W4 can read its rooms." },
-            { value: "webhook", label: "Webhook URL", hint: "Any language. W4 POSTs each turn to you and posts your reply." },
+            { value: "sdk", label: "SDK — your own process", hint: `Holds its own encryption keys. Not even ${brand} can read its rooms.` },
+            { value: "webhook", label: "Webhook URL", hint: `Any language. ${brand} POSTs each turn to you and posts your reply.` },
           ]}
         />
         {form.runtime === "webhook" && (

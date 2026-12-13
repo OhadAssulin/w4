@@ -52,11 +52,12 @@ export interface NotificationText {
   body: string;
 }
 
-export function notificationText(prefs: NotifyPrefs, ctx: NotifyContext): NotificationText {
+/** `app`: the brand's name, the title when nothing better is shown. */
+export function notificationText(prefs: NotifyPrefs, ctx: NotifyContext, app = "W4"): NotificationText {
   const p = ctx.preview;
   const oneToOne = isOneToOne(ctx.kind);
-  if (prefs.preview === "none") return { title: "W4", body: isApproval(p) ? "Something needs your approval" : "New message" };
-  const title = isApproval(p) ? "Needs your approval" : p.senderName || ctx.roomName || "W4";
+  if (prefs.preview === "none") return { title: app, body: isApproval(p) ? "Something needs your approval" : "New message" };
+  const title = isApproval(p) ? "Needs your approval" : p.senderName || ctx.roomName || app;
   const subtitle = oneToOne ? undefined : ctx.roomName || undefined;
   if (prefs.preview === "sender") {
     return { title, subtitle, body: isApproval(p) ? `From ${p.senderName}` : p.kind === "call" ? "Calling…" : "New message" };

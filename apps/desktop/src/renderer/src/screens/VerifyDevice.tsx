@@ -9,6 +9,7 @@ import { refreshCrypto } from "@/core/session";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { Accent, OnboardingFrame, PreviewStage, StepHeading } from "./onboarding/OnboardingFrame";
+import { useBrand } from "@/core/brand";
 
 function finish(): void {
   void refreshCrypto();
@@ -89,6 +90,7 @@ function VerifyPreview() {
 export function VerifyDevice() {
   const step = useSession((s) => s.verification.step);
   const [mode, setMode] = useState<"none" | "device" | "key">("none");
+  const { name: brand } = useBrand();
   useEffect(() => {
     if (step === "done") finish();
   }, [step]);
@@ -102,7 +104,7 @@ export function VerifyDevice() {
         <OptionCard
           icon={<MonitorSmartphone size={21} strokeWidth={1.6} />}
           title="Verify with another device"
-          body="Open W4 where you're already signed in and compare a few emoji."
+          body={`Open ${brand} where you're already signed in and compare a few emoji.`}
           active={mode === "device"}
           onClick={() => {
             setMode("device");

@@ -5,6 +5,7 @@
 // without Touch ID isn't either). Harness builds pass.
 import { BiometricAuth } from "@aparajita/capacitor-biometric-auth";
 import { HARNESS_URL } from "../harness";
+import { readBrandCache } from "@/core/brand-cache";
 
 const GRACE_MS = 60_000;
 let until = 0;
@@ -20,7 +21,7 @@ export async function confirmOwner(reason: string, { grace = true } = {}): Promi
       cancelTitle: "Cancel",
       allowDeviceCredential: true,
       iosFallbackTitle: "Use passcode",
-      androidTitle: "W4 Passwords",
+      androidTitle: `${readBrandCache().name} Passwords`,
       androidSubtitle: reason,
     });
     if (grace) until = Date.now() + GRACE_MS;

@@ -9,6 +9,7 @@ import { badgeEnabled, setBadgeEnabled, usePreferences, type GroupScope, type Pr
 import { useRooms } from "@/stores/rooms";
 import { MutedList, NotificationPreview, PauseControls } from "./NotificationParts";
 import { Card, Row, Section } from "./parts";
+import { useBrand } from "@/core/brand";
 
 const PREVIEWS: { value: PreviewStyle; label: string }[] = [
   { value: "full", label: "Message" },
@@ -49,6 +50,7 @@ function GeneralCard() {
 
 function KindsCard() {
   const { notify, setNotify } = usePreferences();
+  const { name: brand } = useBrand();
   const off = !notify.enabled;
   return (
     <Card className={off ? "pointer-events-none opacity-50" : ""}>
@@ -64,29 +66,34 @@ function KindsCard() {
       <Row icon={<ShieldCheck size={17} />} label="Approval requests" description="Purchases and access agents ask you to approve. These come through even in muted conversations.">
         <Toggle label="Approval requests" checked={notify.approvals} onChange={(approvals) => setNotify({ approvals })} disabled={off} />
       </Row>
-      <Row icon={<Phone size={17} />} label="Calls" description="Someone starts a call while you're away from W4.">
+      <Row icon={<Phone size={17} />} label="Calls" description={`Someone starts a call while you're away from ${brand}.`}>
         <Toggle label="Calls" checked={notify.calls} onChange={(calls) => setNotify({ calls })} disabled={off} />
       </Row>
     </Card>
   );
 }
 
-/** Where to allow W4's notifications, per system. */
-const ALLOW_IN: Record<string, string> = {
-  darwin: "Nothing showing up? Allow W4 in System Settings → Notifications.",
-  ios: "Nothing showing up? Allow W4 in Settings → Notifications.",
-  android: "Nothing showing up? Allow W4 in Settings → Apps → W4 → Notifications.",
-};
+/** Where to allow W4's notifications, per system (`brand`: the app's name there). */
+function allowIn(platform: string, brand: string): string {
+  const where: Record<string, string> = {
+    darwin: "System Settings → Notifications",
+    ios: "Settings → Notifications",
+    android: `Settings → Apps → ${brand} → Notifications`,
+  };
+  const place = where[platform];
+  return place ? `Nothing showing up? Allow ${brand} in ${place}.` : `Nothing showing up? Check that your system allows notifications from ${brand}.`;
+}
 
 /** macOS: W4 stays in the menu bar after you quit it, for the server's notifications (main/push). */
 function KeepNotifyingRow() {
   const { notify, setNotify } = usePreferences();
+  const { name: brand } = useBrand();
   return (
     <Row
-      label="Keep notifying me after I quit W4"
-      description="W4 stays in the menu bar and shows notifications sent by the server. Your messages stay encrypted, so these say who wrote, not what."
+      label={`Keep notifying me after I quit ${brand}`}
+      description={`${brand} stays in the menu bar and shows notifications sent by the server. Your messages stay encrypted, so these say who wrote, not what.`}
     >
-      <Toggle label="Keep notifying me after I quit W4" checked={notify.keepNotifying} onChange={(keepNotifying) => setNotify({ keepNotifying })} disabled={!notify.enabled} />
+      <Toggle label={`Keep notifying me after I quit ${brand}`} checked={notify.keepNotifying} onChange={(keepNotifying) => setNotify({ keepNotifying })} disabled={!notify.enabled} />
     </Row>
   );
 }
@@ -95,6 +102,7 @@ function DeviceCard() {
   const [badge, setBadge] = useState(badgeEnabled);
   const enabled = usePreferences((s) => s.notify.enabled);
   const platform = bridge.config.platform;
+  const { name: brand } = useBrand();
   const where = platform === "darwin" ? "Dock" : isPhonePlatform(platform) ? "app" : "taskbar";
   return (
     <Card>
@@ -112,7 +120,7 @@ function DeviceCard() {
       {platform === "darwin" && <KeepNotifyingRow />}
       <Row
         label="Test"
-        description={ALLOW_IN[platform] ?? "Nothing showing up? Check that your system allows notifications from W4."}
+        description={allowIn(platform, brand)}
       >
         <Button size="sm" variant="secondary" disabled={!enabled} onClick={testNotification}>
           Send a test notification
@@ -125,6 +133,7 @@ function DeviceCard() {
 export function NotificationsTab() {
   const rooms = useRooms((s) => s.rooms);
   const muted = useMemo(() => Object.values(rooms).filter((r) => r.muted && r.membership === "join"), [rooms]);
+  const { name: brand } = useBrand();
   return (
     <>
       <Section title="Notifications" description="These choices apply to this device only.">
@@ -140,7 +149,7 @@ export function NotificationsTab() {
         <DeviceCard />
       </Section>
       <p className="mt-3 text-[13px] leading-[19px] text-muted">
-        Notification previews are decrypted on this device. W4's servers never see your message text.
+        Notification previews are decrypted on this device. {brand}'s servers never see your message text.
       </p>
     </>
   );

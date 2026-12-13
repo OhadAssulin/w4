@@ -8,12 +8,14 @@ import { useAgents } from "@/stores/agents";
 import { useUi } from "@/stores/ui";
 import { Panel } from "./Panel";
 import { SettingField } from "./SettingField";
+import { useBrand } from "@/core/brand";
 
 type Draft = Record<string, ConfigValue | null>;
 
 /** The settings the developer asks for, filled in by you, read by the agent through the W4 API. */
 export function SettingsPanel({ agent }: { agent: AgentRecord }) {
   const name = useMyNameFor(agent);
+  const { name: brand } = useBrand();
   const install = useAgents((s) => s.installs[agent.id]);
   const fields = agent.config;
   const saved = install?.settings ?? {};
@@ -58,7 +60,7 @@ export function SettingsPanel({ agent }: { agent: AgentRecord }) {
     <Panel
       title="Settings"
       icon={<Settings2 size={16} />}
-      hint={`${agent.publisher.name} asks for these so ${name} works the way you want. ${name} reads them through the W4 API.`}
+      hint={`${agent.publisher.name} asks for these so ${name} works the way you want. ${name} reads them through the ${brand} API.`}
     >
       {missing.length > 0 && !dirty && (
         <p className="mb-4 rounded-[8px] bg-warn-soft px-3 py-2 text-[13px] text-warn-ink">

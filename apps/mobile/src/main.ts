@@ -3,12 +3,13 @@ import "./mobile.css";
 import { installBridge } from "./bridge";
 import { runHarness } from "./bridge/harness";
 import { followTheme } from "./bridge/system-bars";
+import { readBrandCache } from "@/core/brand-cache";
 
 function showStartupError(err: unknown): void {
   const message = err instanceof Error ? `${err.message}\n${err.stack ?? ""}` : String(err);
   console.error("[w4] startup failed:", message);
   const root = document.getElementById("root");
-  if (root) root.innerHTML = `<pre style="padding:60px 20px;white-space:pre-wrap;font:13px ui-monospace,monospace;color:#a2432f">W4 couldn't start\n\n${message.replace(/</g, "&lt;")}</pre>`;
+  if (root) root.innerHTML = `<pre style="padding:60px 20px;white-space:pre-wrap;font:13px ui-monospace,monospace;color:#a2432f">${readBrandCache().name.replace(/</g, "&lt;")} couldn't start\n\n${message.replace(/</g, "&lt;")}</pre>`;
 }
 
 // Only while starting: once the UI is up, a stray error is logged, not shown instead of the whole app.

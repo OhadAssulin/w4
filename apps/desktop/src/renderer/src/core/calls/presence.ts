@@ -7,6 +7,7 @@ import { isVideoCall } from "../call-history";
 import { currentCallRoom, leaveCall } from "./calls";
 import { startRinging, stopRinging } from "./ringtone";
 import { useCalls } from "./store";
+import { brandName } from "../brand";
 
 const DEFAULT_LIFETIME_MS = 90_000;
 let client: MatrixClient | null = null;
@@ -74,7 +75,7 @@ export function onCallEvent(c: MatrixClient, ev: MatrixEvent, room: Room): boole
     ringTimer = setTimeout(() => missed(name, video, room.roomId), expiresAt - Date.now());
     bridge.notify({ title: name, body: video ? "Incoming video call" : "Incoming call", roomId: room.roomId });
   } else {
-    bridge.notify({ title: room.name || "W4", body: `${name} started a call`, roomId: room.roomId });
+    bridge.notify({ title: room.name || brandName(), body: `${name} started a call`, roomId: room.roomId });
   }
   return true;
 }

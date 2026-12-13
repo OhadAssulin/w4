@@ -13,6 +13,7 @@ import { wirePushPrefs } from "../push-prefs";
 import type { LastEvent } from "../types";
 import { mx } from "./client";
 import { sendText } from "./messages";
+import { brandName } from "../brand";
 
 const recent = new Set<string>();
 /** What was sent to the OS lately (the harness checks this). */
@@ -31,7 +32,7 @@ export function notifyIfNeeded(room: Room, preview: LastEvent, ev: MatrixEvent):
   const summary = useRooms.getState().rooms[room.roomId];
   const ctx: NotifyContext = {
     kind: summary?.kind ?? "group",
-    roomName: room.name || summary?.name || "W4",
+    roomName: room.name || summary?.name || brandName(),
     preview,
     mentionsMe: mentionsUser(ev.getContent(), mx().getSafeUserId()),
     muted: summary?.muted ?? false,
@@ -44,7 +45,7 @@ export function notifyIfNeeded(room: Room, preview: LastEvent, ev: MatrixEvent):
   if (!shouldNotify(prefs, ctx)) return;
   recent.add(id);
   if (recent.size > 500) recent.clear();
-  const text = notificationText(prefs, ctx);
+  const text = notificationText(prefs, ctx, brandName());
   show({ ...text, roomId: room.roomId, silent: !prefs.sound, replyable: prefs.preview !== "none" && preview.kind !== "call" });
 }
 
@@ -52,7 +53,7 @@ export function notifyIfNeeded(room: Room, preview: LastEvent, ev: MatrixEvent):
 export function testNotification(): void {
   const prefs = notifyPrefs();
   show({
-    title: "W4",
+    title: brandName(),
     body: prefs.preview === "full" ? "Notifications are on. This is what a new message looks like." : "New message",
     roomId: "",
     silent: !prefs.sound,

@@ -11,6 +11,7 @@ import { useAgents } from "@/stores/agents";
 import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
+import { useBrand } from "@/core/brand";
 
 export const SCOPE_TEXT: Record<AgentScope, string> = {
   read_conversation: "Read this conversation",
@@ -25,6 +26,11 @@ interface Props {
   agent: MemberSummary;
   timeline: RoomTimeline;
   direct: boolean;
+}
+
+/** A first-party agent's byline: the brand runs it. */
+function RunByBrand() {
+  return <>Run by {useBrand().name}</>;
 }
 
 export function AgentControls({ roomId, agent, timeline, direct }: Props) {
@@ -58,7 +64,7 @@ export function AgentControls({ roomId, agent, timeline, direct }: Props) {
           <p className="truncate text-[14px] font-semibold text-ink">{agent.name}</p>
           <p className="text-[12px] text-muted">
             {record ? `${record.name} · ` : ""}
-            {ownerName ? (owner === me ? "Yours" : `${ownerName}'s`) : isFirstPartyAgent(agent.userId) ? "Run by W4" : `By ${record?.publisher.name ?? "an independent developer"}`}
+            {ownerName ? (owner === me ? "Yours" : `${ownerName}'s`) : isFirstPartyAgent(agent.userId) ? <RunByBrand /> : `By ${record?.publisher.name ?? "an independent developer"}`}
           </p>
         </div>
         {agent.membership === "invite" && <span className="text-[12px] text-faint">Joining…</span>}

@@ -5,6 +5,7 @@ import { sendText } from "@/core/matrix/messages";
 import { goToAgent } from "@/core/go-to-agent";
 import { useUi } from "@/stores/ui";
 import { myNameFor } from "@/core/agents";
+import { brandName } from "@/core/brand";
 
 export const CATEGORY_LABEL: Record<AgentRecord["category"], string> = {
   personal: "Personal",
@@ -35,11 +36,12 @@ export function isManaged(agent: AgentRecord, installed: string[], me: string | 
 }
 
 export function trustLine(agent: AgentRecord): string {
-  if (agent.runtime.type === "sdk") return "Runs on the developer's own servers with its own encryption keys. W4 can't read its conversations.";
+  const brand = brandName();
+  if (agent.runtime.type === "sdk") return `Runs on the developer's own servers with its own encryption keys. ${brand} can't read its conversations.`;
   if (agent.runtime.type === "webhook")
-    return "W4 relays conversations it's in to the developer's server, so both W4 and the developer can read them.";
-  if (agent.runtime.type === "mcp") return "Connects through the W4 MCP server from the developer's own tools.";
-  return "Run by W4 — W4 can read the conversations it's in.";
+    return `${brand} relays conversations it's in to the developer's server, so both ${brand} and the developer can read them.`;
+  if (agent.runtime.type === "mcp") return `Connects through the ${brand} MCP server from the developer's own tools.`;
+  return `Run by ${brand} — ${brand} can read the conversations it's in.`;
 }
 
 /** Opens (or creates) a conversation with the agent, optionally sending a first prompt. */

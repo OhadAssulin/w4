@@ -16,6 +16,7 @@ import { Panel, RadioRow } from "./Panel";
 import { PickList, type PickItem } from "./PickList";
 import { displayName } from "@/core/contacts";
 import { sameJson } from "@/core/continuity/sync-model";
+import { useBrand } from "@/core/brand";
 
 function usePickItems(agent: AgentRecord) {
   const friends = useSocial((s) => s.friends);
@@ -57,6 +58,7 @@ export function PermissionsPanel({ agent }: { agent: AgentRecord }) {
   useEffect(() => setP(saved), [saved]);
   const dirty = !sameJson(p, saved);
   const n = useMyNameFor(agent);
+  const { name: brand } = useBrand();
   const save = async () => {
     setBusy(true);
     try {
@@ -72,7 +74,7 @@ export function PermissionsPanel({ agent }: { agent: AgentRecord }) {
     <Panel
       title={`Who ${n} may talk to for you`}
       icon={<Users size={16} />}
-      hint={`In conversations you add ${n} to, everyone there can talk with it. These choices are about whom it may contact on its own, for you. W4 and the homeserver enforce them: invites they don't cover are refused.`}
+      hint={`In conversations you add ${n} to, everyone there can talk with it. These choices are about whom it may contact on its own, for you. ${brand} and the homeserver enforce them: invites they don't cover are refused.`}
     >
       <div className="space-y-5">
         <fieldset>
@@ -83,9 +85,9 @@ export function PermissionsPanel({ agent }: { agent: AgentRecord }) {
             <RadioRow name={`${agent.id}-people`} value="none" current={p.people.mode} label="No one" hint={`${n} only talks where you add it.`} onChange={(mode) => setP({ ...p, people: { ...p.people, mode } })} />
             <RadioRow name={`${agent.id}-people`} value="selected" current={p.people.mode} label="People I choose" hint={`${n} may start conversations with them for you. You're included.`} onChange={(mode) => setP({ ...p, people: { ...p.people, mode } })} />
             {p.people.mode === "selected" && (
-              <PickList label="people" items={items.people} chosen={p.people.allow} empty="Add friends on W4 to choose them here." onChange={(allow) => setP({ ...p, people: { ...p.people, allow } })} />
+              <PickList label="people" items={items.people} chosen={p.people.allow} empty={`Add friends on ${brand} to choose them here.`} onChange={(allow) => setP({ ...p, people: { ...p.people, allow } })} />
             )}
-            <RadioRow name={`${agent.id}-people`} value="contacts" current={p.people.mode} label="Any of my contacts" hint="Anyone who's your friend on W4." onChange={(mode) => setP({ ...p, people: { ...p.people, mode } })} />
+            <RadioRow name={`${agent.id}-people`} value="contacts" current={p.people.mode} label="Any of my contacts" hint={`Anyone who's your friend on ${brand}.`} onChange={(mode) => setP({ ...p, people: { ...p.people, mode } })} />
           </div>
         </fieldset>
         <fieldset>

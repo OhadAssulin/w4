@@ -4,6 +4,7 @@
 // launch, at the conversation a notification was about) and end the menu bar copy.
 import { spawn } from "node:child_process";
 import { app, Menu, Tray } from "electron";
+import { brandName, onBrandChange, refreshBrand } from "../brand";
 import { desktopConfig } from "../config";
 import { findDeepLinkArg } from "../deeplinks";
 import { showServerNotification } from "../notifications";
@@ -69,7 +70,7 @@ function done(reason: string): void {
 /** A --w4-background launch: the menu bar copy. */
 export async function runInBackground(): Promise<void> {
   await parentGone();
-  if (!app.requestSingleInstanceLock()) return done("W4 is already running");
+  if (!app.requestSingleInstanceLock()) return done(`${brandName()} is already running`);
   app.on("second-instance", (_e, argv) => openW4(findDeepLinkArg(argv)));
   app.on("open-url", (event, url) => {
     event.preventDefault();
@@ -85,7 +86,12 @@ export async function runInBackground(): Promise<void> {
   if (!session) return done("not signed in");
   if (!currentPushPrefs().keepNotifying) return done("turned off in Settings");
   // Harness runs keep the real menu bar clean, like they keep notifications off the screen.
-  if (!process.env.W4_SCREENSHOT) showTray();
+  if (!process.env.W4_SCREENSHOT) {
+    showTray();
+    // The server's brand may have changed since the window last saw it.
+    onBrandChange(nameTray);
+    void refreshBrand();
+  }
   startPush({
     apiUrl: desktopConfig().apiUrl,
     uiAlive: () => false,
@@ -97,13 +103,19 @@ export async function runInBackground(): Promise<void> {
 
 function showTray(): void {
   tray = new Tray(trayIcon());
-  tray.setToolTip("W4");
-  tray.setContextMenu(
+  nameTray();
+}
+
+/** The tray's tooltip and menu, in the brand's name. */
+function nameTray(): void {
+  const name = brandName();
+  tray?.setToolTip(name);
+  tray?.setContextMenu(
     Menu.buildFromTemplate([
-      { label: "W4 keeps notifying you", enabled: false },
+      { label: `${name} keeps notifying you`, enabled: false },
       { type: "separator" },
-      { label: "Open W4", click: () => openW4() },
-      { label: "Quit W4 completely", click: () => app.exit(0) },
+      { label: `Open ${name}`, click: () => openW4() },
+      { label: `Quit ${name} completely`, click: () => app.exit(0) },
     ]),
   );
 }

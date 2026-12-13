@@ -16,6 +16,7 @@ import { saveFile } from "./files";
 import { createPasswords } from "./passwords";
 import { createAi } from "./ai";
 import { clearSession, loadSession, saveSession } from "./session";
+import { readBrandCache } from "@/core/brand-cache";
 
 export async function installBridge(): Promise<void> {
   // Independent native reads: the server choice, and the saved website tabs.
@@ -39,7 +40,7 @@ export async function installBridge(): Promise<void> {
     async setServer(url): Promise<ServerSetResult> {
       const origin = url === null ? null : normalizeServerUrl(url);
       if (url !== null && !origin) return { ok: false, error: "That doesn't look like a server address." };
-      if (origin && !(await isW4Server(origin))) return { ok: false, error: `Couldn't reach a W4 server at ${origin}. Check the address and that you're on the same network.` };
+      if (origin && !(await isW4Server(origin))) return { ok: false, error: `Couldn't reach a ${readBrandCache().name} server at ${origin}. Check the address and that you're on the same network.` };
       await saveServer(origin);
       await clearSession();
       setTimeout(() => window.location.reload(), 100);

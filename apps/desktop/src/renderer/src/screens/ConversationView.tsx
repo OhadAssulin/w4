@@ -24,6 +24,7 @@ import type { RoomTimeline } from "@/core/types";
 import { Eye } from "lucide-react";
 import { RoomLayoutView } from "@/components/layout/RoomLayoutView";
 import { useRoomLayout } from "@/core/layout/layout-model";
+import { useBrand } from "@/core/brand";
 
 /** The timeline as the agent sees it: its own messages are "mine". */
 function asSeenBy(t: RoomTimeline, agentMxid: string): RoomTimeline {
@@ -31,10 +32,11 @@ function asSeenBy(t: RoomTimeline, agentMxid: string): RoomTimeline {
 }
 
 function ReadOnlyBar({ view }: { view: ReadOnlyView }) {
+  const { name: brand } = useBrand();
   return (
     <div className="flex h-[58px] shrink-0 items-center justify-center gap-2 border-t border-line-soft bg-header px-4 text-[13px] text-muted">
       <Eye size={15} className="text-accent-icon" />
-      You're seeing this conversation as {view.agentName} sees it. Switch back to your W4 to reply.
+      You're seeing this conversation as {view.agentName} sees it. Switch back to your {brand} to reply.
     </div>
   );
 }

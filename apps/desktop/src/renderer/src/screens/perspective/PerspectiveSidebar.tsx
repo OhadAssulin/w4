@@ -9,10 +9,12 @@ import { useSession } from "@/stores/session";
 import { AgentTile } from "../store/AgentTile";
 import { closePerspective, openPerspectiveRoom } from "./actions";
 import { useMyNameFor } from "@/core/agents";
+import { useBrand } from "@/core/brand";
 
 /** The agent's conversations, as its own W4 would list them. */
 export function PerspectiveSidebar({ agent, roomId, phone = false }: { agent: AgentRecord; roomId: string | null; phone?: boolean }) {
   const name = useMyNameFor(agent);
+  const { name: brand } = useBrand();
   const rooms = useRooms((s) => s.rooms);
   const meId = useSession((s) => s.userId);
   const meName = useSession((s) => s.displayName) || "You";
@@ -22,7 +24,7 @@ export function PerspectiveSidebar({ agent, roomId, phone = false }: { agent: Ag
       <div className="flex items-center gap-3 px-4 pt-4 pb-3">
         <AgentTile agent={agent} size={40} />
         <div className="min-w-0">
-          <p className="truncate text-[16px] font-semibold text-ink">W4 as {name}</p>
+          <p className="truncate text-[16px] font-semibold text-ink">{brand} as {name}</p>
           <p className="truncate text-[12px] text-muted">
             {list.length} conversation{list.length === 1 ? "" : "s"} you can see
           </p>

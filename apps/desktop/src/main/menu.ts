@@ -1,7 +1,7 @@
 // Application menu: standard macOS roles (so ⌘C/⌘V/⌘Z work in every field),
 // without ⌘W/⌘R accelerators that Old Web uses for its tabs. The View menu shows
 // your shortcuts (Settings → Shortcuts) as you set them.
-import { app, BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
+import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
 import { IPC } from "../shared/ipc";
 import { accelerator, type Bindings, type ShortcutId } from "../shared/shortcuts";
 import { currentBindings, onBindingsChange, sendCommand } from "./shortcuts";
@@ -61,5 +61,4 @@ export function installMenu(dev: boolean): void {
   build(dev, currentBindings());
   // You changed a shortcut: the menu shows the new one.
   onBindingsChange((bindings) => build(dev, bindings));
-  app.setAboutPanelOptions?.({ applicationName: "W4 Agentic Browser", applicationVersion: app.getVersion() });
 }
