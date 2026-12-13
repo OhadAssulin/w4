@@ -25,6 +25,7 @@ import { bringBack, hideOnClose } from "./window-keep";
 import { showNotification } from "./notifications";
 import { installKeepNotifying, isBackgroundLaunch, runInBackground } from "./push/background";
 import { startPush } from "./push/service";
+import { applyBrandToApp, refreshBrand } from "./brand";
 
 
 if (process.env.W4_USER_DATA) app.setPath("userData", resolve(process.env.W4_USER_DATA));
@@ -72,6 +73,9 @@ function start(): void {
   handleAppProtocol(join(import.meta.dirname, "../renderer"), uiCsp(config, false));
   handleW4AppProtocol();
   installMenu(config.dev);
+  // The About panel and Dock icon: the saved brand now, the server's once it answers.
+  applyBrandToApp();
+  void refreshBrand();
   win = createMainWindow();
   hideOnClose(win);
   installQuitFlush(() => win);

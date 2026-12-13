@@ -9,6 +9,7 @@ import { createProfile, PROFILE_COLORS, useProfiles } from "@/core/profiles";
 import { Card } from "../parts";
 import type { DetectedBrowser, DetectedProfile, ImportKind, ImportPlanItem, ImportProgress, ImportSummary } from "../../../../../shared/import";
 import type { SidebarProfile } from "@w4/events";
+import { useBrand } from "@/core/brand";
 
 const KINDS: { kind: ImportKind; label: string }[] = [
   { kind: "passwords", label: "Passwords" },
@@ -91,6 +92,7 @@ export function ImportPanel({ onClose }: { onClose: () => void }) {
   const [kinds, setKinds] = useState<ImportKind[]>(KINDS.map((k) => k.kind));
   const [progress, setProgress] = useState<string | null>(null);
   const [summary, setSummary] = useState<ImportSummary | null>(null);
+  const { name: brand } = useBrand();
 
   useEffect(() => {
     void api?.detect().then((list) => {
@@ -167,7 +169,7 @@ export function ImportPanel({ onClose }: { onClose: () => void }) {
             </div>
             {asksKeychain && (
               <p className="mt-3 text-[12px] leading-[18px] text-muted">
-                macOS will ask for your Mac password so W4 can read each browser's passwords and sign-ins. W4 never stores it. Sign-ins mean you're signed in to the same sites here; Google may ask you to sign in again.
+                macOS will ask for your Mac password so {brand} can read each browser's passwords and sign-ins. {brand} never stores it. Sign-ins mean you're signed in to the same sites here; Google may ask you to sign in again.
               </p>
             )}
             <div className="mt-4 flex items-center gap-3">

@@ -2,11 +2,27 @@
 // html[data-theme]; New and Dark also use the newer layout (bubbles, a quiet
 // composer, sites as tabs). Saved on this device; applied before first paint.
 import { useSyncExternalStore } from "react";
+import { brand, brandName } from "./brand";
 
 export type ThemeId = "new" | "classic" | "dark";
-export const THEMES: { id: ThemeId; label: string; description: string }[] = [
-  { id: "new", label: "W4", description: "Light, calm navy on cool grey. The default." },
-  { id: "dark", label: "Dark", description: "The W4 look for low light." },
+// The default theme is named after the brand: getters, so they read it when shown.
+export const THEMES: { id: ThemeId; readonly label: string; readonly description: string }[] = [
+  {
+    id: "new",
+    get label() {
+      return brandName();
+    },
+    get description() {
+      return brand().accent ? `Light and calm, in ${brandName()}'s colours. The default.` : "Light, calm navy on cool grey. The default.";
+    },
+  },
+  {
+    id: "dark",
+    label: "Dark",
+    get description() {
+      return `The ${brandName()} look for low light.`;
+    },
+  },
   { id: "classic", label: "Classic", description: "The original lavender look." },
 ];
 

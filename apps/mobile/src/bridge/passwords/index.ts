@@ -13,6 +13,7 @@ import { onViewClosed } from "../web-views";
 import { PhoneAutofill } from "./autofill";
 import { confirmOwner } from "./owner";
 import { currentVault, onVaultOpen } from "./vault";
+import { readBrandCache } from "@/core/brand-cache";
 
 function listeners<T>() {
   const set = new Set<(v: T) => void>();
@@ -40,7 +41,7 @@ export function createPasswords(): PasswordsBridge {
   );
   const store = async () => {
     const s = await currentVault();
-    if (!s) throw new Error("W4 Passwords isn't available");
+    if (!s) throw new Error(`${readBrandCache().name} Passwords isn't available`);
     return s;
   };
   let clearTimer: ReturnType<typeof setTimeout> | null = null;
@@ -73,7 +74,7 @@ export function createPasswords(): PasswordsBridge {
     async exportCsv() {
       const s = await store();
       if (!(await confirmOwner("export your saved passwords"))) return { ok: false, error: "Not confirmed." };
-      const saved = await saveFile({ name: "W4 Passwords.csv", data: new Blob([await exportRows(s)], { type: "text/csv" }) });
+      const saved = await saveFile({ name: `${readBrandCache().name} Passwords.csv`, data: new Blob([await exportRows(s)], { type: "text/csv" }) });
       return saved ? { ok: true } : { ok: false, error: "" };
     },
     onOffers: (cb) => offers.on(cb),

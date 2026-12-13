@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { BackButton } from "@/components/common/BackButton";
+import { useBrand } from "@/core/brand";
 
 /** 68px draggable screen header, matching the conversation header. */
 export function ScreenHeader({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
@@ -52,9 +53,10 @@ export function StatusPill({ tone, children }: { tone: "ok" | "warn" | "muted"; 
 }
 
 export function OfflineNote() {
+  const { name: brand } = useBrand();
   return (
     <p className="mb-6 rounded-[10px] bg-warn-soft px-4 py-3 text-[13px] leading-[19px] text-warn-ink">
-      Can't reach W4 right now. Some settings will be available again once you're back online.
+      Can't reach {brand} right now. Some settings will be available again once you're back online.
     </p>
   );
 }

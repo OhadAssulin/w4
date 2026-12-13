@@ -5,8 +5,10 @@ import { Modal } from "@/components/common/Modal";
 import { signOut } from "@/core/session";
 import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
+import { useBrand } from "@/core/brand";
 
 export function SignOutModal({ onClose }: { onClose: () => void }) {
+  const { name } = useBrand();
   const [busy, setBusy] = useState(false);
   const hasRecovery = useSession((s) => Boolean(s.crypto?.hasRecovery));
   const run = async () => {
@@ -20,7 +22,7 @@ export function SignOutModal({ onClose }: { onClose: () => void }) {
   };
   return (
     <Modal
-      title="Sign out of W4?"
+      title={`Sign out of ${name}?`}
       subtitle="This removes your conversations and encryption keys from this device."
       onClose={onClose}
       width={460}

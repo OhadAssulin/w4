@@ -12,6 +12,7 @@ import { useSocial } from "@/stores/social";
 import { useUi } from "@/stores/ui";
 import { FriendRow, PersonRow } from "./PersonRow";
 import { SearchField } from "./SearchField";
+import { useBrand } from "@/core/brand";
 
 function useAction() {
   const toast = useUi((s) => s.toast);
@@ -58,6 +59,7 @@ function AddPeople() {
   const { results, searching, byContact } = usePeopleSearch(query);
   const { friends, outgoing } = useSocial();
   const { busy, run } = useAction();
+  const { name: brand } = useBrand();
   const status = (p: Profile) =>
     friends.some((f) => f.profile.userId === p.userId) ? "friend" : outgoing.some((r) => r.to.userId === p.userId) ? "requested" : "none";
   return (
@@ -67,7 +69,7 @@ function AddPeople() {
         <Card className="mt-3">
           {results.length === 0 && (
             <p className="px-4 py-4 text-[13px] text-muted">
-              {byContact ? "No one on W4 with that, or they keep it private. Send them an invite link instead." : "No one found. Send them an invite link instead."}
+              {byContact ? `No one on ${brand} with that, or they keep it private. Send them an invite link instead.` : "No one found. Send them an invite link instead."}
             </p>
           )}
           {results.map((p) => {
@@ -149,6 +151,7 @@ function ListSkeleton() {
 
 export function People() {
   const { friends, incoming, outgoing, blocked, loaded, error } = useSocial();
+  const { name: brand } = useBrand();
   const { busy, run } = useAction();
   useEffect(() => {
     void loadSocial();
@@ -188,7 +191,7 @@ export function People() {
           <div className="mt-9">
             <AddPeople />
           </div>
-          <Section title="Invite with a link" description="Anyone with the link can join W4 and become your friend. Links expire after 14 days.">
+          <Section title="Invite with a link" description={`Anyone with the link can join ${brand} and become your friend. Links expire after 14 days.`}>
             <InviteLinkBox />
           </Section>
           {blocked.length > 0 && (

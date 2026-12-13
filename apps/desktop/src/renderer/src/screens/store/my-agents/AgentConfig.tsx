@@ -19,11 +19,13 @@ import { PermissionsPanel } from "./PermissionsPanel";
 import { PlanPanel } from "./PlanPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { myNameFor } from "@/core/agents";
+import { useBrand } from "@/core/brand";
 
 function Header({ agent }: { agent: AgentRecord }) {
   useContacts((s) => s.overrides[agent.mxid]);
   const install = useAgents((s) => s.installs[agent.id]);
   const me = useSession((s) => s.userId);
+  const { name: brand } = useBrand();
   const start = () => startWithAgent(agent).catch((err) => useUi.getState().toast(errorMessage(err), "error"));
   return (
     <div className="flex items-center gap-4 rounded-[12px] border border-lavender-line bg-surface p-5">
@@ -43,7 +45,7 @@ function Header({ agent }: { agent: AgentRecord }) {
         {isPersonalAgent(agent) ? `Open ${myNameFor(agent)}` : "Start a conversation"}
       </Button>
       <Button variant="primary" icon={<Eye size={15} />} onClick={() => openPerspective(agent)}>
-        Open W4 as {myNameFor(agent)}
+        Open {brand} as {myNameFor(agent)}
       </Button>
     </div>
   );

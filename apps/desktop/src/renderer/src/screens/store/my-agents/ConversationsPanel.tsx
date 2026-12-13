@@ -9,10 +9,12 @@ import { useRooms } from "@/stores/rooms";
 import { useSession } from "@/stores/session";
 import { Panel } from "./Panel";
 import { useMyNameFor } from "@/core/agents";
+import { useBrand } from "@/core/brand";
 
 /** Every conversation the agent is in that you can see, opening in "W4 as <agent>". */
 export function ConversationsPanel({ agent }: { agent: AgentRecord }) {
   const name = useMyNameFor(agent);
+  const { name: brand } = useBrand();
   const rooms = useRooms((s) => s.rooms);
   const me = { id: useSession((s) => s.userId), name: useSession((s) => s.displayName) || "You" };
   const list = useMemo(() => agentRooms(Object.values(rooms), agent.mxid), [rooms, agent.mxid]);
@@ -23,7 +25,7 @@ export function ConversationsPanel({ agent }: { agent: AgentRecord }) {
       hint={`What ${name} is part of, with you or for you.`}
       action={
         <Button size="sm" variant="secondary" icon={<Eye size={14} />} onClick={() => openPerspective(agent)}>
-          Open W4 as {name}
+          Open {brand} as {name}
         </Button>
       }
     >
@@ -50,7 +52,7 @@ export function ConversationsPanel({ agent }: { agent: AgentRecord }) {
               </button>
             </li>
           ))}
-          {list.length > 8 && <li className="px-2 pt-1 text-[12px] text-muted">and {list.length - 8} more in W4 as {name}</li>}
+          {list.length > 8 && <li className="px-2 pt-1 text-[12px] text-muted">and {list.length - 8} more in {brand} as {name}</li>}
         </ul>
       )}
     </Panel>

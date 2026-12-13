@@ -3,6 +3,7 @@
 
 import { familyName, FAMILIES, groupCatalog, vendorName, type CatalogModel, type Family, type ModelChoice, type Vendor } from "@w4/ai";
 import { Segmented } from "@/components/common/Fields";
+import { useBrand } from "@/core/brand";
 
 /** A vendor's default family when you switch to it: Sonnet for Claude, else the first it serves. */
 function firstFamily(vendor: Vendor, families: Family[]): Family {
@@ -11,8 +12,9 @@ function firstFamily(vendor: Vendor, families: Family[]): Family {
 }
 
 export function ModelPicker({ catalog, choice, onChange }: { catalog: CatalogModel[]; choice: ModelChoice | null; onChange: (c: ModelChoice) => void }) {
+  const { name } = useBrand();
   const groups = groupCatalog(catalog);
-  if (!groups.length || !choice) return <p className="text-[13px] text-muted">The connection doesn't serve any GPT or Claude models W4 can use.</p>;
+  if (!groups.length || !choice) return <p className="text-[13px] text-muted">The connection doesn't serve any GPT or Claude models {name} can use.</p>;
   const vendor = groups.find((g) => g.vendor === choice.vendor) ?? groups[0]!;
   const family = vendor.families.find((f) => f.family === choice.family) ?? vendor.families[0]!;
   const newest = family.versions[0]!;

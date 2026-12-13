@@ -7,6 +7,7 @@ import type { TabManager } from "../oldweb/tabs";
 import { webSession } from "../oldweb/web-pages";
 import { currentVault } from "../passwords/vault";
 import type { ImportSinks } from "./types";
+import { brandName } from "../brand";
 
 /** Pinned sites sync as account data "w4.sites", which holds 100. */
 const PINNED_MAX = 100;
@@ -15,7 +16,7 @@ export function importSinks(tabs: TabManager): ImportSinks {
   return {
     async logins(target, logins, never, source) {
       const store = await currentVault();
-      if (!store) throw new Error("W4 Passwords isn't available (sign in first)");
+      if (!store) throw new Error(`${brandName()} Passwords isn't available (sign in first)`);
       return store.importLogins(target, logins, never, source);
     },
     async cookies(target, cookies) {

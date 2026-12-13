@@ -23,6 +23,7 @@ import { registerAgentApiRoutes } from "./registry/agent-api.js";
 import { registerAbilityChoiceRoutes } from "./registry/ability-choices.js";
 import { registerCallRoutes } from "./calls/routes.js";
 import { registerPushRoutes } from "./push/routes.js";
+import { registerBrandingRoutes } from "./branding/routes.js";
 
 export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   const { config } = ctx;
@@ -98,6 +99,7 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   registerAbilityChoiceRoutes(app, ctx);
   registerCallRoutes(app, ctx);
   registerPushRoutes(app, ctx);
+  registerBrandingRoutes(app, ctx);
 
   return app;
 }

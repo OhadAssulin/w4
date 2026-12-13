@@ -12,6 +12,7 @@ import { useUi } from "@/stores/ui";
 import { usePhone } from "@/hooks/usePhone";
 import { AgentControls } from "./AgentControls";
 import { RoomSettings } from "./RoomSettings";
+import { useBrand } from "@/core/brand";
 
 function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
@@ -26,6 +27,7 @@ function Section({ title, children, action }: { title: string; children: React.R
 }
 
 export function TrustNotice({ room }: { room: RoomSummary }) {
+  const { name: brand } = useBrand();
   const firstParty = room.members.filter((m) => m.isAgent && isFirstPartyAgent(m.userId));
   if (firstParty.length > 0) {
     const names = firstParty.map((m) => m.name).join(" and ");
@@ -33,7 +35,7 @@ export function TrustNotice({ room }: { room: RoomSummary }) {
       <div className="flex gap-2.5 rounded-[10px] border border-warn-line bg-warn-soft px-3.5 py-3 text-[13px] leading-[19px] text-warn-ink">
         <Info size={16} className="mt-px shrink-0" />
         <p>
-          {names} {firstParty.length > 1 ? "are" : "is"} run by W4, so W4 can read this conversation. Remove{" "}
+          {names} {firstParty.length > 1 ? "are" : "is"} run by {brand}, so {brand} can read this conversation. Remove{" "}
           {firstParty.length > 1 ? "them" : "it"} to make it readable only by people here.
         </p>
       </div>

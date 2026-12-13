@@ -7,6 +7,7 @@ import { AsyncEntry } from "@napi-rs/keyring";
 import { app } from "electron";
 import { desktopConfig } from "../config";
 import type { BrowserSource } from "./sources";
+import { brandName } from "../brand";
 
 export async function browserSecret(browser: BrowserSource): Promise<string> {
   // The harness imports fixture profiles encrypted with a known secret (unpackaged builds only).
@@ -16,7 +17,7 @@ export async function browserSecret(browser: BrowserSource): Promise<string> {
   try {
     secret = await new AsyncEntry(browser.keychain.service, browser.keychain.account).getPassword();
   } catch {
-    throw new Error(`macOS didn't let W4 read ${browser.name}'s passwords (the keychain prompt was declined).`);
+    throw new Error(`macOS didn't let ${brandName()} read ${browser.name}'s passwords (the keychain prompt was declined).`);
   }
   if (!secret) throw new Error(`${browser.name}'s keychain item wasn't found.`);
   return secret;

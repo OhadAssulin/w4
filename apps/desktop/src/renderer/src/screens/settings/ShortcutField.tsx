@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { IconButton } from "@/components/common/Button";
 import { chordOf, mac, SHORTCUT_NAMES, useShortcutKeys } from "@/core/shortcuts";
 import { chordConflict, chordLabel, defaultBindings, keyName, sameChord, usableChord, type ShortcutId } from "../../../../shared/shortcuts";
+import { brandName } from "@/core/brand";
 
 const MODIFIERS = new Set(["Meta", "Control", "Alt", "Shift", "CapsLock", "Fn"]);
 const bare = (e: KeyboardEvent) => !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
@@ -28,7 +29,7 @@ function useRecorder(id: ShortcutId, on: boolean, done: () => void, fail: (why: 
       }
       const chord = chordOf(e);
       if (!usableChord(chord)) return fail(keyName(chord.code) ? `Hold ${mac ? "⌘ or ⌃" : "Ctrl"} with it.` : "That key can't be a shortcut.");
-      const taken = chordConflict(chord, mac, useShortcutKeys.getState().bindings, id, SHORTCUT_NAMES);
+      const taken = chordConflict(chord, mac, useShortcutKeys.getState().bindings, id, SHORTCUT_NAMES, brandName());
       if (taken) return fail(taken);
       keys.bind(id, chord);
       done();

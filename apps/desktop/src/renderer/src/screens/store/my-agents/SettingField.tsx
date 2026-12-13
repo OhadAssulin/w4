@@ -1,6 +1,7 @@
 import type { ConfigField, ConfigValue } from "@w4/events";
 import { TextField, Toggle } from "@/components/common/Fields";
 import { FieldLabel, TextArea } from "../DeveloperFields";
+import { useBrand } from "@/core/brand";
 
 interface Props {
   field: ConfigField;
@@ -14,6 +15,7 @@ interface Props {
 /** One setting, drawn from the developer's field definition. */
 export function SettingField({ field: f, value, stored, error, onChange }: Props) {
   const hint = f.help || undefined;
+  const { name: brand } = useBrand();
   switch (f.type) {
     case "boolean":
       return (
@@ -73,7 +75,7 @@ export function SettingField({ field: f, value, stored, error, onChange }: Props
           autoComplete="off"
           value={typeof value === "string" ? value : ""}
           placeholder={stored ? "•••••••• saved — type to replace" : f.placeholder}
-          hint={hint ?? "Only the agent can read this. W4 stores it encrypted and never shows it again."}
+          hint={hint ?? `Only the agent can read this. ${brand} stores it encrypted and never shows it again.`}
           error={error}
           onChange={(e) => onChange(e.target.value)}
         />

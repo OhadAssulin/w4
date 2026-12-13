@@ -4,6 +4,7 @@ import { IPC } from "../shared/ipc";
 import { desktopConfig, rendererUrl } from "./config";
 import { hardenUi, uiCsp } from "./security";
 import { restoreBounds, trackBounds } from "./window-state";
+import { brandName } from "./brand";
 
 const here = import.meta.dirname;
 
@@ -19,7 +20,7 @@ export function createMainWindow(): BrowserWindow {
     minHeight: 640,
     show: false,
     paintWhenInitiallyHidden: true,
-    title: "W4",
+    title: brandName(),
     backgroundColor: "#fbfafc",
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 20, y: 18 },

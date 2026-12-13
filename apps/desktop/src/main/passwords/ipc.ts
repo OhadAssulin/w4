@@ -17,6 +17,7 @@ import type { Autofill } from "./autofill/controller";
 import { confirmOwner } from "./touch-id";
 import { currentVault, onVaultOpen } from "./vault";
 import { addLogin, CLIPBOARD_CLEAR_MS, exportRows, Id, stateOf, updateLogin } from "./vault-api";
+import { brandName } from "../brand";
 
 const Plan = z
   .array(z.object({ browser: z.string().max(40), profileDir: z.string().max(100), target: ProfileId, kinds: z.array(z.enum(IMPORT_KINDS as [string, ...string[]])).min(1) }))
@@ -34,7 +35,7 @@ export function registerPasswordsIpc(win: BrowserWindow, autofill: Autofill, tab
     });
   const store = async () => {
     const s = await currentVault();
-    if (!s) throw new Error("W4 Passwords isn't available");
+    if (!s) throw new Error(`${brandName()} Passwords isn't available`);
     return s;
   };
   const send = (channel: string, payload?: unknown) => !win.isDestroyed() && win.webContents.send(channel, payload);
@@ -72,7 +73,7 @@ export function registerPasswordsIpc(win: BrowserWindow, autofill: Autofill, tab
   handle(PW.exportCsv, async () => {
     const s = await store();
     if (!(await confirmOwner("export your saved passwords"))) return { ok: false, error: "Not confirmed." };
-    const where = await dialog.showSaveDialog(win, { defaultPath: "W4 Passwords.csv", filters: [{ name: "CSV", extensions: ["csv"] }] });
+    const where = await dialog.showSaveDialog(win, { defaultPath: `${brandName()} Passwords.csv`, filters: [{ name: "CSV", extensions: ["csv"] }] });
     if (where.canceled || !where.filePath) return { ok: false, error: "" };
     writeFileSync(where.filePath, await exportRows(s), { mode: 0o600 });
     return { ok: true };

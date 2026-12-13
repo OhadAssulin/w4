@@ -11,6 +11,7 @@ import type { StoredSession } from "../../../../shared/ipc";
 import { deviceDisplayName } from "../../../../shared/platform";
 import { config } from "../config";
 import { cryptoCallbacks, forgetSecretKeys } from "./secret-keys";
+import { brandName } from "../brand";
 
 let current: MatrixClient | null = null;
 let currentSession: StoredSession | null = null;
@@ -28,7 +29,7 @@ export function session(): StoredSession | null {
   return currentSession;
 }
 
-const deviceName = () => deviceDisplayName(config.platform);
+const deviceName = () => deviceDisplayName(config.platform, brandName());
 
 const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));

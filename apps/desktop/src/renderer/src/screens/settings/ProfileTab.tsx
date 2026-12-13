@@ -12,6 +12,7 @@ import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { Card, OfflineNote, Section } from "./parts";
 import { ImageCropper } from "@/components/common/ImageCropper";
+import { useBrand } from "@/core/brand";
 
 function AvatarPicker() {
   const userId = useSession((s) => s.userId) ?? "";
@@ -79,6 +80,7 @@ export function ProfileTab() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const availability = useHandleAvailability(handle, me?.handle ?? null);
+  const { name: brand } = useBrand();
   const status = availability.status;
   const hint = handleHint(availability, handle);
   const dirty = useMemo(
@@ -114,7 +116,7 @@ export function ProfileTab() {
   return (
     <>
       {!me && <OfflineNote />}
-      <Section title="Profile" description="How friends and agents see you across W4.">
+      <Section title="Profile" description={`How friends and agents see you across ${brand}.`}>
         <Card>
           <AvatarPicker />
         </Card>

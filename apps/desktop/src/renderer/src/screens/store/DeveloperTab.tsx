@@ -17,6 +17,7 @@ import { PricingFields } from "./developer/PricingFields";
 import { ScreenshotsEditor } from "./developer/ScreenshotsEditor";
 import { buildManifest, EMPTY_FORM, formFromAgent, slugify, type DeveloperForm } from "./developer-form";
 import { PriceTag } from "./PriceTag";
+import { useBrand } from "@/core/brand";
 
 function YourAgents({ onRotated, onEdit, editing }: { onRotated: (c: AgentCredentials, name: string) => void; onEdit: (a: AgentRecord) => void; editing: string | null }) {
   const me = useSession((s) => s.userId);
@@ -89,13 +90,14 @@ function Section({ title, hint, children }: { title: string; hint: string; child
 export function DeveloperTab() {
   const { form, set, load, reset } = useDeveloperForm();
   const publisher = useSession((s) => s.displayName);
+  const { name: brand } = useBrand();
   const [error, setError] = useState<{ field: string; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ credentials: AgentCredentials; name: string } | null>(null);
   const fieldError = (f: keyof DeveloperForm) => (error?.field === f ? error.message : null);
 
   const submit = async () => {
-    const built = buildManifest(form, publisher);
+    const built = buildManifest(form, publisher, brand);
     if (!built.ok) {
       setError({ field: built.field, message: built.message });
       return;
@@ -138,7 +140,7 @@ export function DeveloperTab() {
           <div>
             <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-ink">{form.editing ? `Edit ${form.name || "your agent"}` : "Build an agent"}</h3>
             <p className="mt-1 text-[14px] leading-[21px] text-muted">
-              Register an agent people can invite to their conversations. Run it anywhere with the SDK, or let W4 call your webhook.
+              Register an agent people can invite to their conversations. Run it anywhere with the SDK, or let {brand} call your webhook.
             </p>
           </div>
         </div>

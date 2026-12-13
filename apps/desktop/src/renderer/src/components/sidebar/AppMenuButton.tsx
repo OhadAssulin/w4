@@ -7,6 +7,7 @@ import { IconButton } from "@/components/common/Button";
 import { Menu, type MenuItem } from "@/components/common/Menu";
 import { shortcutHint } from "@/core/shortcuts";
 import { useUi } from "@/stores/ui";
+import { useBrand } from "@/core/brand";
 
 function items(): MenuItem[] {
   const ui = useUi.getState();
@@ -39,10 +40,11 @@ function items(): MenuItem[] {
 }
 
 export function AppMenuButton() {
+  const { name } = useBrand();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   return (
     <>
-      <IconButton label="W4 menu" aria-haspopup="menu" active={Boolean(anchor)} onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}>
+      <IconButton label={`${name} menu`} aria-haspopup="menu" active={Boolean(anchor)} onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}>
         <Ellipsis size={18} strokeWidth={1.8} />
       </IconButton>
       {anchor && <Menu anchor={anchor} items={items()} onClose={() => setAnchor(null)} width={300} />}

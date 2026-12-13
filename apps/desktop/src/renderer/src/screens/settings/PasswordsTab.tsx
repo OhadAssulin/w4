@@ -15,6 +15,7 @@ import { Card, Section } from "./parts";
 import { ImportPanel } from "./passwords/ImportPanel";
 import { LoginDetail } from "./passwords/LoginDetail";
 import type { PasswordLogin } from "../../../../shared/passwords";
+import { useBrand } from "@/core/brand";
 
 function AddLogin({ onDone }: { onDone: () => void }) {
   const active = useActiveProfile();
@@ -56,9 +57,10 @@ function Tile({ host }: { host: string }) {
 function NeverSaved({ profile }: { profile: string }) {
   const all = usePasswords((s) => s.state.never);
   const never = useMemo(() => all.filter((x) => profile === "all" || x.profile === profile), [all, profile]);
+  const { name: brand } = useBrand();
   if (!never.length) return null;
   return (
-    <Section title="Never saved" description="W4 won't offer to save passwords on these sites.">
+    <Section title="Never saved" description={`${brand} won't offer to save passwords on these sites.`}>
       <Card>
         {never.map((x) => (
           <div key={x.id} className="flex min-h-11 items-center gap-3 border-b border-line-soft px-4 last:border-b-0">
@@ -73,12 +75,13 @@ function NeverSaved({ profile }: { profile: string }) {
 
 function LoginList({ logins, total, showProfile, profileName }: { logins: PasswordLogin[]; total: number; showProfile: boolean; profileName: (id: string) => string }) {
   const [open, setOpen] = useState<string | null>(null);
+  const { name: brand } = useBrand();
   return (
     <Card>
       {logins.length === 0 && (
         <div className="flex items-center gap-3 px-4 py-6 text-[14px] text-muted">
           <KeyRound size={18} strokeWidth={1.6} className="text-accent-icon" />
-          {total ? "No passwords match." : "No passwords yet. W4 offers to save them when you sign in, or import them from Chrome, Dia or Arc."}
+          {total ? "No passwords match." : `No passwords yet. ${brand} offers to save them when you sign in, or import them from Chrome, Dia or Arc.`}
         </div>
       )}
       {logins.map((l) => (
@@ -130,16 +133,17 @@ export function PasswordsTab() {
       .filter((l) => !q || l.host.toLowerCase().includes(q) || l.username.toLowerCase().includes(q) || l.origins.some((o) => o.toLowerCase().includes(q)))
       .sort((a, b) => a.host.localeCompare(b.host) || a.username.localeCompare(b.username));
   }, [state.logins, query, profile]);
+  const { name: brand } = useBrand();
 
-  if (!passwords) return <p className="text-[14px] text-muted">W4 Passwords isn't available on this device yet.</p>;
+  if (!passwords) return <p className="text-[14px] text-muted">{brand} Passwords isn't available on this device yet.</p>;
   const phone = isPhonePlatform(config.platform);
-  if (loaded && !state.available) return <p className="text-[14px] text-muted">W4 Passwords needs you signed in, and this {phone ? "phone" : "Mac"}'s keychain.</p>;
+  if (loaded && !state.available) return <p className="text-[14px] text-muted">{brand} Passwords needs you signed in, and this {phone ? "phone" : "Mac"}'s keychain.</p>;
   const profileName = (id: string) => profiles.find((p) => p.id === id)?.name ?? id;
   return (
     <>
       <Section
-        title="W4 Passwords"
-        description={`Kept on this ${phone ? "phone" : "Mac"}, encrypted with a key in ${phone ? "its" : "your"} keychain. W4 offers them when you sign in to a website, and offers to save new ones.`}
+        title={`${brand} Passwords`}
+        description={`Kept on this ${phone ? "phone" : "Mac"}, encrypted with a key in ${phone ? "its" : "your"} keychain. ${brand} offers them when you sign in to a website, and offers to save new ones.`}
         action={
           <div className="flex gap-2">
             <Button size="sm" icon={<Plus size={14} />} onClick={() => setAdding(true)}>
@@ -172,7 +176,7 @@ export function PasswordsTab() {
         <LoginList logins={logins} total={state.logins.length} showProfile={profile === "all" && profiles.length > 1} profileName={profileName} />
       </Section>
       <NeverSaved profile={profile} />
-      <Section title="Export" description="All your W4 passwords as a CSV file (Chrome's columns), for another password manager. Anyone with the file can read them.">
+      <Section title="Export" description={`All your ${brand} passwords as a CSV file (Chrome's columns), for another password manager. Anyone with the file can read them.`}>
         <Button
           size="sm"
           icon={<Upload size={14} />}

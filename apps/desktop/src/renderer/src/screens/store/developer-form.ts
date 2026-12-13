@@ -205,13 +205,14 @@ export function formFromAgent(a: AgentRecord): DeveloperForm {
 
 export type BuildResult = { ok: true; manifest: AgentManifest } | { ok: false; field: keyof DeveloperForm | "form"; message: string };
 
-export function buildManifest(form: DeveloperForm, publisherName: string): BuildResult {
+/** `app`: the brand's name, for the messages. */
+export function buildManifest(form: DeveloperForm, publisherName: string, app = "W4"): BuildResult {
   if (!form.name.trim()) return { ok: false, field: "name", message: "Give your agent a name." };
   if (!AGENT_ID_RE.test(form.id))
     return { ok: false, field: "id", message: "Use 2–39 lowercase letters, numbers or dashes, starting with a letter or number." };
   if (!form.tagline.trim()) return { ok: false, field: "tagline", message: "Add a one-line description for the store card." };
   if (form.runtime === "webhook" && !/^https?:\/\/[^\s]+$/i.test(form.webhookUrl.trim()))
-    return { ok: false, field: "webhookUrl", message: "Enter the full URL W4 should call, like https://example.com/w4." };
+    return { ok: false, field: "webhookUrl", message: `Enter the full URL ${app} should call, like https://example.com/w4.` };
   if (!/^#[0-9a-f]{6}$/i.test(form.color)) return { ok: false, field: "color", message: "Pick a color like #ece7f3." };
   const pricing = buildPricing(form);
   if (!pricing.ok) return { ok: false, field: "price", message: pricing.message };

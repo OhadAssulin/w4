@@ -7,6 +7,7 @@ import { bootstrapEncryption } from "@/core/matrix/crypto";
 import { refreshCrypto } from "@/core/session";
 import { useSession } from "@/stores/session";
 import { Accent, PreviewStage, StepHeading } from "./OnboardingFrame";
+import { useBrand } from "@/core/brand";
 
 // One bootstrap per session, even if the step re-mounts (React StrictMode runs effects twice).
 let pending: Promise<string> | null = null;
@@ -21,7 +22,8 @@ function bootstrapOnce(): Promise<string> {
 }
 
 export function RecoveryPreview() {
-  const points = ["Only your devices hold the keys", "Your recovery key restores them anywhere", "W4 can't read it or reset it for you"];
+  const { name: brand } = useBrand();
+  const points = ["Only your devices hold the keys", "Your recovery key restores them anywhere", `${brand} can't read it or reset it for you`];
   return (
     <PreviewStage>
       <Lock size={24} strokeWidth={1.7} className="text-accent-soft" />
@@ -57,6 +59,7 @@ export function StepRecovery({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const { name: brand } = useBrand();
 
   useEffect(() => {
     if (alreadySetUp) return;
@@ -89,7 +92,7 @@ export function StepRecovery({ onDone }: { onDone: () => void }) {
 
   return (
     <div>
-      <StepHeading lead="This key unlocks your messages on a new device. W4 can't recover it for you, so keep it somewhere safe.">
+      <StepHeading lead={`This key unlocks your messages on a new device. ${brand} can't recover it for you, so keep it somewhere safe.`}>
         Save your <Accent>recovery key.</Accent>
       </StepHeading>
       <div className="mt-8">

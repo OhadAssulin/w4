@@ -10,6 +10,8 @@ import { usePreferences, type NotifyPrefs } from "@/core/preferences";
 import type { RoomSummary } from "@/core/types";
 import { useUi } from "@/stores/ui";
 import { Card, StatusPill } from "./parts";
+import { brandInitials } from "@w4/events";
+import { useBrand } from "@/core/brand";
 
 const SAMPLE = {
   kind: "group" as const,
@@ -25,12 +27,17 @@ const SAMPLE = {
 
 /** A small picture of a notification, as the chosen preview style would show it. */
 export function NotificationPreview({ prefs }: { prefs: NotifyPrefs }) {
-  const text = notificationText(prefs, SAMPLE);
+  const { name: brand, icon } = useBrand();
+  const text = notificationText(prefs, SAMPLE, brand);
   return (
     <div className="flex w-[300px] max-w-full items-start gap-3 rounded-[14px] border border-line-soft bg-panel/80 px-3.5 py-3 shadow-[0_8px_24px_-14px_rgba(0,0,0,0.3)]" aria-label="Notification preview">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-accent text-[11px] font-bold text-white" aria-hidden="true">
-        W4
-      </span>
+      {icon ? (
+        <img src={icon} alt="" aria-hidden="true" className="mt-0.5 h-8 w-8 shrink-0 rounded-[8px]" />
+      ) : (
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-accent text-[11px] font-bold text-white" aria-hidden="true">
+          {brandInitials(brand)}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           <span className="truncate text-[13px] font-semibold text-ink">{text.title}</span>

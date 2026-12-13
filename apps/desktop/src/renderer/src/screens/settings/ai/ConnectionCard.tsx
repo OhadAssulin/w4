@@ -9,6 +9,7 @@ import { ai, aiAction, setAiState } from "@/core/ai/store";
 import { config } from "@/core/config";
 import type { AiKeyInfo, AiState, ConnectionHealth } from "../../../../../shared/ai";
 import { Card, StatusPill } from "../parts";
+import { useBrand } from "@/core/brand";
 
 const VENDORS: { value: Vendor; label: string; company: string; placeholder: string }[] = [
   { value: "gpt", label: "GPT · OpenAI", company: "OpenAI", placeholder: "sk-…" },
@@ -44,6 +45,7 @@ function Choice({ on, label, onPick, pill, children }: { on: boolean; label: str
 
 function DeviceChoice({ state }: { state: AiState }) {
   const [testing, setTesting] = useState(false);
+  const { name: brand } = useBrand();
   const { setup, health } = state.device;
   const test = async () => {
     setTesting(true);
@@ -55,7 +57,7 @@ function DeviceChoice({ state }: { state: AiState }) {
   if (!setup) {
     return (
       <Choice on={state.source === "device"} label={label} onPick={pick} pill={<StatusPill tone="muted">Not found</StatusPill>}>
-        <p>No setup found on {thisComputerInline()}. W4 looks for the LiteLLM proxy Claude Code uses.</p>
+        <p>No setup found on {thisComputerInline()}. {brand} looks for the LiteLLM proxy Claude Code uses.</p>
         <Button size="sm" className="mt-2" onClick={() => void aiAction(() => ai!.detect())}>Detect again</Button>
       </Choice>
     );
@@ -63,7 +65,7 @@ function DeviceChoice({ state }: { state: AiState }) {
   if (setup.kind === "bedrock-aws") {
     return (
       <Choice on={state.source === "device"} label={label} onPick={pick} pill={<StatusPill tone="muted">Not supported yet</StatusPill>}>
-        Claude Code uses Bedrock with an AWS profile here. W4 can't use that yet: add an API key.
+        Claude Code uses Bedrock with an AWS profile here. {brand} can't use that yet: add an API key.
       </Choice>
     );
   }

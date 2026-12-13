@@ -19,6 +19,7 @@ import {
   type InstallRequest, type AgentPersona, type AbilityToggle } from "@w4/events";
 import type { z } from "zod";
 import { bridge, config } from "./config";
+import { brandName } from "./brand";
 
 export class ApiError extends Error {
   constructor(
@@ -47,12 +48,12 @@ const FRIENDLY: Record<number, string> = {
 
 async function request<T>(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown, schema?: z.ZodType<T>): Promise<T> {
   const res = await bridge.api.request({ method, path, body, token });
-  if (res.status === 0) throw new ApiError("Can't reach W4 right now. Check your connection.", 0, "offline");
+  if (res.status === 0) throw new ApiError(`Can't reach ${brandName()} right now. Check your connection.`, 0, "offline");
   const data: unknown = res.text ? safeJson(res.text) : null;
   if (res.status < 200 || res.status >= 300) {
     const payload = (data ?? {}) as { error?: { code?: string; message?: string } | string; message?: string };
     const err = typeof payload.error === "object" ? payload.error : { message: payload.message ?? payload.error };
-    const message = res.status >= 500 ? "W4 is having trouble right now. Try again in a moment." : err?.message;
+    const message = res.status >= 500 ? `${brandName()} is having trouble right now. Try again in a moment.` : err?.message;
     throw new ApiError(message || FRIENDLY[res.status] || "Something went wrong.", res.status, err?.code);
   }
   if (!schema) return data as T;

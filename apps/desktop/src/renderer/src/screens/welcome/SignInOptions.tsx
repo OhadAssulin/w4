@@ -5,12 +5,14 @@ import { Button } from "@/components/common/Button";
 import { api } from "@/core/api";
 import { bridge } from "@/core/config";
 import type { Medium } from "./Welcome";
+import { useBrand } from "@/core/brand";
 
 const LABEL = { google: "Continue with Google", apple: "Continue with Apple" } as const;
 
 export function SignInOptions({ onPick }: { onPick: (m: Medium, emailDirect: boolean) => void }) {
   const [providers, setProviders] = useState<AuthProviders | null>(null);
   const [offline, setOffline] = useState(false);
+  const { name: brand } = useBrand();
   const loading = useRef<Promise<AuthProviders> | null>(null);
   useEffect(() => {
     loading.current = api.providers().catch(() => {
@@ -60,7 +62,7 @@ export function SignInOptions({ onPick }: { onPick: (m: Medium, emailDirect: boo
           </button>
         )}
       </div>
-      {offline && <p className="text-[12px] text-faint">Can't reach W4 right now — you can still try signing in.</p>}
+      {offline && <p className="text-[12px] text-faint">Can't reach {brand} right now — you can still try signing in.</p>}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
 import type { AiPrefs, AiSource, AiState, DeviceSetup, SetKeyResult } from "../../shared/ai";
 import { probeKey, probeProxy, type ProbeResult } from "./probe";
 import { accountKeys, keyConnection, parseStored, toState, type StateContext, type StoredAi, type StoredKey } from "./state";
+import { brandName } from "../brand";
 
 export interface AiStorage {
   load(): Promise<unknown>;
@@ -131,7 +132,7 @@ export class AiCore {
     const trimmed = key.trim();
     const result = await probeKey(vendor, keyConnection(vendor, trimmed, this.opts.baseOverride ?? null), this.opts.fetch, this.opts.browser);
     if (!result.ok) return { ok: false, error: result.message };
-    if (result.catalog.length === 0) return { ok: false, error: `That key works, but it has no ${vendor === "gpt" ? "GPT" : "Claude"} models W4 can use.` };
+    if (result.catalog.length === 0) return { ok: false, error: `That key works, but it has no ${vendor === "gpt" ? "GPT" : "Claude"} models ${brandName()} can use.` };
     const keys = (this.data.keys[account] ??= {});
     keys[vendor] = { key: trimmed, savedAt: Date.now(), from: null, health: { state: "works", models: result.catalog.length, at: Date.now() }, catalog: result.catalog };
     this.data.source = "keys";

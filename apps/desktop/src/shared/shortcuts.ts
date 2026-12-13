@@ -106,7 +106,8 @@ export interface Reserved {
 }
 
 /** W4's own shortcuts (and the system's), which a changed one can't take. */
-export function reservedChords(mac: boolean): Reserved[] {
+/** `app`: the brand's name, for "Quit W4" and "Hide W4". */
+export function reservedChords(mac: boolean, app = "W4"): Reserved[] {
   const own = (code: string, what: string, extra: Partial<Chord> = {}) => ({ chord: mod(mac, code, extra), what, own: true });
   const system = (code: string, what: string, extra: Partial<Chord> = {}) => ({ chord: mod(mac, code, extra), what, own: false });
   return [
@@ -139,8 +140,8 @@ export function reservedChords(mac: boolean): Reserved[] {
     system("KeyC", "Copy"),
     system("KeyV", "Paste"),
     system("KeyA", "Select all"),
-    system("KeyQ", "Quit W4"),
-    system("KeyH", "Hide W4"),
+    system("KeyQ", `Quit ${app}`),
+    system("KeyH", `Hide ${app}`),
     system("KeyM", "Minimize"),
     system("KeyW", "Close the window", { shift: true }),
     system("KeyF", "Full screen", { ctrl: true }),
@@ -151,8 +152,15 @@ export function reservedChords(mac: boolean): Reserved[] {
 }
 
 /** Why `c` can't be one of your shortcuts (taken by W4, the system or another one of yours), or null if it can. */
-export function chordConflict(c: Chord, mac: boolean, bindings: Bindings, self: ShortcutId, names: Record<ShortcutId, string>): string | null {
-  const taken = reservedChords(mac).find((r) => sameChord(r.chord, c));
+export function chordConflict(
+  c: Chord,
+  mac: boolean,
+  bindings: Bindings,
+  self: ShortcutId,
+  names: Record<ShortcutId, string>,
+  app = "W4",
+): string | null {
+  const taken = reservedChords(mac, app).find((r) => sameChord(r.chord, c));
   if (taken) return `${chordLabel(c, mac)} already does “${taken.what}”.`;
   const other = SHORTCUT_IDS.find((id) => id !== self && bindings[id] !== null && sameChord(bindings[id] as Chord, c));
   return other ? `${chordLabel(c, mac)} already does “${names[other]}”.` : null;

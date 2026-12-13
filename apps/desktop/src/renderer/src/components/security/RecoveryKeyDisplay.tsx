@@ -2,6 +2,7 @@ import { Check, Copy, Download } from "lucide-react";
 import { bridge } from "@/core/config";
 import { Button } from "@/components/common/Button";
 import { useUi } from "@/stores/ui";
+import { brandName } from "@/core/brand";
 
 interface Props {
   recoveryKey: string;
@@ -9,23 +10,27 @@ interface Props {
   onSavedChange: (saved: boolean) => void;
 }
 
+/** "web4-recovery-key.txt" for W4, "acme-recovery-key.txt" for Acme. */
+const fileName = (name: string) => `${name === "W4" ? "web4" : name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "my"}-recovery-key.txt`;
+
 function download(key: string): void {
+  const name = brandName();
   const text = [
-    "W4 recovery key",
+    `${name} recovery key`,
     "",
     key,
     "",
     "This key unlocks your end-to-end encrypted messages on a new device.",
-    "Keep it somewhere safe and private. W4 can't recover it for you.",
+    `Keep it somewhere safe and private. ${name} can't recover it for you.`,
     `Saved ${new Date().toLocaleString()}`,
   ].join("\n");
   const data = new Blob([text], { type: "text/plain" });
   // A phone: the share sheet (Save to Files, Downloads…), since a web view has no downloads.
-  if (bridge.saveFile) return void bridge.saveFile({ name: "web4-recovery-key.txt", data });
+  if (bridge.saveFile) return void bridge.saveFile({ name: fileName(name), data });
   const url = URL.createObjectURL(data);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "web4-recovery-key.txt";
+  a.download = fileName(name);
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

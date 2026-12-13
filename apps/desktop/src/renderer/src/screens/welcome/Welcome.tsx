@@ -7,6 +7,7 @@ import { ContactStep } from "./ContactStep";
 import { ServerPicker } from "./ServerPicker";
 import { SignInOptions } from "./SignInOptions";
 import { useSession } from "@/stores/session";
+import { useBrand } from "@/core/brand";
 
 export type Medium = "email" | "phone";
 type Step = { kind: "options" } | { kind: "contact"; medium: Medium; direct: boolean } | { kind: "code"; medium: Medium; target: string };
@@ -14,6 +15,7 @@ type Step = { kind: "options" } | { kind: "contact"; medium: Medium; direct: boo
 export function Welcome() {
   const [step, setStep] = useState<Step>({ kind: "options" });
   const error = useSession((s) => s.error);
+  const { name: brand } = useBrand();
   return (
     <div className="drag flex h-full overflow-y-auto bg-surface">
       <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-10 px-[134px] py-16 max-[1180px]:px-16 max-[700px]:items-start max-[700px]:px-6 max-[700px]:pt-[calc(env(safe-area-inset-top)+28px)] max-[700px]:pb-10">
@@ -46,7 +48,7 @@ export function Welcome() {
           )}
           <p className="mt-6 flex max-w-[360px] gap-2 text-[11px] leading-[17px] text-faint">
             <ShieldCheck size={13} className="mt-px shrink-0" />
-            W4 never asks for a password. Sign in with your email, phone, or your Google or Apple account.
+            {brand} never asks for a password. Sign in with your email, phone, or your Google or Apple account.
           </p>
           {step.kind === "options" && <ServerPicker />}
         </div>

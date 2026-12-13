@@ -6,6 +6,7 @@ import { chosenDevice, deviceLabel, useDevices, type DeviceKind } from "@/core/c
 import { useCalls } from "@/core/calls/store";
 import { useUi } from "@/stores/ui";
 import { Card, Row, Section } from "./parts";
+import { useBrand } from "@/core/brand";
 
 function DeviceSelect({ kind, devices, label, value, onChange }: { kind: DeviceKind; devices: MediaDeviceInfo[]; label: string; value: string | undefined; onChange: (id: string) => void }) {
   return (
@@ -113,6 +114,7 @@ export function CallsTab() {
   const { mics, cameras, speakers } = useDevices();
   const inCall = useCalls((s) => Boolean(s.active));
   const [, bump] = useState(0);
+  const { name: brand } = useBrand();
   const pick = (kind: DeviceKind) => (id: string) => {
     void switchDevice(kind, id)
       .then(() => bump((n) => n + 1))
@@ -122,7 +124,7 @@ export function CallsTab() {
   const camera = chosenDevice("videoinput", cameras);
   const speaker = chosenDevice("audiooutput", speakers);
   return (
-    <Section title="Calls" description="Which microphone, camera and speaker W4 uses. Saved on this device; changes apply right away, even during a call.">
+    <Section title="Calls" description={`Which microphone, camera and speaker ${brand} uses. Saved on this device; changes apply right away, even during a call.`}>
       <Card>
         <Row label="Microphone" description={inCall ? "In a call: the level meter is paused." : "Speak to check the level."}>
           <div>

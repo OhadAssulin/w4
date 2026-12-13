@@ -11,6 +11,7 @@ import { configuredProviders, type OidcProvider, type OidcProviderId } from "./a
 import { EventBus } from "./social/events.js";
 import { PushBus } from "./push/bus.js";
 import { simulatedBilling, type BillingProvider } from "./registry/billing.js";
+import { createBrandSource, type BrandSource } from "./branding/source.js";
 
 export interface AppContext {
   config: Config;
@@ -30,6 +31,8 @@ export interface AppContext {
   codeKey: Buffer;
   /** Charges for paid agents (simulated until payments ship). */
   billing: BillingProvider;
+  /** Name, logo and colours (the brand folder, or W4's). */
+  brand: BrandSource;
 }
 
 export type ContextOverrides = Partial<Omit<AppContext, "config" | "sql" | "sessions">>;
@@ -55,5 +58,6 @@ export function createContext(
     secrets: overrides.secrets ?? new SecretBox(deriveKey(config.sessionSecret, "webhook-secret/v1")),
     codeKey: overrides.codeKey ?? deriveKey(config.sessionSecret, "auth-code/v1"),
     billing: overrides.billing ?? simulatedBilling(),
+    brand: overrides.brand ?? createBrandSource(config.brandDir),
   };
 }

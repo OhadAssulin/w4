@@ -13,9 +13,11 @@ import { useSession } from "@/stores/session";
 import { useUi } from "@/stores/ui";
 import { Accent, PreviewStage, StepHeading } from "./OnboardingFrame";
 import { ImageCropper } from "@/components/common/ImageCropper";
+import { useBrand } from "@/core/brand";
 
 export function ProfilePreview({ name, handle, photo }: { name: string; handle: string; photo: string | null }) {
   const userId = useSession((s) => s.userId) ?? "@you:w4";
+  const { name: brand } = useBrand();
   return (
     <PreviewStage>
       <p className="micro text-[10px] text-faint">How you'll appear</p>
@@ -30,7 +32,7 @@ export function ProfilePreview({ name, handle, photo }: { name: string; handle: 
         <span className="text-[13px] text-muted">Now</span>
       </div>
       <div className="mt-[7px] rounded-[10px] border border-lavender-line bg-lavender px-[15px] py-[10px] text-[16px] leading-[25px] text-ink">
-        Hi! Just joined W4 — say hello 👋
+        Hi! Just joined {brand} — say hello 👋
       </div>
       <p className="mt-5 text-[13px] text-muted">
         Friends can find you as <span className="font-medium text-ink-2">@{handle || "handle"}</span>

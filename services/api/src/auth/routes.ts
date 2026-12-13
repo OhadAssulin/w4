@@ -20,7 +20,7 @@ import {
   type CodeChannel,
 } from "./codes.js";
 import { normaliseEmail } from "./email.js";
-import { renderMagicLinkPage, renderSignInEmail } from "./email-template.js";
+import { renderMagicLinkPage, renderSignInEmail, type EmailBrand } from "./email-template.js";
 import { createExchangeCode, redeemExchangeCode } from "./exchange.js";
 import { completeSignIn } from "./login.js";
 import { normalisePhone } from "./phone.js";
@@ -33,8 +33,18 @@ const identityFor = (channel: CodeChannel, target: string): VerifiedIdentity =>
     ? { provider: "email", subject: target, email: target, emailVerified: true, phone: null, name: null }
     : { provider: "phone", subject: target, email: null, emailVerified: false, phone: target, name: null };
 
+/** The brand as email shows it: the icon by URL (mail clients drop data: images). */
+async function emailBrand(ctx: AppContext): Promise<EmailBrand> {
+  const { info, assets } = await ctx.brand.get();
+  return { name: info.name, accent: info.accent, iconUrl: assets.icon ? `${ctx.config.apiUrl}/branding/icon` : null };
+}
+
+/** "Acme" <hello@w4.local>, unless MAIL_FROM says otherwise. */
+const mailFrom = (ctx: AppContext, name: string) => ctx.config.smtp?.from ?? `${name.replace(/[<>",;]/g, "")} <hello@w4.local>`;
+
 export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void {
   const deepLinkBase = ctx.config.authRedirects[0] ?? "w4://auth";
+  const apiOrigin = new URL(ctx.config.apiUrl).origin;
 
   app.get("/auth/providers", async (): Promise<AuthProviders> => ({
     oidc: [...ctx.oidc.keys()],
@@ -63,7 +73,9 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
     const deepLink = `${deepLinkBase}?code=${exchange}`;
     const magicLink = `${ctx.config.apiUrl}/auth/magic?code=${exchange}`;
     try {
-      await mailer.send({ to: email, ...renderSignInEmail({ code, magicLink, deepLink, expiresMinutes: CODE_TTL_MINUTES }) });
+      const brand = await emailBrand(ctx);
+      const mail = renderSignInEmail({ code, magicLink, deepLink, expiresMinutes: CODE_TTL_MINUTES }, brand);
+      await mailer.send({ from: mailFrom(ctx, brand.name), to: email, ...mail });
     } catch (err) {
       await deleteCode(ctx.sql, codeId);
       req.log.warn({ err: { message: (err as Error).message } }, "sign-in email delivery failed");
@@ -135,9 +147,9 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
         "referrer-policy": "no-referrer",
-        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+        "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; img-src 'self' ${apiOrigin}; frame-ancestors 'none'`,
       })
-      .send(renderMagicLinkPage(`${deepLinkBase}?code=${code}`));
+      .send(renderMagicLinkPage(`${deepLinkBase}?code=${code}`, await emailBrand(ctx)));
   });
 
   registerDevHooks(app, ctx);

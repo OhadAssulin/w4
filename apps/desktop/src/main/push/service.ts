@@ -9,6 +9,7 @@ import { loadSession } from "../session-store";
 import { PushClient } from "./client";
 import { pushNotification, type DevicePush, type PushPrefs } from "./policy";
 import { loadPushPrefs, savePushPrefs } from "./prefs-store";
+import { brandName } from "../brand";
 
 export interface PushServiceOptions {
   apiUrl: string;
@@ -32,13 +33,13 @@ let signedIn = false;
 /** Read lazily: userData is only final once index.ts has applied W4_USER_DATA. */
 const choices = (): PushPrefs => (prefs ??= loadPushPrefs());
 
-const deviceName = () => `W4 on ${hostname().replace(/\.local$/, "")}`.slice(0, 100);
+const deviceName = () => `${brandName()} on ${hostname().replace(/\.local$/, "")}`.slice(0, 100);
 
 function onPush(push: DevicePush): void {
   if (!push.eventId) return; // a count only (read on another device)
   const what = push.invite ? "invite" : push.type;
   if (options?.uiAlive()) return pushLog(`[push] ${what} in ${push.roomId}: the window shows it`);
-  const payload = pushNotification(choices(), push, Date.now());
+  const payload = pushNotification(choices(), push, Date.now(), brandName());
   if (!payload) return pushLog(`[push] ${what} in ${push.roomId}: not shown (your notification choices)`);
   pushLog(`[push] ${what} in ${push.roomId}: shown`);
   options?.show(payload);
@@ -56,6 +57,7 @@ async function connect(): Promise<void> {
     apiUrl: options.apiUrl,
     session,
     deviceName: deviceName(),
+    appName: brandName(),
     fetch: net.fetch as typeof fetch,
     onPush,
     onSignedOut: () => {
