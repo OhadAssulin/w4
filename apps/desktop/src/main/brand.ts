@@ -1,8 +1,8 @@
 // The server's brand on the main process's side: the tray, notifications, dialogs,
-// the window title, the About panel and the Dock icon (docs/branding.md). Kept in
+// the window title, the About panel and the app icon (docs/branding.md). Kept in
 // userData/brand.json per server, so a background launch (no UI) names itself right.
 // The UI loads its own copy (renderer core/brand.ts).
-import { app, nativeImage } from "electron";
+import { app, BrowserWindow, nativeImage, type NativeImage } from "electron";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Branding, DEFAULT_BRAND } from "@w4/events";
@@ -39,12 +39,36 @@ export function onBrandChange(cb: (b: Branding) => void): () => void {
   return () => listeners.delete(cb);
 }
 
-/** The About panel's name and, given an icon, the Dock's. Call once the app is ready. */
+/**
+ * The app's icon: the brand's, else W4's (build/icon.png) when running unpackaged. A packaged
+ * app without a brand icon keeps the one it was built with (null).
+ */
+export function appIcon(b: Branding = brand()): NativeImage | null {
+  if (b.icon) {
+    const icon = nativeImage.createFromDataURL(b.icon);
+    if (!icon.isEmpty()) return icon;
+  }
+  if (app.isPackaged) return null;
+  const w4 = nativeImage.createFromPath(join(app.getAppPath(), "build", "icon.png"));
+  return w4.isEmpty() ? null : w4;
+}
+
+/** Windows and Linux: every window (and so the taskbar) shows the app icon. Once, before the first window. */
+export function installWindowIcons(): void {
+  if (process.platform === "darwin") return;
+  app.on("browser-window-created", (_e, win) => {
+    const icon = appIcon();
+    if (icon) win.setIcon(icon);
+  });
+}
+
+/** The About panel's name, and the app icon: the Dock's on macOS, every window's elsewhere. Call once the app is ready. */
 export function applyBrandToApp(b: Branding = brand()): void {
   app.setAboutPanelOptions?.({ applicationName: b.fullName, applicationVersion: app.getVersion() });
-  if (process.platform !== "darwin" || !b.icon) return;
-  const icon = nativeImage.createFromDataURL(b.icon);
-  if (!icon.isEmpty()) app.dock?.setIcon(icon);
+  const icon = appIcon(b);
+  if (!icon) return;
+  if (process.platform === "darwin") app.dock?.setIcon(icon);
+  else for (const win of BrowserWindow.getAllWindows()) win.setIcon(icon);
 }
 
 function set(next: Branding, apiUrl: string): void {

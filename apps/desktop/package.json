@@ -9,7 +9,7 @@
     "dev": "node scripts/brand-dev-electron.mjs && node scripts/electron-env.mjs electron-vite dev --watch",
     "postinstall": "node scripts/brand-dev-electron.mjs",
     "build": "electron-vite build",
-    "preview": "node scripts/electron-env.mjs electron-vite preview",
+    "preview": "node scripts/brand-dev-electron.mjs && node scripts/electron-env.mjs electron-vite preview",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "screenshots": "node scripts/screenshots.mjs",

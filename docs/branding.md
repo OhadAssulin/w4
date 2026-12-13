@@ -45,7 +45,7 @@ Every file is optional:
 | `brand.json` | Name, tagline, colours, and image URLs (below) | JSON |
 | `logo.<ext>` | The logo on light themes: sidebar header, splash, welcome, onboarding, home | `svg`, `png`, `webp`, `jpg` |
 | `logo-dark.<ext>` | The logo on the Dark theme. Without it, `logo` is used | `svg`, `png`, `webp`, `jpg` |
-| `icon.<ext>` | A square app icon: the macOS Dock icon, and the tile in the sign-in email | `png`, `jpg` (1024 × 1024 is best) |
+| `icon.<ext>` | The app icon (square): the Dock or taskbar, the Mac app in Finder, and the tile in the sign-in email ([The app icon](#the-app-icon)) | `png`, `jpg` (1024 × 1024 is best) |
 
 Each image may be up to **512 KB**. The API puts images into its `/branding` response as
 `data:` URLs, so keep them small. An SVG logo is usually a few KB.
@@ -100,7 +100,7 @@ return one of the formats above, at most 512 KB.
                ┌─────────────────────────┴──────────────────────────┐
      Desktop and phone UI (renderer core/brand.ts)        Mac main process (main/brand.ts)
      cached in localStorage per server                    cached in userData/brand.json per server
-     text, logo, accent colours, window title             tray, notifications, dialogs, About panel, Dock icon
+     text, logo, accent colours, window title             tray, notifications, dialogs, About panel, app icon
 ```
 
 - **Saved on each device.** Each app saves the last brand it got, together with the
@@ -125,6 +125,38 @@ The sender is `"<name> <hello@w4.local>"` unless you set `MAIL_FROM` in `.env`. 
 setups wrote `MAIL_FROM=W4 <hello@w4.local>` into `.env`. Delete that line, or run
 `node scripts/setup-dev.mjs` again, to use the brand's name instead.
 
+## The app icon
+
+`icon.png` in the brand folder becomes the app's icon in three ways:
+
+| Where | When | How |
+| --- | --- | --- |
+| **macOS**: the Dock and ⌘-Tab | while the app runs | From the server's brand. Replaced as soon as the app starts |
+| **Linux and Windows**: every window, and so the taskbar and Alt-Tab | while the app runs | From the server's brand (`BrowserWindow.setIcon`) |
+| **macOS**: the app in Finder, Launchpad, and the Dock before launch | when you install, `pnpm dev` or `pnpm preview` | `apps/desktop/scripts/brand-dev-electron.mjs` puts the icon from the brand folder **on this machine** into the development app bundle |
+
+Without a brand icon, the app uses W4's (`apps/desktop/build/icon.png` and `icon.icns`).
+
+The Finder icon comes from the build machine's brand folder (`W4_BRAND_DIR` from the
+environment or `.env`, else `~/.w4/brand`), not from the server, because macOS reads it
+before the app runs. To apply a new icon there, quit the app and run:
+
+```bash
+node apps/desktop/scripts/brand-dev-electron.mjs
+```
+
+It does nothing when the icon hasn't changed. When it has, it signs the bundle again (ad hoc,
+as before), so the next launch may ask once to let the app use its keychain item. Choose
+**Always Allow**.
+
+Drawing tips:
+
+- **macOS** draws Dock icons on a grid: the rounded body takes about 824 × 824 px of a
+  1024 × 1024 canvas, with a transparent margin (see `apps/desktop/build/icon.png`). A
+  full-bleed square looks bigger than the icons next to it.
+- **Linux and Windows** show the image as it is, so a full-bleed square is fine there.
+- The menu bar (tray) icon is a black template image and doesn't follow the brand (below).
+
 ## What the server can't change: the installed apps
 
 Some names and icons are part of the installed app, and the operating system reads them
@@ -134,15 +166,14 @@ before W4 runs. Change these when you build the app, if you ship your own build:
 | --- | --- |
 | Mac app name (menu bar, Finder, Dock tooltip) | `apps/desktop/package.json` → `build.productName`; for `pnpm dev`, `APP_NAME` in `apps/desktop/scripts/brand-dev-electron.mjs` |
 | Mac bundle ID | `apps/desktop/package.json` → `build.appId` |
-| Mac app icon (the packaged app's, before launch) | `apps/desktop/build/icon.icns`, `icon.png` (drawn by `scripts/make-icon.py`; replace them with your own) |
+| App icon of a packaged build (electron-builder) | `apps/desktop/build/icon.icns` (Mac), `icon.png` (Linux; Windows converts it). Drawn by `scripts/make-icon.py`; replace them with your own |
 | Mac camera, microphone and screen-sharing prompts | `apps/desktop/package.json` → `build.mac.extendInfo` |
 | Menu bar (tray) icon | `apps/desktop/src/main/push/tray-icon.ts`: a 44 × 32 px template PNG, black on transparent |
 | iPhone app name, prompts and icon | `apps/mobile/scripts/customize-ios.py` (`CFBundleDisplayName`, the `NS…UsageDescription` texts, `icon-ios.png`), then re-run it |
 | Android app name | `apps/mobile/android/app/src/main/res/values/strings.xml` (`app_name`, `title_activity_main`) |
 | Phone app ID and name | `apps/mobile/capacitor.config.ts` (`appId`, `appName`) |
 
-When the brand has an `icon`, the Mac app also uses it as its Dock icon while it runs.
-Before launch, Finder and the Dock show the bundle's icon.
+While they run, packaged apps still take the server's `icon` ([The app icon](#the-app-icon)).
 
 ## What stays "W4" on purpose
 
