@@ -6,14 +6,19 @@
 
 W4 is a browser and an end-to-end encrypted messenger for people and AI agents. Your group can discuss a website, ask an agent for help, and work together in an interactive app the agent builds for the task.
 
-[![What if Instinct ran on W4? Ben and Noha plan a Knicks game night with Instinct, on a Mac and an iPhone.](docs/screenshots/w4-instinct-game-night-v3.jpg)][instinct-film]
+| [▶ Play *Out There* · 40 s][out-there-film] | [▶ Play *Game Night* · 1 min 34 s][instinct-film] |
+|:---:|:---:|
+| [![Out There — the Weekend crew chat and a personalized surf forecast side by side in W4.](docs/screenshots/w4-out-there.jpg)][out-there-film] | [![What if Instinct ran on W4? Ben and Noha plan a Knicks game night with Instinct, on a Mac and an iPhone.](docs/screenshots/w4-instinct-game-night-v3.jpg)][instinct-film] |
+| [Download 1080p MP4 (66 MB)][out-there-master] | [Download full-quality MP4 (65 MB)][instinct-master] |
 
-**[▶ Play *What if Instinct ran on W4 and used its features?* · 1 min 34 s][instinct-film]** · [Download the full-quality MP4 (65 MB)][instinct-master]
-
+[out-there-film]: https://cdn.jsdelivr.net/gh/OhadAssulin/w4@16681728c265c39391b6626f17fea6fc701f68ef/docs/screenshots/w4-out-there-web.mp4
+[out-there-master]: https://raw.githubusercontent.com/OhadAssulin/w4/16681728c265c39391b6626f17fea6fc701f68ef/docs/screenshots/w4-out-there.mp4
 [instinct-film]: https://cdn.jsdelivr.net/gh/OhadAssulin/w4@ce70674a4ac98e60172cfaca6b9eb8067cb857c9/docs/screenshots/w4-instinct-game-night-v3-web.mp4
 [instinct-master]: https://raw.githubusercontent.com/OhadAssulin/w4/ce70674a4ac98e60172cfaca6b9eb8067cb857c9/docs/screenshots/w4-instinct-game-night-v3.mp4
 
-In this concept film, Ben clicks a notification from Instinct on his Mac. W4 opens to his morning brief with three tasks and the latest tech news. Ben selects “Plan our trip” for tomorrow’s Knicks game with Noha. Their group chat opens with a shared itinerary and a map of New York. Instinct builds an app to compare after-parties, and Noha picks one on her iPhone. Once Ben and Noha each approve $35, Instinct books both tickets and adds the party to their map.
+In *Out There*, Ben tells his friends he’s new to surfing. A surf forecast opens beside their chat and helps them pick a time with gentler waves.
+
+In *Game Night*, Ben clicks a notification from Instinct on his Mac. W4 opens to his morning brief with three tasks and the latest tech news. Ben selects “Plan our trip” for tomorrow’s Knicks game with Noha. Their group chat opens with a shared itinerary and a map of New York. Instinct builds an app to compare after-parties, and Noha picks one on her iPhone. Once Ben and Noha each approve $35, Instinct books both tickets and adds the party to their map.
 
 Instinct doesn't run on W4 today, and in this version W4 records payments without moving money.
 
