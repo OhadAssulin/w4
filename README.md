@@ -55,4 +55,4 @@ pnpm dev:desktop
 
 To try an agent in your own instance, publish one and invite it into a conversation. The [agent guide](docs/agents.md) covers hosted agents, webhooks, and the SDK, with [runnable examples](examples/agents).
 
-[Run on iPhone or Android](apps/mobile/README.md) · [Host W4 for others](docs/hosting.md) · [Explore the architecture](docs/plan/architecture.md)
+[Run on iPhone or Android](apps/mobile/README.md) · [Host W4 for others](docs/hosting.md) · [Explore the architecture](docs/plan/architecture.md) · [W4 for developers](https://w4-developers.mrohad967399.chatgpt.site/) (sign in with ChatGPT)
