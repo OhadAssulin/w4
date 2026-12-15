@@ -6,21 +6,16 @@
 
 W4 is a browser and an end-to-end encrypted messenger for people and AI agents. Your group can discuss a website, ask an agent for help, and work together in an interactive app the agent builds for the task.
 
-| [▶ Play *Table for Four* · 40 s][table-for-four-film] | [▶ Play *Game Night* · 1 min 34 s][instinct-film] |
+| Business · [▶ Play *The Second Time* · 40 s][second-time-film] | Consumer · [▶ Play *Table for Four* · 40 s][table-for-four-film] |
 |:---:|:---:|
-| [![Table for Four — a W4 group chat and the same dinner poll on a laptop and phone.](docs/screenshots/w4-table-for-four.jpg)][table-for-four-film] | [![What if Instinct ran on W4? Ben and Noha plan a Knicks game night with Instinct, on a Mac and an iPhone.](docs/screenshots/w4-instinct-game-night-v3.jpg)][instinct-film] |
-| [Download 1080p MP4 (36 MB)][table-for-four-master] | [Download full-quality MP4 (65 MB)][instinct-master] |
+| [![The Second Time — Sam’s personal agent, Ari, connects with Maya’s agent, Atlas, in Dispatch.](docs/screenshots/w4-the-second-time.jpg)][second-time-film] | [![Table for Four — a W4 group chat and the same dinner poll on a laptop and phone.](docs/screenshots/w4-table-for-four.jpg)][table-for-four-film] |
+| **Can we still ship today?** In this concept film, Maya lets her agent share a 5 PM pickup time with Sales and Field Service. The next day, her agent answers the same question without interrupting her. | **Where should we eat?** Maya wants vegetarian options. Leo wants to spend under $40. Noa, the group’s agent, compares three menus and builds a poll so all four friends can vote right in the chat. |
+| [Download 1080p MP4 (43 MB)][second-time-master] | [Download 1080p MP4 (36 MB)][table-for-four-master] |
 
+[second-time-film]: https://cdn.jsdelivr.net/gh/OhadAssulin/w4@18a3192d59b169ca00276dedc59460b6fa55c0cc/docs/screenshots/w4-the-second-time-web.mp4
+[second-time-master]: https://raw.githubusercontent.com/OhadAssulin/w4/18a3192d59b169ca00276dedc59460b6fa55c0cc/docs/screenshots/w4-the-second-time.mp4
 [table-for-four-film]: https://cdn.jsdelivr.net/gh/OhadAssulin/w4@ae0b7b155f08c4bb5564cd1b9a7ded796ffc61bd/docs/screenshots/w4-table-for-four-web.mp4
 [table-for-four-master]: https://raw.githubusercontent.com/OhadAssulin/w4/ae0b7b155f08c4bb5564cd1b9a7ded796ffc61bd/docs/screenshots/w4-table-for-four.mp4
-[instinct-film]: https://cdn.jsdelivr.net/gh/OhadAssulin/w4@ce70674a4ac98e60172cfaca6b9eb8067cb857c9/docs/screenshots/w4-instinct-game-night-v3-web.mp4
-[instinct-master]: https://raw.githubusercontent.com/OhadAssulin/w4/ce70674a4ac98e60172cfaca6b9eb8067cb857c9/docs/screenshots/w4-instinct-game-night-v3.mp4
-
-In *Table for Four*, Maya wants vegetarian options and Leo wants to spend under $40. Ben asks Noa, their AI agent, to compare three menus. Noa builds a poll right in the chat, and the friends vote from their laptops and phones.
-
-In *Game Night*, Ben clicks a notification from Instinct on his Mac. W4 opens to his morning brief with three tasks and the latest tech news. Ben selects “Plan our trip” for tomorrow’s Knicks game with Noha. Their group chat opens with a shared itinerary and a map of New York. Instinct builds an app to compare after-parties, and Noha picks one on her iPhone. Once Ben and Noha each approve $35, Instinct books both tickets and adds the party to their map.
-
-Instinct doesn't run on W4 today, and in this version W4 records payments without moving money.
 
 ## What you can do in W4
 
